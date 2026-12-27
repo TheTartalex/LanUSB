@@ -198,7 +198,7 @@ pub fn find_queue(queues: &[QueueInfo], vid: Option<u16>, pid: Option<u16>, seri
     let device_serial = |q: &QueueInfo| {
         let device = q.device.to_ascii_lowercase();
         let value = if device.contains("vid_") && device.contains("&pid_") {
-            device.split('#').nth(2)
+            device.split_once("&pid_").and_then(|(_, tail)| tail.split('#').nth(1))
         } else {
             device.split(['?', '&']).find_map(|field| field.strip_prefix("serial="))
         };
