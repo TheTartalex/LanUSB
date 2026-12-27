@@ -1,8 +1,9 @@
 # Prove a ogni modifica: test e controlli su Linux, compilazione su Windows e macOS.
 name: Prove
 on:
+  workflow_call:
   push:
-    branches: ["**"]
+    branches-ignore: [main] # Su main le prove sono chiamate da release.yml
   pull_request:
 jobs:
   linux:

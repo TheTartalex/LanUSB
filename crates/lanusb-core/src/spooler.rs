@@ -194,18 +194,35 @@ fn alnum_lower(s: &str) -> String {
 /// serie), poi dal modello nel nome della coda o del driver (es. «DS620»).
 pub fn find_queue(queues: &[QueueInfo], vid: Option<u16>, pid: Option<u16>, serial: Option<&str>, description: &str) -> Option<String> {
     let serial = serial.map(str::trim).filter(|s| s.len() >= 4).map(str::to_ascii_lowercase);
-    let has_serial = |q: &QueueInfo| serial.as_ref().is_some_and(|s| q.device.to_ascii_lowercase().contains(s.as_str()));
-    // 1. Stesso VID/PID (Windows); a parità vince lo stesso numero di serie.
+    // Confronto per campo intero: un prefisso può identificare un'altra stampante.
+    let device_serial = |q: &QueueInfo| {
+        let device = q.device.to_ascii_lowercase();
+        let value = if device.contains("vid_") && device.contains("&pid_") {
+            device.split('#').nth(2)
+        } else {
+            device.split(['?', '&']).find_map(|field| field.strip_prefix("serial="))
+        };
+        value.filter(|v| !v.is_empty()).map(str::to_owned)
+    };
+    let has_serial = |q: &QueueInfo| serial.is_some() && device_serial(q) == serial;
     if let (Some(v), Some(p)) = (vid, pid) {
         let id = format!("vid_{v:04x}&pid_{p:04x}");
         let same: Vec<&QueueInfo> = queues.iter().filter(|q| q.device.to_ascii_lowercase().contains(&id)).collect();
-        if let Some(q) = same.iter().find(|q| has_serial(q)).or(same.first()) {
-            return Some(q.name.clone());
+        if !same.is_empty() {
+            if let [q] = same.as_slice() {
+                if serial.is_none() || device_serial(q).is_none() {
+                    return Some(q.name.clone());
+                }
+            }
+            // Non ripiegare sul modello se le porte USB sono ambigue.
+            let mut matches = same.into_iter().filter(|q| has_serial(q));
+            let first = matches.next()?;
+            return matches.next().is_none().then(|| first.name.clone());
         }
     }
-    // 2. Stesso numero di serie (CUPS: usb://Marca/Modello?serial=…).
-    if let Some(q) = queues.iter().find(|q| has_serial(q)) {
-        return Some(q.name.clone());
+    let mut matches = queues.iter().filter(|q| has_serial(q));
+    if let Some(q) = matches.next() {
+        return matches.next().is_none().then(|| q.name.clone());
     }
     // 3. Modello: parole con lettere e cifre o solo cifre lunghe (DS620, 2850).
     let tokens: Vec<String> = description
@@ -220,7 +237,7 @@ pub fn find_queue(queues: &[QueueInfo], vid: Option<u16>, pid: Option<u16>, seri
         let hay = alnum_lower(&format!("{} {} {}", q.name, q.driver, q.device));
         tokens.iter().filter(|t| hay.contains(t.as_str())).count()
     };
-    let mut best: Vec<(&QueueInfo, usize)> = queues.iter().map(|q| (q, hits(q))).filter(|(_, n)| *n > 0).collect();
+    let mut best: Vec<(&QueueInfo, usize)> = queues.iter().filter(|q| serial.is_none() || device_serial(q).is_none()).map(|q| (q, hits(q))).filter(|(_, n)| *n > 0).collect();
     // Prima le code su porta USB, poi quelle con più parole in comune.
     best.sort_by_key(|(q, n)| (std::cmp::Reverse(q.is_usb()), std::cmp::Reverse(*n)));
     match best.as_slice() {
@@ -757,6 +774,15 @@ mod tests {
             q("DS620 (copia 1)", "DP-DS620", "USB002", "##?#USB#VID_1452&PID_9001#BBBB2222#{x}"),
         ];
         assert_eq!(find_queue(&qs, Some(0x1452), Some(0x9001), Some("BBBB2222"), "DNP DS620").as_deref(), Some("DS620 (copia 1)"));
+        let reversed = [qs[1].clone(), qs[0].clone()];
+        for serial in [None, Some("CCCC3333"), Some("BBBB")] {
+            for pair in [&qs[..], &reversed[..]] {
+                assert_eq!(find_queue(pair, Some(0x1452), Some(0x9001), serial, "DS620"), None);
+            }
+        }
+        assert_eq!(find_queue(&qs[..1], Some(0x1452), Some(0x9001), Some("BBBB2222"), "DS620"), None);
+        let duplicate = [qs[0].clone(), qs[0].clone()];
+        assert_eq!(find_queue(&duplicate, Some(0x1452), Some(0x9001), Some("AAAA1111"), "DS620"), None);
         // Due code uguali per nome e senza porta: ambiguo.
         let amb = vec![q("DS620_a", "", "", ""), q("DS620_b", "", "", "")];
         assert_eq!(find_queue(&amb, None, None, None, "DNP DS620"), None);
@@ -772,6 +798,7 @@ mod tests {
         assert_eq!(qs[0].device, "usb://Dai Nippon Printing/DS620?serial=DS6B12345");
         assert_eq!(find_queue(&qs, Some(0x1452), Some(0x9001), Some("DS6B12345"), "x").as_deref(), Some("DS620"));
         assert_eq!(find_queue(&qs, None, None, None, "DNP DS620").as_deref(), Some("DS620"));
+        assert_eq!(find_queue(&qs, None, None, Some("DS6B1234"), "DNP DS620"), None);
         assert_eq!(percent_decode("a%2"), "a%2");
         assert_eq!(percent_decode("%C3%A8%zz"), "è%zz");
     }
