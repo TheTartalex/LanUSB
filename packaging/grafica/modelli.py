@@ -301,15 +301,24 @@ if __name__ == '__main__':
             ys, xs = np.where(al); c = h / 2; r = math.ceil(max(c - xs.min(), xs.max() + 1 - c, (ys.max() + 1 - ys.min()) / 2)) + 2; cy = round((ys.min() + ys.max() + 1) / 2); r = min(r, h // 2); cy = h // 2 if r == h // 2 else cy
             s = Image.new('RGBA', (2 * r * GIRO, 2 * r)); q = (int(c) - r, cy - r, int(c) + r, cy + r)
             for i in range(GIRO): s.paste(st.crop((i * h, 0, i * h + h, h)).crop(q), (i * 2 * r, 0))
-            a = np.array(s); v = a[..., 3].astype(int); a[..., 3] = np.where((v > 0) & (v < 255), np.minimum(254, (v + 5) // 10 * 10), v); s = Image.fromarray(a.astype('uint8'))   # l'ombra a passi di 10: pesa meno e non si vede
-            f = webp(fermo.crop(q), 90, 100); lo, hi, b = 20, ALTA, webp(s, ALTA, 100); k = ALTA
-            if len(f) + len(b) > PESO:
-                while hi - lo > 2:
-                    m = (lo + hi) // 2; t = webp(s, m, 100)
-                    if len(f) + len(t) > PESO: hi = m
-                    else: lo, b, k = m, t, m
+            f = webp(fermo.crop(q), 90, 100)
+            # I più pieni di dettagli: prima gradini più larghi nell'ombra, poi fotogrammi un poco più piccoli.
+            for scala, passo in ((1, 10), (1, 20), (.9, 20), (.82, 24)):
+                L = round(2 * r * scala) if scala < 1 else 2 * r; t = s if scala == 1 else Image.new('RGBA', (L * GIRO, L))
+                if scala < 1:
+                    for i in range(GIRO): t.paste(s.crop((i * 2 * r, 0, (i + 1) * 2 * r, 2 * r)).resize((L, L), Image.LANCZOS), (i * L, 0))
+                a = np.array(t); v = a[..., 3].astype(int); a[..., 3] = np.where((v > 0) & (v < 255), np.minimum(254, (v + passo // 2) // passo * passo), v); t = Image.fromarray(a.astype('uint8'))   # l'ombra a gradini pesa meno e non si vede
+                lo, hi, b = 20, ALTA, webp(t, ALTA, 100); k = ALTA
+                if len(f) + len(b) > PESO:
+                    b = webp(t, lo, 100); k = lo
+                    while hi - lo > 2 and len(f) + len(b) <= PESO:
+                        m = (lo + hi) // 2; x = webp(t, m, 100)
+                        if len(f) + len(x) > PESO: hi = m
+                        else: lo, b, k = m, x, m
+                if len(f) + len(b) <= PESO and k >= 50: break
+            else:
                 if len(f) + len(b) > PESO: print('TROPPO', n)
-            open(f'{out}/{n}.webp', 'wb').write(f); open(f'{out}/{n}-giro.webp', 'wb').write(b); print(n, 2 * r, 'q', k, len(f) + len(b))
+            open(f'{out}/{n}.webp', 'wb').write(f); open(f'{out}/{n}-giro.webp', 'wb').write(b); print(n, L, 'q', k, len(f) + len(b))
         sys.exit()
     for n in nomi:
         sc, asse = scena(n)

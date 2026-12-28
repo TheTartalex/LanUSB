@@ -35,6 +35,8 @@ Rapida all'Avanzata con un clic, le foto restano dove sono.
 - **Velocità**: le qualità o le risoluzioni che ha il driver, dalla più svelta;
 - **Migliora**: la correzione di LanUSB, accesa e spenta con un clic.
 
+![Stampa foto, Avanzata](img/pc-stampa-avanzata.png)
+
 **Avanzata**: la foto grande, da spostare e ingrandire, e tutte le impostazioni, per
 tutte le foto o solo per quella che si vede:
 
