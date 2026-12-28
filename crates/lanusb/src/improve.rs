@@ -312,6 +312,11 @@ impl Plan {
 
     /// Applica la correzione. `dose`: 0,6 leggera, 1 normale, 1,35 forte.
     pub fn apply(&self, px: &mut [u8], w: usize, h: usize, ch: usize, dose: f32) {
+        self.apply_on(px, w, h, ch, dose, &Sheet::default());
+    }
+
+    /// Come [`Plan::apply`], adattata alla carta su cui si stampa.
+    pub fn apply_on(&self, px: &mut [u8], w: usize, h: usize, ch: usize, dose: f32, sheet: &Sheet) {
         if w == 0 || h == 0 || px.len() < w * h * ch {
             return;
         }
@@ -329,13 +334,14 @@ impl Plan {
         let (src, light, t, me) = (&src[..], &light, &t, self);
         std::thread::scope(|s| {
             for (part, out) in px[..w * h * ch].chunks_mut(rows * w * ch).enumerate() {
-                s.spawn(move || me.rows(src, out, part * rows, (w, h, ch), light, t, k, haze, gain, dose, r));
+                s.spawn(move || me.rows(src, out, part * rows, (w, h, ch), light, t, k, haze, gain, dose, r, sheet.sharp));
             }
         });
+        sheet.fit(px, w, h, ch);
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn rows(&self, src: &[u8], out: &mut [u8], y0: usize, (w, h, ch): (usize, usize, usize), light: &Local, t: &[f32; 256], k: V3, haze: f32, gain: V3, dose: f32, r: usize) {
+    fn rows(&self, src: &[u8], out: &mut [u8], y0: usize, (w, h, ch): (usize, usize, usize), light: &Local, t: &[f32; 256], k: V3, haze: f32, gain: V3, dose: f32, r: usize, crisp: f32) {
         let gray = |x: usize, y: usize| {
             let p = &src[(y * w + x) * ch..];
             0.3 * f32::from(p[0]) + 0.59 * f32::from(p[1]) + 0.11 * f32::from(p[2])
@@ -345,7 +351,7 @@ impl Plan {
         // somigliano, e metà della loro luminosità.
         let grain = ramp(self.noise, 0.010, 0.022) * dose.min(1.0);
         let near = self.noise * 255.0 * 3.0;
-        let sharp = 0.55 * dose;
+        let sharp = 0.55 * dose * crisp;
         let to8 = to8();
         for (row, line) in out.chunks_mut(w * ch).enumerate() {
             let y = y0 + row;
@@ -409,6 +415,95 @@ impl Plan {
             }
         }
     }
+}
+
+/// La carta su cui si stampa, per «Migliora». Il driver converte già i colori
+/// con il profilo: qui si fa solo quello che un profilo non può sapere della
+/// foto, cioè tenere leggibili le ombre su un nero meno scuro, non appiattire
+/// i colori che la carta non raggiunge e dare più nitidezza a quelle opache.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Sheet {
+    sharp: f32,
+    /// Quanto si aprono le ombre.
+    lift: f32,
+    /// Quanto colore tenere, su una griglia 17×17×17 (rosso per primo).
+    keep: Option<Vec<f32>>,
+}
+
+impl Default for Sheet {
+    fn default() -> Self {
+        Self { sharp: 1.0, lift: 0.0, keep: None }
+    }
+}
+
+const SIDE: usize = crate::icc::SIDE;
+
+impl Sheet {
+    /// `finish`: gloss, satin o matte. `black`: L* del nero più scuro.
+    /// `table`: [`crate::icc::Profile::table`].
+    pub fn new(finish: &str, black: Option<f32>, table: Option<&[u8]>) -> Self {
+        let (sharp, usual) = match finish {
+            "gloss" => (1.0, 4.0),
+            "satin" => (1.12, 8.0),
+            "matte" => (1.3, 17.0),
+            _ => (1.0, 0.0),
+        };
+        let keep = table.filter(|t| t.len() == SIDE.pow(3) * 3).map(|t| {
+            t.chunks_exact(3)
+                .enumerate()
+                .map(|(i, p)| {
+                    let was = lab([i / SIDE / SIDE, i / SIDE % SIDE, i % SIDE].map(|v| lin(v as f32 / (SIDE - 1) as f32)));
+                    let is = lab([p[0], p[1], p[2]].map(|v| lin(f32::from(v) / 255.0)));
+                    let (a, b) = (hue(was).1, hue(is).1);
+                    // Fino al 15% di perdita non si vede; oltre se ne toglie metà prima.
+                    1.0 - 0.5 * ((a - b) / a.max(0.04) - 0.15).clamp(0.0, 0.5)
+                })
+                .collect()
+        });
+        Self { sharp, lift: 0.05 * ramp(black.unwrap_or(usual), 4.0, 20.0), keep }
+    }
+
+    fn fit(&self, px: &mut [u8], w: usize, h: usize, ch: usize) {
+        if self.lift < 1e-3 && self.keep.is_none() {
+            return;
+        }
+        // Le ombre salgono, nero e bianco restano dove sono.
+        let curve: [f32; 256] = std::array::from_fn(|i| {
+            let v = i as f32 / 255.0;
+            (v + self.lift * 12.2 * v * (1.0 - v).powi(4)) * 255.0
+        });
+        let threads = std::thread::available_parallelism().map_or(2, usize::from).min(8);
+        std::thread::scope(|s| {
+            for part in px[..w * h * ch].chunks_mut(h.div_ceil(threads) * w * ch) {
+                let curve = &curve;
+                s.spawn(move || {
+                    for p in part.chunks_exact_mut(ch) {
+                        let c = [p[0], p[1], p[2]].map(f32::from);
+                        let y = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+                        let up = if y < 1.0 { 1.0 } else { curve[y as usize] / y.floor() };
+                        let f = self.keep.as_deref().map_or(1.0, |k| at(k, c));
+                        for i in 0..3 {
+                            p[i] = ((y + (c[i] - y) * f) * up + 0.5).clamp(0.0, 255.0) as u8;
+                        }
+                    }
+                });
+            }
+        });
+    }
+}
+
+/// Valore della griglia nel punto `c` (0–255), sfumato fra i vicini.
+fn at(grid: &[f32], c: V3) -> f32 {
+    let q = c.map(|v| v / 255.0 * (SIDE - 1) as f32);
+    let i = q.map(|v| (v as usize).min(SIDE - 2));
+    let f: V3 = std::array::from_fn(|k| q[k] - i[k] as f32);
+    let mut out = 0.0;
+    for n in 0..8 {
+        let up = [n >> 2 & 1, n >> 1 & 1, n & 1];
+        let w: f32 = (0..3).map(|k| if up[k] == 1 { f[k] } else { 1.0 - f[k] }).product();
+        out += w * grid[((i[0] + up[0]) * SIDE + i[1] + up[1]) * SIDE + i[2] + up[2]];
+    }
+    out
 }
 
 /// Da luce lineare (radice, 4096 passi) a sRGB in 8 bit.

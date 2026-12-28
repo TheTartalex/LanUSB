@@ -68,6 +68,9 @@ pub struct Paper {
     /// Stampe rimaste e stampe di uno nuovo.
     pub left: Option<u32>,
     pub full: Option<u32>,
+    /// Ora in cui il rotolo è stato rimesso senza dire al driver che carta è.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub swapped: Option<String>,
 }
 
 // Etichette dei valori IPP (RFC 8010).

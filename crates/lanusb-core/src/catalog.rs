@@ -83,6 +83,10 @@ pub const MODELS: &[KnownModel] = &[
     KnownModel { vid: 0x04b8, pid: None, product_hint: "surelab", name: "Epson SureLab", kind: DeviceKind::Printer, note: Some(ModelNote::VendorPrinter), sane_backend: None },
     KnownModel { vid: 0x1452, pid: None, product_hint: "620", name: "DNP DS620", kind: DeviceKind::Printer, note: Some(ModelNote::VendorPrinter), sane_backend: None },
     KnownModel { vid: 0x1452, pid: None, product_hint: "", name: "Stampante DNP", kind: DeviceKind::Printer, note: Some(ModelNote::VendorPrinter), sane_backend: None },
+    KnownModel { vid: 0x040a, pid: Some(0x4021), product_hint: "", name: "Kodak 6800", kind: DeviceKind::Printer, note: Some(ModelNote::VendorPrinter), sane_backend: None },
+    KnownModel { vid: 0x040a, pid: Some(0x402b), product_hint: "", name: "Kodak 6850", kind: DeviceKind::Printer, note: Some(ModelNote::VendorPrinter), sane_backend: None },
+    KnownModel { vid: 0x040a, pid: None, product_hint: "6900", name: "Kodak 6900", kind: DeviceKind::Printer, note: Some(ModelNote::VendorPrinter), sane_backend: None },
+    KnownModel { vid: 0x040a, pid: None, product_hint: "6950", name: "Kodak 6950", kind: DeviceKind::Printer, note: Some(ModelNote::VendorPrinter), sane_backend: None },
     KnownModel { vid: 0x06d3, pid: None, product_hint: "cp", name: "Stampante Mitsubishi CP", kind: DeviceKind::Printer, note: Some(ModelNote::VendorPrinter), sane_backend: None },
     KnownModel { vid: 0x10ce, pid: None, product_hint: "", name: "Stampante Sinfonia", kind: DeviceKind::Printer, note: Some(ModelNote::VendorPrinter), sane_backend: None },
     KnownModel { vid: 0x1343, pid: None, product_hint: "", name: "Stampante Citizen", kind: DeviceKind::Printer, note: Some(ModelNote::VendorPrinter), sane_backend: None },
@@ -278,6 +282,9 @@ mod tests {
     fn models_and_apps() {
         assert_eq!(known_model(Some(0x04b8), Some(0x012c), "").unwrap().kind, DeviceKind::Scanner);
         assert_eq!(known_model(Some(0x04b8), Some(0x9999), "SureLab SL-D800").unwrap().name, "Epson SureLab SL-D800");
+        assert_eq!(known_model(Some(0x040a), Some(0x402b), "").unwrap().name, "Kodak 6850");
+        assert_eq!(known_model(Some(0x040a), Some(0x9999), "Kodak 6900 Photo Printer").unwrap().name, "Kodak 6900");
+        assert!(known_model(Some(0x040a), Some(0x9999), "Kodak EasyShare").is_none());
         assert_eq!(known_model(Some(0x1452), Some(0x1), "DS620").unwrap().name, "DNP DS620");
         assert!(known_model(Some(0x046d), Some(0x085e), "HD Webcam").is_none());
         let scan: Vec<&str> = apps_for(DeviceKind::Scanner, Some(0x04b8)).iter().map(|a| a.id).collect();

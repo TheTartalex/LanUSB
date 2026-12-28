@@ -32,6 +32,17 @@ client, a 300 o 600 dpi, e al server manda fogli già pronti:
 - **calendario**: una foto al mese, da quando vuoi e per quanti mesi vuoi, con le
   feste italiane in rosso;
 - **collage**: tutte le foto sullo stesso foglio, ognuna con le sue proporzioni;
+- **formati a rotolo** (Epson SureLab, Fujifilm DX): in cima all'elenco ci sono quelli
+  del rotolo montato, poi gli altri rotoli, i formati creati in Windows e quelli del
+  driver. Un formato più stretto del rotolo si stampa al centro con i segni per
+  rifilarlo; «a misura» taglia alla lunghezza della foto. Una 10 × 15 e una 15 × 10
+  sono la stessa cosa: il foglio si gira da solo;
+- **DNP a coppie**: con un nastro 15 × 23 o 15 × 20 le 10 × 15 partono due per volta (con
+  il 13 × 18 le 9 × 13) nello stesso lavoro, e la stampante le taglia. Se sono dispari
+  LanUSB lo dice prima. Vale in «Stampa foto», non per le cartelle a stampa automatica;
+- **«Vedi su carta»**: come escono neri e colori sulla carta montata, dal profilo ICC che
+  il driver usa o da quello installato in Windows per quella carta. Anche «Migliora le
+  foto» ne tiene conto: più nitidezza e ombre più aperte su satinata e opaca;
 - **istantanee** con il bordo bianco e la scritta sotto (o il nome del file), 88 × 107
   o 54 × 86 mm, con il contorno da ritagliare;
 - **«Migliora le foto»**, in tre livelli (leggero, normale, forte): foto per foto
@@ -542,6 +553,20 @@ stampa 3D. Per i programmi (Arduino IDE, PrusaSlicer, LightBurn) serve invece
     sta lavorando si vede l'ultima lettura, con la sua ora.
   - DNP e Citizen: il formato del nastro e le stampe che restano. Il conto è del
     nastro: la carta montata può avere un altro formato.
+  - Rotolo nuovo: la stampante riconosce la larghezza, non i metri né il tipo. Vanno
+    messi nello Strumento di manutenzione Epson. Se il rotolo è stato tolto e rimesso
+    senza farlo, LanUSB lo segnala.
+- **Finestrella della stampante**: «Tieni in vista» nella finestra della carta apre un
+  riquadro sempre in primo piano con stato, chi la usa, carta, nastro e inchiostri. Si
+  apre da sola quando si prende una stampante in USB fisico, e si chiude quando la si
+  rilascia (la spunta in basso la disattiva). Sempre in primo piano con Chrome ed Edge; con gli
+  altri browser è una finestra normale.
+- **Controllo dei colori** (Strumenti): stampa un foglio con 96 colori, lo legge con lo
+  scanner e dà un voto a grigi, neri e colori. Un foglio si può tenere come campione,
+  per vedere se la stampante cambia o per avvicinarne due fra loro con una correzione
+  leggera, che vale per quella stampante e quella carta in «Stampa foto». Uno scanner
+  non è uno strumento di misura: il confronto fra fogli letti con lo stesso scanner è
+  affidabile, il voto da solo è indicativo.
 - **Avvisi delle stampanti e degli scanner**: nelle impostazioni del dispositivo,
   «Avvisi», si sceglie chi riceve la notifica quando finisce un inchiostro, il
   nastro o la carta, o quando c'è un errore: chi lo sta usando, tutti i PC

@@ -36,6 +36,7 @@ preset “{}” not defined on the server	préréglage « {} » non défini sur 
 copies: from 1 to 999	copies : de 1 à 999
 AutoShare print	impression AutoShare
 on a Windows server AutoShare prints images (JPEG, PNG, TIFF, BMP); for PDFs and documents use the printer shared by the program	sur un serveur Windows, AutoShare imprime des images (JPEG, PNG, TIFF, BMP) ; pour les PDF et documents, utilisez l’imprimante partagée par le programme
+the printer driver does not answer	le pilote de l’imprimante ne répond pas
 the printer driver did not accept the job within {} minutes (printer off or driver stuck?)	le pilote de l’imprimante n’a pas accepté le travail en {} minutes (imprimante éteinte ou pilote bloqué ?)
 Mirror on the server's desktop	Miroir sur le bureau du serveur
 Hidden in a session without a screen	Caché dans une session sans écran
@@ -56,6 +57,14 @@ to separate the photos choose colour or greyscale	pour séparer les photos, choi
 invalid scan area	zone de numérisation non valide
 SANE scanner for {}	scanner SANE pour {}
 the scan cannot be put in a PDF	la numérisation ne peut pas être mise dans un PDF
+printer not found	imprimante introuvable
+the driver does not give its settings	le pilote ne donne pas ses réglages
+the driver does not accept this size	le pilote n’accepte pas ce format
+the printer does not accept {}×{} cm: the driver offers {}×{}	l’imprimante n’accepte pas {}×{} cm : le pilote propose {}×{}
+the print queue does not accept the job	la file d’impression n’accepte pas le travail
+the print queue did not take the job	la file d’impression n’a pas pris le travail
+the printer does not open the page	l’imprimante n’ouvre pas la page
+the printer does not close the page	l’imprimante ne termine pas la page
 usbip-win2 is not installed on this PC{}: open Diagnostics and press “Install” next to usbip-win2, then restart the PC	usbip-win2 n’est pas installé sur ce PC{} : ouvrez Diagnostic et cliquez sur « Installer » à côté de usbip-win2, puis redémarrez le PC
 repair tried recently	réparation tentée récemment
 installer not included in this copy of LanUSB	installateur non inclus dans cette copie de LanUSB
@@ -876,6 +885,9 @@ no print queue set for the device	aucune file d’impression définie pour l’a
 print queue not read: {}	file d’impression non lue : {}
 invalid print settings: {}	réglages d’impression non valides : {}
 this print is no longer there	cette impression n’est plus là
+invalid colour data	données de couleur non valides
+the printer is with another PC	l’imprimante est sur un autre PC
+invalid printer data	données d’imprimante non valides
 the job is no longer in the queue	le travail n’est plus dans la file
 the job belongs to another workstation: it can only be deleted when it is stuck	le travail appartient à un autre poste : on ne peut le supprimer que s’il est bloqué
 server operator	opérateur du serveur
@@ -2403,6 +2415,58 @@ copied here: no other PC connected	copié ici : aucun autre PC connecté
 Waiting for another PC	En attente d’un autre PC
 copy something to try	copiez quelque chose pour essayer
 turn it on on the other PC too: LanUSB → Shared	activez-le aussi sur l’autre PC : LanUSB → Partagés
+red	rouge
+yellow	jaune
+green	vert
+blue	bleu
+Same as the reference: the eye cannot tell them apart.	Identique à la référence : à l’œil, aucune différence.
+Very close to the reference: the difference only shows side by side.	Très proche de la référence : la différence ne se voit que côte à côte.
+Different from the reference: the difference shows.	Différente de la référence : la différence se voit.
+Very different from the reference.	Très différente de la référence.
+Greys lean towards {}.	Les gris tirent vers le {}.
+Greys are neutral.	Les gris sont neutres.
+Shadows lean towards {}.	Les ombres tirent vers le {}.
+Black is not very deep.	Le noir manque de profondeur.
+Some neighbouring greys look the same: detail is lost in shadows or highlights.	Certains gris voisins se confondent : des détails se perdent dans les ombres ou les hautes lumières.
+Colours are far from the expected ones: check nozzles, head and the chosen paper type.	Les couleurs sont loin de celles attendues : vérifiez les buses, la tête et le type de papier choisi.
+scan cancelled	numérisation annulée
+The scanner is busy: queued…	Le scanner est occupé : en attente…
+Scanning… {} s	Numérisation… {} s
+the scan did not arrive	la numérisation n’est pas arrivée
+The server needs version 0.4.21	Le serveur a besoin de la version 0.4.21
+Needs an AutoShare printer	Nécessite une imprimante AutoShare
+Colour check	Contrôle des couleurs
+LanUSB prints a sheet of colours, reads it with the scanner and tells how the printer is doing. Keeping one sheet as the reference shows drift over time and lets you bring two printers closer to each other.	LanUSB imprime une feuille de couleurs, la lit avec le scanner et dit comment va l’imprimante. En gardant une feuille comme référence, on voit si elle change avec le temps et on peut rapprocher deux imprimantes.
+I already have the scan in a file	J’ai déjà la numérisation dans un fichier
+Print the sheet	Imprimer la feuille
+On 10 × 15 paper or larger, without trimming it. If it is inkjet let it dry for a couple of minutes.	Sur papier 10 × 15 ou plus grand, sans la couper. En jet d’encre, laissez-la sécher deux minutes.
+Print the colour sheet	Imprimer la feuille de couleurs
+Read it	La lire
+Place it face down on the glass, any way round. Turn off the scanner’s automatic corrections, if it has any.	Posez-la face contre la vitre, dans n’importe quel sens. Désactivez les corrections automatiques du scanner, s’il en a.
+Read the sheet	Lire la feuille
+{} paper	Papier {}
+profile {}	profil {}
+no colour profile found: judged without one	aucun profil de couleur trouvé : jugement sans profil
+reference of {}	référence du {}
+correction on	correction active
+Print the sheet with the correction on? It shows whether it works. If you cancel it is printed without.	Imprimer la feuille avec la correction ? Cela montre si elle fonctionne. Si vous annulez, elle sort sans correction.
+ · with correction	 · avec correction
+Colour sheet.png	Feuille de couleurs.png
+Image not readable: use a JPEG or PNG file.	Image illisible : utilisez un fichier JPEG ou PNG.
+I cannot find the sheet: check that all four black squares in the corners are visible.	Feuille introuvable : vérifiez que les quatre carrés noirs des coins sont visibles.
+out of 100	sur 100
+Colours read from the sheet	Couleurs lues sur la feuille
+Compare with	Comparer avec
+No reference	Aucune référence
+paper	papier
+Replace the reference	Remplacer la référence
+Keep as the reference	Garder comme référence
+Correct this printer	Corriger cette imprimante
+Remove the correction	Retirer la correction
+A scanner is not a measuring instrument: the score is indicative, comparing sheets read with the same scanner is reliable. The correction is gentle, applies to this printer and this paper and is used by “Print photos”.	Un scanner n’est pas un instrument de mesure : la note est indicative, la comparaison de feuilles lues avec le même scanner est fiable. La correction est légère, vaut pour cette imprimante et ce papier et s’applique dans « Imprimer des photos ».
+Reference saved	Référence enregistrée
+Correction saved: “Print photos” uses it from now on. Print the sheet again to see the difference.	Correction enregistrée : « Imprimer des photos » l’utilise désormais. Réimprimez la feuille pour voir la différence.
+Correction removed	Correction retirée
 One mouse and keyboard for several PCs	Une souris et un clavier pour plusieurs PC
 The pointer moves from one PC to the next by crossing the screen edge.	Le pointeur passe d’un PC à l’autre en franchissant le bord de l’écran.
 The server needs an update for this.	Le serveur doit être mis à jour pour cela.
@@ -2940,7 +3004,6 @@ There are new things to try	Il y a des nouveautés à essayer
 Photo booth, studio shooting, customers with a phone, labels, reprint, shared clipboard and one mouse for several PCs.	Photomaton, prise de vue en studio, clients avec un téléphone, étiquettes, réimpression, presse-papiers partagé et une souris pour plusieurs PC.
 See the tools	Voir les outils
 Needs an AutoShare webcam	Nécessite une webcam AutoShare
-Needs an AutoShare printer	Nécessite une imprimante AutoShare
 The server needs version 0.4.9	Le serveur a besoin de la version 0.4.9
 The server needs version 0.4.4	Le serveur a besoin de la version 0.4.4
 Photos and printing	Photos et impression
@@ -2960,6 +3023,7 @@ Control room	Régie
 All the webcams together on one screen	Toutes les webcams ensemble sur un seul écran
 Tests and tools	Tests et outils
 The server’s connection shared with the clients, and its Wi‑Fi	La connexion du serveur partagée avec les postes, et son Wi‑Fi
+The printer rates itself with the scanner: greys, blacks, colours and comparison with a reference	L’imprimante s’évalue elle-même avec le scanner : gris, noirs, couleurs et comparaison avec une référence
 Speed, latency and stability to the server	Débit, latence et stabilité vers le serveur
 Buttons, sticks, rumble and drift	Boutons, sticks, vibration et dérive
 Keys, rate in Hz, faulty double clicks, bar codes	Touches, fréquence en Hz, doubles clics défectueux, codes-barres
@@ -3180,6 +3244,16 @@ All the server webcams together, small to stay light. Click one to open it in fu
 Columns	Colonnes
 automatic	automatique
 No webcam available right now.	Aucune webcam disponible en ce moment.
+The browser blocked the small window	Le navigateur a bloqué la petite fenêtre
+Printer not connected	Imprimante non connectée
+Disconnected	Déconnectée
+Stopped	Arrêté
+as physical USB on this PC	en USB physique sur ce PC
+as physical USB on {}	en USB physique sur {}
+Another printer	Une autre imprimante
+Paper and inks come from the PC using it: one moment…	Papier et encres arrivent du PC qui l’utilise : un instant…
+This printer does not report paper and inks.	Cette imprimante n’indique pas le papier ni les encres.
+Open it by itself when I take a printer	L’ouvrir toute seule quand je prends une imprimante
  · reconnecting…	 · reconnexion…
 Video not available: 	Vidéo indisponible : 
 The video stopped	La vidéo s’est interrompue
@@ -3240,10 +3314,8 @@ Profile name	Nom du profil
 The scanner did not say what it can do: usual resolutions.	Le scanner n’a pas indiqué ses capacités : résolutions habituelles.
 Scanner: up to {} dpi, glass {} × {} cm.	Scanner : jusqu’à {} ppp, vitre {} × {} cm.
 I cannot find the original: drag on the glass to choose the area.	Original introuvable : faites glisser sur la vitre pour choisir la zone.
-scan cancelled	numérisation annulée
 Your turn: place the original on the glass.	À vous : posez l’original sur la vitre.
 Queued{}…	En file{}…
-Scanning… {} s	Numérisation… {} s
 preview did not arrive	l’aperçu n’est pas arrivé
 Area found: move it or change it by dragging the corners.	Zone trouvée : déplacez-la ou modifiez-la en tirant les coins.
 Drag on the glass to choose the area, or scan everything.	Faites glisser sur la vitre pour choisir la zone, ou numérisez tout.
@@ -3328,6 +3400,10 @@ Instant photos with a white frame	Photos instantanées à cadre blanc
 Gentle	Léger
 Strong	Fort
 photo not improved	photo non améliorée
+Loaded roll: {} {} cm	Rouleau chargé : {} {} cm
+{} cm roll	Rouleau de {} cm
+ to trim	 à couper
+ (glossy only)	 (brillant uniquement)
 lights	clairs
 darks	sombres
 The quick brown fox jumps	Portez ce vieux whisky au juge blond qui fume
@@ -3364,7 +3440,11 @@ See how it was	Voir l’avant
 Drag the photo inside its frame to move it, use the wheel to zoom it.	Faites glisser la photo dans son cadre pour la déplacer, molette pour zoomer.
 Copies of each sheet	Copies de chaque feuille
 Save the sheets	Enregistrer les feuilles
+Sizes created in Windows	Formats créés dans Windows
+Driver sizes	Formats du pilote
  (set now)	 (réglé en ce moment)
+Length mm	Longueur mm
+to suit the photo	selon la photo
 In the frame	Dans le cadre
 Photos per strip	Photos par bande
 Sheets per side	Feuilles par côté
@@ -3388,6 +3468,14 @@ Sheet {} of {}	Feuille {} sur {}
 The chosen size does not fit on this paper.	Le format choisi ne tient pas sur ce papier.
 Improve this one too	Améliorer aussi celle-ci
 Leave this one as it is	Laisser celle-ci telle quelle
+Another roll is loaded right now: load the {} cm one.	Un autre rouleau est chargé en ce moment : mettez celui de {} cm.
+The printer cuts {} cm wide: trim the sides along the marks.	L’imprimante coupe à {} cm de large : coupez les côtés selon les repères.
+Ribbon {}: two photos at a time, already cut. There are {}: one more avoids wasting half a ribbon panel.	Ruban {} : deux photos à la fois, déjà coupées. Il y en a {} : une de plus évite de gâcher un demi-panneau de ruban.
+Ribbon {}: two photos at a time, already cut.	Ruban {} : deux photos à la fois, déjà coupées.
+See on {} paper	Voir sur papier {}
+See on paper	Voir sur papier
+Colour correction of this printer	Correction des couleurs de cette imprimante
+Blacks and colours as this paper can print them ({}). The real sheet also depends on the light.	Noirs et couleurs tels que ce papier peut les rendre ({}). La vraie feuille dépend aussi de la lumière.
 Improving the photos… {} to go	Amélioration des photos… encore {}
 Print it, then measure the horizontal ruler and write the number on the left.	Imprimez-la, puis mesurez la règle horizontale et écrivez le nombre à gauche.
 Right size: no correction.	Bonne taille : aucune correction.
@@ -3411,8 +3499,10 @@ sheet not created	feuille non créée
 calendar	calendrier
 Sheet {} of {}…	Feuille {} sur {}…
 Sheets saved in the Downloads folder	Feuilles enregistrées dans Téléchargements
-Sending sheet {} of {}…	Envoi de la feuille {} sur {}…
+Preparing photo {} of {}…	Préparation de la photo {} sur {}…
 sending stopped	envoi arrêté
+Sending {} photos…	Envoi de {} photos…
+Sending sheet {} of {}…	Envoi de la feuille {} sur {}…
 Photo queued for printing	Photo en file d’impression
 {} sheets queued for printing	{} feuilles en file d’impression
 Not sent: 	Non envoyée : 
@@ -3423,24 +3513,30 @@ Matte	Mat
 {} custom length	{} sur mesure
 Maintenance tank: {}% free	Réservoir de maintenance : {} % libre
 Tank free	Réservoir libre
+Roll put back at {}. If it is new, set the paper type and metres in the Epson Maintenance Tool, “Paper Settings”: the printer cannot tell by itself and keeps the previous count.	Rouleau remis à {}. S’il est neuf, indiquez le type de papier et les mètres dans l’outil de maintenance Epson, « Réglages papier » : l’imprimante ne le sait pas toute seule et garde l’ancien compte.
 Ribbon {}	Ruban {}
 Ribbon	Ruban
 for {} prints	pour {} tirages
+or {} of {}	ou {} de {}
 print left	tirage restant
 prints left	tirages restants
 about {} photos {}	environ {} photos {}
+New roll?	Nouveau rouleau ?
 Paper, inks and formats	Papier, encres et formats
 read just now	lu à l’instant
 read {} minutes ago	lu il y a {} minutes
 read on {}	lu le {}
-Stopped	Arrêté
 Inks	Encres
 and maintenance tank	et réservoir de maintenance
 Loaded paper	Papier chargé
 left on the roll	restants sur le rouleau
 already made	déjà faits
+if you print {}	si vous imprimez en {}
 with a new ribbon	avec un ruban neuf
 The count is for the ribbon, not the paper: the loaded paper may be a different size.	Le compte est celui du ruban, pas du papier : le papier chargé peut avoir un autre format.
+“Print photos” sends the {} two at a time and the printer cuts them.	« Imprimer des photos » envoie les {} par deux et l’imprimante les coupe.
+A small window that stays above the others	Une petite fenêtre qui reste au-dessus des autres
+Keep in view	Garder à l’écran
 trimmed	rognée
 any length	longueur libre
 Sizes ready with this roll	Formats prêts avec ce rouleau

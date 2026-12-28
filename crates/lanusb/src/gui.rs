@@ -47,6 +47,8 @@ const KIT_JS: &str = include_str!("../gui/kit.js");
 const TETHER_JS: &str = include_str!("../gui/tether.js");
 const REPRINT_JS: &str = include_str!("../gui/reprint.js");
 const SUPPLY_JS: &str = include_str!("../gui/supply.js");
+const MINI_JS: &str = include_str!("../gui/mini.js");
+const COLORS_JS: &str = include_str!("../gui/colors.js");
 const SERIAL_JS: &str = include_str!("../gui/serial.js");
 const GUESTS_JS: &str = include_str!("../gui/guests.js");
 const LANCHOICE_JS: &str = include_str!("../gui/lanchoice.js");
@@ -60,7 +62,7 @@ const STUDIO_JS: &str = include_str!("../gui/studio.js");
 macro_rules! models {
     ($($n:literal)*) => { &[$(($n, include_bytes!(concat!("../gui/m3/", $n, ".webp")), include_bytes!(concat!("../gui/m3/", $n, "-giro.webp")))),*] };
 }
-const MODELS: &[(&str, &[u8], &[u8])] = models!("dnp" "surelab" "photo_printer" "lab_printer" "printer" "scanner" "webcam" "medical_camera" "still_camera" "storage" "disk" "license_key" "audio" "microphone" "keyboard" "mouse" "controller" "sim_rig" "vr" "printer3d" "laser" "cnc" "bluetooth" "network" "serial" "phone" "other");
+const MODELS: &[(&str, &[u8], &[u8])] = models!("dnp" "surelab" "kodak68" "kodak69" "photo_printer" "lab_printer" "printer" "scanner" "webcam" "medical_camera" "still_camera" "storage" "disk" "license_key" "audio" "microphone" "keyboard" "mouse" "controller" "sim_rig" "vr" "printer3d" "laser" "cnc" "bluetooth" "network" "serial" "phone" "other");
 
 /// `/m3/<nome>.webp` e `/m3/<nome>-giro.webp`.
 fn model_image(file: &str) -> Option<&'static [u8]> {
@@ -414,7 +416,7 @@ pub fn router(gui: Arc<Gui>) -> Router {
         .route("/api/import", get(import_get).post(import_post))
         .route("/api/nettest", post(nettest))
         .route("/api/wake", get(wake_known).post(wake_server))
-        .route("/api/improve", post(improve_photo).layer(axum::extract::DefaultBodyLimit::max(IMPROVE_MOST * 4 + 1024)))
+        .route("/api/improve", post(improve_photo).layer(axum::extract::DefaultBodyLimit::max(IMPROVE_MOST * 4 + 16384)))
         .route("/api/stage", post(stage_file))
         .route("/api/stage/{id}", get(staged_info))
         .route("/api/stage/{id}/data", get(staged_data))
@@ -440,6 +442,8 @@ pub fn router(gui: Arc<Gui>) -> Router {
         .route("/tether.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], TETHER_JS) }))
         .route("/reprint.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], REPRINT_JS) }))
         .route("/supply.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], SUPPLY_JS) }))
+        .route("/mini.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], MINI_JS) }))
+        .route("/colors.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], COLORS_JS) }))
         .route("/serial.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], SERIAL_JS) }))
         .route("/lanchoice.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], LANCHOICE_JS) }))
         .route("/guests.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], GUESTS_JS) }))
@@ -2142,6 +2146,13 @@ struct ImproveReq {
     dose: f32,
     /// La correzione già decisa per l'anteprima: la stampa usa la stessa.
     plan: Option<String>,
+    /// La carta: superficie, L* del nero e, con `table=1`, la tabella dei
+    /// colori stampati in testa al corpo.
+    #[serde(default)]
+    finish: String,
+    black: Option<f32>,
+    #[serde(default)]
+    table: u8,
 }
 
 /// «Migliora»: riceve i punti di una foto (RGBA) e li restituisce corretti,
@@ -2150,19 +2161,21 @@ struct ImproveReq {
 async fn improve_photo(Query(q): Query<ImproveReq>, body: axum::body::Bytes) -> Response {
     static ONE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
     let plan = q.plan.as_deref().map(serde_json::from_str::<crate::improve::Plan>);
-    let good = q.w > 0 && q.h > 0 && q.w.checked_mul(q.h).is_some_and(|n| n <= IMPROVE_MOST && body.len() == n * 4) && (0.1..=2.0).contains(&q.dose) && !matches!(&plan, Some(Ok(p)) if !p.sane()) && !matches!(&plan, Some(Err(_)));
+    let head = if q.table == 1 { crate::icc::SIDE.pow(3) * 3 } else { 0 };
+    let good = q.w > 0 && q.h > 0 && q.w.checked_mul(q.h).is_some_and(|n| n <= IMPROVE_MOST && body.len() == n * 4 + head) && q.black.is_none_or(|b| (0.0..=100.0).contains(&b)) && (0.1..=2.0).contains(&q.dose) && !matches!(&plan, Some(Ok(p)) if !p.sane()) && !matches!(&plan, Some(Err(_)));
     if !good {
         return fail(StatusCode::BAD_REQUEST, lanusb_core::tr!("foto non leggibile", "unreadable photo"));
     }
     let plan = plan.and_then(Result::ok);
     let _one = ONE.lock().await;
     let done = tokio::task::spawn_blocking(move || {
-        let mut px = Vec::from(body);
+        let sheet = crate::improve::Sheet::new(&q.finish, q.black, (head > 0).then(|| &body[..head]));
+        let mut px = Vec::from(body.slice(head..));
         let plan = match plan {
             Some(p) => p.on(&px, q.w, q.h, 4),
             None => crate::improve::Plan::of(&px, q.w, q.h, 4),
         };
-        plan.apply(&mut px, q.w, q.h, 4, q.dose);
+        plan.apply_on(&mut px, q.w, q.h, 4, q.dose, &sheet);
         (serde_json::to_string(&plan).unwrap_or_default(), px)
     });
     match done.await {
@@ -2306,7 +2319,7 @@ mod tests {
         for (n, still, turn) in MODELS {
             assert!(still.starts_with(b"RIFF") && turn.starts_with(b"RIFF") && turn.len() > still.len(), "{n}");
         }
-        assert_eq!(model_image("webcam-giro.webp"), Some(MODELS[6].2));
+        assert_eq!(model_image("webcam-giro.webp"), MODELS.iter().find(|m| m.0 == "webcam").map(|m| m.2));
         assert!(model_image("../app.js").is_none());
     }
 

@@ -36,6 +36,7 @@ preset “{}” not defined on the server	voorinstelling ‘{}’ niet gedefinie
 copies: from 1 to 999	kopieën: van 1 tot 999
 AutoShare print	AutoShare-afdruk
 on a Windows server AutoShare prints images (JPEG, PNG, TIFF, BMP); for PDFs and documents use the printer shared by the program	op een Windows-server drukt AutoShare afbeeldingen af (JPEG, PNG, TIFF, BMP); gebruik voor PDF’s en documenten de printer die het programma deelt
+the printer driver does not answer	het printerstuurprogramma antwoordt niet
 the printer driver did not accept the job within {} minutes (printer off or driver stuck?)	het printerstuurprogramma nam de taak niet aan binnen {} minuten (printer uit of stuurprogramma vastgelopen?)
 Mirror on the server's desktop	Spiegel op het bureaublad van de server
 Hidden in a session without a screen	Verborgen in een sessie zonder scherm
@@ -56,6 +57,14 @@ to separate the photos choose colour or greyscale	kies kleur of grijstinten om d
 invalid scan area	ongeldig scangebied
 SANE scanner for {}	SANE-scanner voor {}
 the scan cannot be put in a PDF	de scan kan niet in een PDF worden gezet
+printer not found	printer niet gevonden
+the driver does not give its settings	het stuurprogramma geeft zijn instellingen niet
+the driver does not accept this size	het stuurprogramma accepteert dit formaat niet
+the printer does not accept {}×{} cm: the driver offers {}×{}	de printer accepteert {}×{} cm niet: het stuurprogramma biedt {}×{}
+the print queue does not accept the job	de afdrukwachtrij accepteert de taak niet
+the print queue did not take the job	de afdrukwachtrij heeft de taak niet aangenomen
+the printer does not open the page	de printer opent de pagina niet
+the printer does not close the page	de printer sluit de pagina niet af
 usbip-win2 is not installed on this PC{}: open Diagnostics and press “Install” next to usbip-win2, then restart the PC	usbip-win2 is niet op deze pc geïnstalleerd{}: open Diagnose en klik op ‘Installeren’ naast usbip-win2, herstart daarna de pc
 repair tried recently	reparatie onlangs geprobeerd
 installer not included in this copy of LanUSB	installatieprogramma niet inbegrepen in deze LanUSB-kopie
@@ -877,6 +886,9 @@ no print queue set for the device	geen afdrukwachtrij ingesteld voor het apparaa
 print queue not read: {}	afdrukwachtrij niet gelezen: {}
 invalid print settings: {}	ongeldige afdrukinstellingen: {}
 this print is no longer there	deze afdruk is er niet meer
+invalid colour data	ongeldige kleurgegevens
+the printer is with another PC	de printer is bij een andere pc
+invalid printer data	ongeldige printergegevens
 the job is no longer in the queue	de taak staat niet meer in de wachtrij
 the job belongs to another workstation: it can only be deleted when it is stuck	de taak is van een andere client: alleen te verwijderen als hij vastzit
 server operator	serverbeheerder
@@ -2407,6 +2419,60 @@ copied here: no other PC connected	hier gekopieerd: geen andere pc verbonden
 Waiting for another PC	Wachten op een andere pc
 copy something to try	kopieer iets om het te proberen
 turn it on on the other PC too: LanUSB → Shared	zet het ook aan op de andere pc: LanUSB → Gedeeld
+red	rood
+orange	oranje
+yellow	geel
+green	groen
+cyan	cyaan
+blue	blauw
+Same as the reference: the eye cannot tell them apart.	Gelijk aan de referentie: met het oog niet te onderscheiden.
+Very close to the reference: the difference only shows side by side.	Heel dicht bij de referentie: het verschil is alleen naast elkaar te zien.
+Different from the reference: the difference shows.	Anders dan de referentie: het verschil is zichtbaar.
+Very different from the reference.	Heel anders dan de referentie.
+Greys lean towards {}.	Grijstinten neigen naar {}.
+Greys are neutral.	De grijstinten zijn neutraal.
+Shadows lean towards {}.	De schaduwen neigen naar {}.
+Black is not very deep.	Het zwart is niet erg diep.
+Some neighbouring greys look the same: detail is lost in shadows or highlights.	Sommige grijstinten naast elkaar zien er gelijk uit: er gaat detail verloren in schaduwen of hoge lichten.
+Colours are far from the expected ones: check nozzles, head and the chosen paper type.	De kleuren wijken sterk af: controleer spuitmondjes, kop en gekozen papiersoort.
+scan cancelled	scan geannuleerd
+The scanner is busy: queued…	De scanner is bezet: in de wachtrij…
+Scanning… {} s	Scannen… {} s
+the scan did not arrive	de scan is niet aangekomen
+The server needs version 0.4.21	De server heeft versie 0.4.21 nodig
+Needs an AutoShare printer	Heeft een AutoShare-printer nodig
+Colour check	Kleurcontrole
+LanUSB prints a sheet of colours, reads it with the scanner and tells how the printer is doing. Keeping one sheet as the reference shows drift over time and lets you bring two printers closer to each other.	LanUSB drukt een vel met kleuren af, leest het met de scanner en vertelt hoe de printer ervoor staat. Met één vel als referentie zie je verloop in de tijd en kun je twee printers dichter bij elkaar brengen.
+I already have the scan in a file	Ik heb de scan al in een bestand
+Print the sheet	Druk het vel af
+On 10 × 15 paper or larger, without trimming it. If it is inkjet let it dry for a couple of minutes.	Op papier van 10 × 15 of groter, zonder bij te snijden. Bij inkjet een paar minuten laten drogen.
+Print the colour sheet	Kleurenvel afdrukken
+Read it	Lees het
+Place it face down on the glass, any way round. Turn off the scanner’s automatic corrections, if it has any.	Leg het met de bedrukte kant op het glas, richting maakt niet uit. Zet automatische correcties van de scanner uit, als die er zijn.
+Read the sheet	Vel lezen
+{} paper	Papier: {}
+profile {}	profiel {}
+no colour profile found: judged without one	geen kleurprofiel gevonden: beoordeling zonder profiel
+reference of {}	referentie van {}
+correction on	correctie aan
+Print the sheet with the correction on? It shows whether it works. If you cancel it is printed without.	Vel afdrukken met de correctie aan? Zo zie je of het werkt. Bij annuleren wordt het zonder correctie afgedrukt.
+ · with correction	 · met correctie
+Colour sheet.png	Kleurenvel.png
+Image not readable: use a JPEG or PNG file.	Afbeelding niet leesbaar: gebruik een JPEG- of PNG-bestand.
+I cannot find the sheet: check that all four black squares in the corners are visible.	Vel niet gevonden: controleer of alle vier zwarte vierkanten in de hoeken zichtbaar zijn.
+out of 100	van 100
+Colours read from the sheet	Van het vel gelezen kleuren
+Compare with	Vergelijken met
+No reference	Geen referentie
+paper	papier
+Replace the reference	Referentie vervangen
+Keep as the reference	Als referentie bewaren
+Correct this printer	Deze printer corrigeren
+Remove the correction	Correctie verwijderen
+A scanner is not a measuring instrument: the score is indicative, comparing sheets read with the same scanner is reliable. The correction is gentle, applies to this printer and this paper and is used by “Print photos”.	Een scanner is geen meetinstrument: de score is een indicatie, vellen van dezelfde scanner vergelijken is betrouwbaar. De correctie is licht, geldt voor deze printer en dit papier en werkt in “Foto’s afdrukken”.
+Reference saved	Referentie opgeslagen
+Correction saved: “Print photos” uses it from now on. Print the sheet again to see the difference.	Correctie opgeslagen: “Foto’s afdrukken” gebruikt die vanaf nu. Druk het vel opnieuw af om het verschil te zien.
+Correction removed	Correctie verwijderd
 One mouse and keyboard for several PCs	Eén muis en toetsenbord voor meerdere pc’s
 The pointer moves from one PC to the next by crossing the screen edge.	De aanwijzer gaat via de schermrand van de ene pc naar de andere.
 The server needs an update for this.	De server moet hiervoor worden bijgewerkt.
@@ -2950,7 +3016,6 @@ There are new things to try	Er zijn nieuwe dingen om te proberen
 Photo booth, studio shooting, customers with a phone, labels, reprint, shared clipboard and one mouse for several PCs.	Fotohokje, studiofotografie, klanten met een telefoon, etiketten, opnieuw afdrukken, gedeeld klembord en één muis voor meerdere pc’s.
 See the tools	Hulpmiddelen bekijken
 Needs an AutoShare webcam	Heeft een AutoShare-webcam nodig
-Needs an AutoShare printer	Heeft een AutoShare-printer nodig
 The server needs version 0.4.9	De server heeft versie 0.4.9 nodig
 The server needs version 0.4.4	De server heeft versie 0.4.4 nodig
 Photos and printing	Foto’s en afdrukken
@@ -2970,6 +3035,7 @@ Control room	Regiekamer
 All the webcams together on one screen	Alle webcams samen op één scherm
 Tests and tools	Tests en hulpmiddelen
 The server’s connection shared with the clients, and its Wi‑Fi	De verbinding van de server gedeeld met de clients, en zijn wifi
+The printer rates itself with the scanner: greys, blacks, colours and comparison with a reference	De printer beoordeelt zichzelf met de scanner: grijs, zwart, kleuren en vergelijking met een referentie
 Speed, latency and stability to the server	Snelheid, vertraging en stabiliteit naar de server
 Buttons, sticks, rumble and drift	Knoppen, sticks, trillen en drift
 Keys, rate in Hz, faulty double clicks, bar codes	Toetsen, frequentie in Hz, foute dubbelklikken, streepjescodes
@@ -3191,6 +3257,16 @@ All the server webcams together, small to stay light. Click one to open it in fu
 Columns	Kolommen
 automatic	automatisch
 No webcam available right now.	Nu geen webcam beschikbaar.
+The browser blocked the small window	De browser heeft het kleine venster geblokkeerd
+Printer not connected	Printer niet verbonden
+Disconnected	Niet verbonden
+Stopped	Gestopt
+as physical USB on this PC	als fysieke USB op deze pc
+as physical USB on {}	als fysieke USB op {}
+Another printer	Een andere printer
+Paper and inks come from the PC using it: one moment…	Papier en inkt komen van de pc die hem gebruikt: een ogenblik…
+This printer does not report paper and inks.	Deze printer meldt papier en inkt niet.
+Open it by itself when I take a printer	Vanzelf openen als ik een printer neem
  · reconnecting…	 · opnieuw verbinden…
 Video not available: 	Video niet beschikbaar: 
 The video stopped	De video is gestopt
@@ -3255,10 +3331,8 @@ Profile name	Profielnaam
 The scanner did not say what it can do: usual resolutions.	De scanner gaf niet aan wat hij kan: gebruikelijke resoluties.
 Scanner: up to {} dpi, glass {} × {} cm.	Scanner: tot {} dpi, glas {} × {} cm.
 I cannot find the original: drag on the glass to choose the area.	Origineel niet gevonden: sleep op het glas om het gebied te kiezen.
-scan cancelled	scan geannuleerd
 Your turn: place the original on the glass.	Jouw beurt: leg het origineel op het glas.
 Queued{}…	In de wachtrij{}…
-Scanning… {} s	Scannen… {} s
 preview did not arrive	voorbeeld niet aangekomen
 Area found: move it or change it by dragging the corners.	Gebied gevonden: verplaats het of wijzig het door aan de hoeken te slepen.
 Drag on the glass to choose the area, or scan everything.	Sleep op het glas om het gebied te kiezen, of scan alles.
@@ -3342,6 +3416,10 @@ Instant photos with a white frame	Instantfoto’s met wit kader
 Gentle	Licht
 Strong	Sterk
 photo not improved	foto niet verbeterd
+Loaded roll: {} {} cm	Geplaatste rol: {} {} cm
+{} cm roll	Rol van {} cm
+ to trim	 bij te snijden
+ (glossy only)	 (alleen glanzend)
 lights	lichten
 darks	donkere tinten
 The quick brown fox jumps	Pa’s wijze lynx bezag vroom het fikse aquaduct
@@ -3378,7 +3456,11 @@ See how it was	Bekijk hoe het was
 Drag the photo inside its frame to move it, use the wheel to zoom it.	Sleep de foto binnen het kader om hem te verplaatsen, gebruik het wiel om te zoomen.
 Copies of each sheet	Kopieën van elk vel
 Save the sheets	Vellen opslaan
+Sizes created in Windows	In Windows gemaakte formaten
+Driver sizes	Formaten van het stuurprogramma
  (set now)	 (nu ingesteld)
+Length mm	Lengte mm
+to suit the photo	naar de foto
 In the frame	In het kader
 Photos per strip	Foto’s per strook
 Sheets per side	Vellen per zijde
@@ -3403,6 +3485,14 @@ Sheet {} of {}	Vel {} van {}
 The chosen size does not fit on this paper.	Het gekozen formaat past niet op dit papier.
 Improve this one too	Deze ook verbeteren
 Leave this one as it is	Deze zo laten
+Another roll is loaded right now: load the {} cm one.	Er zit nu een andere rol in: plaats die van {} cm.
+The printer cuts {} cm wide: trim the sides along the marks.	De printer snijdt {} cm breed: snijd de zijkanten bij langs de tekens.
+Ribbon {}: two photos at a time, already cut. There are {}: one more avoids wasting half a ribbon panel.	Lint {}: twee foto’s tegelijk, al gesneden. Het zijn er {}: met één erbij gaat er geen half lintpaneel verloren.
+Ribbon {}: two photos at a time, already cut.	Lint {}: twee foto’s tegelijk, al gesneden.
+See on {} paper	Bekijken op papier: {}
+See on paper	Bekijken op papier
+Colour correction of this printer	Kleurcorrectie van deze printer
+Blacks and colours as this paper can print them ({}). The real sheet also depends on the light.	Zwart en kleuren zoals dit papier ze kan weergeven ({}). Het echte vel hangt ook van het licht af.
 Improving the photos… {} to go	Foto’s verbeteren… nog {}
 Print it, then measure the horizontal ruler and write the number on the left.	Druk het af, meet de horizontale liniaal en schrijf het getal links.
 Right size: no correction.	Juiste maat: geen correctie.
@@ -3426,8 +3516,10 @@ sheet not created	vel niet gemaakt
 calendar	kalender
 Sheet {} of {}…	Vel {} van {}…
 Sheets saved in the Downloads folder	Vellen opgeslagen in de map Downloads
-Sending sheet {} of {}…	Vel {} van {} verzenden…
+Preparing photo {} of {}…	Foto {} van {} wordt voorbereid…
 sending stopped	verzenden gestopt
+Sending {} photos…	{} foto’s worden verzonden…
+Sending sheet {} of {}…	Vel {} van {} verzenden…
 Photo queued for printing	Foto in de afdrukwachtrij
 {} sheets queued for printing	{} vellen in de afdrukwachtrij
 Not sent: 	Niet verzonden: 
@@ -3438,24 +3530,30 @@ Matte	Mat
 {} custom length	{} op maat
 Maintenance tank: {}% free	Onderhoudstank: {}% vrij
 Tank free	Tank vrij
+Roll put back at {}. If it is new, set the paper type and metres in the Epson Maintenance Tool, “Paper Settings”: the printer cannot tell by itself and keeps the previous count.	Rol teruggeplaatst om {}. Is hij nieuw, stel dan papiersoort en meters in het Epson-onderhoudsprogramma in, “Papierinstellingen”: de printer merkt het niet zelf en telt door met de oude waarde.
 Ribbon {}	Lint {}
 Ribbon	Lint
 for {} prints	voor {} afdrukken
+or {} of {}	of {} van {}
 print left	afdruk over
 prints left	afdrukken over
 about {} photos {}	ongeveer {} foto’s {}
+New roll?	Nieuwe rol?
 Paper, inks and formats	Papier, inkten en formaten
 read just now	zojuist gelezen
 read {} minutes ago	{} minuten geleden gelezen
 read on {}	gelezen op {}
-Stopped	Gestopt
 Inks	Inkten
 and maintenance tank	en onderhoudstank
 Loaded paper	Geladen papier
 left on the roll	over op de rol
 already made	al gemaakt
+if you print {}	als je {} afdrukt
 with a new ribbon	met een nieuw lint
 The count is for the ribbon, not the paper: the loaded paper may be a different size.	De telling is van het lint, niet van het papier: het geladen papier kan een ander formaat hebben.
+“Print photos” sends the {} two at a time and the printer cuts them.	“Foto’s afdrukken” stuurt de {} per twee en de printer snijdt ze.
+A small window that stays above the others	Een klein venster dat boven de andere blijft
+Keep in view	In beeld houden
 trimmed	bijgesneden
 any length	vrije lengte
 Sizes ready with this roll	Formaten klaar met deze rol

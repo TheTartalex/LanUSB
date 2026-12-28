@@ -428,7 +428,7 @@ impl JobsService {
                 let title = format!("LanUSB {} {name}", &id.0.simple().to_string()[..8]);
                 // CUPS non guarda orientamento e profilo colore delle foto.
                 let ready = if cfg!(windows) { None } else { crate::photo_prep::for_cups(file) };
-                let r = self.sink.submit(&queue, ready.as_deref().unwrap_or(file), &title, settings).map_err(|e| e.to_string());
+                let r = self.sink.submit(&queue, ready.as_deref().unwrap_or(file), &title, &for_printer(&queue, settings)).map_err(|e| e.to_string());
                 let r = r.and_then(|job_ref| self.watch_print(id, &queue, &job_ref));
                 self.notes.lock().unwrap_or_else(std::sync::PoisonError::into_inner).remove(&id);
                 let _ = ready.map(std::fs::remove_file);
@@ -581,6 +581,23 @@ pub fn safe_name(name: &str) -> String {
     } else {
         s
     }
+}
+
+/// Quello che serve al driver e che chi stampa non sa: la carta montata nelle
+/// stampanti a rotolo e, nelle DNP, le copie come pagine dello stesso lavoro
+/// (con il nastro doppio ne escono due per volta, già tagliate).
+fn for_printer(queue: &str, s: &PrintSettings) -> PrintSettings {
+    let mut s = s.clone();
+    let roll = s.media_type.is_none() && s.media.as_deref().is_some_and(|m| m.starts_with("mm:"));
+    if !cfg!(windows) || (!roll && s.copies < 2) {
+        return s;
+    }
+    let Some(driver) = lanusb_core::spooler::windows_queue_state(queue).map(|q| q.driver) else { return s };
+    if roll && crate::surelab::is_one(&driver) {
+        s.media_type = crate::surelab::status(&driver).and_then(|(r, _)| r.kind);
+    }
+    s.pages |= s.copies <= 100 && crate::dnp::model(&driver).is_some();
+    s
 }
 
 #[cfg(test)]

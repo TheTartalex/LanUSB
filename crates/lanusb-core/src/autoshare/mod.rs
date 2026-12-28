@@ -8,6 +8,7 @@ pub mod pdf;
 pub mod print;
 pub mod remoteapp;
 pub mod scan;
+pub mod winprint;
 
 use crate::model::DeviceKind;
 use serde::{Deserialize, Serialize};

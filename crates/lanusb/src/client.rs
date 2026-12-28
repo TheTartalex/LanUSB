@@ -1079,6 +1079,12 @@ impl ApiClient {
         Self::decode(self.send(self.http.put(self.url(&format!("/devices/{key}/settings"))).json(s)).await?).await
     }
 
+    /// Consumabili di una stampante presa in USB fisico. Falso: il server non li vuole.
+    pub async fn put_supplies(&self, key: &str, client: &str, st: &crate::supplies::PrinterStatus) -> anyhow::Result<bool> {
+        let r = self.send(self.http.put(self.url(&format!("/devices/{}/supplies", enc(key)))).query(&[("client", client)]).json(st)).await?;
+        Ok(r.status().is_success())
+    }
+
     /// Toglie dall'elenco un dispositivo scollegato (le impostazioni restano).
     pub async fn forget(&self, key: &str) -> anyhow::Result<()> {
         let r = self.send(self.http.delete(self.url(&format!("/devices/{}", enc(key))))).await?;
@@ -1857,6 +1863,9 @@ pub async fn run_use(
         bail!("{}", lanusb_core::tr!(format!("collegamento USB/IP a {host} ({busid}) non riuscito"), format!("USB/IP connection to {host} ({busid}) failed")));
     }
 
+    // Finché la stampante è qui, inchiostri e carta li legge questo PC.
+    let _supplies = (device.kind == lanusb_core::model::DeviceKind::Printer).then(|| AbortOnDrop(tokio::spawn(tell_supplies(api.clone(), device.clone(), opts.client_name.clone()))));
+
     // 3. Segni di vita con lo stato di lavoro, fino a fine uso.
     let mut handoff_shown = false;
     let end = loop {
@@ -1914,6 +1923,31 @@ pub async fn run_use(
         api.release(session).await.ok();
     }
     Ok(end)
+}
+
+/// Legge ogni minuto i consumabili della stampante presa in USB fisico, dalla
+/// coda di stampa di questo PC, e li manda al server: li vedono tutti.
+async fn tell_supplies(api: ApiClient, d: DeviceView, client: String) {
+    loop {
+        // Windows impiega qualche secondo a rimettere la coda in linea.
+        tokio::time::sleep(Duration::from_secs(8)).await;
+        let dev = d.clone();
+        let queue = tokio::task::spawn_blocking(move || {
+            let list = lanusb_core::spooler::system_spooler().queue_details().ok()?;
+            lanusb_core::spooler::find_queue(&list, dev.vid, dev.pid, dev.serial.as_deref(), &dev.name)
+        });
+        if let Ok(Some(q)) = queue.await {
+            if let Some(st) = crate::supplies::printer_status(&q).await {
+                match api.put_supplies(&d.key.0, &client, &st).await {
+                    Ok(true) => {}
+                    // Server di prima: non sa che farsene.
+                    Ok(false) => return,
+                    Err(e) => tracing::debug!("consumabili di {} non mandati: {e:#}", d.name),
+                }
+            }
+        }
+        tokio::time::sleep(Duration::from_secs(52)).await;
+    }
 }
 
 /// Chiude il compito quando esce di scena (anche su `return` anticipato o `?`).

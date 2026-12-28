@@ -235,6 +235,8 @@ pub struct Server {
     disktest: crate::disktest::Tests,
     /// Stampanti senza coda: ultimo tentativo di trovarla da soli.
     queue_probe: Mutex<HashMap<DeviceKey, std::time::Instant>>,
+    /// Consumabili delle stampanti in USB fisico, letti dal PC che le ha.
+    lent_supplies: Mutex<HashMap<DeviceKey, (std::time::Instant, serde_json::Value)>>,
     /// Code di stampa del sistema: lavori fermi, ripartenze, «Stampa immagini».
     print_watch: Mutex<crate::printq::Watch>,
     /// Code messe in pausa da noi per un prestito USB (anche su disco).
@@ -364,6 +366,7 @@ impl Server {
             cast: Arc::default(),
             serial: Default::default(),
             queue_probe: Mutex::new(HashMap::new()),
+            lent_supplies: Mutex::new(HashMap::new()),
             print_watch: Mutex::new(Default::default()),
             paused: Mutex::new(crate::printq::PausedQueues::open(&cfg.data_dir)),
             local_clients: Mutex::new(Default::default()),
@@ -422,7 +425,10 @@ impl Server {
             .route("/api/v1/devices/{key}/scan", post(submit_scan))
             .route("/api/v1/devices/{key}/print", post(submit_print).layer(axum::extract::DefaultBodyLimit::max(crate::jobs::MAX_PRINT_BYTES)))
             .route("/api/v1/devices/{key}/jobs", get(list_jobs))
-            .route("/api/v1/devices/{key}/supplies", get(printer_supplies))
+            .route("/api/v1/devices/{key}/supplies", get(printer_supplies).put(lent_supplies))
+            .route("/api/v1/devices/{key}/print-paper", get(print_paper))
+            .route("/api/v1/colors", get(colors_get))
+            .route("/api/v1/devices/{key}/colors", axum::routing::put(colors_put))
             .route("/api/v1/devices/{key}/print-queue", get(print_queue))
             .route("/api/v1/devices/{key}/print-queue/unblock", post(print_queue_unblock))
             .route("/api/v1/devices/{key}/print-queue/{id}", axum::routing::delete(print_queue_delete))
@@ -1231,7 +1237,7 @@ async fn info(State(s): State<Arc<Server>>) -> Json<ServerInfo> {
 
 /// Vedi [`ServerInfo::features`]. Con `manage` i client abbinati aprono le
 /// impostazioni dei dispositivi e creano il pacchetto dei log.
-pub const FEATURES: &[&str] = &["zstd", "range", "chunks", "zip", "patches", "video-adaptive", "scan-split", "print-caps", "feeder-all", "post", "probe", "wake", "usage", "exchange-chunks", "timelapse", "hooks", "clip", "thumb", "restart", "desk", "cast", "motion", "guests", "serial", "reprint", "tether", "disktest", "groups", "tablets", "shop", "choice", "forget", "alerts"];
+pub const FEATURES: &[&str] = &["zstd", "range", "chunks", "zip", "patches", "video-adaptive", "scan-split", "print-caps", "feeder-all", "post", "probe", "wake", "usage", "exchange-chunks", "timelapse", "hooks", "clip", "thumb", "restart", "desk", "cast", "motion", "guests", "serial", "reprint", "tether", "disktest", "groups", "tablets", "shop", "choice", "forget", "alerts", "print-paper", "lent-supplies"];
 
 async fn devices(State(s): State<Arc<Server>>) -> Json<Vec<DeviceView>> {
     let now = s.now();
@@ -2489,16 +2495,124 @@ async fn list_jobs(State(s): State<Arc<Server>>, Path(key): Path<String>) -> Jso
 
 /// Stato della stampante e livelli dei consumabili (inchiostro, nastro), letti
 /// dalla coda di stampa del sistema. Vuoto se la coda non li riporta.
-async fn printer_supplies(State(s): State<Arc<Server>>, Path(key): Path<String>) -> ApiResult<crate::supplies::PrinterStatus> {
-    let queue = {
+async fn printer_supplies(State(s): State<Arc<Server>>, Path(key): Path<String>) -> ApiResult<serde_json::Value> {
+    // Sempre un oggetto intero: i client più vecchi si aspettano gli elenchi.
+    let empty = || serde_json::to_value(crate::supplies::PrinterStatus::default()).unwrap_or_default();
+    let key = DeviceKey(key);
+    let (queue, lent) = {
         let g = s.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        match g.devices.get(&DeviceKey(key)) {
-            Some(e) => e.settings.printer_queue.clone(),
+        match g.devices.get(&key) {
+            Some(e) => (e.settings.printer_queue.clone(), e.arbiter.holder_client().is_some()),
             None => return err(StatusCode::NOT_FOUND, lanusb_core::tr!("dispositivo sconosciuto", "unknown device")),
         }
     };
-    let Some(queue) = queue else { return Ok(Json(Default::default())) };
-    Ok(Json(crate::supplies::printer_status(&queue).await.unwrap_or_default()))
+    if lent {
+        // La stampante è attaccata a un altro PC: vale quello che dice lui.
+        let g = s.lent_supplies.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        return Ok(Json(g.get(&key).filter(|(at, _)| at.elapsed() < LENT_SUPPLIES).map(|(_, v)| v.clone()).unwrap_or_else(empty)));
+    }
+    let Some(queue) = queue else { return Ok(Json(empty())) };
+    Ok(Json(crate::supplies::printer_status(&queue).await.and_then(|v| serde_json::to_value(v).ok()).unwrap_or_else(empty)))
+}
+
+/// Campioni e correzioni dei colori: stampante → carta → dati (`colori.json`).
+type Colors = std::collections::BTreeMap<String, std::collections::BTreeMap<String, serde_json::Value>>;
+
+fn colors_read(s: &Server) -> Colors {
+    std::fs::read(s.cfg.data_dir.join("colori.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+}
+
+async fn colors_get(State(s): State<Arc<Server>>) -> Json<Colors> {
+    Json(tokio::task::spawn_blocking(move || colors_read(&s)).await.unwrap_or_default())
+}
+
+#[derive(serde::Deserialize)]
+struct ColorsQuery {
+    paper: String,
+}
+
+async fn colors_put(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInfo<SocketAddr>, who: Option<axum::Extension<AuthClient>>, Path(key): Path<String>, Query(q): Query<ColorsQuery>, Json(v): Json<serde_json::Value>) -> ApiResult<()> {
+    let by = may_manage(&s, &addr, &who)?;
+    let known = s.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner).devices.contains_key(&DeviceKey(key.clone()));
+    let curves = |c: &serde_json::Value| c.as_array().is_some_and(|c| c.len() == 3 && c.iter().all(|c| c.as_array().is_some_and(|c| (2..=64).contains(&c.len()) && c.iter().all(|n| n.as_f64().is_some_and(|n| (0.0..=255.0).contains(&n))))));
+    let good = known && ["any", "gloss", "satin", "matte"].contains(&q.paper.as_str()) && v.is_object() && v.to_string().len() <= 32 << 10 && v.get("curves").is_none_or(|c| c.is_null() || curves(c));
+    if !good {
+        return err(StatusCode::BAD_REQUEST, lanusb_core::tr!("dati dei colori non validi", "invalid colour data"));
+    }
+    static ONE: Mutex<()> = Mutex::new(());
+    let done = tokio::task::spawn_blocking(move || {
+        let _one = ONE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut all = colors_read(&s);
+        all.entry(key.clone()).or_default().insert(q.paper.clone(), v);
+        let path = s.cfg.data_dir.join("colori.json");
+        let tmp = path.with_extension("tmp");
+        std::fs::write(&tmp, serde_json::to_vec(&all).unwrap_or_default()).and_then(|()| std::fs::rename(&tmp, &path)).map(|()| tracing::info!("colori di {key} ({}) aggiornati da {}", q.paper, by.as_deref().unwrap_or("server")))
+    });
+    match done.await {
+        Ok(Ok(())) => Ok(Json(())),
+        Ok(Err(e)) => err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
+        Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
+    }
+}
+
+/// Dopo tanto senza notizie dal PC che ha la stampante non si mostra più niente.
+const LENT_SUPPLIES: Duration = Duration::from_secs(300);
+
+/// Consumabili letti dal PC che ha la stampante in USB fisico.
+async fn lent_supplies(State(s): State<Arc<Server>>, who: Option<axum::Extension<AuthClient>>, Path(key): Path<String>, Query(q): Query<JobClientQuery>, Json(v): Json<serde_json::Value>) -> ApiResult<()> {
+    let key = DeviceKey(key);
+    let by = requester(&who, q.client.as_deref());
+    {
+        let g = s.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let Some(e) = g.devices.get(&key) else { return err(StatusCode::NOT_FOUND, lanusb_core::tr!("dispositivo sconosciuto", "unknown device")) };
+        if by.is_none() || e.arbiter.holder_client() != by.as_deref() {
+            return err(StatusCode::FORBIDDEN, lanusb_core::tr!("la stampante è di un altro PC", "the printer is with another PC"));
+        }
+    }
+    let good = v.is_object() && v.get("supplies").is_some_and(serde_json::Value::is_array) && v.get("reasons").is_some_and(serde_json::Value::is_array) && v.to_string().len() <= 16 << 10;
+    if !good {
+        return err(StatusCode::BAD_REQUEST, lanusb_core::tr!("dati della stampante non validi", "invalid printer data"));
+    }
+    s.lent_supplies.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(key, (std::time::Instant::now(), v));
+    Ok(Json(()))
+}
+
+/// Che carta c'è sotto: superficie e, se si trova il profilo colore del
+/// driver, il nero più scuro e come cambiano i colori ([`crate::icc`]).
+#[derive(serde::Serialize, Default, Clone)]
+struct PrintPaper {
+    finish: Option<&'static str>,
+    paper: Option<String>,
+    profile: Option<String>,
+    black: Option<f64>,
+    /// Tabella 17×17×17 da sRGB a sRGB stampato, in base64.
+    table: Option<String>,
+}
+
+async fn print_paper(State(s): State<Arc<Server>>, who: Option<axum::Extension<AuthClient>>, Path(key): Path<String>, Query(q): Query<JobClientQuery>) -> ApiResult<PrintPaper> {
+    let client = requester(&who, q.client.as_deref()).unwrap_or_default();
+    let (dev, _) = s.job_target(&key, &client, JobKind::Print)?;
+    let Some(queue) = dev.printer_queue else { return Ok(Json(PrintPaper::default())) };
+    let done = tokio::task::spawn_blocking(move || {
+        use base64::Engine as _;
+        let mut out = PrintPaper::default();
+        let driver = lanusb_core::spooler::windows_queue_state(&queue).map(|q| q.driver).unwrap_or_else(|| queue.replace('_', " "));
+        let mut said = None;
+        if let Some((r, _)) = crate::surelab::is_one(&driver).then(|| crate::surelab::status(&driver)).flatten() {
+            out.paper = r.paper.map(|p| p.2).filter(|n| !n.is_empty());
+            out.finish = out.paper.as_deref().and_then(crate::surelab::finish);
+            // Il profilo dell'ultima stampa vale solo per la stessa superficie.
+            said = r.profile.filter(|p| out.finish.is_none() || crate::surelab::finish(p) == out.finish);
+        }
+        if let Some((name, p)) = crate::icc::find(said.as_deref(), &driver, out.finish) {
+            out.finish = out.finish.or_else(|| crate::surelab::finish(&name));
+            out.black = Some(p.black());
+            out.table = Some(base64::engine::general_purpose::STANDARD.encode(p.table()));
+            out.profile = Some(name);
+        }
+        out
+    });
+    Ok(Json(done.await.unwrap_or_default()))
 }
 
 /// Coda di stampa del sistema del dispositivo (vedi [`crate::printq`]).
@@ -2695,7 +2809,12 @@ async fn print_caps(State(s): State<Arc<Server>>, who: Option<axum::Extension<Au
     let client = requester(&who, q.client.as_deref()).unwrap_or_default();
     let (dev, _) = s.job_target(&key, &client, JobKind::Print)?;
     let Some(queue) = dev.printer_queue else { return Ok(Json(Default::default())) };
-    Ok(Json(tokio::task::spawn_blocking(move || s.jobs.print_caps(&queue)).await.unwrap_or_default()))
+    let caps = tokio::task::spawn_blocking(move || {
+        let mut c = s.jobs.print_caps(&queue);
+        c.roll = lanusb_core::spooler::windows_queue_state(&queue).is_some_and(|q| crate::surelab::is_one(&q.driver));
+        c
+    });
+    Ok(Json(caps.await.unwrap_or_default()))
 }
 
 /// Risoluzioni, area e originali dello scanner, come li dichiara il driver.

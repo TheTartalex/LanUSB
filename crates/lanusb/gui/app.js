@@ -470,7 +470,7 @@ const SUPPLIES = {};
 function refreshSupplies(devs) {
   const now = Date.now();
   for (const d of devs) {
-    if (d.kind !== 'printer' || !d.printer_queue || !d.online) continue;
+    if (d.kind !== 'printer' || (!d.printer_queue && !holderOf(d)) || !d.online) continue;
     const c = SUPPLIES[d.key];
     if (c && (c.loading || now - c.at < 60000)) continue;
     SUPPLIES[d.key] = { at: now, loading: true, data: c && c.data };
@@ -1178,6 +1178,7 @@ async function deviceAction(a, key) {
     if (a === 'borrow' && !(await sure(L(`Prendere ${d.name} intero su questo PC? Gli altri client non potranno usarlo finché non lo restituisci.`, `Take the whole ${d.name} on this PC? Other clients cannot use it until you give it back.`)))) return;
     // Mouse, tastiera e Bluetooth attaccati al server servono a chi ci lavora davanti.
     if (a !== 'borrow' && !S.local && (d.kind === 'bluetooth' || (d.kind === 'input' && /mouse|keyboard|tastiera|trackball/i.test(d.name))) && !(await sure(L(`Prendere ${d.name}? Chi è davanti al server resta senza finché non lo rilasci.`, `Take ${d.name}? Whoever sits at the server is left without it until you release it.`)))) return;
+    if (d.kind === 'printer' && miniAuto() && !S.local) miniWindow(key, true).catch(() => {});
     await act(() => call(`/api/use/${enc(key)}`, { method: 'POST', json: { name: d.name, urgent: a === 'urgent', borrow: a === 'borrow' } }), L(`Richiesta di ${d.name} inviata`, `Request for ${d.name} sent`));
   } else if (a === 'fav' || a === 'unfav' || a === 'fav-stream') {
     const stream = a === 'fav-stream';

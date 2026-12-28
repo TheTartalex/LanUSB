@@ -21,6 +21,7 @@ pub mod exchange;
 pub mod favorites;
 pub mod hooks;
 pub mod hotfolder;
+pub mod icc;
 pub mod improve;
 pub mod look;
 pub mod mcp;

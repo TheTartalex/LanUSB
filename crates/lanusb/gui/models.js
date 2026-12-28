@@ -6,7 +6,7 @@
 
 const M3 = (() => {
   const TURN = 30;                                        // fotogrammi del giro
-  const NAMES = 'dnp surelab photo_printer lab_printer printer scanner webcam medical_camera still_camera storage disk license_key audio microphone keyboard mouse controller sim_rig vr printer3d laser cnc bluetooth network serial phone other'.split(' ');
+  const NAMES = 'dnp surelab kodak68 kodak69 photo_printer lab_printer printer scanner webcam medical_camera still_camera storage disk license_key audio microphone keyboard mouse controller sim_rig vr printer3d laser cnc bluetooth network serial phone other'.split(' ');
 
   // Il modellino giusto: dal nome, poi dalla categoria, poi dal tipo.
   function which(d) {
@@ -14,7 +14,7 @@ const M3 = (() => {
     if (String(d.key || '').startsWith('tel-')) return 'phone';
     if (NAMES.includes(d.special)) return d.special;
     const near = { midi: 'audio', radio: 'network', tablet: 'other', deck: 'keyboard', barcode: 'other', ups: 'other' }[d.special]; if (near) return near;
-    if (d.kind === 'printer') return /\bds-?[68]20/.test(n) ? 'dnp' : /sure\s?lab|\b(sl-?)?d[78]00\b/.test(n) ? 'surelab' : /\b(dnp|ds-?\d{2,3}|qw-?410|rx-?1|cp-?d\d|citizen c[xyw]|hiti|selphy|sinfonia|mitsubishi)/.test(n) ? 'photo_printer' : /sl-?d\d|frontier|minilab/.test(n) ? 'lab_printer' : 'printer';
+    if (d.kind === 'printer') return /\bds-?[68]20/.test(n) ? 'dnp' : /sure\s?lab|\b(sl-?)?d[78]00\b/.test(n) ? 'surelab' : /\bkodak\b.*\b69\d\d\b/.test(n) ? 'kodak69' : /\bkodak\b.*\b(68\d\d|605|70\d\d)\b/.test(n) ? 'kodak68' : /\b(dnp|ds-?\d{2,3}|qw-?410|rx-?1|cp-?d\d|citizen c[xyw]|hiti|selphy|sinfonia|mitsubishi)/.test(n) ? 'photo_printer' : /sl-?d\d|frontier|minilab/.test(n) ? 'lab_printer' : 'printer';
     if (d.kind === 'webcam') return /futudent|procam|intraoral|dental|endoscop|microscop/.test(n) ? 'medical_camera' : 'webcam';
     if (d.kind === 'storage') return /ultra|cruzer|stick|flash|datatraveler|pen|usb 3/.test(n) && !/ssd|hdd|portable/.test(n) ? 'storage' : 'disk';
     if (d.kind === 'audio') return /mic|yeti|mv7|mv88|nt-?usb|shure/.test(n) ? 'microphone' : 'audio';

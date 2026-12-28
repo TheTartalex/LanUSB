@@ -46,6 +46,13 @@ pub struct Reading {
     pub tank: Option<u8>,
     /// Larghezza (mm), centimetri rimasti e nome della carta.
     pub paper: Option<(u32, u32, String)>,
+    /// Codice del tipo di carta del driver (724 lucida, 723 satinata…).
+    pub kind: Option<u32>,
+    /// Ora in cui il rotolo è stato rimesso, se dopo nessuno ha detto al
+    /// driver che carta è: i metri sono quelli del rotolo di prima.
+    pub swapped: Option<u32>,
+    /// Profilo colore usato dal driver per l'ultima stampa.
+    pub profile: Option<String>,
     /// Rotolo tolto.
     pub no_paper: bool,
     pub status: Option<u32>,
@@ -75,7 +82,7 @@ fn values(line: &str, key: &str) -> Option<Vec<i64>> {
 
 /// Gli ultimi valori scritti nel log.
 pub fn parse(text: &str) -> Reading {
-    let mut r = Reading::default();
+    let mut r = Reading { swapped: swapped(text), profile: profile(text), ..Default::default() };
     let (mut paper, mut ink) = (false, false);
     for l in text.lines().rev() {
         let mut hit = true;
@@ -92,6 +99,7 @@ pub fn parse(text: &str) -> Reading {
                 }
                 (Some(cm), Some(w)) if (80..=330).contains(&w) => {
                     r.paper = Some((w, cm, paper_name(l)));
+                    r.kind = one("PaperType").or(r.kind);
                     // Senza nome si guarda la riga prima della stessa carta.
                     paper = r.paper.as_ref().is_some_and(|p| !p.2.is_empty());
                 }
@@ -121,6 +129,28 @@ pub fn parse(text: &str) -> Reading {
     r
 }
 
+fn profile(text: &str) -> Option<String> {
+    text.lines().rev().filter(|l| l.contains("GetReasonableOutputProfile")).filter_map(|l| l.split_once("out_strFileName:")).map(|(_, t)| t.split(" [EPSON").next().unwrap_or(t).trim().to_string()).find(|t| t.to_ascii_lowercase().ends_with(".icc"))
+}
+
+/// Quando il rotolo è stato tolto e rimesso senza dire al driver che carta è
+/// (`SetPrinterInformation`, dalle impostazioni della carta di Epson).
+fn swapped(text: &str) -> Option<u32> {
+    let (mut out, mut at) = (false, None);
+    for l in text.lines().filter(|l| l.contains("PaperRemaining[")) {
+        if l.contains("SetPrinterInformation") {
+            (out, at) = (false, None);
+        } else if let Some(w) = values(l, "PaperWidth").map(|v| v[0]) {
+            if w == 0 {
+                (out, at) = (true, None);
+            } else if out && (80..=330).contains(&w) {
+                (out, at) = (false, l.split('\t').nth(1).and_then(clock));
+            }
+        }
+    }
+    at
+}
+
 /// «PaperTypeName[Epson SLP-SP Glossy [Family]][EPSON SL-D800…» → «Epson SLP-SP Glossy».
 fn paper_name(line: &str) -> String {
     let Some((_, t)) = line.split_once("PaperTypeName[") else { return String::new() };
@@ -129,7 +159,7 @@ fn paper_name(line: &str) -> String {
 }
 
 /// Superficie della carta dal nome.
-fn finish(name: &str) -> Option<&'static str> {
+pub fn finish(name: &str) -> Option<&'static str> {
     let n = name.to_ascii_lowercase();
     [("gloss", "gloss"), ("luster", "satin"), ("lustre", "satin"), ("satin", "satin"), ("semigloss", "satin"), ("matt", "matte")].iter().rev().find(|(w, _)| n.contains(w)).map(|(_, f)| *f)
 }
@@ -184,7 +214,7 @@ pub fn apply(r: &Reading, age: u64, st: &mut PrinterStatus) {
         if *cm <= FEW_CM {
             add("media-low-warning".into());
         }
-        st.paper = Some(Paper { kind: "roll", size: None, width_mm: Some(*width), left_cm: Some(*cm), finish: finish(name), name: Some(name.clone()).filter(|n| !n.is_empty()), left: None, full: None });
+        st.paper = Some(Paper { kind: "roll", size: None, width_mm: Some(*width), left_cm: Some(*cm), finish: finish(name), name: Some(name.clone()).filter(|n| !n.is_empty()), left: None, full: None, swapped: r.swapped.map(|c| format!("{:02}:{:02}", c / 3600, c / 60 % 60)) });
     }
     if age <= FRESH {
         match r.status {
@@ -278,7 +308,7 @@ mod tests {
         assert_eq!(r.inks, [("y", 61), ("lc", 64), ("c", 80), ("lm", 23), ("k", 73), ("m", 36)]);
         assert_eq!((r.tank, r.status, r.no_paper), (Some(92), Some(4), false));
         assert_eq!(r.paper, Some((127, 4017, "Epson SLP-SP Glossy".into())));
-        assert_eq!(r.clock, Some(18 * 3600 + 21 * 60 + 43));
+        assert_eq!((r.clock, r.kind, r.swapped), (Some(18 * 3600 + 21 * 60 + 43), Some(724), None));
         let mut st = PrinterStatus { state: Some("idle".into()), ..Default::default() };
         apply(&r, 1, &mut st);
         assert_eq!(st.supplies.iter().map(|s| s.level.unwrap()).collect::<Vec<_>>(), [73, 80, 64, 36, 23, 61, 92]);
@@ -311,6 +341,21 @@ mod tests {
         let mut st = PrinterStatus::default();
         apply(&r, 3, &mut st);
         assert!(st.reasons.contains(&"fault-21301-error".into()) && st.reasons.contains(&"media-low-warning".into()), "{:?}", st.reasons);
+    }
+
+    #[test]
+    fn a_roll_put_back_keeps_the_old_metres_until_someone_sets_them() {
+        let one = |t: &str, cm: u32, w: u32| line(t, INFO, &format!("InfoID[12] PaperType[724] PaperRemaining[{cm}] PaperWidth[{w}] PaperTypeName[Epson SLP-SP Glossy [Family]]"));
+        let t = log() + &one("16:38:11.000", 0, 0) + &one("16:40:31.000", 5398, 102) + &one("16:41:00.000", 5397, 102);
+        let r = parse(&t);
+        assert_eq!(r.swapped, Some(16 * 3600 + 40 * 60 + 31));
+        let mut st = PrinterStatus::default();
+        apply(&r, 1, &mut st);
+        assert_eq!(st.paper.unwrap().swapped.as_deref(), Some("16:40"));
+        let t = t + &line("16:41:24.000", "CPSMPrinter::SetPrinterInformation", "InfoID[2] PaperType[723] PaperRemaining[5800]") + &one("16:41:26.000", 5800, 102);
+        assert_eq!(parse(&t).swapped, None);
+        let t = t + &line("16:42:00.000", "CData::GetReasonableOutputProfile", "out_strFileName:Epson SL-D800 Photo Paper (Glossy).icc");
+        assert_eq!(parse(&t).profile.as_deref(), Some("Epson SL-D800 Photo Paper (Glossy).icc"));
     }
 
     #[test]

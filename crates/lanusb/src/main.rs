@@ -1560,7 +1560,7 @@ async fn run() -> anyhow::Result<()> {
                 let (k, v) = o.split_once('=').with_context(|| lanusb_core::tr!(format!("opzione «{o}»: serve CHIAVE=VALORE"), format!("option “{o}”: KEY=VALUE needed")))?;
                 opts.insert(k.trim().to_string(), v.trim().to_string());
             }
-            let settings = PrintSettings { copies, preset, media, fit: Some(if fit { FitMode::Fit } else { FitMode::Fill }), options: opts };
+            let settings = PrintSettings { copies, preset, media, fit: Some(if fit { FitMode::Fit } else { FitMode::Fill }), options: opts, ..Default::default() };
             let api = lanusb::net::Connector::system().connect(server.as_deref()).await?;
             let devs = api.devices().await?;
             let d = client::find_device(&devs, &device)?.clone();

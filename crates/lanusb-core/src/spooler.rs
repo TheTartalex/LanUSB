@@ -694,7 +694,7 @@ pub fn windows_queue_state(queue: &str) -> Option<QueueState> {
 }
 
 #[cfg(windows)]
-fn wide(p: *const u16) -> String {
+pub(crate) fn wide(p: *const u16) -> String {
     if p.is_null() {
         return String::new();
     }

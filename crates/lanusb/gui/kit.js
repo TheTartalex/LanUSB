@@ -53,6 +53,7 @@ async function pageKit(main, _arg, alive) {
       ['regia', L('Regia', 'Control room'), L('Tutte le webcam insieme sullo stesso schermo', 'All the webcams together on one screen'), '#/regia', n('video') ? '' : cam]]],
     [L('Prove e strumenti', 'Tests and tools'), 'c', [
       ['web', 'Internet', L('La connessione del server condivisa con i client, e il suo Wi‑Fi', 'The server’s connection shared with the clients, and its Wi‑Fi'), '#/rete', ''],
+      ['colors', L('Controllo dei colori', 'Colour check'), L('La stampante si valuta da sola con lo scanner: grigi, neri, colori e confronto con un campione', 'The printer rates itself with the scanner: greys, blacks, colours and comparison with a reference'), () => colorDialog(), n('print') ? '' : prn],
       ['net', L('Prova la rete', 'Test the network'), L('Velocità, ritardo e stabilità verso il server', 'Speed, latency and stability to the server'), netTestDialog, has('probe') ? '' : old],
       ['pad', L('Prova un controller', 'Test a controller'), L('Pulsanti, levette, vibrazione e deriva', 'Buttons, sticks, rumble and drift'), padDialog, ''],
       ['keys', L('Prova tastiera, mouse e lettore', 'Test keyboard, mouse and reader'), L('Tasti, frequenza in Hz, doppi clic difettosi, codici a barre', 'Keys, rate in Hz, faulty double clicks, bar codes'), inputDialog, ''],
