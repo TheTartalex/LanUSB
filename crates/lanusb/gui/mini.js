@@ -26,11 +26,7 @@ async function miniWindow(key, auto = false) {
   doc.body.className = 'mini'; doc.body.innerHTML = '';
   const end = () => { if (MINI.win === w) MINI.win = null; w.clearInterval(MINI.timer); };
   w.addEventListener('pagehide', end);
-  doc.body.onclick = (e) => {
-    const b = e.target.closest('[data-m]'); if (!b) return;
-    if (b.dataset.m === 'next') { const l = miniPrinters(), i = l.findIndex((d) => d.key === MINI.key); if (l.length) miniWindow(l[(i + 1) % l.length].key); }
-    if (b.dataset.m === 'auto') localStorage.setItem('lanusb-mini', b.checked ? 'si' : 'no');
-  };
+  doc.body.onchange = (e) => { if (e.target.matches('[data-m=pick]')) { const k = e.target.value; e.target.blur(); miniWindow(k); } };
   // Il tempo lo batte la finestrella: quello di una pagina nascosta rallenta.
   MINI.timer = w.setInterval(miniTick, 3000);
   miniDraw(); miniTick();
@@ -54,15 +50,17 @@ function miniDraw() {
   if (d) {
     const r = (SUPPLIES[d.key] || {}).data || {}, who = holderOf(d), box = supplyBlock(d).replace(/^<button class="sup" type="button"[^>]*>/, '<div class="sup">').replace(/<\/button>$/, '</div>');
     const state = !d.online ? L('Scollegata', 'Disconnected') : { processing: L('In stampa', 'Printing'), stopped: L('Ferma', 'Stopped') }[r.state] || (who ? L('In uso', 'In use') : L('Pronta', 'Ready'));
-    const where = !who ? L('sul server', 'on the server') : who === S.me.name ? L('in USB fisico su questo PC', 'as physical USB on this PC') : L(`in USB fisico su ${esc(who)}`, `as physical USB on ${esc(who)}`);
+    const where = !who ? L('sul server', 'on the server') : who === S.me.name ? L('USB fisico su questo PC', 'physical USB on this PC') : L(`USB fisico su ${esc(who)}`, `physical USB on ${esc(who)}`);
     const pills = supplyPills(d).join('');
-    html = `<header><span class="mini-ic">${deviceIcon(d)}</span><div><b>${esc(d.name)}</b><small><i class="dot-s ${!d.online || r.state === 'stopped' ? 'bad' : r.state === 'processing' || who ? 'on' : 'ok'}"></i>${state} · ${where}</small></div>${miniPrinters().length > 1 ? `<button class="btn ic" type="button" data-m="next" title="${L('Un’altra stampante', 'Another printer')}" aria-label="${L('Un’altra stampante', 'Another printer')}">›</button>` : ''}</header>
-      ${pills ? `<div class="mini-p">${pills}</div>` : ''}${box || `<p class="meta">${who ? L('Carta e inchiostri arrivano dal PC che la sta usando: un attimo…', 'Paper and inks come from the PC using it: one moment…') : L('Questa stampante non dice carta e inchiostri.', 'This printer does not report paper and inks.')}</p>`}
-      <label class="mini-a"><input type="checkbox" data-m="auto" ${miniAuto() ? 'checked' : ''}> ${L('Aprila da sola quando prendo una stampante', 'Open it by itself when I take a printer')}</label>`;
+    // Con più stampanti il nome è un menu.
+    const all = miniPrinters(), name = all.length < 2 ? `<b>${esc(d.name)}</b>` : `<select data-m="pick" aria-label="${L('Stampante', 'Printer')}">${all.map((x) => `<option value="${esc(x.key)}" ${x.key === d.key ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`;
+    html = `<header><span class="mini-ic">${deviceIcon(d)}</span><div>${name}<small><i class="dot-s ${!d.online || r.state === 'stopped' ? 'bad' : r.state === 'processing' || who ? 'on' : 'ok'}"></i>${state} · ${where}</small></div></header>
+      ${pills ? `<div class="mini-p">${pills}</div>` : ''}${box || `<p class="meta">${who ? L('Carta e inchiostri arrivano dal PC che la sta usando: un attimo…', 'Paper and inks come from the PC using it: one moment…') : L('Questa stampante non dice carta e inchiostri.', 'This printer does not report paper and inks.')}</p>`}`;
   }
   // Anche le immagini passano da qui: la finestrella non può chiederle da sola.
   html = html.replace(/(<img[^>]*? src=")(\/[^"]+)"/g, (m, a, u) => (MINI.img[u] ? `${a}${MINI.img[u]}"` : (miniImage(u), `${a}data:,"`)));
-  if (html === MINI.last) return;
+  // Mai mentre si sceglie dal menu: si chiuderebbe.
+  const act = w.document.activeElement; if (html === MINI.last || (act && act.matches('[data-m=pick]'))) return;
   MINI.last = html; w.document.body.innerHTML = html;
   // Alta quanto quello che c'è dentro (il browser lo permette solo dopo un clic).
   const want = w.document.body.scrollHeight + (w.outerHeight - w.innerHeight); if (Math.abs(w.outerHeight - want) > 12) try { w.resizeTo(w.outerWidth, Math.min(520, want)); } catch (_) { /* resta così */ }

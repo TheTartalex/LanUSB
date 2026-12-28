@@ -3678,11 +3678,14 @@ async function pageSettings(main, _arg, alive) {
       : `<p class="meta">${L("LanUSB non è installato su questo PC (avviato dalla riga di comando): l'avvio automatico si sceglie dopo l'installazione.", 'LanUSB is not installed on this PC (started from the command line): automatic start can be chosen after installation.')}</p>`}
     </div>
     <div class="card" id="sc-card"><div class="name">${L('Scorciatoie', 'Shortcuts')}</div><p class="meta">${L('Lettura…', 'Reading…')}</p></div>
+    ${S.local ? '' : `<div class="card"><div class="name">${L('Finestrella della stampante', 'Small printer window')}</div>
+      <label class="choice"><input type="checkbox" id="mini-auto" ${miniAuto() ? 'checked' : ''}><span><b>${L('Aprila quando prendo una stampante in USB fisico', 'Open it when I take a printer as physical USB')}</b><span class="meta">${L('Sempre in vista, con stato, carta e inchiostri. Si chiude da sola quando rilasci la stampante. Per aprirla quando vuoi: clicca sulla carta della stampante, poi «Tieni in vista».', 'Always in view, with status, paper and inks. It closes by itself when you release the printer. To open it whenever you want: click the paper of the printer, then “Keep in view”.')}</span></span></label></div>`}
     <div class="card"><div class="name">${L('Pacchetto dei log', 'Log package')}${tip('logpack')}</div>
       <div class="actions"><button class="btn p" type="button" id="lp-make">${L('Crea pacchetto dei log…', 'Create log package…')}</button>${S.local ? `<a class="btn" href="#/principali">${L('Dove inviarlo…', 'Where to send it…')}</a>` : ''}</div></div>
     <div class="card"><div class="name"><label for="lingua">${L('Lingua', 'Language')}</label></div><p class="meta">${L('Della finestra di LanUSB su questo PC.', 'Of the LanUSB window on this PC.')}</p>
       <select id="lingua">${[['', L('Come il sistema', 'Like the system')], ...LINGUE].map(([v, t]) => `<option value="${v}"${v ? ` lang="${v}"` : ''} ${(st.language || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`;
   $('#lp-make').onclick = logPack;
+  if ($('#mini-auto')) $('#mini-auto').onchange = (e) => localStorage.setItem('lanusb-mini', e.target.checked ? 'si' : 'no');
   $('#lingua').onchange = async (e) => { if (await act(() => call('/api/settings/language', { method: 'POST', json: { language: e.target.value || null } }))) location.reload(); };
   main.querySelectorAll('input[name=th]').forEach((x) => (x.onchange = async () => {
     if (await act(() => call('/api/settings/theme', { method: 'POST', json: { theme: x.value } }))) { paintTheme(x.value); THEME.postMessage(x.value); }

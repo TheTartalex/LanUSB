@@ -2207,6 +2207,9 @@ Also open the LanUSB window	Abrir também a janela do LanUSB
 At every sign-in. Without it only the icon near the clock starts.	Em cada início de sessão. Sem isto só arranca o ícone junto ao relógio.
 LanUSB is not installed on this PC (started from the command line): automatic start can be chosen after installation.	O LanUSB não está instalado neste PC (iniciado pela linha de comandos): o arranque automático escolhe-se depois da instalação.
 Shortcuts	Atalhos
+Small printer window	Janelinha da impressora
+Open it when I take a printer as physical USB	Abrir quando uso uma impressora em USB físico
+Always in view, with status, paper and inks. It closes by itself when you release the printer. To open it whenever you want: click the paper of the printer, then “Keep in view”.	Sempre à vista, com estado, papel e tintas. Fecha sozinha quando liberta a impressora. Para abrir quando quiser: clique no papel da impressora e depois em «Manter à vista».
 Log package	Pacote de registos
 Create log package…	Criar pacote de registos…
 Where to send it…	Para onde enviar…
@@ -3293,12 +3296,10 @@ The browser blocked the small window	O navegador bloqueou a janela pequena
 Printer not connected	Impressora não ligada
 Disconnected	Desligada
 Stopped	Parada
-as physical USB on this PC	em USB físico neste PC
-as physical USB on {}	em USB físico em {}
-Another printer	Outra impressora
+physical USB on this PC	USB físico neste PC
+physical USB on {}	USB físico em {}
 Paper and inks come from the PC using it: one moment…	O papel e as tintas chegam do PC que a está a usar: um momento…
 This printer does not report paper and inks.	Esta impressora não indica o papel nem as tintas.
-Open it by itself when I take a printer	Abrir sozinha quando uso uma impressora
  · reconnecting…	 · a religar…
 Video not available: 	Vídeo não disponível: 
 The video stopped	O vídeo parou

@@ -2174,6 +2174,9 @@ Also open the LanUSB window	Ook het LanUSB-venster openen
 At every sign-in. Without it only the icon near the clock starts.	Bij elke aanmelding. Anders start alleen het pictogram bij de klok.
 LanUSB is not installed on this PC (started from the command line): automatic start can be chosen after installation.	LanUSB is niet op deze pc geïnstalleerd (gestart vanaf de opdrachtregel): automatisch starten kun je na de installatie kiezen.
 Shortcuts	Snelkoppelingen
+Small printer window	Klein printervenster
+Open it when I take a printer as physical USB	Openen als ik een printer als fysieke USB overneem
+Always in view, with status, paper and inks. It closes by itself when you release the printer. To open it whenever you want: click the paper of the printer, then “Keep in view”.	Altijd in beeld, met status, papier en inkt. Sluit vanzelf wanneer u de printer vrijgeeft. Openen wanneer u wilt: klik op het papier van de printer en dan op ‘In beeld houden’.
 Log package	Logpakket
 Create log package…	Logpakket maken…
 Where to send it…	Waarheen verzenden…
@@ -3261,12 +3264,10 @@ The browser blocked the small window	De browser heeft het kleine venster geblokk
 Printer not connected	Printer niet verbonden
 Disconnected	Niet verbonden
 Stopped	Gestopt
-as physical USB on this PC	als fysieke USB op deze pc
-as physical USB on {}	als fysieke USB op {}
-Another printer	Een andere printer
+physical USB on this PC	fysieke USB op deze pc
+physical USB on {}	fysieke USB op {}
 Paper and inks come from the PC using it: one moment…	Papier en inkt komen van de pc die hem gebruikt: een ogenblik…
 This printer does not report paper and inks.	Deze printer meldt papier en inkt niet.
-Open it by itself when I take a printer	Vanzelf openen als ik een printer neem
  · reconnecting…	 · opnieuw verbinden…
 Video not available: 	Video niet beschikbaar: 
 The video stopped	De video is gestopt

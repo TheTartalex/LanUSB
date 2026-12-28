@@ -2193,6 +2193,9 @@ Also open the LanUSB window	Auch das LanUSB-Fenster öffnen
 At every sign-in. Without it only the icon near the clock starts.	Bei jeder Anmeldung. Sonst startet nur das Symbol neben der Uhr.
 LanUSB is not installed on this PC (started from the command line): automatic start can be chosen after installation.	LanUSB ist auf diesem PC nicht installiert (über die Befehlszeile gestartet): Der automatische Start lässt sich nach der Installation wählen.
 Shortcuts	Verknüpfungen
+Small printer window	Kleines Druckerfenster
+Open it when I take a printer as physical USB	Öffnen, wenn ich einen Drucker als physisches USB übernehme
+Always in view, with status, paper and inks. It closes by itself when you release the printer. To open it whenever you want: click the paper of the printer, then “Keep in view”.	Immer sichtbar, mit Status, Papier und Tinten. Es schließt sich von selbst, wenn Sie den Drucker freigeben. Jederzeit öffnen: auf das Papier des Druckers klicken, dann „Im Blick behalten“.
 Log package	Protokollpaket
 Create log package…	Protokollpaket erstellen…
 Where to send it…	Wohin es gesendet wird…
@@ -3286,12 +3289,10 @@ The browser blocked the small window	Der Browser hat das kleine Fenster blockier
 Printer not connected	Drucker nicht verbunden
 Disconnected	Getrennt
 Stopped	Gestoppt
-as physical USB on this PC	als physisches USB an diesem PC
-as physical USB on {}	als physisches USB an {}
-Another printer	Anderer Drucker
+physical USB on this PC	physisches USB an diesem PC
+physical USB on {}	physisches USB an {}
 Paper and inks come from the PC using it: one moment…	Papier und Tinten kommen vom PC, der ihn nutzt: einen Moment…
 This printer does not report paper and inks.	Dieser Drucker meldet Papier und Tinten nicht.
-Open it by itself when I take a printer	Von selbst öffnen, wenn ich einen Drucker übernehme
  · reconnecting…	 · Verbindung wird wiederhergestellt…
 Video not available: 	Video nicht verfügbar: 
 The video stopped	Das Video wurde unterbrochen
