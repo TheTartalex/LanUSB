@@ -139,7 +139,8 @@ fn is_generic(name: &str) -> bool {
         "dispositivo tastiera hid",
         "tastiera hid",
     ];
-    n.is_empty() || GENERIC.contains(&n.as_str()) || n.starts_with("hid-compliant") || n.contains("conforme a hid") || n.contains("compatibile hid") || n.starts_with("usb root hub") || n == "unknown usb device"
+    // Solo un numero («58200»): meglio il nome dell'elenco pubblico.
+    n.is_empty() || n.chars().all(|c| c.is_ascii_digit()) || GENERIC.contains(&n.as_str()) || n.starts_with("hid-compliant") || n.contains("conforme a hid") || n.contains("compatibile hid") || n.starts_with("usb root hub") || n == "unknown usb device"
 }
 
 /// Classe Windows più significativa tra quelle dei figli.

@@ -10,6 +10,7 @@
 //! Gli avvenimenti viaggiano come dati, non come frasi: ogni postazione li
 //! scrive nella propria lingua.
 
+use lanusb_core::settings::AlertsTo;
 use lanusb_core::arbiter::RevokeReason;
 use lanusb_core::tr;
 use serde::{Deserialize, Serialize};
@@ -32,6 +33,9 @@ pub struct Event {
     /// Riguarda chi legge (calcolato dal principale per ogni postazione).
     #[serde(default)]
     pub mine: bool,
+    /// Chi riceve la notifica ([`EventLog::push_to`]).
+    #[serde(skip)]
+    pub to: AlertsTo,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -104,6 +108,11 @@ impl EventLog {
     }
 
     pub fn push(&self, device: &str, device_name: &str, kind: EventKind) {
+        self.push_to(device, device_name, kind, AlertsTo::User);
+    }
+
+    /// Come [`Self::push`], con la scelta fatta nelle impostazioni del dispositivo.
+    pub fn push_to(&self, device: &str, device_name: &str, kind: EventKind, to: AlertsTo) {
         let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
         {
             let mut g = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -121,7 +130,7 @@ impl EventLog {
             };
             g.0 += 1;
             let id = g.0;
-            let ev = Event { id, at, device: device.into(), device_name: device_name.into(), kind, mine: false };
+            let ev = Event { id, at, device: device.into(), device_name: device_name.into(), kind, mine: false, to };
             tracing::info!("evento: {} [{device}]", describe(&ev));
             self.usage.note(&crate::usage::today(), at, device, device_name, &ev.kind);
             g.1.push_back(ev);
@@ -147,7 +156,11 @@ impl EventLog {
                     .filter(|e| e.id > since)
                     .cloned()
                     .map(|mut e| {
-                        e.mine = me.is_some_and(|m| e.kind.client().eq_ignore_ascii_case(m));
+                        e.mine = match e.to {
+                            AlertsTo::User => me.is_some_and(|m| e.kind.client().eq_ignore_ascii_case(m)),
+                            AlertsTo::All => me.is_some(),
+                            AlertsTo::Nobody => false,
+                        };
                         e
                     })
                     .collect();
@@ -234,12 +247,18 @@ pub fn notification(e: &Event, server: &str) -> Option<crate::notify::Note> {
         EventKind::Guest { name, count, chosen, .. } => Note {
             title: guest_text(name, *count, *chosen),
             body: tr!(format!("«{d}»"), format!("“{d}”")),
-            actions: vec![NoteAction { label: tr!("Apri", "Open").into(), url: crate::notify::url("open", &[("page", "clienti"), ("server", server)]) }],
+            actions: vec![NoteAction { label: tr!("Apri", "Open").into(), url: crate::notify::url("open", &[("page", if *chosen { "lanchoice" } else { "clienti" }), ("server", server)]) }],
         },
         EventKind::Motion { .. } => Note {
             title: tr!(format!("Movimento davanti a {d}"), format!("Movement in front of {d}")),
             body: tr!("La registrazione è partita da sola sul server.", "Recording has started by itself on the server.").into(),
             actions: vec![],
+        },
+        // Quasi finito: si stampa ancora.
+        EventKind::PrinterAlert { text, reason, .. } if reason.ends_with("-low") || reason.ends_with("-almost-full") => Note {
+            title: format!("{d}: {text}"),
+            body: tr!("Per ora stampa ancora: tieni pronto il ricambio.", "It still prints for now: keep the replacement ready.").into(),
+            actions: vec![open_jobs],
         },
         EventKind::PrinterAlert { text, .. } => Note {
             title: format!("{d}: {text}"),
@@ -258,6 +277,19 @@ pub fn notification(e: &Event, server: &str) -> Option<crate::notify::Note> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn alerts_go_to_whom_the_device_says() {
+        let log = EventLog::default();
+        let k = || EventKind::PrinterAlert { client: "banco-1".into(), reason: "media-empty".into(), text: "x".into() };
+        for to in [AlertsTo::User, AlertsTo::All, AlertsTo::Nobody] {
+            log.push_to("k", "D800", k(), to);
+        }
+        let mine = |p: EventPage| p.events.iter().map(|e| (e.mine, notification(e, "s").is_some())).collect::<Vec<_>>();
+        assert_eq!(mine(log.since(0, Duration::ZERO, Some("BANCO-1")).await), [(true, true), (true, true), (false, false)]);
+        assert_eq!(mine(log.since(0, Duration::ZERO, Some("RECEPTION")).await), [(false, false), (true, true), (false, false)]);
+        assert_eq!(mine(log.since(0, Duration::ZERO, None).await), [(false, false); 3]);
+    }
 
     #[tokio::test]
     async fn waits_and_marks_mine() {

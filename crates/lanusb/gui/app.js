@@ -296,7 +296,7 @@ function needServer(main) {
 
 // ------------------------------------------------------------ navigazione
 
-const PAGES = { strumenti: pageKit, scatto: pageTether, clienti: pageGuests, etichette: pageLabels, mouse: pageDesk, trasmetti: pageCast, cabina: pageBooth, condivisi: pageShared, dispositivi: pageDevices, programmi: pageApps, app: pageViewer, float: pageFloat, stampa: pagePrint, invia: pageSendFiles, attivita: pageActivity, principali: pageServers, postazioni: pageClients, aggiornamenti: pageUpdates, impostazioni: pageSettings, diagnostica: pageDoctor, disco: pageDisk, bluetooth: pageBluetooth, rete: pageNetwork, regia: pageRegia, statistiche: pageUsage };
+const PAGES = { strumenti: pageKit, scatto: pageTether, clienti: pageGuests, lanchoice: pageLanChoice, etichette: pageLabels, mouse: pageDesk, trasmetti: pageCast, cabina: pageBooth, condivisi: pageShared, dispositivi: pageDevices, programmi: pageApps, app: pageViewer, float: pageFloat, stampa: pagePrint, invia: pageSendFiles, attivita: pageActivity, principali: pageServers, postazioni: pageClients, aggiornamenti: pageUpdates, impostazioni: pageSettings, diagnostica: pageDoctor, disco: pageDisk, bluetooth: pageBluetooth, rete: pageNetwork, regia: pageRegia, statistiche: pageUsage };
 
 function parseHash() {
   const h = location.hash.replace(/^#\/?/, '');
@@ -318,7 +318,7 @@ async function route(how = {}) {
     history.replaceState(null, '', '#/' + page + (arg ? '/' + enc(arg) : ''));
   }
   if (page === 'strumenti') newsSeen();
-  document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('sel', a.dataset.r === (page === 'app' ? 'programmi' : ['cabina', 'scatto', 'clienti', 'etichette', 'regia', 'rete', 'mouse'].includes(page) ? 'strumenti' : page)));
+  document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('sel', a.dataset.r === (page === 'app' ? 'programmi' : ['cabina', 'scatto', 'clienti', 'lanchoice', 'etichette', 'regia', 'rete', 'mouse'].includes(page) ? 'strumenti' : page)));
   const main = $('#view');
   const seq = ++S.renderSeq;
   // «Caricamento…» solo se la pagina non si disegna subito (con i dati in
@@ -477,24 +477,28 @@ function refreshSupplies(devs) {
     srv(`/devices/${encodeURIComponent(d.key)}/supplies`).then((r) => (SUPPLIES[d.key] = { at: Date.now(), data: r }), () => (SUPPLIES[d.key] = { at: Date.now(), data: c && c.data }));
   }
 }
-const REASONS = { 'media-empty': ['Carta o supporto finito', 'Out of paper or media'], 'media-jam': ['Carta inceppata', 'Paper jam'], 'media-needed': ['Manca la carta', 'Paper needed'], 'marker-supply-empty': ['Consumabile finito', 'Supply empty'], 'marker-supply-low': ['Consumabile quasi finito', 'Supply low'], 'toner-empty': ['Toner finito', 'Toner empty'], 'toner-low': ['Toner quasi finito', 'Toner low'], 'cover-open': ['Coperchio aperto', 'Cover open'], 'door-open': ['Sportello aperto', 'Door open'], offline: ['Stampante spenta o non raggiungibile', 'Printer off or unreachable'], paused: ['Coda in pausa', 'Queue paused'] };
+const reasonTexts = () => ({ 'media-empty': L('Carta o supporto finito', 'Out of paper or media'), 'media-jam': L('Carta inceppata', 'Paper jam'), 'media-needed': L('Manca la carta', 'Paper needed'), 'marker-supply-empty': L('Consumabile finito', 'Supply empty'), 'marker-supply-low': L('Consumabile quasi finito', 'Supply low'), 'toner-empty': L('Toner finito', 'Toner empty'), 'toner-low': L('Toner quasi finito', 'Toner low'), 'cover-open': L('Coperchio aperto', 'Cover open'), 'door-open': L('Sportello aperto', 'Door open'), offline: L('Stampante spenta o non raggiungibile', 'Printer off or unreachable'), paused: L('Coda in pausa', 'Queue paused'), cooling: L('Si raffredda', 'Cooling down'), 'scrap-box-missing': L('Manca il cestino dei ritagli', 'Scrap box missing'), ribbon: L('Nastro rotto o messo male', 'Ribbon broken or badly fitted'), 'ribbon-low': L('Nastro quasi finito', 'Ribbon running low'), 'media-low': L('Carta quasi finita', 'Paper running low'), 'marker-waste-almost-full': L('Tanica di manutenzione quasi piena', 'Maintenance tank almost full'), 'marker-waste-full': L('Tanica di manutenzione piena', 'Maintenance tank full'), 'media-mismatch': L('Carta non riconosciuta', 'Paper not recognised') });
 function supplyPills(d) {
   const c = SUPPLIES[d.key];
   const r = c && c.data;
   if (!r) return [];
   const out = [];
+  const texts = reasonTexts();
   for (const raw of r.reasons || []) {
     const base = raw.replace(/-(report|warning|error)$/, '');
-    const t = REASONS[base];
+    const f = /^fault-(\d+)$/.exec(base);
+    if (f) { out.push(`<span class="pill bad">${L(`Errore ${f[1]} della stampante`, `Printer error ${f[1]}`)}</span>`); continue; }
+    const t = texts[base];
     if (!t) continue;
     const bad = /-error$/.test(raw) || /empty|jam|offline|open/.test(base);
-    out.push(`<span class="pill ${bad ? 'bad' : 'warn'}">${esc(L(t[0], t[1]))}</span>`);
+    out.push(`<span class="pill ${bad ? 'bad' : 'warn'}">${esc(t)}</span>`);
   }
-  for (const sp of r.supplies || []) {
-    if (sp.level == null) continue;
-    const cls = sp.level <= 5 ? 'bad' : sp.low ? 'warn' : '';
+  // Con il riquadro disegnato ([`supplyBlock`]) i livelli sono già lì.
+  for (const sp of supplyBlock(d) ? [] : r.supplies || []) {
+    if (sp.level == null && sp.left == null) continue;
+    const cls = sp.left === 0 || (sp.level != null && sp.level <= 5) ? 'bad' : sp.low ? 'warn' : '';
     const dot = /^#[0-9a-f]{6}$/i.test(sp.color || '') ? `<i class="dot" style="background:${sp.color}"></i>` : '';
-    out.push(`<span class="pill ${cls}" title="${esc(L('Livello del consumabile riportato dalla stampante', 'Supply level reported by the printer'))}">${dot}${esc(sp.name)} ${sp.level}%</span>`);
+    out.push(`<span class="pill ${cls}" title="${esc(L('Livello del consumabile riportato dalla stampante', 'Supply level reported by the printer'))}">${dot}${esc(sp.name)}${sp.level == null || sp.left != null ? '' : ` ${sp.level}%`}</span>`);
   }
   return out;
 }
@@ -520,6 +524,7 @@ const INFO = {
   vmode: () => [L('Dimensione dell’immagine e fotogrammi al secondo chiesti alla webcam.', 'Picture size and frames per second asked to the webcam.'), [[L('Automatica', 'Automatic'), L('la più nitida che resti fluida (almeno 24 al secondo).', 'the sharpest one that stays smooth (at least 24 per second).')], [L('Più immagini al secondo', 'Most frames per second'), L('movimento più fluido, a volte meno dettaglio.', 'smoother motion, sometimes less detail.')], [L('Una precisa', 'A specific one'), L('sempre quella.', 'always that one.')]], L('Automatica. Vale dalla prossima apertura del video.', 'Automatic. Applies the next time the video is opened.'), L('scegline una più piccola se il server è poco potente o la rete è lenta.', 'pick a smaller one if the server is weak or the network is slow.')],
   codec: () => [L('Come viene compresso il video verso i client.', 'How the video to the clients is compressed.'), [[L('Automatico', 'Automatic'), L('il migliore che server e client fanno con la scheda video.', 'the best one server and client can do on the video card.')], ['MJPEG', L('il server non deve comprimere niente, ma usa molta più rete.', 'the server compresses nothing, but it uses far more network.')], ['H.264 / H.265 / AV1', L('meno rete; il server deve comprimere.', 'less network; the server has to compress.')]], L('Automatico.', 'Automatic.'), L('prova MJPEG se il server è lento e i PC sono collegati con il cavo.', 'try MJPEG if the server is slow and the PCs are wired.')],
   audioin: () => [L('Quale ingresso audio del server corrisponde a questo dispositivo.', 'Which audio input of the server matches this device.'), [], L('scelto da solo.', 'picked automatically.'), L('sceglilo solo se non si sente niente o si sente un altro microfono.', 'pick it only if you hear nothing or another microphone.')],
+  alerts: () => [L('La notifica quando finisce una cartuccia, il nastro o la carta, la tanica è piena o la stampante segnala un errore. «Tutti» sono i PC con LanUSB acceso e collegato a questo server.', 'The notification when a cartridge, the ribbon or the paper runs out, the tank is full or the printer reports an error. “All” means the PCs with LanUSB running and connected to this server.')],
   pqueue: () => [L('La stampante di Windows (o Linux) del server che stampa i lavori mandati a distanza.', 'The Windows (or Linux) printer on the server that prints the jobs sent remotely.'), [['—', L('nessuna: a distanza non si stampa, si usa solo in USB fisico.', 'none: no remote printing, physical USB only.')]], L('trovata da sola quando il driver è installato sul server.', 'found automatically when the driver is installed on the server.'), L('sceglila tu se ne hai due uguali.', 'pick it yourself if you have two alike.')],
   scanner: () => [L('Quale scanner di Windows corrisponde a questo dispositivo.', 'Which Windows scanner matches this device.'), [], L('riconosciuto da solo.', 'detected automatically.'), L('scrivilo solo se la scansione non parte.', 'fill it in only if scanning does not start.')],
   escl: () => [L('Lo fa comparire come scanner di rete: Windows, Mac, Linux e telefoni lo trovano senza installare niente.', 'Shows it as a network scanner: Windows, Mac, Linux and phones find it with nothing to install.'), [[L('Attivo', 'On'), L('chiunque sia nella rete locale può scansionare.', 'anyone on the local network can scan.')], [L('Spento', 'Off'), L('si scansiona solo da LanUSB.', 'scanning only from LanUSB.')]], L('Spento.', 'Off.'), L('accendilo se vuoi scansionare dal telefono o da un PC senza LanUSB.', 'turn it on to scan from a phone or a PC without LanUSB.')],
@@ -1137,16 +1142,19 @@ function deviceCard(d, own, manage = own) {
   // Fotocamera e microfono di un telefono (pagina web): niente impostazioni USB.
   const phone = d.key.startsWith('tel-');
   const redo = !phone && d.online && isShared(d) && (S.features || []).includes('restart') ? `<button class="btn ic" type="button" data-act="restart" data-key="${k}" title="${L('Riavvia il dispositivo: come staccare e riattaccare il cavo, da qui', 'Restart the device: like unplugging the cable and plugging it back in, from here')}" aria-label="${L('Riavvia il dispositivo', 'Restart the device')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg></button>` : '';
+  // Scollegato e da non aspettare più: si toglie dall'elenco.
+  const drop = !phone && !d.online && (own || manage) && (S.features || []).includes('forget') ? `<button class="btn" type="button" data-act="forget" data-key="${k}" title="${L('Se lo ricolleghi ricompare, con le sue impostazioni', 'If you plug it in again it comes back, with its settings')}">${L('Togli dall’elenco', 'Remove from the list')}</button>` : '';
   const modeSel = own && !phone
     ? `<div class="btns foot"><label class="meta">${L('Sul server', 'On the server')} <select data-mode="${k}">${SHARE_OPTS().map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-       <button class="btn" type="button" data-act="settings" data-key="${k}">${L('Impostazioni…', 'Settings…')}</button>${redo}</div>`
+       <button class="btn" type="button" data-act="settings" data-key="${k}">${L('Impostazioni…', 'Settings…')}</button>${redo}${drop}</div>`
     : manage && !phone
-      ? `<div class="btns foot"><button class="btn" type="button" data-act="settings" data-key="${k}" title="${L('Le impostazioni del dispositivo sul server, valide per tutti', 'The device settings on the server, valid for everyone')}">${L('Impostazioni…', 'Settings…')}</button>${redo}</div>`
+      ? `<div class="btns foot"><button class="btn" type="button" data-act="settings" data-key="${k}" title="${L('Le impostazioni del dispositivo sul server, valide per tutti', 'The device settings on the server, valid for everyone')}">${L('Impostazioni…', 'Settings…')}</button>${redo}${drop}</div>`
       : redo ? `<div class="btns foot">${redo}</div>` : '';
   return `<div class="card ${using || mine ? 'hl' : ''} ${!isShared(d) || !d.online ? 'off' : ''}" data-card="${k}">
     <div class="row">${deviceIcon(d)}
       <div style="flex:1;min-width:0"><div class="name" title="${esc(d.name)}">${esc(d.name)}</div><div class="meta">${esc(kindText(d))} · ${phone ? L('📱 telefono o tablet', '📱 phone or tablet') : 'USB ' + esc(d.busid)}</div></div></div>
     <div class="pills">${pills.join('')}</div>
+    ${d.kind === 'printer' && d.online ? supplyBlock(d) : ''}
     ${d.note ? `<div class="dnote">${esc(d.note)}</div>` : ''}
     ${text ? `<div class="text">${text}</div>` : ''}
     <div class="card-bottom">
@@ -1193,7 +1201,9 @@ async function deviceAction(a, key) {
   else if (a === 'mic-stop') await act(() => call(`/api/use/${enc('mic:' + key)}`, { method: 'DELETE' }), L('Microfono virtuale fermato', 'Virtual microphone stopped'));
   else if (a === 'aobs') await act(() => call(`/api/use/${enc('aobs:' + key)}`, { method: 'POST', json: { name: d.name } }), L(`${d.name}: webserver attivo (indirizzo nella scheda del dispositivo)`, `${d.name}: web server on (address on the device card)`));
   else if (a === 'aobs-stop') await act(() => call(`/api/use/${enc('aobs:' + key)}`, { method: 'DELETE' }), L('Webserver fermato', 'Web server stopped'));
+  else if (a === 'supply') return supplyDialog(d);
   else if (a === 'restart') return restartDevice(d);
+  else if (a === 'forget') { await act(() => srv(`/devices/${enc(d.key)}`, { method: 'DELETE' }), L(`${d.name}: tolto dall’elenco`, `${d.name}: removed from the list`)); return route(); }
   else if (a === 'camera') return cameraDialog(d);
   else if (a === 'settings') return settingsDialog(d);
   else if (a === 'files') { location.hash = '#/disco/' + enc(key); return; }
@@ -1355,6 +1365,8 @@ async function settingsDialog(d) {
   if (d.kind === 'storage') special.push(`<section class="set"><h4>${L('File', 'Files')}</h4>${setSw(L('Solo lettura', 'Read only'), 'read_only', st.read_only, 'ro')}</section>`);
   const feats2 = await features(), hrs = st.hours || { from: 540, to: 1080, days: 31 };
   const nApps = progs.length + (st.remote_apps || []).length + (st.busy_processes || []).length;
+  // Consumabili finiti ed errori: chi riceve la notifica.
+  if (feats2.includes('alerts') && (d.kind === 'printer' || d.kind === 'scanner' || (d.functions || []).includes('scan'))) special.push(`<section class="set"><h4>${L('Avvisi', 'Alerts')}</h4>${setRow(d.kind === 'printer' ? L('Inchiostro, nastro o carta finiti, errori', 'Ink, ribbon or paper out, errors') : L('Se c’è un errore', 'If there is an error'), sel('alerts', [['user', L('Avvisa chi lo sta usando', 'Alert whoever is using it')], ['all', L('Avvisa tutti i PC connessi', 'Alert all connected PCs')], ['nobody', L('Non avvisare nessuno', 'Alert nobody')]], st.alerts || 'user'), '', 'alerts')}</section>`);
   const v = await dialog(`<h3>${esc(d.name)}</h3>
     ${own ? '' : `<p class="meta">${L(`Impostazioni su <b>${esc(S.current.name)}</b>: valgono per tutti i client.`, `Settings on <b>${esc(S.current.name)}</b>: they apply to every client.`)}</p>`}
     <section class="set"><h4>${L('Generale', 'General')}</h4>
@@ -1455,6 +1467,7 @@ async function settingsDialog(d) {
   if (f.elements.video_mode) st.video_mode = val('video_mode') || null;
   if (f.elements.video_codec) st.video_codec = val('video_codec') || null;
   if (f.elements.read_only) st.read_only = f.elements.read_only.checked;
+  if (f.elements.alerts) st.alerts = val('alerts');
   if (f.elements.escl) st.escl = f.elements.escl.checked;
   st.busy_processes = val('busy').split('\n').map((x) => x.trim()).filter(Boolean);
   st.programs = progs;
@@ -2412,7 +2425,7 @@ async function pageDisk(main, key, alive) {
       <div class="row wrap selbar" id="dk-selbar" hidden><b id="dk-seln"></b><span style="flex:1"></span>
         <a class="btn p" id="dk-selzip" download>${L('Scarica come ZIP', 'Download as ZIP')}</a>
         <button class="btn" type="button" id="dk-selprint" hidden>${L('Stampa…', 'Print…')}</button>
-        <button class="btn" type="button" id="dk-selgive" hidden title="${L('Un QR: il cliente le guarda sul suo telefono e sceglie', 'A QR code: the customer sees them on their phone and chooses')}">${L('A un cliente…', 'To a customer…')}</button>
+        <button class="btn" type="button" id="dk-selgive" hidden title="${L('Il cliente le guarda sul tablet del negozio e sceglie', 'The customer sees them on the shop’s tablet and chooses')}">${L('A un cliente…', 'To a customer…')}</button>
         <button class="btn danger rw" type="button" id="dk-seldel">${L('Elimina', 'Delete')}</button>
         <button class="btn" type="button" id="dk-selall">${L('Seleziona tutto', 'Select all')}</button>
         <button class="btn" type="button" id="dk-selnone">${L('Deseleziona', 'Clear selection')}</button></div>
@@ -3874,7 +3887,7 @@ async function logPack() {
   const done = dialog(`<h3>${L('Pacchetto dei log', 'Log package')}</h3>
     <p id="lp-state">${L('Raccolta dei log dai PC accesi… (al massimo mezzo minuto)', 'Collecting the logs of the PCs that are on… (half a minute at most)')}</p>
     <div id="lp-list"></div><p id="lp-send"></p>
-    <p class="meta">${L('Contiene nomi dei PC, indirizzi della rete locale e nomi dei lavori di stampa: non pubblicarlo. Nomi utente nei percorsi, e-mail e token vengono tolti.', 'It contains PC names, local network addresses and print job names: do not publish it. User names in paths, e-mails and tokens are removed.')}</p>
+    <p class="meta">${L('Contiene anche i log dei driver delle stampanti Epson e Fujifilm e lo stato di quelle DNP e Citizen. Ci sono nomi dei PC, indirizzi della rete locale e nomi dei lavori di stampa: non pubblicarlo. Nomi utente nei percorsi, e-mail e token vengono tolti.', 'It also contains the logs of the Epson and Fujifilm printer drivers and the status of DNP and Citizen printers. It has PC names, local network addresses and print job names: do not publish it. User names in paths, e-mails and tokens are removed.')}</p>
     <div class="dlg-actions"><button class="btn" value="">${L('Chiudi', 'Close')}</button><a class="btn p" id="lp-get" hidden>${L('Scarica lo ZIP', 'Download the ZIP')}</a></div>`).then(() => (open = false));
   let bad = 0;
   while (open) {

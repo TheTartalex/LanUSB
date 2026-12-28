@@ -36,6 +36,7 @@ verifica con un legale, soprattutto per le voci GPL.
 | [cpal](https://github.com/RustAudio/cpal) | audio in rete su Windows: uscita WASAPI verso altoparlanti e cavi audio virtuali | Apache-2.0 | libreria Rust inclusa (solo Windows) | No (avviso nel file degli avvisi) |
 | [fontdue](https://github.com/mooman219/fontdue) | misura e disegna i caratteri del riepilogo degli ordini | MIT, Apache-2.0 o Zlib | libreria Rust inclusa | No (avviso nel file degli avvisi) |
 | Roboto (Google) | carattere del riepilogo in PDF, ridotto alle lettere che servono | Apache-2.0 | incluso nell'eseguibile (`crates/lanusb/data`) | No: avviso in `third-party.txt` |
+| [LightCraft / craft-libs](https://github.com/storytold/craft-libs) (ArtCraft) | la stima dei toni neutri in «Migliora»; il resto della correzione è scritto da noi | MIT o Apache-2.0 | riscritta in `improve.rs` | No: avviso in `third-party.txt` |
 | VB-CABLE, Voicemeeter (VB-Audio) | microfono virtuale su Windows, se già installati | gratuiti (donationware), non ridistribuiti | programma esterno installato dall'utente | Non si includono: LanUSB li trova e li usa |
 | Librerie Rust (≈195) | tutto il programma | MIT, Apache-2.0, BSD, ISC, Zlib, Unicode-3.0, CDLA-Permissive-2.0 (certificati radice) | incluse nell'eseguibile | No: va incluso il file degli avvisi (`LICENZE-TERZE-PARTI.txt`, generato a ogni versione) |
 | Tauri 2 + WebView2 (interfaccia grafica) | app LanUSB | MIT/Apache-2.0; WebView2 ridistribuibile Microsoft | incluse | No |

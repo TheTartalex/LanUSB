@@ -1079,6 +1079,13 @@ impl ApiClient {
         Self::decode(self.send(self.http.put(self.url(&format!("/devices/{key}/settings"))).json(s)).await?).await
     }
 
+    /// Toglie dall'elenco un dispositivo scollegato (le impostazioni restano).
+    pub async fn forget(&self, key: &str) -> anyhow::Result<()> {
+        let r = self.send(self.http.delete(self.url(&format!("/devices/{}", enc(key))))).await?;
+        anyhow::ensure!(r.status().is_success(), "{}", r.text().await.unwrap_or_default());
+        Ok(())
+    }
+
     pub async fn use_device(&self, key: &str, client: &str, urgent: bool) -> anyhow::Result<UseResponse> {
         let body = UseRequest { client: client.into(), urgent };
         Self::decode(self.send(self.http.post(self.url(&format!("/devices/{key}/use"))).json(&body)).await?).await

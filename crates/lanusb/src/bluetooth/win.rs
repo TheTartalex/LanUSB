@@ -183,7 +183,9 @@ impl Receiver {
         // SAFETY: indirizzi validi delle dimensioni indicate.
         let channel = unsafe {
             if bind(s.0, &sa as *const SOCKADDR_BTH as *const SOCKADDR, std::mem::size_of::<SOCKADDR_BTH>() as i32) != 0 {
-                return Err(lanusb_core::tr!(format!("Bluetooth: porta di ricezione non disponibile ({})", last_error()), format!("Bluetooth: receiving port not available ({})", last_error())));
+                // Subito: qualunque altra chiamata lo azzera.
+                let e = last_error();
+                return Err(lanusb_core::tr!(format!("Bluetooth: porta di ricezione non disponibile ({e})"), format!("Bluetooth: receiving port not available ({e})")));
             }
             if listen(s.0, 4) != 0 {
                 return Err(last_error().to_string());

@@ -143,7 +143,7 @@ pub async fn test(hook: &Hook, server: &str) -> Result<(), String> {
         device: "prova".into(),
         device_name: "LanUSB".into(),
         kind: EventKind::PrinterAlert { client: String::new(), reason: "test".into(), text: lanusb_core::tr!("avviso di prova, funziona tutto", "test alert, everything works").into() },
-        mine: false,
+        mine: false, to: Default::default(),
     };
     once(&http(), &url, server, &e).await
 }
@@ -190,7 +190,7 @@ mod tests {
     use super::*;
 
     fn ev(kind: EventKind) -> Event {
-        Event { id: 7, at: 5, device: "k".into(), device_name: "DS620".into(), kind, mine: false }
+        Event { id: 7, at: 5, device: "k".into(), device_name: "DS620".into(), kind, mine: false, to: Default::default() }
     }
 
     #[test]

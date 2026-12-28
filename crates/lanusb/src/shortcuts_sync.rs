@@ -5,7 +5,10 @@
 //! spento non fa sparire le sue icone (si riprova al giro dopo).
 
 use lanusb_core::shortcuts::{self, Manifest, Places, Platform, ShortcutSpec, Step};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 /// Icona di LanUSB, usata quando il principale non ha quella del programma.
 pub const LANUSB_ICON_PNG: &[u8] = include_bytes!("../../../assets/icon/png/lanusb-256.png");
@@ -28,6 +31,17 @@ fn save_icon(dir: &Path, name: &str, png: &[u8], platform: Platform) -> Option<P
     std::fs::create_dir_all(dir).ok()?;
     std::fs::write(&path, bytes).ok()?;
     Some(path)
+}
+
+/// Icone che il server ha detto di non avere: per un'ora non si richiedono.
+fn no_icon(name: &str, missing: bool) -> bool {
+    static MISSING: Mutex<BTreeMap<String, Instant>> = Mutex::new(BTreeMap::new());
+    let mut g = MISSING.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    g.retain(|_, at| at.elapsed() < Duration::from_secs(3600));
+    if missing {
+        g.insert(name.into(), Instant::now());
+    }
+    g.contains_key(name)
 }
 
 /// Sincronizza le icone. `servers` vuoto = quelli già noti (dal manifesto).
@@ -71,10 +85,21 @@ pub async fn sync_with(prefs: &crate::client_shortcuts::ShortcutPrefs, servers: 
                 let cached = places.icon_dir.join(format!("{key_slug}-{}.{}", o.tag, platform.icon_ext()));
                 icon = if cached.exists() {
                     Some(cached)
-                } else if let Ok(Some(png)) = api.app_icon(&o.id).await {
-                    save_icon(&places.icon_dir, &format!("{key_slug}-{}", o.tag), &png, platform)
                 } else {
-                    None
+                    let name = format!("{key_slug}-{}", o.tag);
+                    if no_icon(&name, false) {
+                        None
+                    } else {
+                        match api.app_icon(&o.id).await {
+                            Ok(Some(png)) => save_icon(&places.icon_dir, &name, &png, platform),
+                            // Il server non ce l'ha: non gliela si chiede ogni minuto.
+                            Ok(None) => {
+                                no_icon(&name, true);
+                                None
+                            }
+                            Err(_) => None,
+                        }
+                    }
                 };
             }
             if let Some(spec) = crate::client_shortcuts::remote_app_spec(ShortcutSpec::new(server, &info.name, o, icon.or_else(|| default_icon.clone())), prefs) {

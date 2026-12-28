@@ -32,6 +32,9 @@ const LISTENING: Duration = Duration::from_secs(45);
 const MAX_TEXT: usize = 12 << 20;
 /// Corpo della richiesta con i log di un PC.
 pub const MAX_UPLOAD: usize = 40 << 20;
+/// File di un PC: log, diagnostica e quelli dei driver delle stampanti (20 per
+/// cartella).
+const MAX_FILES: usize = 100;
 /// Oltre, l'API di GitHub rifiuta.
 const MAX_SEND: u64 = 30 << 20;
 
@@ -75,6 +78,8 @@ fn tail(s: &str, max: usize) -> &str {
 pub async fn collect_here(diagnosis: bool) -> PcLogs {
     let logs = tokio::task::spawn_blocking(|| scrub(tail(&crate::logfile::collect(4 << 20), MAX_TEXT))).await.unwrap_or_default();
     let mut files = vec![PcFile { name: "log.txt".into(), text: logs }];
+    // Insieme alla diagnostica: il server aspetta al massimo mezzo minuto.
+    let printers = tokio::spawn(crate::printer_logs::collect());
     if diagnosis {
         let text = match tokio::time::timeout(Duration::from_secs(15), crate::doctor::run_all()).await {
             Ok(list) => list.iter().fold(String::new(), |mut t, c| {
@@ -93,6 +98,7 @@ pub async fn collect_here(diagnosis: bool) -> PcLogs {
         };
         files.push(PcFile { name: "diagnosi.txt".into(), text: scrub(&text) });
     }
+    files.extend(printers.await.unwrap_or_default());
     PcLogs { version: lanusb_core::update::Version::current().to_string(), os: std::env::consts::OS.into(), files }
 }
 
@@ -550,7 +556,7 @@ impl LogPacks {
             if let Ok(t) = std::fs::read_to_string(self.data.join("devices.json")) {
                 std::fs::write(tmp.join("server").join("dispositivi.json"), scrub(&t))?;
             }
-            std::fs::write(tmp.join("LEGGIMI.txt"), summary(server, p, own))?;
+            std::fs::write(tmp.join("LEGGIMI.txt"), summary(server, p, own, &tmp))?;
             let mut list = Vec::new();
             crate::transfer::collect(&tmp, &tmp, &mut list, 1000)?;
             let stamp: String = p.at.chars().map(|c| if c == ' ' { '_' } else { c }).filter(|c| *c != ':').collect();
@@ -641,13 +647,28 @@ fn no_net(e: reqwest::Error) -> String {
 fn write_pc(dir: &Path, l: &PcLogs) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
     std::fs::write(dir.join("versione.txt"), format!("LanUSB {} · {}\n", l.version, l.os))?;
-    for f in l.files.iter().take(8) {
-        std::fs::write(dir.join(local_name(&f.name)), &f.text)?;
+    for f in l.files.iter().take(MAX_FILES) {
+        // Una sola sottocartella, sempre dentro quella del PC.
+        let path = match f.name.split_once('/') {
+            Some((sub, name)) => {
+                let sub = dir.join(local_name(sub));
+                std::fs::create_dir_all(&sub)?;
+                sub.join(local_name(name))
+            }
+            None => dir.join(local_name(&f.name)),
+        };
+        std::fs::write(path, &f.text)?;
     }
     Ok(())
 }
 
-fn summary(server: &str, p: &Pack, own: &PcLogs) -> String {
+/// Log dei driver delle stampanti di un PC, senza riepilogo e righe scelte.
+fn driver_logs(dir: &Path) -> usize {
+    let rd = std::fs::read_dir(dir.join(crate::printer_logs::DIR)).into_iter().flatten().flatten();
+    rd.filter(|e| e.path().extension().is_some_and(|x| x.eq_ignore_ascii_case("log"))).count()
+}
+
+fn summary(server: &str, p: &Pack, own: &PcLogs, dir: &Path) -> String {
     let mut t = tr!(
         format!("Pacchetto dei log di LanUSB\n\nServer: {server} · LanUSB {} · {}\nCreato: {} da {}\n\nLog raccolti:\n  {server} (server)\n", own.version, own.os, p.at, p.by),
         format!("LanUSB log package\n\nServer: {server} · LanUSB {} · {}\nCreated: {} by {}\n\nLogs collected:\n  {server} (server)\n", own.version, own.os, p.at, p.by)
@@ -659,6 +680,16 @@ fn summary(server: &str, p: &Pack, own: &PcLogs) -> String {
         t.push_str(tr!("\nNon hanno risposto (spenti, o con una versione prima della 0.4.3):\n", "\nNo answer (switched off, or with a version before 0.4.3):\n"));
         for (n, seen) in &p.missing {
             t.push_str(&tr!(format!("  {n} · ultimo contatto {seen}\n"), format!("  {n} · last seen {seen}\n")));
+        }
+    }
+    let printers: Vec<(&str, usize)> = std::iter::once((server, driver_logs(&dir.join("server"))))
+        .chain(p.got.iter().map(|n| (n.as_str(), driver_logs(&dir.join(format!("pc-{}", local_name(n)))))))
+        .filter(|(_, n)| *n > 0)
+        .collect();
+    if !printers.is_empty() {
+        t.push_str(tr!("\nLog dei driver delle stampanti Epson e Fujifilm (cartella «stampanti»):\n", "\nLogs of the Epson and Fujifilm printer drivers (folder “stampanti”):\n"));
+        for (n, files) in printers {
+            t.push_str(&tr!(format!("  {n} · {files} file\n"), format!("  {n} · {files} files\n")));
         }
     }
     t.push_str(tr!(

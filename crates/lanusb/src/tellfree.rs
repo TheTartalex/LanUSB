@@ -92,7 +92,7 @@ mod tests {
 
     #[test]
     fn only_when_it_may_be_free() {
-        let e = |kind| Event { id: 1, at: 0, device: "k".into(), device_name: "V700".into(), kind, mine: false };
+        let e = |kind| Event { id: 1, at: 0, device: "k".into(), device_name: "V700".into(), kind, mine: false, to: Default::default() };
         assert!(may_free(&e(EventKind::Plugged)));
         assert!(!may_free(&e(EventKind::Granted { client: "a".into(), from: None })) && !may_free(&e(EventKind::Unplugged)));
     }

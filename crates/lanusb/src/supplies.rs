@@ -30,6 +30,9 @@ pub struct Supply {
     pub kind: Option<String>,
     /// Sotto la soglia di «quasi finito» indicata dalla stampante.
     pub low: bool,
+    /// Stampe rimaste, se la stampante le conta (rotoli delle fotografiche).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub left: Option<u32>,
 }
 
 /// Stato della stampante con i consumabili.
@@ -41,6 +44,30 @@ pub struct PrinterStatus {
     pub reasons: Vec<String>,
     pub message: Option<String>,
     pub supplies: Vec<Supply>,
+    /// Rotolo o nastro montato, se la stampante lo dice.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub paper: Option<Paper>,
+    /// Quando sono stati letti i valori (secondi dal 1970), se non è adesso.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub read_at: Option<u64>,
+}
+
+/// Rotolo di carta o nastro di una stampante fotografica.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct Paper {
+    /// `roll`: rotolo di carta; `ribbon`: nastro di una sublimazione. Il nastro
+    /// conta le stampe, non dice quale carta c'è.
+    pub kind: &'static str,
+    /// Formato («15×23»).
+    pub size: Option<String>,
+    pub width_mm: Option<u32>,
+    pub left_cm: Option<u32>,
+    /// `gloss`, `satin` o `matte`.
+    pub finish: Option<&'static str>,
+    pub name: Option<String>,
+    /// Stampe rimaste e stampe di uno nuovo.
+    pub left: Option<u32>,
+    pub full: Option<u32>,
 }
 
 // Etichette dei valori IPP (RFC 8010).
@@ -163,23 +190,45 @@ pub fn status_from(b: &[u8]) -> Option<PrinterStatus> {
                 color: colors.get(n).filter(|c| c.starts_with('#') && c.len() >= 7).map(|c| c[..7].to_uppercase()),
                 kind: kinds.get(n).cloned(),
                 low,
+                left: None,
             }
         })
         .collect();
-    Some(PrinterStatus { state, reasons, message, supplies })
+    Some(PrinterStatus { state, reasons, message, supplies, ..Default::default() })
 }
 
 /// Avvisi che meritano una notifica: motivo di base (senza «-report»,
 /// «-warning», «-error») e testo. I «-report» sono solo informativi.
 pub fn alerts(st: &PrinterStatus) -> std::collections::BTreeMap<String, String> {
-    st.reasons
+    // Se si sa quale colore manca, un avviso per ognuno con il suo nome.
+    let inks: Vec<(String, String)> = st
+        .supplies
         .iter()
-        .filter(|r| !r.ends_with("-report"))
-        .filter_map(|r| {
-            let base = r.trim_end_matches("-warning").trim_end_matches("-error");
-            alert_text(base).map(|t| (base.to_string(), t))
+        .filter(|s| s.low && s.left.is_none() && !matches!(s.kind.as_deref(), Some("waste" | "ribbon")))
+        .filter_map(|s| {
+            let (n, name) = (s.level?, s.name.trim());
+            Some(if n == 0 {
+                (format!("marker-supply-empty:{name}"), lanusb_core::tr!(format!("finito: {name}"), format!("empty: {name}")))
+            } else {
+                (format!("marker-supply-low:{name}"), lanusb_core::tr!(format!("quasi finito: {name} ({n}%)"), format!("running low: {name} ({n}%)")))
+            })
         })
-        .collect()
+        .collect();
+    let mut out = std::collections::BTreeMap::new();
+    for r in st.reasons.iter().filter(|r| !r.ends_with("-report")) {
+        let base = r.trim_end_matches("-warning").trim_end_matches("-error");
+        if !inks.is_empty() && matches!(base, "marker-supply-empty" | "marker-supply-low" | "toner-empty" | "toner-low") {
+            out.extend(inks.iter().cloned());
+        } else if let Some(t) = alert_text(base) {
+            out.insert(base.to_string(), t);
+        }
+    }
+    out
+}
+
+/// Avviso di un consumabile (non di un guasto o della carta finita)?
+pub fn is_supply(reason: &str) -> bool {
+    ["marker-", "toner-", "ribbon-low", "media-low"].iter().any(|p| reason.starts_with(p))
 }
 
 fn alert_text(base: &str) -> Option<String> {
@@ -190,7 +239,17 @@ fn alert_text(base: &str) -> Option<String> {
         "marker-supply-low" | "toner-low" => lanusb_core::tr!("consumabile quasi finito", "supply running low"),
         "cover-open" | "door-open" => lanusb_core::tr!("coperchio o sportello aperto", "cover or door open"),
         "offline" => lanusb_core::tr!("stampante spenta o non raggiungibile", "printer off or unreachable"),
-        _ => return None,
+        "scrap-box-missing" => lanusb_core::tr!("manca il cestino dei ritagli", "scrap box missing"),
+        "media-low" => lanusb_core::tr!("carta quasi finita", "paper running low"),
+        "marker-waste-almost-full" => lanusb_core::tr!("tanica di manutenzione quasi piena", "maintenance tank almost full"),
+        "marker-waste-full" => lanusb_core::tr!("tanica di manutenzione piena", "maintenance tank full"),
+        "ribbon-low" => lanusb_core::tr!("nastro quasi finito", "ribbon running low"),
+        "ribbon" => lanusb_core::tr!("nastro rotto o messo male", "ribbon broken or badly fitted"),
+        "media-mismatch" => lanusb_core::tr!("carta non riconosciuta", "paper not recognised"),
+        _ => {
+            let n = base.strip_prefix("fault-")?;
+            return Some(lanusb_core::tr!(format!("errore {n} della stampante"), format!("printer error {n}")));
+        }
     };
     Some(t.to_string())
 }
@@ -219,14 +278,31 @@ pub async fn printer_status(queue: &str) -> Option<PrinterStatus> {
     }
     let q = queue.to_string();
     let w = tokio::task::spawn_blocking(move || lanusb_core::spooler::windows_queue_state(&q)).await.ok()??;
-    let mut st = PrinterStatus { state: w.state, reasons: w.reasons, ..Default::default() };
+    let mut st = PrinterStatus { state: w.state.clone(), reasons: w.reasons.clone(), ..Default::default() };
     // Stampanti USB: i livelli dal driver (comunicazione bidirezionale di Windows).
     #[cfg(windows)]
     {
-        let q = queue.to_string();
-        let job = tokio::task::spawn_blocking(move || bidi::consumables(&q));
-        if let Ok(Ok(Some(values))) = tokio::time::timeout(Duration::from_secs(8), job).await {
-            st.supplies = supplies_from_bidi(&values);
+        if crate::surelab::is_one(&w.driver) {
+            // Epson SureLab e Fujifilm: basta il log del driver, senza domande.
+            let driver = w.driver.clone();
+            let job = tokio::task::spawn_blocking(move || crate::surelab::status(&driver));
+            if let Ok(Ok(Some((r, age)))) = tokio::time::timeout(Duration::from_secs(8), job).await {
+                crate::surelab::apply(&r, age, &mut st);
+            }
+        } else {
+            let q = queue.to_string();
+            let job = tokio::task::spawn_blocking(move || bidi::consumables(&q));
+            if let Ok(Ok(Some(values))) = tokio::time::timeout(Duration::from_secs(8), job).await {
+                st.supplies = supplies_from_bidi(&values);
+            }
+        }
+        // DNP e Citizen: carta e stampe rimaste si chiedono alla stampante.
+        if crate::dnp::model(&w.driver).is_some() {
+            let (q, w) = (queue.to_string(), w.clone());
+            let job = tokio::task::spawn_blocking(move || crate::dnp::status(&q, &w));
+            if let Ok(Ok(Some(r))) = tokio::time::timeout(Duration::from_secs(15), job).await {
+                crate::dnp::apply(&r, &mut st);
+            }
         }
     }
     if let Some(host) = w.network_host {
@@ -300,7 +376,7 @@ pub fn supplies_from_bidi(values: &[(String, BidiVal)]) -> Vec<Supply> {
             }
             let kind = text(p.get("type")).map(|t| t.to_ascii_lowercase());
             let color = text(p.get("color")).and_then(|c| color_hex(&c)).or_else(|| color_hex(&id));
-            Some(Supply { name, level, color, kind, low: level.is_some_and(|l| l <= 10) })
+            Some(Supply { name, level, color, kind, low: level.is_some_and(|l| l <= 10), left: None })
         })
         .collect()
 }
@@ -335,6 +411,29 @@ fn color_hex(c: &str) -> Option<String> {
     };
     Some(hex.into())
 }
+
+/// Valori grezzi che il driver di una coda di Windows dà dei consumabili, per
+/// i log (vuoto altrove o se il driver non li dà).
+pub fn driver_values(queue: &str) -> Vec<(String, String)> {
+    #[cfg(windows)]
+    {
+        let text = |v| match v {
+            BidiVal::Int(n) => n.to_string(),
+            BidiVal::Float(n) => n.to_string(),
+            BidiVal::Bool(b) => b.to_string(),
+            BidiVal::Text(t) => t,
+        };
+        bidi::consumables(queue).unwrap_or_default().into_iter().map(|(k, v)| (k, text(v))).collect()
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = queue;
+        Vec::new()
+    }
+}
+
+#[cfg(windows)]
+pub use bidi::command as printer_command;
 
 /// Comunicazione bidirezionale di Windows (IBidiSpl): i driver delle
 /// stampanti USB riportano qui i livelli dei consumabili.
@@ -371,10 +470,60 @@ mod bidi {
         _add_ref: usize,
         _release: usize,
         set_schema: unsafe extern "system" fn(*mut c_void, PCWSTR) -> HRESULT,
-        _set_input_data: usize,
+        set_input_data: unsafe extern "system" fn(*mut c_void, u32, *const u8, u32) -> HRESULT,
         get_result: unsafe extern "system" fn(*mut c_void, *mut HRESULT) -> HRESULT,
         get_output_data: unsafe extern "system" fn(*mut c_void, u32, *mut PWSTR, *mut u32, *mut *mut u8, *mut u32) -> HRESULT,
         get_enum_count: unsafe extern "system" fn(*mut c_void, *mut u32) -> HRESULT,
+    }
+
+    /// Comando per la stampante attraverso il suo driver: la risposta, se il
+    /// driver ha questo canale. Solo per comandi di lettura.
+    pub fn command(queue: &str, cmd: &[u8]) -> Option<Vec<u8>> {
+        // SAFETY: come in `consumables`.
+        let init = unsafe { CoInitializeEx(std::ptr::null(), COINIT_MULTITHREADED as u32) };
+        if init < 0 && init != RPC_E_CHANGED_MODE {
+            return None;
+        }
+        let out = send(queue, cmd);
+        if init >= 0 {
+            unsafe { CoUninitialize() };
+        }
+        out
+    }
+
+    fn send(queue: &str, cmd: &[u8]) -> Option<Vec<u8>> {
+        const BIDI_BLOB: u32 = 7;
+        let spl: Com<SplVtbl> = create(&CLSID_BIDI_SPL, &IID_IBIDI_SPL)?;
+        let req: Com<ReqVtbl> = create(&CLSID_BIDI_REQUEST, &IID_IBIDI_REQUEST)?;
+        let (name, schema, action) = (wz(queue), wz(r"\Printer.Command:Command"), wz("Get"));
+        // SAFETY: chiamate sulle tabelle delle interfacce appena create; la
+        // memoria di uscita è dello spooler e si libera con CoTaskMemFree.
+        unsafe {
+            if (spl.vt().bind_device)(spl.0.cast(), name.as_ptr(), BIDI_ACCESS_USER) < 0 {
+                return None;
+            }
+            let mut out = None;
+            let ok = (req.vt().set_schema)(req.0.cast(), schema.as_ptr()) >= 0
+                && (req.vt().set_input_data)(req.0.cast(), BIDI_BLOB, cmd.as_ptr(), cmd.len() as u32) >= 0
+                && (spl.vt().send_recv)(spl.0.cast(), action.as_ptr(), req.0.cast()) >= 0;
+            let mut result: HRESULT = 0;
+            if ok && (req.vt().get_result)(req.0.cast(), &mut result) >= 0 && result >= 0 {
+                let (mut sch, mut ty, mut data, mut size): (PWSTR, u32, *mut u8, u32) = (std::ptr::null_mut(), 0, std::ptr::null_mut(), 0);
+                if (req.vt().get_output_data)(req.0.cast(), 0, &mut sch, &mut ty, &mut data, &mut size) >= 0 {
+                    if ty == BIDI_BLOB && !data.is_null() && size <= 1 << 16 {
+                        out = Some(std::slice::from_raw_parts(data, size as usize).to_vec());
+                    }
+                    if !sch.is_null() {
+                        CoTaskMemFree(sch.cast());
+                    }
+                    if !data.is_null() {
+                        CoTaskMemFree(data.cast());
+                    }
+                }
+            }
+            (spl.vt().unbind_device)(spl.0.cast());
+            out
+        }
     }
 
     fn wz(s: &str) -> Vec<u16> {
@@ -505,6 +654,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn low_inks_are_named() {
+        let ink = |n: &str, l: u8| Supply { name: n.into(), level: Some(l), color: None, kind: Some("ink".into()), low: l <= 10, left: None };
+        let st = PrinterStatus { reasons: vec!["marker-supply-empty-error".into(), "media-needed-error".into()], supplies: vec![ink("Ciano", 0), ink("Magenta", 8), ink("Giallo", 50)], ..Default::default() };
+        let a = alerts(&st);
+        assert_eq!(a.keys().collect::<Vec<_>>(), ["marker-supply-empty:Ciano", "marker-supply-low:Magenta", "media-needed"]);
+        assert!(a["marker-supply-low:Magenta"].contains("Magenta (8%)"), "{a:?}");
+        assert!(is_supply("marker-supply-low:Magenta") && !is_supply("media-needed"));
+    }
+
+    #[test]
     fn windows_bidi_consumables() {
         let v = |k: &str, x: BidiVal| (format!(r"\Printer.Consumables.{k}"), x);
         let vals = vec![
@@ -562,7 +721,7 @@ mod tests {
         assert_eq!(a.keys().collect::<Vec<_>>(), vec!["media-empty"]);
         assert_eq!(s.message, None);
         assert_eq!(s.supplies.len(), 3);
-        assert_eq!(s.supplies[0], Supply { name: "Ribbon 15x20".into(), level: Some(37), color: Some("#00FFFF".into()), kind: Some("ribbon-wax".into()), low: false });
+        assert_eq!(s.supplies[0], Supply { name: "Ribbon 15x20".into(), level: Some(37), color: Some("#00FFFF".into()), kind: Some("ribbon-wax".into()), low: false, left: None });
         assert!(s.supplies[1].low, "8% sotto la soglia del 15%");
         assert_eq!(s.supplies[2].level, None);
         assert!(!s.supplies[2].low);

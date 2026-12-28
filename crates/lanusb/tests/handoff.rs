@@ -34,10 +34,14 @@ async fn start_server() -> (ApiClient, tokio::sync::oneshot::Sender<()>, tempfil
 }
 
 async fn start_server_in(dir: tempfile::TempDir, spooler: Arc<dyn PrintSpooler>) -> (ApiClient, tokio::sync::oneshot::Sender<()>, tempfile::TempDir) {
+    start_server_with(dir, spooler, Arc::new(MockBackend::sample_lab())).await
+}
+
+async fn start_server_with(dir: tempfile::TempDir, spooler: Arc<dyn PrintSpooler>, backend: Arc<MockBackend>) -> (ApiClient, tokio::sync::oneshot::Sender<()>, tempfile::TempDir) {
     let srv = Server::new(ServerConfig {
         name: "PC-Stampa".into(),
         data_dir: dir.path().to_path_buf(),
-        backend: Arc::new(MockBackend::sample_lab()),
+        backend,
         spooler,
         share_keeps_local_access: true,
         tick: Duration::from_millis(50),
@@ -365,4 +369,25 @@ async fn release_while_connecting_frees_the_device_at_once() {
     assert_eq!(tokio::time::timeout(Duration::from_secs(4), using).await.unwrap().unwrap().unwrap(), UseEnd::Released);
     let retry = events.lock().unwrap().iter().any(|e| matches!(e, UseEvent::AttachRetry { error, .. } if error.contains("server") && !error.contains("busy (already")));
     assert!(retry, "il motivo va spiegato: {:?}", events.lock().unwrap());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn unplugged_device_can_be_removed_from_the_list() {
+    let backend = Arc::new(MockBackend::sample_lab());
+    let (api, _stop, dir) = start_server_with(tempfile::tempdir().unwrap(), Arc::new(NoSpooler), backend.clone()).await;
+    let v700 = client::find_device(&api.devices().await.unwrap(), "V700").unwrap().clone();
+    // Collegato: non si toglie.
+    assert!(api.forget(&v700.key.0).await.is_err());
+    backend.unplug(&v700.busid);
+    for _ in 0..50 {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        if api.devices().await.unwrap().iter().any(|d| d.key == v700.key && !d.online) {
+            break;
+        }
+    }
+    api.forget(&v700.key.0).await.unwrap();
+    assert!(api.devices().await.unwrap().iter().all(|d| d.key != v700.key));
+    assert!(api.forget(&v700.key.0).await.is_err());
+    // Le impostazioni restano per quando torna.
+    assert!(std::fs::read_to_string(dir.path().join("devices.json")).unwrap().contains(&v700.key.0));
 }

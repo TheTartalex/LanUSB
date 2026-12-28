@@ -40,6 +40,11 @@ pub fn classify(dev: &UsbDeviceInfo) -> (DeviceKind, &'static str) {
     if dev.vid.is_some_and(|v| crate::special::LICENSE_KEY_VIDS.iter().any(|(x, _)| *x == v)) {
         return (DeviceKind::Other, crate::tr!("chiave hardware di licenza", "hardware license key"));
     }
+    // Modulo di sicurezza Broadcom dei portatili (Dell ControlVault): impronte e
+    // smart card. Nei nomi delle sue parti c'è di tutto («print», «NFC»…).
+    if dev.vid == Some(0x0a5c) && dev.pid.is_some_and(|p| p & 0xFF00 == 0x5800) || is_fingerprint(&dev.description) {
+        return (DeviceKind::Other, crate::tr!("lettore di impronte o smart card", "fingerprint or smart card reader"));
+    }
     if let Some(k) = dev.os_class.as_deref().and_then(from_os_class) {
         return (k, crate::tr!("classe di periferica di sistema", "system device class"));
     }
@@ -182,6 +187,12 @@ fn from_interface_classes(classes: &[u8]) -> Option<DeviceKind> {
     }
 }
 
+/// «Fingerprint» contiene «print», ma non è una stampante.
+fn is_fingerprint(name: &str) -> bool {
+    let n = name.to_lowercase();
+    ["fingerprint", "finger print", "impronte digitali", "controlvault", "control vault"].iter().any(|w| n.contains(w))
+}
+
 fn from_keywords(text: &str) -> Option<DeviceKind> {
     const RULES: &[(&[&str], DeviceKind)] = &[
         (&["bluetooth"], DeviceKind::Bluetooth),
@@ -220,6 +231,21 @@ mod tests {
 
     fn iface(class: u8, subclass: u8, protocol: u8) -> crate::model::UsbInterface {
         crate::model::UsbInterface { number: 0, class, subclass, protocol, driver: None }
+    }
+
+    #[test]
+    fn fingerprint_readers_are_not_printers_nor_network_cards() {
+        for (vid, pid, desc, class) in [
+            (0x0a5c, 0x5843, "Broadcom 58200", None),
+            (0x0a5c, 0x5842, "Dell ControlVault w/ Fingerprint Touch Sensor, Wireless NFC", Some("net")),
+            (0x06cb, 0x00bd, "Synaptics Fingerprint Reader", None),
+        ] {
+            let d = UsbDeviceInfo { vid: Some(vid), pid: Some(pid), os_class: class.map(str::to_string), ..dev(desc) };
+            assert_eq!(classify(&d).0, DeviceKind::Other, "{desc}");
+        }
+        // Le schede Wi‑Fi e il Bluetooth Broadcom restano quello che sono.
+        let d = UsbDeviceInfo { vid: Some(0x0a5c), pid: Some(0x0bdc), ..dev("Broadcom 802.11a/b/g/n/ac Wireless Adapter") };
+        assert_eq!(classify(&d).0, DeviceKind::Network);
     }
 
     #[test]

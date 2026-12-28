@@ -27,7 +27,7 @@ use lanusb_core::shortcuts::{self, RemoteAppOffer};
 use lanusb_core::apphost::{self, LaunchOutcome};
 use lanusb_core::autoshare::remoteapp::RemoteAppConfig;
 use lanusb_core::spooler::PrintSpooler;
-use lanusb_core::time::{Clock, Millis};
+use lanusb_core::time::{Clock, Dur, Millis};
 use lanusb_core::USBIP_PORT;
 use lanusb_core::identity::{self, ClientRecord, ClientRegistry, ClientStatus, Identity, PairOutcome};
 use crate::discovery::proto::*;
@@ -117,6 +117,8 @@ struct DeviceEntry {
     settings: DeviceSettings,
     arbiter: Arbiter,
     online: bool,
+    /// Da quando è scollegato.
+    gone: Millis,
     /// Gaming o maker (vedi [`lanusb_core::special`]).
     special: Option<Special>,
     /// Questo server sa darlo in USB fisico (non su Mac).
@@ -148,6 +150,21 @@ impl DeviceEntry {
         p.allow_exclusive_borrow &= self.physical;
         p
     }
+}
+
+/// Per quanto un dispositivo scollegato resta nell'elenco, di qualunque tipo.
+const GONE_AFTER: Dur = Dur::mins(6);
+
+/// Chi non torna esce dall'elenco. Le impostazioni restano salvate: se si
+/// ricollega le ritrova.
+fn drop_gone(devices: &mut BTreeMap<DeviceKey, DeviceEntry>, now: Millis) {
+    devices.retain(|_, e| {
+        let stay = e.online || now.since(e.gone) < GONE_AFTER;
+        if !stay {
+            tracing::info!("{} non è tornato: tolto dall'elenco", e.info.description);
+        }
+        stay
+    });
 }
 
 struct Inner {
@@ -378,6 +395,7 @@ impl Server {
             .route("/api/v1/devices/{key}/settings", get(get_settings).put(put_settings))
             .route("/api/v1/devices/{key}/image", get(device_image).put(put_device_image).delete(delete_device_image).layer(axum::extract::DefaultBodyLimit::max(crate::device_image::MAX_UPLOAD + 1024)))
             .route("/api/v1/devices/{key}/use", post(use_device))
+            .route("/api/v1/devices/{key}", axum::routing::delete(forget_device))
             .route("/api/v1/devices/{key}/profile", get(device_profile))
             .route("/api/v1/programs", get(programs_status))
             .route("/api/v1/programs/rescan", post(programs_rescan))
@@ -637,7 +655,7 @@ impl Server {
                         };
                         let special = detect_special(&info, kind);
                         tracing::info!("nuovo dispositivo {} ({}) {key}: {}{}, {}", info.description, info.busid, kind.label_it(), special.map(|s| format!(" · {}", s.label())).unwrap_or_default(), settings.mode.label_it());
-                        let mut e = DeviceEntry { info, kind, kind_reason, settings, arbiter: Arbiter::new(Mode::Disabled, Default::default()), online: true, special, physical: self.cfg.backend.physical() };
+                        let mut e = DeviceEntry { info, kind, kind_reason, settings, arbiter: Arbiter::new(Mode::Disabled, Default::default()), online: true, gone: now, special, physical: self.cfg.backend.physical() };
                         e.arbiter = Arbiter::new(e.settings.mode, e.policy());
                         news.push((key.clone(), e.info.description.clone(), crate::events::EventKind::Plugged));
                         inner.devices.insert(key.clone(), e);
@@ -649,10 +667,12 @@ impl Server {
                     tracing::info!("{} scollegato dal server", e.info.description);
                     news.push((key.clone(), e.info.description.clone(), crate::events::EventKind::Unplugged));
                     e.online = false;
+                    e.gone = now;
                     let acts = e.arbiter.device_removed(now);
                     collect_effects(e, &acts, self.cfg.share_keeps_local_access, &locals, &mut effects);
                 }
             }
+            drop_gone(&mut inner.devices, now);
             close_stale_tunnels(&inner.devices, &mut inner.tunnels);
             // Gaming e lavori lunghi: niente sospensione automatica USB.
             inner.awake.retain(|(b, k)| inner.devices.get(k).is_some_and(|e| e.online && e.info.busid == *b && e.usage().keep_awake()));
@@ -1211,7 +1231,7 @@ async fn info(State(s): State<Arc<Server>>) -> Json<ServerInfo> {
 
 /// Vedi [`ServerInfo::features`]. Con `manage` i client abbinati aprono le
 /// impostazioni dei dispositivi e creano il pacchetto dei log.
-pub const FEATURES: &[&str] = &["zstd", "range", "chunks", "zip", "patches", "video-adaptive", "scan-split", "print-caps", "feeder-all", "post", "probe", "wake", "usage", "exchange-chunks", "timelapse", "hooks", "clip", "thumb", "restart", "desk", "cast", "motion", "guests", "serial", "reprint", "tether", "disktest", "groups", "tablets", "shop"];
+pub const FEATURES: &[&str] = &["zstd", "range", "chunks", "zip", "patches", "video-adaptive", "scan-split", "print-caps", "feeder-all", "post", "probe", "wake", "usage", "exchange-chunks", "timelapse", "hooks", "clip", "thumb", "restart", "desk", "cast", "motion", "guests", "serial", "reprint", "tether", "disktest", "groups", "tablets", "shop", "choice", "forget", "alerts"];
 
 async fn devices(State(s): State<Arc<Server>>) -> Json<Vec<DeviceView>> {
     let now = s.now();
@@ -1318,6 +1338,21 @@ async fn put_device_image(State(s): State<Arc<Server>>, ConnectInfo(addr): Conne
 async fn delete_device_image(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInfo<SocketAddr>, who: Option<axum::Extension<AuthClient>>, Path(key): Path<String>) -> Result<StatusCode, ApiErr> {
     may_manage(&s, &addr, &who)?;
     s.images.remove_custom(&key);
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Toglie dall'elenco un dispositivo scollegato. Le impostazioni restano: se
+/// torna ricompare com'era.
+async fn forget_device(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInfo<SocketAddr>, who: Option<axum::Extension<AuthClient>>, Path(key): Path<String>) -> Result<StatusCode, ApiErr> {
+    may_manage(&s, &addr, &who)?;
+    let key = DeviceKey(key);
+    let mut g = s.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    match g.devices.get(&key) {
+        None => return Err(api_err(StatusCode::NOT_FOUND, lanusb_core::tr!("dispositivo sconosciuto", "unknown device"))),
+        Some(e) if e.online => return Err(api_err(StatusCode::CONFLICT, lanusb_core::tr!("il dispositivo è collegato: prima staccalo dal server", "the device is plugged in: unplug it from the server first"))),
+        Some(e) => tracing::info!("{} tolto dall'elenco a mano", e.info.description),
+    }
+    g.devices.remove(&key);
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -2077,7 +2112,15 @@ impl Server {
             JobState::WaitingConfirm => EventKind::JobWaitingConfirm { client: j.client.clone(), job, title: j.title.clone() },
             _ => return,
         };
-        self.events.push(&j.device, &j.device_name, kind);
+        // Un lavoro non riuscito è un errore del dispositivo: vale la sua scelta.
+        let to = if matches!(kind, EventKind::JobFailed { .. }) { self.alerts_to(&j.device) } else { Default::default() };
+        self.events.push_to(&j.device, &j.device_name, kind, to);
+    }
+
+    /// Chi riceve gli avvisi del dispositivo.
+    fn alerts_to(&self, key: &str) -> lanusb_core::settings::AlertsTo {
+        let g = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        g.devices.get(&DeviceKey(key.to_string())).map(|e| e.settings.alerts).unwrap_or_default()
     }
 
     /// Scansioni che arrivano in cima alla coda e aspettano "originale
@@ -2116,6 +2159,9 @@ impl Server {
         let s = self.clone();
         tokio::spawn(async move {
             let mut seen: HashMap<DeviceKey, std::collections::BTreeMap<String, String>> = HashMap::new();
+            // Consumabili già segnalati: un livello che balla sul 10% o un
+            // giro senza risposta non li ripete.
+            let mut told: HashMap<(DeviceKey, String), std::time::Instant> = HashMap::new();
             loop {
                 let queues: Vec<(DeviceKey, String, String)> = {
                     let g = s.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -2137,10 +2183,18 @@ impl Server {
                     // Alla prima lettura niente avvisi per lo stato che c'era già.
                     let Some(before) = before else { continue };
                     for (reason, text) in now.iter().filter(|(r, _)| !before.contains_key(*r)) {
+                        if crate::supplies::is_supply(reason) {
+                            told.retain(|_, at| at.elapsed() < Duration::from_secs(6 * 3600));
+                            if told.insert((key.clone(), reason.clone()), std::time::Instant::now()).is_some() {
+                                continue;
+                            }
+                        }
                         // Chi stampa adesso, o chi ha stampato per ultimo.
                         let client = s.jobs.list(&key).into_iter().find(|j| j.kind == crate::jobs::JobKind::Print).map(|j| j.client).unwrap_or_default();
                         tracing::warn!("stampante {name}: {text}");
-                        s.events.push(&key.0, &name, crate::events::EventKind::PrinterAlert { client, reason: reason.clone(), text: text.clone() });
+                        // «marker-supply-low:Magenta» → «marker-supply-low».
+                        let reason = reason.split(':').next().unwrap_or(reason).to_string();
+                        s.events.push_to(&key.0, &name, crate::events::EventKind::PrinterAlert { client, reason, text: text.clone() }, s.alerts_to(&key.0));
                     }
                 }
                 // Ogni minuto (nelle prove, con l'aggiornamento rapido, prima).
@@ -5119,6 +5173,45 @@ impl Server {
 }
 
 #[cfg(test)]
+mod gone_tests {
+    use super::*;
+
+    fn entry(desc: &str, kind: DeviceKind, special: Option<Special>, online: bool) -> (DeviceKey, DeviceEntry) {
+        let settings = DeviceSettings::for_kind(kind);
+        let mut e = DeviceEntry {
+            info: UsbDeviceInfo { description: desc.into(), ..Default::default() },
+            kind,
+            kind_reason: String::new(),
+            arbiter: Arbiter::new(Mode::AutoShare, Default::default()),
+            settings,
+            online,
+            gone: Millis(0),
+            special,
+            physical: true,
+        };
+        e.arbiter = Arbiter::new(Mode::AutoShare, e.policy());
+        (DeviceKey(desc.into()), e)
+    }
+
+    #[test]
+    fn unplugged_devices_leave_the_list() {
+        let mut d: BTreeMap<DeviceKey, DeviceEntry> = [
+            entry("chiavetta", DeviceKind::Storage, None, false),
+            entry("disco collegato", DeviceKind::Storage, None, true),
+            entry("webcam", DeviceKind::Webcam, None, false),
+            entry("stampante", DeviceKind::Printer, None, false),
+            entry("licenza", DeviceKind::Other, Some(Special::LicenseKey), false),
+        ]
+        .into();
+        let names = |d: &BTreeMap<DeviceKey, DeviceEntry>| d.keys().map(|k| k.0.clone()).collect::<Vec<_>>();
+        drop_gone(&mut d, Millis(6 * 60_000 - 1));
+        assert_eq!(d.len(), 5);
+        drop_gone(&mut d, Millis(6 * 60_000));
+        assert_eq!(names(&d), ["disco collegato"]);
+    }
+}
+
+#[cfg(test)]
 mod dav_tests {
     #[test]
     fn dav_paths_start_at_the_volume() {
@@ -5438,7 +5531,10 @@ impl Server {
 
     /// Comincia il pacchetto dei log (vedi [`crate::logpack`]).
     pub fn start_log_pack(self: &Arc<Self>, by: &str, by_uploads: bool, send: bool) -> Result<String, String> {
-        let known = self.clients().into_iter().filter(|c| c.status == lanusb_core::identity::ClientStatus::Approved).map(|c| (c.name, c.last_seen)).collect();
+        let known = self.clients().into_iter().filter(|c| c.status == lanusb_core::identity::ClientStatus::Approved)
+            // Questo stesso PC come client: i suoi log sono già quelli del server.
+            .filter(|c| !c.name.eq_ignore_ascii_case(&self.cfg.name))
+            .map(|c| (c.name, c.last_seen)).collect();
         self.logs.start(&self.cfg.name, crate::logpack::Ask { by, by_uploads, send, known }, crate::logpack::collect_here(self.cfg.gather_facts), &self.events)
     }
 

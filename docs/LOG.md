@@ -18,6 +18,21 @@ mezzo minuto. Nello ZIP:
 | `LEGGIMI.txt` | chi ha risposto e chi no (PC spenti o con una versione prima della 0.4.3) |
 | `server/` | log del servizio, diagnostica, impostazioni dei dispositivi |
 | `pc-NOME/` | log di quel client (ultime 72 ore), diagnostica, versione |
+| `…/stampanti/` | solo sui PC Windows, vedi sotto |
+
+### Stampanti fotografiche (dalla 0.4.17)
+
+Dai PC Windows si aggiunge la cartella `stampanti/`:
+
+- `riepilogo.txt`: cartelle di log trovate, file presi e saltati, code di
+  stampa DNP, Citizen, Epson e Fujifilm con lo stato che ne dà Windows e, per
+  DNP e Citizen, le risposte della stampante;
+- `righe-chiave.txt`: le ultime righe con inchiostro, carta e stato;
+- le copie dei log dei driver Epson (SureLab) e Fujifilm (DX): al massimo 20
+  file per cartella e 20 MB in tutto, dai più recenti.
+
+LanUSB legge soltanto: non avvia i programmi del driver e non scrive nelle
+sue cartelle.
 
 Il server tiene gli ultimi 5 pacchetti in `log-pacchetti`, nella cartella dei
 dati.

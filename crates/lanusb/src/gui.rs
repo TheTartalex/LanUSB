@@ -46,8 +46,11 @@ const LABELS_JS: &str = include_str!("../gui/labels.js");
 const KIT_JS: &str = include_str!("../gui/kit.js");
 const TETHER_JS: &str = include_str!("../gui/tether.js");
 const REPRINT_JS: &str = include_str!("../gui/reprint.js");
+const SUPPLY_JS: &str = include_str!("../gui/supply.js");
 const SERIAL_JS: &str = include_str!("../gui/serial.js");
 const GUESTS_JS: &str = include_str!("../gui/guests.js");
+const LANCHOICE_JS: &str = include_str!("../gui/lanchoice.js");
+const ARRANGE_JS: &str = include_str!("../gui/arrange.js");
 const DESK_JS: &str = include_str!("../gui/desk.js");
 const CAST_JS: &str = include_str!("../gui/cast.js");
 const GALLERY_JS: &str = include_str!("../gui/gallery.js");
@@ -411,6 +414,7 @@ pub fn router(gui: Arc<Gui>) -> Router {
         .route("/api/import", get(import_get).post(import_post))
         .route("/api/nettest", post(nettest))
         .route("/api/wake", get(wake_known).post(wake_server))
+        .route("/api/improve", post(improve_photo).layer(axum::extract::DefaultBodyLimit::max(IMPROVE_MOST * 4 + 1024)))
         .route("/api/stage", post(stage_file))
         .route("/api/stage/{id}", get(staged_info))
         .route("/api/stage/{id}/data", get(staged_data))
@@ -435,8 +439,11 @@ pub fn router(gui: Arc<Gui>) -> Router {
         .route("/kit.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], KIT_JS) }))
         .route("/tether.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], TETHER_JS) }))
         .route("/reprint.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], REPRINT_JS) }))
+        .route("/supply.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], SUPPLY_JS) }))
         .route("/serial.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], SERIAL_JS) }))
+        .route("/lanchoice.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], LANCHOICE_JS) }))
         .route("/guests.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], GUESTS_JS) }))
+        .route("/arrange.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], ARRANGE_JS) }))
         .route("/labels.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], LABELS_JS) }))
         .route("/booth.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], BOOTH_JS) }))
         .route("/gif.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], GIF_JS) }))
@@ -1593,7 +1600,10 @@ async fn proxy(State(g): State<Arc<Gui>>, Path((target, rest)): Path<(String, St
         Ok(a) => a,
         Err(r) => return r,
     };
-    let pq = format!("/{rest}{}", uri.query().map(|q| format!("?{q}")).unwrap_or_default());
+    // Il percorso com'è arrivato: decodificato, una foto «Chiesa/1.jpg» o
+    // «prova #2.jpg» diventerebbe un altro indirizzo.
+    let raw = uri.path().splitn(5, '/').nth(4).unwrap_or(&rest);
+    let pq = format!("/{raw}{}", uri.query().map(|q| format!("?{q}")).unwrap_or_default());
     let len = headers.get(header::CONTENT_LENGTH).and_then(|v| v.to_str().ok()?.parse::<u64>().ok());
     // A pezzi (senza lunghezza) o grande: in streaming. Senza corpo
     // (GET, DELETE...) né lunghezza: richiesta normale.
@@ -2120,6 +2130,45 @@ struct StageReq {
     /// Più foto (dalla 0.4.4).
     #[serde(default)]
     paths: Vec<PathBuf>,
+}
+
+/// La foto più grande che si migliora in una volta, in punti.
+const IMPROVE_MOST: usize = 64_000_000;
+
+#[derive(Deserialize)]
+struct ImproveReq {
+    w: usize,
+    h: usize,
+    dose: f32,
+    /// La correzione già decisa per l'anteprima: la stampa usa la stessa.
+    plan: Option<String>,
+}
+
+/// «Migliora»: riceve i punti di una foto (RGBA) e li restituisce corretti,
+/// con la correzione nell'intestazione `x-plan`. Una foto alla volta: quelle
+/// grandi occupano centinaia di MB.
+async fn improve_photo(Query(q): Query<ImproveReq>, body: axum::body::Bytes) -> Response {
+    static ONE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let plan = q.plan.as_deref().map(serde_json::from_str::<crate::improve::Plan>);
+    let good = q.w > 0 && q.h > 0 && q.w.checked_mul(q.h).is_some_and(|n| n <= IMPROVE_MOST && body.len() == n * 4) && (0.1..=2.0).contains(&q.dose) && !matches!(&plan, Some(Ok(p)) if !p.sane()) && !matches!(&plan, Some(Err(_)));
+    if !good {
+        return fail(StatusCode::BAD_REQUEST, lanusb_core::tr!("foto non leggibile", "unreadable photo"));
+    }
+    let plan = plan.and_then(Result::ok);
+    let _one = ONE.lock().await;
+    let done = tokio::task::spawn_blocking(move || {
+        let mut px = Vec::from(body);
+        let plan = match plan {
+            Some(p) => p.on(&px, q.w, q.h, 4),
+            None => crate::improve::Plan::of(&px, q.w, q.h, 4),
+        };
+        plan.apply(&mut px, q.w, q.h, 4, q.dose);
+        (serde_json::to_string(&plan).unwrap_or_default(), px)
+    });
+    match done.await {
+        Ok((plan, px)) => ([("x-plan", plan), ("content-type", "application/octet-stream".to_string())], px).into_response(),
+        Err(e) => fail(StatusCode::INTERNAL_SERVER_ERROR, e),
+    }
 }
 
 /// Un altro `lanusb gui --print` passa le sue foto a questa istanza.

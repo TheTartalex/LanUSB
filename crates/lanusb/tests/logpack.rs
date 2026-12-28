@@ -164,7 +164,11 @@ async fn package_holds_the_logs_of_every_pc() {
     });
     tokio::time::sleep(Duration::from_millis(200)).await;
     let id = one.log_pack_start("LAB-1", true, true).await.unwrap();
-    one.log_pack_put(&id, "LAB-1", &logs("riga di uno")).await.unwrap();
+    let mut with_printer = logs("riga di uno");
+    for name in ["stampanti/riepilogo.txt", "stampanti/EPSON SL-D800 Series__EKP1.log", "../../fuori/x.txt", "stampanti/../../fuori.log"] {
+        with_printer.files.push(PcFile { name: name.into(), text: "PaperType[Glossy]".into() });
+    }
+    one.log_pack_put(&id, "LAB-1", &with_printer).await.unwrap();
     assert_eq!(agent.await.unwrap(), id);
 
     // Hanno risposto tutti quelli in ascolto: non si aspetta mezzo minuto.
@@ -187,6 +191,11 @@ async fn package_holds_the_logs_of_every_pc() {
     assert_eq!(files["pc-LAB-1/log.txt"], "riga di uno");
     assert!(files.contains_key("server/log.txt"), "{:?}", files.keys());
     assert!(files["LEGGIMI.txt"].contains("SPENTO"));
+    // I log dei driver delle stampanti: in una sottocartella, mai fuori.
+    assert_eq!(files["pc-LAB-1/stampanti/EPSON_SL-D800_Series__EKP1.log"], "PaperType[Glossy]");
+    assert!(files.contains_key("pc-LAB-1/stampanti/riepilogo.txt"));
+    assert!(files.keys().all(|k| ["pc-LAB-1/", "pc-LAB-2/", "server/", "LEGGIMI.txt"].iter().any(|p| k.starts_with(p)) && k.split('/').all(|x| x != "..")), "{:?}", files.keys());
+    assert!(files["LEGGIMI.txt"].contains("LAB-1 · 2 file"), "{}", files["LEGGIMI.txt"]);
 
     // La destinazione (con il token) si vede e si cambia solo dal server.
     assert!(one.log_dest_set("a/b", "x", Auto::Off).await.is_err());

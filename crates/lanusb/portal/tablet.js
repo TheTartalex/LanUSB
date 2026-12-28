@@ -30,7 +30,40 @@ async function api(path, o = {}) {
   if (!r.ok) { const e = new Error((await r.json().catch(() => ({}))).error || r.statusText); e.status = r.status; throw e; }
   return r.status === 204 ? null : r.json();
 }
-const src = (f, big) => `${API}/file/${encodeURIComponent(f.name)}?thumb=${big ? 3 : 1}&v=${J.turn}.${f.size}`;
+/** Le foto lette da una cartella hanno davanti il percorso: qui basta il nome. */
+const leaf = (n) => n.split('/').pop();
+const src = (f, big) => `${API}/file/${encodeURIComponent(f.name)}?thumb=${big ? 3 : 1}&v=${J.pics}.${f.size}`;
+
+// Le foto si caricano tutte in anticipo, un paio per volta: prima le piccole,
+// poi quelle a tutto schermo, cominciando da dove il cliente sta guardando.
+// Restano nella memoria del browser: si sfogliano senza attese, anche se il
+// Wi‑Fi cade. Quella che il cliente sta aspettando passa sempre davanti.
+const ahead = { got: new Set(), since: Date.now(), bad: new Map(), run: 0, list: '', from: 0, urgent: 0 };
+const nap = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Già qui, o rovinata: dopo qualche prova si lascia stare. */
+const settled = (u) => ahead.got.has(u) || (ahead.bad.get(u) || {}).n > 4;
+function nextAhead(busy) {
+  const F = J.files, n = F.length, resting = (u) => Date.now() - (ahead.bad.get(u) || { at: 0 }).at < 30000;
+  for (const big of [false, true]) for (let k = 0; k < n; k++) { const u = src(F[(ahead.from + k) % n], big); if (!settled(u) && !busy.has(u) && !resting(u)) return u; }
+  return '';
+}
+function loadAhead() {
+  const list = J.turn + J.pics + J.files.map((f) => f.name + f.size).join('|'); if (list === ahead.list) return; ahead.list = list; ahead.bad.clear();
+  const my = ++ahead.run, busy = new Set(), on = () => J && ahead.run === my;
+  const one = async () => {
+    while (on()) {
+      if (document.hidden || ahead.urgent > 0) { await nap(250); continue; }
+      const u = nextAhead(busy); if (!u) { if (percent() === 100) return; await nap(2000); continue; } busy.add(u);
+      try { const r = await fetch(u, { headers: { 'x-lanusb': '1', 'x-lanusb-ahead': '1' }, priority: 'low' }); await r.arrayBuffer(); if (r.ok) ahead.got.add(u); else ahead.bad.set(u, { at: Date.now(), n: ((ahead.bad.get(u) || {}).n || 0) + 1 }); } catch (_) { await nap(3000); }
+      busy.delete(u);
+    }
+  };
+  one(); one();
+}
+/** Quante foto su cento sono già qui: lo legge il negozio dal PC. */
+const percent = () => { const all = J.files.length * 2; return all ? Math.floor((J.files.reduce((a, f) => a + settled(src(f)) + settled(src(f, true)), 0) * 100) / all) : 0; };
+/** La foto grande, chiesta perché serve adesso. */
+function bigNow(f, done) { const u = src(f, true), b = new Image(), wait = !ahead.got.has(u); let open = wait; const end = () => { if (open) { open = false; ahead.urgent--; } }; if (wait) ahead.urgent++; b.onload = () => { end(); ahead.got.add(u); done(b); }; b.onerror = end; b.src = u; }
 
 // ------------------------------------------------------------ conti e scelta
 
@@ -103,7 +136,7 @@ function dress(root) { root.querySelectorAll('img[data-n]').forEach((i) => { con
 let misses = 0;
 async function poll() {
   try {
-    const r = await api('?key=' + encodeURIComponent(key)); misses = 0; net('');
+    const r = await api('?key=' + encodeURIComponent(key) + (J ? '&got=' + percent() : '')); misses = 0; net('');
     if (!r.same) { if (r.job && J && J.turn === r.job.turn && r.job.step < save.step) return; news(r); }
   } catch (e) {
     if (e.status === 404) { J = null; key = 'x'; where = ''; closeAll(); app.innerHTML = `<div class="stage idle"><div><img class="logo" src="/m/icon.svg" alt=""><h1>${T('Tablet scollegato', 'Tablet disconnected')}</h1><p>${esc(e.message)}</p></div></div>`; } else if (++misses > 2) net(e.status ? e.message : T('Senza rete: le scelte si salvano appena torna', 'No network: your choices are saved as soon as it is back'));
@@ -113,8 +146,9 @@ function net(t) { const b = $('#net'); b.hidden = !t; b.textContent = t; }
 
 function news(r) {
   key = r.key; name = r.name; sign = r.sign;
-  if (!r.job) { J = null; clean(); clearTimeout(endTimer); closeAll(); return idle(); }
+  if (!r.job) { J = null; ahead.list = ''; clean(); clearTimeout(endTimer); closeAll(); return idle(); }
   const same = J && J.turn === r.job.turn, had = J; J = r.job; save.step = J.step;
+  if (!same) { ahead.from = 0; if (Date.now() - ahead.since > 6 * 3600e3) { ahead.got.clear(); ahead.since = Date.now(); } } loadAhead();
   if (same) return meet(had);
   clearTimeout(endTimer); closeAll(); clean(); save.reopen = false; asked = false; filter = 'all'; [...cuts.keys()].forEach(drop); learn();
   if (J.mine.done) end(J.mine.number); else hello();
@@ -134,7 +168,7 @@ function meet(had) {
   const f = new Set(J.formats.map((x) => x.name)); copies.forEach((m, n) => { [...m.keys()].forEach((x) => { if (!f.has(x)) m.delete(x); }); if (!m.size && needs()) copies.delete(n); });
   if (J.mine.done && !save.reopen) { if (where !== 'end') { end(J.mine.number); toast(T('L’ordine è stato confermato', 'The order has been confirmed')); } return; }
   if (where === 'end') { if (J.mine.done) return; clearTimeout(endTimer); toast(T('Un altro tablet ha riaperto l’ordine', 'Another tablet reopened the order')); home(); return; }
-  if (had.files.length !== J.files.length) toast(T('Il negozio ha aggiornato le foto', 'The shop has updated the photos')); else if (had.rev !== J.rev) toast(T('Il negozio ha aggiornato formati o prezzi', 'The shop has updated formats or prices')); else if (J.with.length > had.with.length) toast(T('Adesso scegliete insieme, su più tablet', 'You are now choosing together, on more tablets'));
+  if (had.loading) { /* erano ancora in arrivo */ } else if (had.files.length !== J.files.length) toast(T('Il negozio ha aggiornato le foto', 'The shop has updated the photos')); else if (had.rev !== J.rev) toast(T('Il negozio ha aggiornato formati o prezzi', 'The shop has updated formats or prices')); else if (J.with.length > had.with.length) toast(T('Adesso scegliete insieme, su più tablet', 'You are now choosing together, on more tablets'));
   if (view) view.fresh(); else if (where === 'home' && had.files.length === J.files.length) again(); else if (where === 'review' && $('.sum').contains(document.activeElement)) return; else ({ hello, home, review }[where] || (() => {}))();
 }
 let asked = false, again = () => {};
@@ -155,7 +189,7 @@ const count = (n) => (n === 1 ? T('1 foto', '1 photo') : T(`${n} foto`, `${n} ph
 function hello() {
   where = 'hello'; const first = who.split(' ')[0], some = [...J.files].filter((_, i, a) => a.length < 4 || i === 0 || i === a.length >> 1 || i === (a.length * 3) >> 2).slice(0, 3), begun = vote.size > 0;
   app.innerHTML = `<div class="stage"><div class="hello">${some.length === 3 ? `<div class="fan">${some.map((f) => pic(f)).join('')}</div>` : ''}<h1>${first ? T(`Ciao ${esc(first)}!`, `Hello ${esc(first)}!`) : T('Ciao!', 'Hello!')}</h1>
-    <p class="sub">${esc(J.title)} · ${count(J.files.length)}${J.quota ? `<br>${T(`Nel tuo servizio ne sono comprese <b>${J.quota}</b>`, `Your package includes <b>${J.quota}</b>`)}${J.extra && J.show === 'always' ? T(`, ogni foto in più ${money(J.extra)}`, `, each extra photo ${money(J.extra)}`) : J.extra || J.show === 'never' ? T(', le altre sono in più', ', any others are extra') : ''}` : ''}</p>${J.with.length ? `<p class="with">${T(`Scegliete insieme a ${esc(J.with.join(', '))}: vedete tutti le stesse scelte.`, `You are choosing together with ${esc(J.with.join(', '))}: everyone sees the same choices.`)}</p>` : ''}
+    <p class="sub">${esc(J.title)} · ${J.loading && !J.files.length ? T('le foto stanno arrivando…', 'the photos are on their way…') : count(J.files.length)}${J.quota ? `<br>${T(`Nel tuo servizio ne sono comprese <b>${J.quota}</b>`, `Your package includes <b>${J.quota}</b>`)}${J.extra && J.show === 'always' ? T(`, ogni foto in più ${money(J.extra)}`, `, each extra photo ${money(J.extra)}`) : J.extra || J.show === 'never' ? T(', le altre sono in più', ', any others are extra') : ''}` : ''}</p>${J.with.length ? `<p class="with">${T(`Scegliete insieme a ${esc(J.with.join(', '))}: vedete tutti le stesse scelte.`, `You are choosing together with ${esc(J.with.join(', '))}: everyone sees the same choices.`)}</p>` : ''}
     <div class="how"><div><span class="bd y">${ICON.y}</span><span>${T('<b>Sì</b>, la voglio', '<b>Yes</b>, I want it')}</span></div><div><span class="bd m">${ICON.m}</span><span>${T('<b>Forse</b>, la riguardo dopo', '<b>Maybe</b>, I’ll look again later')}</span></div><div><span class="bd n">${ICON.n}</span><span>${T('<b>No</b>, questa no', '<b>No</b>, not this one')}</span></div></div>
     <button class="btn primary go" id="go" ${J.files.length ? '' : 'disabled'}>${begun ? T('Riprendi da dove eri', 'Continue where you left off') : T('Comincia', 'Start')}</button>
     <div class="langs">${LINGUE.map(([c, t]) => `<button type="button" lang="${c}" data-l="${c}" aria-pressed="${c === LINGUA}">${t}</button>`).join('')}</div></div></div>`;
@@ -166,19 +200,27 @@ function hello() {
 
 const FILTERS = () => [['all', T('Tutte', 'All'), J.files], ['new', T('Da vedere', 'To see'), J.files.filter((f) => !vote.has(f.name))], ['y', T('Sì', 'Yes'), of('y')], ['m', T('Forse', 'Maybe'), of('m')], ['n', T('No', 'No'), of('n')]];
 const SIZES = [5, 7, 3];
-const cell = (f, i) => `<div class="cell ${vote.get(f.name) || ''}" data-i="${i}"><button type="button" class="ph" data-open="${i}" aria-label="${esc(f.name)}">${esc(f.name)}${pic(f, 'loading="lazy" decoding="async"')}</button><span class="tg">${esc(tag(f.name))}</span><button type="button" class="bd ${vote.get(f.name) || ''}" data-y="${i}" aria-pressed="${vote.get(f.name) === 'y'}" aria-label="${T('Sì', 'Yes')}: ${esc(f.name)}">${ICON[vote.get(f.name) || 'y']}</button></div>`;
+const cell = (f, i) => `<div class="cell ${vote.get(f.name) || ''}" data-i="${i}"><button type="button" class="ph" data-open="${i}" aria-label="${esc(leaf(f.name))}">${esc(leaf(f.name))}${pic(f, 'loading="lazy" decoding="async"')}</button><span class="tg">${esc(tag(f.name))}</span><button type="button" class="bd ${vote.get(f.name) || ''}" data-y="${i}" aria-pressed="${vote.get(f.name) === 'y'}" aria-label="${T('Sì', 'Yes')}: ${esc(leaf(f.name))}">${ICON[vote.get(f.name) || 'y']}</button></div>`;
+/** I gruppi del negozio («Chiesa», «Festa»): di chi è ogni foto. */
+let GJ = null, GM = new Map(); const groupOf = (n) => { if (GJ !== J) { GJ = J; GM = new Map(); let at = 0; (J.groups || []).forEach((g, i) => { J.files.slice(at, at + g.n).forEach((f) => GM.set(f.name, i)); at += g.n; }); } return J.groups[GM.get(n)]; };
+const groupName = (g) => g.name || T('Altre foto', 'Other photos');
+/** Le caselle, con il titolo dove comincia un gruppo. */
+const cells = (list) => { if (!(J.groups || []).length) return list.map(cell).join(''); const n = new Map(); list.forEach((f) => { const g = groupOf(f.name); n.set(g, (n.get(g) || 0) + 1); }); let was = null; return list.map((f, i) => { const g = groupOf(f.name), h = g !== was ? `<h2 class="gh" data-g="${J.groups.indexOf(g)}">${esc(groupName(g))} <span>${n.get(g)}</span></h2>` : ''; was = g; return h + cell(f, i); }).join(''); };
 /** Aggiorna una casella senza rifare la griglia. */
 function redo(c, f) { const v = vote.get(f.name) || '', b = c.querySelector('.bd'); c.className = 'cell ' + v; b.className = 'bd ' + v; b.innerHTML = ICON[v || 'y']; b.setAttribute('aria-pressed', v === 'y'); c.querySelector('.tg').textContent = tag(f.name); const i = c.querySelector('.ph img'); if (i) show(i, f); }
 
 function home() {
-  const at = where === 'home' && $('.grid') ? $('.grid').scrollTop : 0; where = 'home'; let list = [];
-  app.innerHTML = `<header class="hbar"><img class="logo" src="/m/icon.svg" alt=""><h1>${esc(J.title)}</h1><span class="mates"></span><button class="ico" type="button" id="sz" aria-label="${T('Grandezza delle foto', 'Photo size')}">${ICON.grid}</button></header><nav class="chips"></nav><div class="grid"><div class="gg"></div></div><footer class="foot"><div class="cnt"></div><button class="btn primary" type="button" id="rv">${T('Rivedi e conferma', 'Review and confirm')}</button></footer>`;
+  const at = where === 'home' && $('.grid') ? $('.grid').scrollTop : 0; where = 'home'; let list = [], heads = '';
+  app.innerHTML = `<header class="hbar"><img class="logo" src="/m/icon.svg" alt=""><h1>${esc(J.title)}</h1><span class="mates"></span><button class="ico" type="button" id="sz" aria-label="${T('Grandezza delle foto', 'Photo size')}">${ICON.grid}</button></header><nav class="chips"></nav><nav class="chips jump" hidden></nav><div class="grid"><div class="gg"></div></div><footer class="foot"><div class="cnt"></div><button class="btn primary" type="button" id="rv">${T('Rivedi e conferma', 'Review and confirm')}</button></footer>`;
   const g = $('.gg'), size = () => g.style.setProperty('--c', +keep.get('size') || 5); size();
   const chips = () => { const F = FILTERS(); $('.chips').innerHTML = F.map(([k, t, l]) => `<button type="button" data-f="${k}" aria-pressed="${k === filter}">${t}<b>${l.length}</b></button>`).join(''); $('.chips').querySelectorAll('button').forEach((b) => (b.onclick = () => { filter = b.dataset.f; fill(); $('.grid').scrollTop = 0; })); return F.find((x) => x[0] === filter)[2]; };
   const mates = () => { const m = $('.mates'); m.textContent = J.with.length ? T(`Siete in ${J.with.length + 1}`, `${J.with.length + 1} of you`) : ''; m.title = J.with.join(', '); };
   // Dagli altri tablet: si aggiornano le caselle, senza far saltare la griglia.
-  again = () => { mates(); const l = chips(); if (l.length !== list.length || l.some((f, i) => f.name !== list[i].name)) { const y = $('.grid').scrollTop; fill(); $('.grid').scrollTop = y; return; } list = l; foot(); g.querySelectorAll('.cell').forEach((c, i) => redo(c, list[i])); };
-  const fill = () => { list = chips(); mates(); foot(); g.innerHTML = list.map(cell).join(''); dress(g); const e = $('.nil'); if (e) e.remove(); if (!list.length) g.insertAdjacentHTML('afterend', `<p class="nil">${filter === 'new' ? T('Le hai viste tutte 🎉', 'You have seen them all 🎉') : T('Qui non c’è ancora niente', 'Nothing here yet')}</p>`); g.querySelectorAll('img').forEach((i) => (i.onerror = () => i.remove())); };
+  again = () => { mates(); const l = chips(); if (heads !== JSON.stringify(J.groups) || l.length !== list.length || l.some((f, i) => f.name !== list[i].name)) { const y = $('.grid').scrollTop; fill(); $('.grid').scrollTop = y; return; } list = l; foot(); g.querySelectorAll('.cell').forEach((c, i) => redo(c, list[i])); };
+  const fill = () => { list = chips(); mates(); foot(); g.innerHTML = cells(list); heads = JSON.stringify(J.groups); dress(g); {
+    // Con più gruppi si salta dall'uno all'altro.
+    const j = $('.jump'), hs = [...g.querySelectorAll('.gh')]; j.hidden = hs.length < 2; j.innerHTML = hs.map((h) => `<button type="button" data-j="${h.dataset.g}">${esc(groupName(J.groups[h.dataset.g]))}</button>`).join(''); j.querySelectorAll('button').forEach((b) => (b.onclick = () => { const h = g.querySelector(`[data-g="${b.dataset.j}"]`), n = h.nextElementSibling; $('.grid').scrollTop += n.getBoundingClientRect().top - $('.grid').getBoundingClientRect().top - h.offsetHeight - 6; }));
+  } const e = $('.nil'); if (e) e.remove(); if (!list.length) g.insertAdjacentHTML('afterend', `<p class="nil">${filter === 'new' ? T('Le hai viste tutte 🎉', 'You have seen them all 🎉') : T('Qui non c’è ancora niente', 'Nothing here yet')}</p>`); g.querySelectorAll('img').forEach((i) => (i.onerror = () => i.remove())); };
   g.onclick = (e) => { const y = e.target.closest('[data-y]'), o = e.target.closest('[data-open]'); if (y) { const f = list[y.dataset.y]; choose(f.name, 'y'); redo(y.parentNode, f); chips(); foot(); } else if (o) open(list, +o.dataset.open); };
   $('#sz').onclick = () => { keep.set('size', SIZES[(SIZES.indexOf(+keep.get('size') || 5) + 1) % SIZES.length]); size(); };
   $('#rv').onclick = review; hold($('.hbar .logo')); fill(); $('.grid').scrollTop = at;
@@ -187,7 +229,7 @@ function home() {
 /** «23 di 40», quante in più, quanto costa. */
 function foot() {
   const c = $('.foot .cnt'); if (!c) return; const s = sums(), seen = J.files.filter((f) => vote.has(f.name)).length;
-  c.innerHTML = `<b>${J.quota && !s.over ? T(`${s.n} di ${J.quota} scelte`, `${s.n} of ${J.quota} chosen`) : s.n === 1 ? T('1 scelta', '1 chosen') : T(`${s.n} scelte`, `${s.n} chosen`)}</b>${s.over ? `, ${T(`${s.over} in più`, `${s.over} extra`)}` : ''}${s.sum && J.show === 'always' ? ` · <b>${money(s.sum)}</b>` : ''}${J.quota ? `<div class="meter ${s.over ? 'over' : ''}"><i></i></div>` : `<span>${T(`${seen} viste su ${J.files.length}`, `${seen} of ${J.files.length} seen`)}</span>`}`;
+  c.innerHTML = `<b>${J.quota && !s.over ? T(`${s.n} di ${J.quota} scelte`, `${s.n} of ${J.quota} chosen`) : s.n === 1 ? T('1 scelta', '1 chosen') : T(`${s.n} scelte`, `${s.n} chosen`)}</b>${s.over ? `, ${T(`${s.over} in più`, `${s.over} extra`)}` : ''}${s.sum && J.show === 'always' ? ` · <b>${money(s.sum)}</b>` : ''}${J.quota ? `<div class="meter ${s.over ? 'over' : ''}"><i></i></div>` : `<span>${seen === 1 ? T(`1 vista su ${J.files.length}`, `1 of ${J.files.length} seen`) : T(`${seen} viste su ${J.files.length}`, `${seen} of ${J.files.length} seen`)}</span>`}`;
   const i = c.querySelector('i'); if (i) i.style.width = `${Math.min(100, s.n / J.quota * 100)}%`; const b = $('#rv'); if (b) b.disabled = !s.n;
 }
 
@@ -297,7 +339,7 @@ function open(list, i) {
     <div class="vote">${[['n', T('No', 'No')], ['m', T('Forse', 'Maybe')], ['y', T('Sì', 'Yes')]].map(([k, t]) => `<button type="button" class="${k}" data-v="${k}">${ICON[k]}${t}</button>`).join('')}</div><div class="strip">${list.map((f, k) => `<button type="button" data-s="${k}" aria-label="${esc(f.name)}">${pic(f, 'loading="lazy" decoding="async"')}</button>`).join('')}</div>`;
   document.body.append(v); dress(v); const box = $('.pics', v), W = () => box.clientWidth; let cmp = null, G = null, busy = false, shown = null;
   /** Prima la piccola, che c'è già; poi la grande, quando arriva. */
-  const load = (im, f) => { const k = im.dataset.k = lookKey(f); if (saw.has(f.name)) { show(im, f, true); return; } show(im, f); const b = new Image(); b.onload = () => { saw.set(f.name, 1); if (im.dataset.k === k) show(im, f, true); }; b.src = src(f, true); };
+  const load = (im, f) => { const k = im.dataset.k = lookKey(f); if (saw.has(f.name)) { show(im, f, true); return; } show(im, f); bigNow(f, () => { saw.set(f.name, 1); if (im.dataset.k === k) show(im, f, true); }); };
   const single = () => {
     box.innerHTML = '<div class="track"></div>'; const tr = $('.track', box);
     const put = () => { tr.className = 'track'; tr.style.transform = ''; tr.innerHTML = ''; for (const d of [-1, 0, 1]) { const f = list[i + d]; if (!f) continue; const s = document.createElement('div'); s.className = 'slide'; s.style.transform = `translateX(${d * 100}%)`; const im = new Image(); im.alt = ''; im.onerror = () => { s.innerHTML = `<span class="bad">${esc(f.name)}</span>`; }; s.append(im); tr.append(s); if (d) show(im, f, saw.has(f.name)); else load(im, f); if (!d) s.id = 'cur'; } G.reset(); [2, -1, 1].forEach((d) => { const f = list[i + d]; if (f && !saw.has(f.name)) { const b = new Image(); b.onload = () => saw.set(f.name, 1); b.src = src(f, true); } }); };
@@ -316,11 +358,11 @@ function open(list, i) {
     box.querySelectorAll('[data-b]').forEach((b) => (b.onclick = () => { cmp.on = +b.dataset.b; i = cmp.at[cmp.on]; choose(list[i].name, 'y'); state(); })); v.pair = pair; pair();
   };
   const state = () => {
-    if (cmp) i = cmp.at[cmp.on]; const f = list[i], n = f.name;
-    $('.t b', v).textContent = `${i + 1} / ${list.length}`; $('.t small', v).textContent = n + (by.get(n) && by.get(n) !== name && vote.has(n) ? ` · ${by.get(n)}` : ''); if ($('#vo', v)) { const t = tag(n).replace(' ✎', ''); $('#vo span', v).textContent = t || T('Copie', 'Copies'); $('#vo', v).setAttribute('aria-pressed', !!t); } $('#vb', v).setAttribute('aria-pressed', bwOf(n)); $('#vr', v).setAttribute('aria-pressed', !!cropOf(n)); $('#vn', v).setAttribute('aria-pressed', notes.has(n)); $('#vc', v).setAttribute('aria-pressed', !!cmp);
+    if (cmp) i = cmp.at[cmp.on]; const f = list[i], n = f.name; ahead.from = Math.max(0, J.files.findIndex((x) => x.name === n));
+    $('.t b', v).textContent = `${i + 1} / ${list.length}`; $('.t small', v).textContent = ((J.groups || []).length ? groupName(groupOf(n)) + ' · ' : '') + leaf(n) + (by.get(n) && by.get(n) !== name && vote.has(n) ? ` · ${by.get(n)}` : ''); if ($('#vo', v)) { const t = tag(n).replace(' ✎', ''); $('#vo span', v).textContent = t || T('Copie', 'Copies'); $('#vo', v).setAttribute('aria-pressed', !!t); } $('#vb', v).setAttribute('aria-pressed', bwOf(n)); $('#vr', v).setAttribute('aria-pressed', !!cropOf(n)); $('#vn', v).setAttribute('aria-pressed', notes.has(n)); $('#vc', v).setAttribute('aria-pressed', !!cmp);
     v.querySelectorAll('[data-v]').forEach((b) => { const on = vote.get(n) === b.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     v.querySelectorAll('.strip button').forEach((b, k) => { b.className = `${vote.get(list[k].name) || ''}${k === i || (cmp && cmp.at.includes(k)) ? ' cur' : ''}`; });
-    if (cmp) box.querySelectorAll('.pane').forEach((p, k) => { const x = list[cmp.at[k]].name, b = p.querySelector('.bd'); p.classList.toggle('act', k === cmp.on); p.querySelector('.nn').textContent = `${cmp.at[k] + 1}`; b.className = 'bd ' + (vote.get(x) || ''); b.innerHTML = ICON[vote.get(x) || 'y']; b.setAttribute('aria-label', `${T('Sì', 'Yes')}: ${x}`); });
+    if (cmp) box.querySelectorAll('.pane').forEach((p, k) => { const x = list[cmp.at[k]].name, b = p.querySelector('.bd'); p.classList.toggle('act', k === cmp.on); p.querySelector('.nn').textContent = `${cmp.at[k] + 1}`; b.className = 'bd ' + (vote.get(x) || ''); b.innerHTML = ICON[vote.get(x) || 'y']; b.setAttribute('aria-label', `${T('Sì', 'Yes')}: ${leaf(x)}`); });
     const s = $(`[data-s="${i}"]`, v), st = $('.strip', v); if (s && shown !== i) { st.scrollTo({ left: s.offsetLeft - st.clientWidth / 2 + 31, behavior: shown === null || Math.abs(shown - i) > 8 ? 'auto' : 'smooth' }); shown = i; }
   };
   v.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => {

@@ -83,10 +83,32 @@ pub struct DeviceSettings {
     /// finisce; le richieste nuove aspettano l'apertura.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hours: Option<Hours>,
+    /// Chi riceve la notifica se finisce un consumabile o c'è un errore
+    /// (stampanti e scanner).
+    #[serde(default, skip_serializing_if = "AlertsTo::is_default")]
+    pub alerts: AlertsTo,
     /// Versione delle regole predefinite con cui è stato salvato (0 = prima
     /// della 0.4.3), per aggiornare solo i valori mai scelti a mano.
     #[serde(default)]
     pub policy_rev: u8,
+}
+
+/// Destinatari degli avvisi di un dispositivo.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AlertsTo {
+    /// Chi lo sta usando, o l'ultimo che l'ha usato.
+    #[default]
+    User,
+    /// Tutti i PC collegati al server.
+    All,
+    Nobody,
+}
+
+impl AlertsTo {
+    fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
 }
 
 /// 1 = le stampanti non si rilasciano più da sole dopo 10 minuti.
@@ -145,6 +167,7 @@ impl DeviceSettings {
             group: None,
             note: None,
             hours: None,
+            alerts: AlertsTo::default(),
             policy_rev: POLICY_REV,
         }
     }

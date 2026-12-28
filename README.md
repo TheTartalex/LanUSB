@@ -93,9 +93,13 @@ di Windows 11, con l'icona di LanUSB; le finestre dei programmi remoti e di
 «Stampa immagini» non restano più ferme su «Collegamento al server…»: se il
 server non si raggiunge mostrano il motivo e riprovano da sole.
 
-**Prossima versione** (0.4.5, già nel codice), funzioni nuove, spiegate in
+**0.4.20**, funzioni nuove, spiegate in
 [FUNZIONI.md](docs/FUNZIONI.md):
 
+- **Carta, nastro e inchiostri** delle stampanti fotografiche sulla scheda: gli
+  inchiostri, il rotolo e i formati delle Epson SureLab, il nastro e le stampe
+  rimaste di DNP e Citizen. Gli avvisi a chi stampa, a tutti i PC o a nessuno.
+- **Migliora le foto**: luce, colore e grana corretti da soli prima della stampa.
 - **Stampa**: fototessere, più foto per foglio, strisce, **calendari, collage e
   istantanee**, provini, poster,
   correzione automatica, logo; più foto insieme dal tasto destro; foglio di
@@ -108,11 +112,14 @@ server non si raggiunge mostrano il motivo e riprovano da sole.
 - **Schermo dei numeri** per il monitor del banco: ordini in preparazione e pronti.
 - **Gruppi, note e orari** dei dispositivi: ordinati per stanza, con un avviso per
   tutti e condivisi solo quando vuoi; e **Avvisami** quando uno occupato si libera.
-- **Clienti con il telefono**: un QR sul banco e mandano le foto da stampare, o
-  guardano e scelgono le loro, con il nome del negozio sulle anteprime. Niente app.
+- **Clienti con il telefono**: un QR sul banco e mandano le foto da stampare. Niente app.
+- **LanChoice**: gli eventi con le tue foto, lette dal NAS o dal disco **senza copiarle**.
+  Quelle della chiesa per tutti, le individuali solo per il loro cliente; senza scadenza,
+  da cercare, riordinare e mettere da parte (dalla 0.4.15).
 - **iPad del negozio**: mandi le foto della cerimonia al tablet, il cliente dice sì,
   forse o no, confronta e conferma; tu vedi la scelta e il conto (dalla 0.4.12). Prova
   il bianco e nero, ritaglia, scrive note; la famiglia sceglie insieme su più tablet.
+  L'ordine e i gruppi («Chiesa», «Ristorante») li decidi tu.
 - **Listini e riepilogo**: prezzi da Excel, anche diversi per ogni cliente, e un PDF con i
   numeri delle foto, formati, copie, contatti e totale, per te e per il cliente.
 - **Console seriale** per Arduino, bilance e stampanti 3D, da più PC insieme,
@@ -229,6 +236,8 @@ Con dispositivi, PC e reti di esempio.
 | ![Strumenti](docs/img/pc-strumenti.png) | ![Scatto in studio](docs/img/pc-scatto.png) |
 | **Cabina foto** | **Clienti con il telefono** |
 | ![Cabina foto](docs/img/pc-cabina.png) | ![Clienti con il telefono](docs/img/pc-clienti.png) |
+| **LanChoice** | **La scelta su un iPad** |
+| ![LanChoice](docs/img/pc-lanchoice.png) | ![La scelta su un iPad](docs/img/tablet-scelta.png) |
 | **Stampa foto** | **Etichette** |
 | ![Stampa foto](docs/img/pc-stampa-foto.png) | ![Etichette](docs/img/pc-etichette.png) |
 | **Console seriale** | **Un mouse e una tastiera per più PC** |

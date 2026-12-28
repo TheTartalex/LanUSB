@@ -1,5 +1,5 @@
 // LanUSB: pagina di un cliente. Manda le sue foto, oppure guarda quelle
-// preparate per lui, sceglie e scarica. Niente da installare, niente accesso.
+// preparate per lui e sceglie. Scarica solo quelle della cabina foto. Niente da installare, niente accesso.
 'use strict';
 
 const LANGS = ['it', 'en', 'de', 'fr', 'es', 'pt', 'nl', 'pl'];
@@ -26,9 +26,14 @@ async function api(path, o = {}) {
   return r.status === 204 ? null : r.json();
 }
 
+/** Le foto si guardano solo sul tablet del negozio: qui non resta niente. */
+function shopOnly() {
+  document.querySelectorAll('.view, .shade').forEach((x) => x.remove());
+  main.innerHTML = `<div class="fine"><h2>${T('Queste foto si guardano in negozio', 'These photos are viewed in the shop', 'Diese Fotos sehen Sie im Geschäft an', 'Ces photos se regardent en magasin', 'Estas fotos se ven en la tienda', 'Estas fotos são vistas na loja', 'Deze foto’s bekijk je in de winkel', 'Te zdjęcia ogląda się w sklepie')}</h2><p>${T('Chiedi al banco: te le fanno vedere sul loro tablet.', 'Ask at the counter: they will show them to you on their tablet.', 'Fragen Sie an der Theke: Man zeigt sie Ihnen dort auf einem Tablet.', 'Demandez au comptoir : on vous les montrera sur une tablette.', 'Pregunta en el mostrador: te las enseñan en su tableta.', 'Pergunte ao balcão: mostram-lhas no tablet da loja.', 'Vraag ernaar bij de balie: ze laten ze je zien op hun tablet.', 'Zapytaj przy ladzie: pokażą je na swoim tablecie.')}</p></div>`;
+}
 /** Il negozio può cambiare formati, prezzi e foto mentre la pagina è aperta. */
 async function sync() {
-  const n = await api('?who=' + who).catch(() => null); if (!n || JSON.stringify(n) === JSON.stringify(I)) return false;
+  const n = await api('?who=' + who).catch((e) => { if (e.message === 'shop-only') { live = null; shopOnly(); } return null; }); if (!n || JSON.stringify(n) === JSON.stringify(I)) return false;
   I = n; document.title = I.title; $('#gt').textContent = I.title; if (live) live(); return true;
 }
 setInterval(() => { if (I && live && !document.hidden && !$('.view') && !$('.shade') && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) sync(); }, 15000);
@@ -36,6 +41,7 @@ const changed = () => toast(T('Il negozio ha appena cambiato qualcosa: controlla
 
 (async () => {
   try { I = await api('?who=' + who); } catch (e) {
+    if (e.message === 'shop-only') { $('#gt').textContent = 'LanUSB'; return shopOnly(); }
     $('#gt').textContent = 'LanUSB'; main.innerHTML = `<div class="fine"><div class="ok">⌛</div><h2>${T('Collegamento non disponibile', 'Link not available', 'Link nicht verfügbar', 'Lien indisponible', 'Enlace no disponible', 'Ligação não disponível', 'Link niet beschikbaar', 'Link niedostępny')}</h2><p class="muted">${esc(e.status ? e.message : location.protocol === 'https:' ? T('Controlla la connessione e riprova.', 'Check your connection and try again.', 'Bitte Verbindung prüfen und erneut versuchen.', 'Vérifiez la connexion et réessayez.', 'Comprueba la conexión y vuelve a intentarlo.', 'Verifique a ligação à internet e tente de novo.', 'Controleer je verbinding en probeer het opnieuw.', 'Sprawdź połączenie i spróbuj ponownie.') : T('Il telefono è collegato al Wi‑Fi giusto?', 'Is the phone on the right Wi‑Fi?', 'Ist das Telefon im richtigen WLAN?', 'Le téléphone est-il sur le bon Wi‑Fi ?', '¿El teléfono está en el Wi‑Fi correcto?', 'O telemóvel está no Wi‑Fi certo?', 'Zit de telefoon op de juiste wifi?', 'Czy telefon jest w odpowiedniej sieci Wi‑Fi?'))}</p></div>`; return;
   }
   document.title = I.title; $('#gt').textContent = I.title; $('#gs').textContent = I.server;
@@ -223,12 +229,14 @@ function give(was) {
   // Segnate e poi tolte: il negozio le vede, sotto la scelta.
   let off; try { off = new Set(JSON.parse(store.get('off') || '[]')); } catch (_) { off = new Set(); }
   const ord = was || ordering(() => paint()), f = I.files, src = (n, big) => `${API}/file/${encodeURIComponent(n)}?r=${I.rev || 0}&${big && I.download && /\.(jpe?g|png|webp|gif|avif)$/i.test(n) ? 'inline=1' : big && I.mark ? 'thumb=3' : 'thumb=1'}`;
+  // I gruppi del negozio: un titolo dove cominciano.
+  const heads = new Map(); { let at = 0; (I.groups || []).forEach((g) => { heads.set(at, `<h3 class="gh">${esc(g.name || T('Altre foto', 'Other photos', 'Weitere Fotos', 'Autres photos', 'Otras fotos', 'Outras fotos', 'Andere foto’s', 'Inne zdjęcia'))} <span>${g.n}</span></h3>`); at += g.n; }); }
   const kept = [$('#nm'), $('#nt')].map((x) => (x && was ? x.value : null)); shield(); if (was) { ord.use(() => paint()); ord.renew(); }
   main.innerHTML = `${f.length ? '' : `<div class="fine"><h2>${T('Ancora nessuna foto', 'No photos yet', 'Noch keine Fotos', 'Pas encore de photos', 'Todavía no hay fotos', 'Ainda não há fotos', 'Nog geen foto’s', 'Nie ma jeszcze zdjęć')}</h2></div>`}${I.choose && f.length ? `<p class="note">${T('Tocca il cuore sulle foto che vuoi, poi manda la scelta.', 'Tap the heart on the photos you want, then send your choice.', 'Tippen Sie auf das Herz der gewünschten Fotos und senden Sie die Auswahl.', 'Touchez le cœur des photos voulues, puis envoyez votre choix.', 'Toca el corazón de las fotos que quieras y envía la selección.', 'Toque no coração das fotos que quer e envie a sua escolha.', 'Tik op het hartje bij de foto’s die je wilt en stuur je keuze.', 'Dotknij serca przy wybranych zdjęciach i wyślij wybór.')}</p>` : ''}
     ${I.choose && I.quota && f.length ? '<p class="note" id="pk" role="status"></p>' : ''}
     ${I.download && f.length ? `<p><a class="btn block" id="all" href="${API}/zip" download>⬇ ${T('Scarica tutte', 'Download all', 'Alle herunterladen', 'Tout télécharger', 'Descargar todas', 'Transferir todas', 'Alles downloaden', 'Pobierz wszystkie')} (${f.length} · ${fmt(f.reduce((a, x) => a + x.size, 0))})</a></p>` : ''}
     ${!I.download && f.length ? `<p class="small muted center">🔒 ${T('Anteprime protette: le foto pulite te le dà il negozio.', 'Protected previews: the shop gives you the clean photos.', 'Geschützte Vorschau: die sauberen Fotos bekommen Sie im Geschäft.', 'Aperçus protégés : le magasin vous remet les photos nettes.', 'Vistas previas protegidas: la tienda te da las fotos limpias.', 'Pré-visualizações protegidas: a loja entrega-lhe as fotos limpas.', 'Beveiligde voorbeelden: de winkel geeft je de schone foto’s.', 'Podglądy chronione: czyste zdjęcia dostaniesz w sklepie.')}</p>` : ''}
-    <div class="gg">${f.map((x, i) => `<div class="cellg"><button class="gp" data-i="${i}" aria-label="${esc(x.name)}"><img loading="lazy" src="${esc(src(x.name))}" alt=""><span class="nm">${esc(x.name)}</span></button>${I.choose ? `<button class="h ${sel.has(x.name) ? 'on' : ''}" data-h="${i}" aria-pressed="${sel.has(x.name)}" aria-label="${T('Scegli', 'Choose', 'Wählen', 'Choisir', 'Elegir', 'Escolher', 'Kiezen', 'Wybierz')} ${esc(x.name)}">♥</button><span class="tag" data-t="${i}" hidden></span>` : ''}</div>`).join('')}</div>
+    <div class="gg">${f.map((x, i) => `${heads.get(i) || ''}<div class="cellg"><button class="gp" data-i="${i}" aria-label="${esc(x.name)}"><img loading="lazy" src="${esc(src(x.name))}" alt=""><span class="nm">${esc(x.name)}</span></button>${I.choose ? `<button class="h ${sel.has(x.name) ? 'on' : ''}" data-h="${i}" aria-pressed="${sel.has(x.name)}" aria-label="${T('Scegli', 'Choose', 'Wählen', 'Choisir', 'Elegir', 'Escolher', 'Kiezen', 'Wybierz')} ${esc(x.name)}">♥</button><span class="tag" data-t="${i}" hidden></span>` : ''}</div>`).join('')}</div>
     ${I.choose ? `<div class="gap"></div>${ord.html}<div class="card">${who2()}${note(T('Es. la seconda in bianco e nero', 'E.g. the second one in black and white', 'Z. B. das zweite in Schwarzweiß', 'Ex. la deuxième en noir et blanc', 'Ej. la segunda en blanco y negro', 'Ex.: a segunda a preto e branco', 'Bijv. de tweede in zwart-wit', 'Np. drugie czarno-białe'))}</div><div class="cbar"><button class="btn primary" id="go"></button></div>` : ''}`;
   main.querySelectorAll('.gp > img').forEach((im) => (im.onerror = () => im.remove())); kept.forEach((v, i) => { const x = [$('#nm'), $('#nt')][i]; if (x && v !== null) x.value = v; });
   if ($('#nm')) $('#nm').onchange = (e) => { store.set('nm', e.target.value.trim()); shield(); };

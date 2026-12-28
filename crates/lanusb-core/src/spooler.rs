@@ -615,6 +615,8 @@ pub struct QueueState {
     pub reasons: Vec<String>,
     /// Stampante di rete: nome o indirizzo IP (per chiederle i livelli in IPP).
     pub network_host: Option<String>,
+    pub driver: String,
+    pub port: String,
 }
 
 /// Bit di stato delle code di Windows (winspool.h) → stato e motivi IPP.
@@ -679,7 +681,7 @@ pub fn windows_queue_state(queue: &str) -> Option<QueueState> {
             let info = unsafe { &*buf.as_ptr().cast::<PRINTER_INFO_2W>() };
             let port = wide(info.pPortName);
             let (state, reasons) = windows_status_reasons(info.Status);
-            QueueState { state, reasons, network_host: tcp_port_host(&port) }
+            QueueState { state, reasons, network_host: tcp_port_host(&port), driver: wide(info.pDriverName), port }
         });
         unsafe { ClosePrinter(h) };
         out

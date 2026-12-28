@@ -183,12 +183,19 @@ i caratteri di controllo, il punto o lo spazio finale e i nomi riservati
   sportello aperto, spenta), livelli dal driver con la comunicazione
   bidirezionale di Windows (schema `\Printer.Consumables`, per i driver che
   la offrono) e, per le stampanti di rete su porta TCP/IP, livelli chiesti
-  in IPP alla stampante; la coda di stampa di una stampante USB si trova da
+  in IPP alla stampante; **dalla 0.4.17** per DNP (DS40, DS80, RX1, DS620,
+  DS820, QW410) e Citizen (CW, CX-02, CY, CZ) su Windows il nastro installato,
+  le stampe rimaste e lo stato chiesti alla stampante, senza librerie del
+  produttore (`src/dnp.rs`): solo comandi di lettura, dal driver o, a coda
+  vuota, dalla porta USB, al massimo due volte al minuto; per Epson SureLab e
+  Fujifilm DX inchiostri, tanica, rotolo e stato dal log che il driver scrive da
+  solo (`src/surelab.rs`), senza domande alla stampante; la coda di stampa di una stampante USB si trova da
   sola (stessa porta USB o modello nel nome) e si salva nelle impostazioni;
   `GET /api/v1/devices/K/supplies`; un avviso nuovo — carta finita,
   inceppamento, consumabile finito o quasi, coperchio aperto, stampante
   spenta — diventa un avvenimento `printer_alert` e una notifica per chi ha
-  stampato per ultimo con LanUSB),
+  stampato per ultimo con LanUSB, per tutti i PC connessi o per nessuno,
+  secondo l'impostazione `alerts` del dispositivo),
   avviso prima di accettare un lavoro più grande di quanto resta, pausa
   automatica e notifica a fine carta.
 
