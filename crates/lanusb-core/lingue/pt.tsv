@@ -59,6 +59,9 @@ SANE scanner for {}	scanner SANE para {}
 the scan cannot be put in a PDF	a digitalização não pode ser posta num PDF
 printer not found	impressora não encontrada
 the driver does not give its settings	o controlador não fornece as definições
+Resolution	Resolução
+Colour	Cor
+Black and white	Preto e branco
 the driver does not accept this size	o controlador não aceita este formato
 the printer does not accept {}×{} cm: the driver offers {}×{}	a impressora não aceita {}×{} cm: o controlador oferece {}×{}
 the print queue does not accept the job	a fila de impressão não aceita o trabalho
@@ -3074,6 +3077,103 @@ Buttons, sticks, rumble and drift	Botões, analógicos, vibração e desvio
 Keys, rate in Hz, faulty double clicks, bar codes	Teclas, frequência em Hz, duplos cliques defeituosos, códigos de barras
 Arduino, scales and 3D printers, with a chart of the values	Arduino, balanças e impressoras 3D, com um gráfico dos valores
 What you can do with the devices of	O que pode fazer com os dispositivos de
+{} custom length	{} à medida
+Fast	Rápida
+Best quality	Qualidade máxima
+High quality	Alta qualidade
+Print photos	Imprimir fotos
+Mode	Modo
+Quick	Rápido
+Paper and size	Papel e formato
+Fit	Ajustar
+Speed	Velocidade
+Improve	Melhorar
+Print preview	Pré-visualização da impressão
+Drop the photos here	Largue as fotos aqui
+or click to choose them, or paste with Ctrl+V	ou clique para as escolher, ou cole com Ctrl+V
+{} roll	rolo {}
+to trim	para aparar
+{} left	restam {}
+to suit the photo	conforme a foto
+different sizes	formatos diferentes
+All: they fill the paper	Todas: enchem o papel
+{} of {}	{} de {}
+No: whole photos	Não: fotos inteiras
+As the printer is set	Como está na impressora
+The printer decides	A impressora decide
+Other sizes	Outros formatos
+One less	Menos uma
+One more	Mais uma
+On: the photo fills the paper and what is left over is cut. Off: whole photo, with white borders.	Ligado: a foto enche o papel e o que sobra é cortado. Desligado: foto inteira, com margens brancas.
+Few pixels for this size: it may look soft. A smaller size is better.	Poucos píxeis para este formato: pode ficar pouco nítida. É melhor um formato mais pequeno.
+low resolution	baixa resolução
+Print 1 photo	Imprimir 1 foto
+Print {} photos	Imprimir {} fotos
+Another roll is loaded right now: load the {} cm one.	Neste momento está outro rolo: monte o de {} cm.
+{} of paper needed: {} left on the roll.	São precisos {} de papel: no rolo restam {}.
+Uses {} of the roll, out of {}.	Usa {} do rolo, de {}.
+Not enough ribbon: {} prints needed, {} left.	A fita não chega: são precisas {} impressões, restam {}.
+{} prints left on the ribbon after this.	Depois desta restam {} impressões na fita.
+They come out two at a time: one more avoids wasting half a panel.	Saem duas a duas: com mais uma não se desperdiça meia fita.
+They come out two at a time, already cut.	Saem duas a duas, já cortadas.
+Some have to be trimmed along the marks.	Algumas têm de ser aparadas pelas marcas.
+All photos	Todas as fotos
+Only this one	Só esta
+Length mm	Comprimento mm
+Orientation	Orientação
+Portrait	Vertical
+Landscape	Horizontal
+Driver settings	Definições do controlador
+They apply to all the photos of this print. The printer keeps its own settings.	Valem para todas as fotos desta impressão. A impressora mantém as suas definições.
+Photo	Foto
+On the paper	No papel
+Whole	Inteira
+Rotate	Rodar
+Rotate left	Rodar para a esquerda
+Rotate right	Rodar para a direita
+Leave this photo as it is	Deixar esta foto como está
+See how it was	Ver como era
+See on {} paper	Ver em papel {}
+See on paper	Ver em papel
+Colour correction of this printer	Correção de cor desta impressora
+Borders and frames	Margens e molduras
+Border	Margem
+Border colour	Cor da margem
+Frame around the photo	Moldura à volta da foto
+Frame colour	Cor da moldura
+Caption	Legenda
+e.g. date or name	p. ex. data ou nome
+The file name	O nome do ficheiro
+Where	Onde
+Bottom right	Em baixo à direita
+Bottom centre	Em baixo ao centro
+Bottom left	Em baixo à esquerda
+Below the photo, on the border	Por baixo da foto, na margem
+Colour	Cor
+Logo or signature	Logótipo ou assinatura
+Choose a picture…	Escolher uma imagem…
+Several photos on a sheet	Várias fotos numa folha
+Test sheet and sizes	Folha de teste e medidas
+Saved settings	Definições guardadas
+Put everything back	Repor tudo como estava
+“{}” saved	«{}» guardado
+This printer does not have the paper “{}”: check the chosen one	Esta impressora não tem o papel «{}»: verifique o escolhido
+Logo too big to be remembered: it only counts now	Logótipo demasiado grande para ser memorizado: só vale agora
+Improving the photos… {} to go	A melhorar as fotos… faltam {}
+Reading the photos… {} of {}	A ler as fotos… {} de {}
+{}: unreadable image	{}: imagem ilegível
+pasted	colada
+sending stopped	envio interrompido
+Preparing photo {} of {}…	A preparar a foto {} de {}…
+sheet not created	folha não criada
+Photo queued for printing	Foto na fila de impressão
+{} photos queued for printing	{} fotos na fila de impressão
+Not sent: 	Não enviada: 
+ ({} jobs are already queued)	 ({} trabalhos já estão na fila)
+{} {} cm roll, {} left	{}, rolo de {} cm, restam {}
+ribbon {}, {} prints	fita {}, {} impressões
+Format “{}” set.	Formato «{}» aplicado.
+Ordered as “{}”: choose paper and size.	Pedidas em «{}»: escolha papel e formato.
 100 × 150 mm (shipping)	100 × 150 mm (envios)
 Other size…	Outro tamanho…
 One at a time (label printer)	Uma de cada vez (impressora de etiquetas)
@@ -3208,7 +3308,6 @@ Each subfolder becomes a group	Cada subpasta torna-se um grupo
 Have not chosen yet	Ainda não escolheram
 No choices yet: send the event to a studio tablet.	Ainda sem escolhas: envie o evento para um tablet do estúdio.
 finished	terminou
-{} of {}	{} de {}
  · photos already on the tablet	 · fotos já no tablet
  · loading the photos, {}%	 · a carregar as fotos, {}%
 Studio tablets	Tablets do estúdio
@@ -3268,7 +3367,6 @@ Pen	Caneta
 Arrow	Seta
 Circle	Círculo
 Measure	Medida
-Colour	Cor
 Undo	Anular
 Clear all	Apagar tudo
 Measure something of known length (a ruler), then type how long it is	Meça algo de comprimento conhecido (uma régua) e escreva quanto mede
@@ -3332,7 +3430,6 @@ New layout…	Nova disposição…
 Print again	Reimprimir
 {}: printing	{}: a imprimir
 Removed from the server	Removida do servidor
-Photo	Foto
 Sheets from the feeder	Folhas do alimentador
 Slides and film	Diapositivos e película
 Archive (TIFF)	Arquivo (TIFF)
@@ -3385,7 +3482,6 @@ Create PDF ({} page{})	Criar PDF ({} {2|página|páginas})
 Like a copier: from the scanner to the printer	Como uma fotocopiadora: do scanner à impressora
 Copy…	Fotocopiar…
 Clear	Limpar
-Rotate	Rodar
 PDF: page {} of {}…	PDF: página {} de {}…
 PDF name	Nome do PDF
 PDF saved in Downloads: {} pages, {}	PDF guardado em Transferências: {} páginas, {}
@@ -3404,7 +3500,6 @@ Which machine	Que máquina é
 Temperatures	Temperaturas
 Position	Posição
 Progress	Progresso
-Speed	Velocidade
 Port	Porta
 Like the RESET button of Arduino and ESP32	Como o botão RESET do Arduino e do ESP32
 Restart the board	Reiniciar a placa
@@ -3460,14 +3555,15 @@ darks	escuros
 The quick brown fox jumps	À noite, vovô Kowalsky vê o ímã cair no pé do pinguim
 ↔ must measure {} mm	↔ deve medir {} mm
 Test sheet.png	Folha de teste.png
-Bottom right	Em baixo à direita
-Bottom left	Em baixo à esquerda
 Top right	Em cima à direita
 Top left	Em cima à esquerda
 Centre, faint	Ao centro, ténue
-Print photos	Imprimir fotos
-Drop the photos here	Largue as fotos aqui
+Sizes created in Windows	Formatos criados no Windows
+Driver sizes	Formatos do controlador
+ (set now)	 (definido agora)
+Compositions	Composições
 or click to choose them, or paste with Ctrl+V (JPEG, PNG, WebP; many at once too)	ou clique para as escolher, ou cole com Ctrl+V (JPEG, PNG, WebP; também muitas de uma vez)
+Composition	Composição
 Layout	Disposição
 High, 300 dots per inch	Alta, 300 pontos por polegada
 Maximum, 600: texts, drawings, small prints	Máxima, 600: textos, desenhos, impressões pequenas
@@ -3475,9 +3571,6 @@ Improve the photos	Melhorar as fotos
 On by itself for photos sent from phones. The original stays as it is.	Ligado automaticamente nas fotos enviadas dos telemóveis. O original fica como está.
 Light, colours, contrast and grain, photo by photo. The original stays as it is.	Luz, cores, contraste e grão, foto a foto. O original fica como está.
 The colour profile of each photo (Adobe RGB, Display P3…) is honoured and the sheets are sent in sRGB: the printer driver does the rest.	O perfil de cor de cada foto (Adobe RGB, Display P3…) é respeitado e as folhas são enviadas em sRGB: o controlador da impressora trata do resto.
-Logo or signature	Logótipo ou assinatura
-Choose a picture…	Escolher uma imagem…
-Where	Onde
 Best a PNG with a transparent background. It stays saved on this PC for the next prints.	De preferência um PNG com fundo transparente. Fica guardado neste PC para as próximas impressões.
 Printer test and sizes	Teste e medidas da impressora
 A sheet with colours, greys, rulers and numbered edges, on the paper chosen above: it shows at once a dirty head, shifted colours and how much is cut off.	Uma folha com cores, cinzentos, réguas e margens numeradas, no papel escolhido acima: mostra logo uma cabeça suja, cores desviadas e quanto é cortado.
@@ -3487,15 +3580,9 @@ Sheet preview	Pré-visualização da folha
 Here you see the sheet as it comes out of the printer	Aqui vê a folha tal como sai da impressora
 Previous sheet	Folha anterior
 Next sheet	Folha seguinte
-See how it was	Ver como era
 Drag the photo inside its frame to move it, use the wheel to zoom it.	Arraste a foto dentro da moldura para a mover, use a roda para ampliar.
 Copies of each sheet	Cópias de cada folha
 Save the sheets	Guardar as folhas
-Sizes created in Windows	Formatos criados no Windows
-Driver sizes	Formatos do controlador
- (set now)	 (definido agora)
-Length mm	Comprimento mm
-to suit the photo	conforme a foto
 In the frame	Na moldura
 Photos per strip	Fotos por tira
 Sheets per side	Folhas por lado
@@ -3506,8 +3593,6 @@ Large 88 × 107 mm	Grande 88 × 107 mm
 Small 54 × 86 mm	Pequeno 54 × 86 mm
 White border mm	Margem branca mm
 Space between photos mm	Espaço entre fotos mm
-Caption	Legenda
-e.g. date or name	p. ex. data ou nome
 Fill the sheet with the same photo	Encher a folha com a mesma foto
 Turn the photos to fill better	Rodar as fotos para preencher melhor
 Write the file name instead of the caption	Escrever o nome do ficheiro em vez da legenda
@@ -3520,49 +3605,30 @@ Sheet {} of {}	Folha {} de {}
 The chosen size does not fit on this paper.	O tamanho escolhido não cabe neste papel.
 Improve this one too	Melhorar também esta
 Leave this one as it is	Deixar esta como está
-Another roll is loaded right now: load the {} cm one.	Neste momento está outro rolo: monte o de {} cm.
 The printer cuts {} cm wide: trim the sides along the marks.	A impressora corta a {} cm de largura: apare os lados pelas marcas.
 Ribbon {}: two photos at a time, already cut. There are {}: one more avoids wasting half a ribbon panel.	Fita {}: duas fotos de cada vez, já cortadas. São {}: com mais uma não se desperdiça meio painel de fita.
 Ribbon {}: two photos at a time, already cut.	Fita {}: duas fotos de cada vez, já cortadas.
-See on {} paper	Ver em papel {}
-See on paper	Ver em papel
-Colour correction of this printer	Correção de cor desta impressora
 Blacks and colours as this paper can print them ({}). The real sheet also depends on the light.	Pretos e cores como este papel os consegue imprimir ({}). A folha real depende também da luz.
-Improving the photos… {} to go	A melhorar as fotos… faltam {}
 Print it, then measure the horizontal ruler and write the number on the left.	Imprima-a, meça a régua horizontal e escreva o número à esquerda.
 Right size: no correction.	Tamanho certo: sem correção.
 The printer prints at {}%: ID photos and exact sizes are corrected from now on.	A impressora imprime a {}%: fotos tipo passe e medidas exatas são corrigidas a partir de agora.
 On this paper the ruler is {} mm: check the measure and the chosen paper.	Neste papel a régua tem {} mm: verifique a medida e o papel escolhido.
-One less	Menos uma
-One more	Mais uma
-Reading the photos… {} of {}	A ler as fotos… {} de {}
-{}: unreadable image	{}: imagem ilegível
 TIFF files are printed as they are, one per sheet.	Os TIFF são impressos tal como estão, um por folha.
 Remove this format	Remover este formato
 Save the current layout, paper and options with a name	Guardar com um nome a disposição, o papel e as opções atuais
 Save format	Guardar formato
-This printer does not have the paper “{}”: check the chosen one	Esta impressora não tem o papel «{}»: verifique o escolhido
 Name, e.g. ID photos DNP	Nome, p. ex. Fotos tipo passe DNP
-Logo too big to be remembered: it only counts now	Logótipo demasiado grande para ser memorizado: só vale agora
-Format “{}” set.	Formato «{}» aplicado.
 Ordered as “{}”: choose paper and layout. If you save them with “Save format” under this name, next time they are set by themselves.	Pedidas em «{}»: escolha papel e disposição. Se os guardar com «Guardar formato» com este nome, da próxima vez ficam definidos sozinhos.
-pasted	colada
-sheet not created	folha não criada
 calendar	calendário
 Sheet {} of {}…	Folha {} de {}…
 Sheets saved in the Downloads folder	Folhas guardadas na pasta Transferências
-Preparing photo {} of {}…	A preparar a foto {} de {}…
-sending stopped	envio interrompido
 Sending {} photos…	A enviar {} fotos…
 Sending sheet {} of {}…	A enviar a folha {} de {}…
-Photo queued for printing	Foto na fila de impressão
 {} sheets queued for printing	{} folhas na fila de impressão
-Not sent: 	Não enviada: 
  (the first {} sheets are already queued)	 (as primeiras {} folhas já estão na fila)
 Glossy	Brilhante
 Satin	Acetinado
 Matte	Mate
-{} custom length	{} à medida
 Maintenance tank: {}% free	Depósito de manutenção: {}% livre
 Tank free	Depósito livre
 Roll put back at {}. If it is new, set the paper type and metres in the Epson Maintenance Tool, “Paper Settings”: the printer cannot tell by itself and keeps the previous count.	Rolo recolocado às {}. Se for novo, indique o tipo de papel e os metros na ferramenta de manutenção Epson, «Definições do papel»: a impressora não o percebe sozinha e continua a contagem anterior.

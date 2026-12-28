@@ -111,6 +111,9 @@ pub struct PrintCaps {
     /// Formati creati dall'utente in Windows che il driver non elenca.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub forms: Vec<Paper>,
+    /// Tutte le altre voci del driver: qualità, colore, finitura, taglio…
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub options: Vec<super::driver::DriverOption>,
     /// Epson SureLab e simili: carta in rotolo.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub roll: bool,
@@ -255,7 +258,7 @@ impl PrintSink for CupsSink {
     }
 
     fn capabilities(&self, queue: &str) -> Result<PrintCaps> {
-        run("lpoptions", &["-p", queue, "-l"]).map(|o| parse_lpoptions(&o))
+        run("lpoptions", &["-p", queue, "-l"]).map(|o| PrintCaps { options: super::driver::from_lpoptions(&o), ..parse_lpoptions(&o) })
     }
 
     fn submit(&self, queue: &str, file: &Path, title: &str, s: &PrintSettings) -> Result<String> {
@@ -407,6 +410,7 @@ impl PrintSink for WindowsPrintSink {
                 let forms;
                 (c.types, c.limits, forms) = super::winprint::extras(queue);
                 c.custom = true;
+                c.options = super::winprint::options(queue);
                 for f in forms {
                     if !c.papers.iter().any(|p| p.name == f.name) && c.limits.is_none_or(|l| f.w_mm >= l[0] && f.h_mm >= l[1] && f.w_mm <= l[2] && f.h_mm <= l[3]) {
                         c.forms.push(f);
@@ -425,15 +429,14 @@ impl PrintSink for WindowsPrintSink {
                 stderr: crate::tr!("su un server Windows AutoShare stampa immagini (JPEG, PNG, TIFF, BMP); per PDF e documenti si usa la stampante condivisa dal programma", "on a Windows server AutoShare prints images (JPEG, PNG, TIFF, BMP); for PDFs and documents use the printer shared by the program").into(),
             });
         }
-        if !s.options.is_empty() {
-            tracing::info!("stampa su Windows: opzioni del driver {:?} non applicabili da qui, valgono quelle predefinite della stampante", s.options);
-        }
+        // Formati a misura e voci del driver scelte da chi stampa: qui si
+        // scrivono nelle impostazioni del lavoro, .NET non lo permette.
         #[cfg(windows)]
-        if let Some(size) = s.media.as_deref().and_then(super::winprint::custom) {
+        if let Some(size) = super::winprint::size_for(queue, s) {
             // In un altro thread: un driver bloccato non ferma la coda.
             let (q, f, t, s) = (queue.to_string(), file.to_path_buf(), title.to_string(), s.clone());
             let (tx, rx) = std::sync::mpsc::channel();
-            std::thread::spawn(move || tx.send(super::winprint::print(&q, &f, &t, s.copies, size, s.media_type, s.fit != Some(FitMode::Fit))));
+            std::thread::spawn(move || tx.send(super::winprint::print(&q, &f, &t, size, &s)));
             let r = rx.recv_timeout(std::time::Duration::from_secs(WINDOWS_SUBMIT_LIMIT_SECS));
             let why = match r {
                 Ok(Ok(())) => return Ok(title.to_string()),

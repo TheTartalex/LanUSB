@@ -2702,6 +2702,8 @@ async fn run_agent() -> anyhow::Result<()> {
     // «Invia a un PC»: file e messaggi per questo PC, da tutti i server.
     if serve || work {
         tokio::spawn(lanusb::post::run(name.clone(), serve));
+        // Nessuno a nessun PC: le stampanti si interrogano di rado.
+        tokio::spawn(lanusb::presence::run(name.clone(), serve));
         // Appunti condivisi, se accesi su questo PC. Il server può essere
         // stato avviato a mano: si prova comunque anche qui.
         tokio::spawn(lanusb::clip::run(true));

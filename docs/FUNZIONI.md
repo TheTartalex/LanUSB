@@ -21,10 +21,39 @@ conosce ancora semplicemente non compare.
 
 ![Finestra «Stampa foto»](img/pc-stampa-foto.png)
 
-**Stampa foto…** (sulla scheda di una stampante in AutoShare) impagina sul
-client, a 300 o 600 dpi, e al server manda fogli già pronti:
+**Stampa foto…** (sulla scheda di una stampante in AutoShare) mette una foto su
+ogni pezzo di carta: si vede ogni stampa come esce. Si passa dalla modalità
+Rapida all'Avanzata con un clic, le foto restano dove sono.
 
-- una foto per foglio, 2, 4, 6 o 9 per foglio, misura a scelta in millimetri,
+**Rapida**: quattro pulsanti e le foto.
+
+- **Carta e formato**: i formati che escono con il rotolo o il nastro montati, con
+  quante stampe restano, e la finitura se il driver la offre;
+- **Adatta**: come in Windows, la foto riempie la carta e quello che avanza si taglia.
+  Un clic vale per tutte; l'interruttore sotto ogni foto (o un clic sulla foto) vale
+  solo per quella. Spento, la foto esce intera con i bordi bianchi;
+- **Velocità**: le qualità o le risoluzioni che ha il driver, dalla più svelta;
+- **Migliora**: la correzione di LanUSB, accesa e spenta con un clic.
+
+**Avanzata**: la foto grande, da spostare e ingrandire, e tutte le impostazioni, per
+tutte le foto o solo per quella che si vede:
+
+- carta, lunghezza a scelta sul rotolo, verso automatico, verticale o orizzontale;
+- **impostazioni del driver**: tutte le voci che il driver della stampante dichiara
+  (qualità, bianco e nero, gestione colore, finitura, taglio, senza bordi…), con i
+  loro nomi. Valgono per quella stampa e non cambiano la stampante. Su Windows sono
+  quelle della finestra di stampa del sistema (PrintCapabilities), su Linux e Mac
+  quelle di CUPS. Qualche driver tiene delle voci solo nella sua finestra: quelle si
+  cambiano dalle preferenze della stampante sul server;
+- rotazione, luce, contrasto, saturazione, bianco e nero, livello di «Migliora»;
+- bordo bianco o colorato, riquadro attorno alla foto, scritta (o nome del file) sulla
+  foto o sotto, logo o firma;
+- impostazioni salvate con un nome, e le composizioni con più foto sul foglio.
+
+**Le composizioni** (in fondo all'Avanzata, «Più foto su un foglio») si preparano sul
+client, a 300 o 600 dpi, e al server arrivano fogli già pronti:
+
+- 2, 4, 6 o 9 foto per foglio (sulle stampanti da ufficio), misura a scelta in millimetri,
   poster su più fogli, provini con i nomi dei file;
 - **fototessere** con le misure dei documenti (35 × 45, 51 × 51, 50 × 70…) e la
   guida per l'altezza del viso, che non si stampa;
@@ -39,7 +68,7 @@ client, a 300 o 600 dpi, e al server manda fogli già pronti:
   sono la stessa cosa: il foglio si gira da solo;
 - **DNP a coppie**: con un nastro 15 × 23 o 15 × 20 le 10 × 15 partono due per volta (con
   il 13 × 18 le 9 × 13) nello stesso lavoro, e la stampante le taglia. Se sono dispari
-  LanUSB lo dice prima. Vale in «Stampa foto», non per le cartelle a stampa automatica;
+  LanUSB lo dice prima. Vale anche in Rapida e Avanzata, non per le cartelle a stampa automatica;
 - **«Vedi su carta»**: come escono neri e colori sulla carta montata, dal profilo ICC che
   il driver usa o da quello installato in Windows per quella carta. Anche «Migliora le
   foto» ne tiene conto: più nitidezza e ombre più aperte su satinata e opaca;
@@ -60,6 +89,12 @@ client, a 300 o 600 dpi, e al server manda fogli già pronti:
 - formati preferiti da richiamare con un clic, foto incollate con Ctrl+V.
 
 La carta si sceglie tra i formati che il driver della stampante dichiara.
+
+**Meno chiamate quando non c'è nessuno**: se per quattro minuti nessuno tocca mouse o
+tastiera, né sul server né sui client accesi, inchiostri, carta e nastro si leggono
+ogni cinque minuti invece che ogni minuto. Una stampa in corso o il primo movimento
+del mouse riportano tutto al ritmo di sempre. Ogni PC dice al server solo «fermo» o
+«in uso».
 
 **Stampa con LanUSB** (tasto destro in Esplora file) accetta più foto insieme
 e può aprire «Stampa immagini» di Windows sul server oppure questa

@@ -139,6 +139,12 @@ async fn multifunction_scans_like_a_scanner() {
     let r: serde_json::Value = sup(&dnp.key.0).await.unwrap().json().await.unwrap();
     assert_eq!(r["supplies"], serde_json::json!([]));
     assert_eq!(sup("9-9").await.unwrap().status(), 404);
+    // Presenza: un PC fermo non basta subito, il server è appena partito.
+    let say = |q: &str, v: serde_json::Value| http.put(format!("http://{addr}/api/v1/presence{q}")).json(&v).send();
+    assert_eq!(say("?client=BANCO-1", serde_json::json!({ "away": true })).await.unwrap().status(), 204);
+    assert_eq!(say("?client=BANCO-1", serde_json::json!({ "away": "forse" })).await.unwrap().status(), 400);
+    let r: serde_json::Value = http.get(format!("http://{addr}/api/v1/presence")).send().await.unwrap().json().await.unwrap();
+    assert_eq!(r["nobody"], false);
 
     // Colori: si salva per stampante e carta; carte e curve sbagliate no.
     let put = |k: &str, paper: &str, v: serde_json::Value| http.put(format!("http://{addr}/api/v1/devices/{k}/colors?paper={paper}")).json(&v).send();

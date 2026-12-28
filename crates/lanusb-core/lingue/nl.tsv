@@ -59,6 +59,9 @@ SANE scanner for {}	SANE-scanner voor {}
 the scan cannot be put in a PDF	de scan kan niet in een PDF worden gezet
 printer not found	printer niet gevonden
 the driver does not give its settings	het stuurprogramma geeft zijn instellingen niet
+Resolution	Resolutie
+Colour	Kleur
+Black and white	Zwart-wit
 the driver does not accept this size	het stuurprogramma accepteert dit formaat niet
 the printer does not accept {}×{} cm: the driver offers {}×{}	de printer accepteert {}×{} cm niet: het stuurprogramma biedt {}×{}
 the print queue does not accept the job	de afdrukwachtrij accepteert de taak niet
@@ -3044,6 +3047,103 @@ Buttons, sticks, rumble and drift	Knoppen, sticks, trillen en drift
 Keys, rate in Hz, faulty double clicks, bar codes	Toetsen, frequentie in Hz, foute dubbelklikken, streepjescodes
 Arduino, scales and 3D printers, with a chart of the values	Arduino, weegschalen en 3D-printers, met een grafiek van de waarden
 What you can do with the devices of	Wat je kunt doen met de apparaten van
+{} custom length	{} op maat
+Fast	Snel
+Best quality	Beste kwaliteit
+High quality	Hoge kwaliteit
+Print photos	Foto’s afdrukken
+Mode	Modus
+Quick	Snel
+Paper and size	Papier en formaat
+Fit	Passend
+Speed	Snelheid
+Improve	Verbeteren
+Print preview	Afdrukvoorbeeld
+Drop the photos here	Sleep de foto’s hierheen
+or click to choose them, or paste with Ctrl+V	of klik om ze te kiezen, of plak met Ctrl+V
+{} roll	rol {}
+to trim	bij te snijden
+{} left	nog {}
+to suit the photo	naar de foto
+different sizes	verschillende formaten
+All: they fill the paper	Alle: vullen het papier
+{} of {}	{} van {}
+No: whole photos	Nee: hele foto’s
+As the printer is set	Zoals de printer staat
+The printer decides	De printer beslist
+Other sizes	Andere formaten
+One less	Eén minder
+One more	Eén meer
+On: the photo fills the paper and what is left over is cut. Off: whole photo, with white borders.	Aan: de foto vult het papier en wat uitsteekt wordt afgesneden. Uit: hele foto, met witte randen.
+Few pixels for this size: it may look soft. A smaller size is better.	Weinig pixels voor dit formaat: het kan onscherp worden. Beter een kleiner formaat.
+low resolution	lage resolutie
+Print 1 photo	1 foto afdrukken
+Print {} photos	{} foto’s afdrukken
+Another roll is loaded right now: load the {} cm one.	Er zit nu een andere rol in: plaats die van {} cm.
+{} of paper needed: {} left on the roll.	{} papier nodig: op de rol zit nog {}.
+Uses {} of the roll, out of {}.	Gebruikt {} van de rol, van {}.
+Not enough ribbon: {} prints needed, {} left.	Te weinig lint: {} afdrukken nodig, nog {} over.
+{} prints left on the ribbon after this.	Hierna blijven er {} afdrukken op het lint over.
+They come out two at a time: one more avoids wasting half a panel.	Ze komen per twee uit: met één extra verspilt u geen half lint.
+They come out two at a time, already cut.	Ze komen per twee uit, al gesneden.
+Some have to be trimmed along the marks.	Sommige moeten langs de tekens worden bijgesneden.
+All photos	Alle foto’s
+Only this one	Alleen deze
+Length mm	Lengte mm
+Orientation	Stand
+Portrait	Staand
+Landscape	Liggend
+Driver settings	Driverinstellingen
+They apply to all the photos of this print. The printer keeps its own settings.	Ze gelden voor alle foto’s van deze afdruk. De printer houdt zijn eigen instellingen.
+Photo	Foto
+On the paper	Op het papier
+Whole	Heel
+Rotate	Draaien
+Rotate left	Linksom draaien
+Rotate right	Rechtsom draaien
+Leave this photo as it is	Deze foto laten zoals ze is
+See how it was	Bekijk hoe het was
+See on {} paper	Bekijken op papier: {}
+See on paper	Bekijken op papier
+Colour correction of this printer	Kleurcorrectie van deze printer
+Borders and frames	Randen en kaders
+Border	Rand
+Border colour	Kleur van de rand
+Frame around the photo	Kader om de foto
+Frame colour	Kleur van het kader
+Caption	Bijschrift
+e.g. date or name	bijv. datum of naam
+The file name	De bestandsnaam
+Where	Waar
+Bottom right	Rechtsonder
+Bottom centre	Middenonder
+Bottom left	Linksonder
+Below the photo, on the border	Onder de foto, op de rand
+Colour	Kleur
+Logo or signature	Logo of handtekening
+Choose a picture…	Afbeelding kiezen…
+Several photos on a sheet	Meerdere foto’s op een vel
+Test sheet and sizes	Testvel en maten
+Saved settings	Bewaarde instellingen
+Put everything back	Alles terugzetten
+“{}” saved	‘{}’ bewaard
+This printer does not have the paper “{}”: check the chosen one	Deze printer heeft het papier ‘{}’ niet: controleer het gekozen papier
+Logo too big to be remembered: it only counts now	Logo te groot om te onthouden: geldt alleen nu
+Improving the photos… {} to go	Foto’s verbeteren… nog {}
+Reading the photos… {} of {}	Foto’s lezen… {} van {}
+{}: unreadable image	{}: afbeelding onleesbaar
+pasted	geplakt
+sending stopped	verzenden gestopt
+Preparing photo {} of {}…	Foto {} van {} wordt voorbereid…
+sheet not created	vel niet gemaakt
+Photo queued for printing	Foto in de afdrukwachtrij
+{} photos queued for printing	{} foto’s in de afdrukwachtrij
+Not sent: 	Niet verzonden: 
+ ({} jobs are already queued)	 ({} taken staan al in de wachtrij)
+{} {} cm roll, {} left	{}, rol van {} cm, nog {}
+ribbon {}, {} prints	lint {}, {} afdrukken
+Format “{}” set.	Formaat ‘{}’ ingesteld.
+Ordered as “{}”: choose paper and size.	Besteld als ‘{}’: kies papier en formaat.
 100 × 150 mm (shipping)	100 × 150 mm (verzending)
 Other size…	Ander formaat…
 One at a time (label printer)	Eén voor één (labelprinter)
@@ -3177,7 +3277,6 @@ Each subfolder becomes a group	Elke submap wordt een groep
 Have not chosen yet	Hebben nog niet gekozen
 No choices yet: send the event to a studio tablet.	Nog geen keuzes: stuur het evenement naar een tablet van de studio.
 finished	klaar
-{} of {}	{} van {}
  · photos already on the tablet	 · foto’s al op de tablet
  · loading the photos, {}%	 · foto’s laden, {}%
 Studio tablets	Tablets van de studio
@@ -3236,7 +3335,6 @@ From a file…	Uit een bestand…
 Arrow	Pijl
 Circle	Cirkel
 Measure	Maat
-Colour	Kleur
 Undo	Ongedaan maken
 Clear all	Alles wissen
 Measure something of known length (a ruler), then type how long it is	Meet iets met een bekende lengte (een liniaal) en typ dan hoe lang het is
@@ -3300,7 +3398,6 @@ New layout…	Nieuwe indeling…
 Print again	Opnieuw afdrukken
 {}: printing	{}: wordt afgedrukt
 Removed from the server	Van de server verwijderd
-Photo	Foto
 Sheets from the feeder	Vellen uit de invoer
 Slides and film	Dia’s en film
 Archive (TIFF)	Archief (TIFF)
@@ -3353,7 +3450,6 @@ Create PDF ({} page{})	PDF maken ({} {2|pagina|pagina’s})
 Like a copier: from the scanner to the printer	Als een kopieerapparaat: van de scanner naar de printer
 Copy…	Kopiëren…
 Clear	Wissen
-Rotate	Draaien
 PDF: page {} of {}…	PDF: pagina {} van {}…
 PDF name	Naam van de PDF
 PDF saved in Downloads: {} pages, {}	PDF opgeslagen in Downloads: {} pagina’s, {}
@@ -3372,7 +3468,6 @@ Which machine	Welke machine
 Temperatures	Temperaturen
 Position	Positie
 Progress	Voortgang
-Speed	Snelheid
 Port	Poort
 Like the RESET button of Arduino and ESP32	Zoals de RESET-knop van Arduino en ESP32
 Restart the board	Board herstarten
@@ -3426,14 +3521,15 @@ darks	donkere tinten
 The quick brown fox jumps	Pa’s wijze lynx bezag vroom het fikse aquaduct
 ↔ must measure {} mm	↔ moet {} mm zijn
 Test sheet.png	Testvel.png
-Bottom right	Rechtsonder
-Bottom left	Linksonder
 Top right	Rechtsboven
 Top left	Linksboven
 Centre, faint	Midden, licht
-Print photos	Foto’s afdrukken
-Drop the photos here	Sleep de foto’s hierheen
+Sizes created in Windows	In Windows gemaakte formaten
+Driver sizes	Formaten van het stuurprogramma
+ (set now)	 (nu ingesteld)
+Compositions	Composities
 or click to choose them, or paste with Ctrl+V (JPEG, PNG, WebP; many at once too)	of klik om ze te kiezen, of plak met Ctrl+V (JPEG, PNG, WebP; ook veel tegelijk)
+Composition	Compositie
 Layout	Indeling
 High, 300 dots per inch	Hoog, 300 punten per inch
 Maximum, 600: texts, drawings, small prints	Maximaal, 600: teksten, tekeningen, kleine afdrukken
@@ -3441,9 +3537,6 @@ Improve the photos	Foto’s verbeteren
 On by itself for photos sent from phones. The original stays as it is.	Vanzelf aan voor foto’s die met telefoons zijn gestuurd. Het origineel blijft zoals het is.
 Light, colours, contrast and grain, photo by photo. The original stays as it is.	Licht, kleuren, contrast en korrel, foto voor foto. Het origineel blijft zoals het is.
 The colour profile of each photo (Adobe RGB, Display P3…) is honoured and the sheets are sent in sRGB: the printer driver does the rest.	Het kleurprofiel van elke foto (Adobe RGB, Display P3…) wordt gerespecteerd en de vellen gaan in sRGB: het printerstuurprogramma doet de rest.
-Logo or signature	Logo of handtekening
-Choose a picture…	Afbeelding kiezen…
-Where	Waar
 Best a PNG with a transparent background. It stays saved on this PC for the next prints.	Liefst een PNG met transparante achtergrond. Hij blijft op deze pc bewaard voor de volgende afdrukken.
 Printer test and sizes	Printertest en maten
 A sheet with colours, greys, rulers and numbered edges, on the paper chosen above: it shows at once a dirty head, shifted colours and how much is cut off.	Een vel met kleuren, grijzen, linialen en genummerde randen, op het hierboven gekozen papier: je ziet meteen een vuile kop, verschoven kleuren en hoeveel er wordt afgesneden.
@@ -3453,15 +3546,9 @@ Sheet preview	Voorbeeld van het vel
 Here you see the sheet as it comes out of the printer	Hier zie je het vel zoals het uit de printer komt
 Previous sheet	Vorig vel
 Next sheet	Volgend vel
-See how it was	Bekijk hoe het was
 Drag the photo inside its frame to move it, use the wheel to zoom it.	Sleep de foto binnen het kader om hem te verplaatsen, gebruik het wiel om te zoomen.
 Copies of each sheet	Kopieën van elk vel
 Save the sheets	Vellen opslaan
-Sizes created in Windows	In Windows gemaakte formaten
-Driver sizes	Formaten van het stuurprogramma
- (set now)	 (nu ingesteld)
-Length mm	Lengte mm
-to suit the photo	naar de foto
 In the frame	In het kader
 Photos per strip	Foto’s per strook
 Sheets per side	Vellen per zijde
@@ -3472,8 +3559,6 @@ Large 88 × 107 mm	Groot 88 × 107 mm
 Small 54 × 86 mm	Klein 54 × 86 mm
 White border mm	Witte rand mm
 Space between photos mm	Ruimte tussen foto’s mm
-Caption	Bijschrift
-e.g. date or name	bijv. datum of naam
 Fill the sheet with the same photo	Het vel met dezelfde foto vullen
 Turn the photos to fill better	Foto’s draaien om beter te vullen
 Write the file name instead of the caption	De bestandsnaam in plaats van het bijschrift schrijven
@@ -3486,49 +3571,30 @@ Sheet {} of {}	Vel {} van {}
 The chosen size does not fit on this paper.	Het gekozen formaat past niet op dit papier.
 Improve this one too	Deze ook verbeteren
 Leave this one as it is	Deze zo laten
-Another roll is loaded right now: load the {} cm one.	Er zit nu een andere rol in: plaats die van {} cm.
 The printer cuts {} cm wide: trim the sides along the marks.	De printer snijdt {} cm breed: snijd de zijkanten bij langs de tekens.
 Ribbon {}: two photos at a time, already cut. There are {}: one more avoids wasting half a ribbon panel.	Lint {}: twee foto’s tegelijk, al gesneden. Het zijn er {}: met één erbij gaat er geen half lintpaneel verloren.
 Ribbon {}: two photos at a time, already cut.	Lint {}: twee foto’s tegelijk, al gesneden.
-See on {} paper	Bekijken op papier: {}
-See on paper	Bekijken op papier
-Colour correction of this printer	Kleurcorrectie van deze printer
 Blacks and colours as this paper can print them ({}). The real sheet also depends on the light.	Zwart en kleuren zoals dit papier ze kan weergeven ({}). Het echte vel hangt ook van het licht af.
-Improving the photos… {} to go	Foto’s verbeteren… nog {}
 Print it, then measure the horizontal ruler and write the number on the left.	Druk het af, meet de horizontale liniaal en schrijf het getal links.
 Right size: no correction.	Juiste maat: geen correctie.
 The printer prints at {}%: ID photos and exact sizes are corrected from now on.	De printer drukt af op {}%: pasfoto’s en exacte maten worden vanaf nu gecorrigeerd.
 On this paper the ruler is {} mm: check the measure and the chosen paper.	Op dit papier is de liniaal {} mm: controleer de maat en het gekozen papier.
-One less	Eén minder
-One more	Eén meer
-Reading the photos… {} of {}	Foto’s lezen… {} van {}
-{}: unreadable image	{}: afbeelding onleesbaar
 TIFF files are printed as they are, one per sheet.	TIFF-bestanden worden afgedrukt zoals ze zijn, één per vel.
 Remove this format	Dit formaat verwijderen
 Save the current layout, paper and options with a name	De huidige indeling, het papier en de opties onder een naam opslaan
 Save format	Formaat opslaan
-This printer does not have the paper “{}”: check the chosen one	Deze printer heeft het papier ‘{}’ niet: controleer het gekozen papier
 Name, e.g. ID photos DNP	Naam, bijv. Pasfoto’s DNP
-Logo too big to be remembered: it only counts now	Logo te groot om te onthouden: geldt alleen nu
-Format “{}” set.	Formaat ‘{}’ ingesteld.
 Ordered as “{}”: choose paper and layout. If you save them with “Save format” under this name, next time they are set by themselves.	Besteld als ‘{}’: kies papier en indeling. Sla je ze met ‘Formaat opslaan’ onder deze naam op, dan worden ze de volgende keer vanzelf ingesteld.
-pasted	geplakt
-sheet not created	vel niet gemaakt
 calendar	kalender
 Sheet {} of {}…	Vel {} van {}…
 Sheets saved in the Downloads folder	Vellen opgeslagen in de map Downloads
-Preparing photo {} of {}…	Foto {} van {} wordt voorbereid…
-sending stopped	verzenden gestopt
 Sending {} photos…	{} foto’s worden verzonden…
 Sending sheet {} of {}…	Vel {} van {} verzenden…
-Photo queued for printing	Foto in de afdrukwachtrij
 {} sheets queued for printing	{} vellen in de afdrukwachtrij
-Not sent: 	Niet verzonden: 
  (the first {} sheets are already queued)	 (de eerste {} vellen staan al in de wachtrij)
 Glossy	Glanzend
 Satin	Zijdeglans
 Matte	Mat
-{} custom length	{} op maat
 Maintenance tank: {}% free	Onderhoudstank: {}% vrij
 Tank free	Tank vrij
 Roll put back at {}. If it is new, set the paper type and metres in the Epson Maintenance Tool, “Paper Settings”: the printer cannot tell by itself and keeps the previous count.	Rol teruggeplaatst om {}. Is hij nieuw, stel dan papiersoort en meters in het Epson-onderhoudsprogramma in, “Papierinstellingen”: de printer merkt het niet zelf en telt door met de oude waarde.

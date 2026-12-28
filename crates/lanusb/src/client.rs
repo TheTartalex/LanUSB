@@ -1085,6 +1085,18 @@ impl ApiClient {
         Ok(r.status().is_success())
     }
 
+    /// Dice al server se questo PC è fermo ([`crate::presence`]). Un server di prima non lo sa: va bene.
+    pub async fn put_presence(&self, client: &str, away: bool) -> anyhow::Result<()> {
+        self.send(self.http.put(self.url("/presence")).query(&[("client", client)]).timeout(Duration::from_secs(5)).json(&serde_json::json!({ "away": away }))).await?;
+        Ok(())
+    }
+
+    /// Non c'è nessuno, né al server né ai client.
+    pub async fn nobody(&self) -> bool {
+        let Ok(r) = self.send(self.http.get(self.url("/presence")).timeout(Duration::from_secs(5))).await else { return false };
+        r.json::<serde_json::Value>().await.is_ok_and(|v| v["nobody"] == true)
+    }
+
     /// Toglie dall'elenco un dispositivo scollegato (le impostazioni restano).
     pub async fn forget(&self, key: &str) -> anyhow::Result<()> {
         let r = self.send(self.http.delete(self.url(&format!("/devices/{}", enc(key))))).await?;
@@ -1926,9 +1938,11 @@ pub async fn run_use(
 }
 
 /// Legge ogni minuto i consumabili della stampante presa in USB fisico, dalla
-/// coda di stampa di questo PC, e li manda al server: li vedono tutti.
+/// coda di stampa di questo PC, e li manda al server: li vedono tutti. Senza
+/// nessuno ai PC, e se non sta stampando, ogni 5 minuti.
 async fn tell_supplies(api: ApiClient, d: DeviceView, client: String) {
     loop {
+        let mut printing = false;
         // Windows impiega qualche secondo a rimettere la coda in linea.
         tokio::time::sleep(Duration::from_secs(8)).await;
         let dev = d.clone();
@@ -1938,6 +1952,7 @@ async fn tell_supplies(api: ApiClient, d: DeviceView, client: String) {
         });
         if let Ok(Some(q)) = queue.await {
             if let Some(st) = crate::supplies::printer_status(&q).await {
+                printing = st.state.as_deref() == Some("processing");
                 match api.put_supplies(&d.key.0, &client, &st).await {
                     Ok(true) => {}
                     // Server di prima: non sa che farsene.
@@ -1946,7 +1961,12 @@ async fn tell_supplies(api: ApiClient, d: DeviceView, client: String) {
                 }
             }
         }
-        tokio::time::sleep(Duration::from_secs(52)).await;
+        tokio::time::sleep(crate::presence::PACE - Duration::from_secs(8)).await;
+        // Appena qualcuno torna si ricomincia.
+        let quiet = std::time::Instant::now();
+        while !printing && quiet.elapsed() < crate::presence::SLOW - crate::presence::PACE && api.nobody().await {
+            tokio::time::sleep(Duration::from_secs(10)).await;
+        }
     }
 }
 

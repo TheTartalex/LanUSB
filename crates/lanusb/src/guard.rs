@@ -17,7 +17,8 @@ const SLOW: Duration = Duration::from_secs(3);
 fn routine(method: &axum::http::Method, path: &str, st: StatusCode) -> bool {
     st.is_success()
         && (*method == axum::http::Method::GET && ["/api/v1/events", "/api/v1/post", "/api/v1/agent/launches", "/api/v1/agent/streams"].contains(&path)
-            || *method == axum::http::Method::POST && (path == "/api/v1/auth" || path.starts_with("/api/v1/sessions/") && path.ends_with("/heartbeat")))
+            || *method == axum::http::Method::POST && (path == "/api/v1/auth" || path.starts_with("/api/v1/sessions/") && path.ends_with("/heartbeat"))
+            || path == "/api/v1/presence")
 }
 
 pub async fn layer(req: axum::extract::Request, next: axum::middleware::Next) -> Response {

@@ -58,6 +58,9 @@ SANE scanner for {}	SANE-Scanner für {}
 the scan cannot be put in a PDF	der Scan kann nicht in ein PDF übernommen werden
 printer not found	Drucker nicht gefunden
 the driver does not give its settings	der Treiber gibt seine Einstellungen nicht heraus
+Resolution	Auflösung
+Colour	Farbe
+Black and white	Schwarz-Weiß
 the driver does not accept this size	der Treiber nimmt dieses Format nicht an
 the printer does not accept {}×{} cm: the driver offers {}×{}	der Drucker nimmt {}×{} cm nicht an: der Treiber bietet {}×{}
 the print queue does not accept the job	die Druckwarteschlange nimmt den Auftrag nicht an
@@ -3067,6 +3070,103 @@ Buttons, sticks, rumble and drift	Tasten, Sticks, Vibration und Drift
 Keys, rate in Hz, faulty double clicks, bar codes	Tasten, Abtastrate in Hz, fehlerhafte Doppelklicks, Barcodes
 Arduino, scales and 3D printers, with a chart of the values	Arduino, Waagen und 3D-Drucker, mit einem Diagramm der Werte
 What you can do with the devices of	Was Sie tun können mit den Geräten von
+{} custom length	{} freie Länge
+Fast	Schnell
+Best quality	Höchste Qualität
+High quality	Hohe Qualität
+Print photos	Fotos drucken
+Mode	Modus
+Quick	Schnell
+Paper and size	Papier und Format
+Fit	Anpassen
+Speed	Geschwindigkeit
+Improve	Verbessern
+Print preview	Druckvorschau
+Drop the photos here	Fotos hierher ziehen
+or click to choose them, or paste with Ctrl+V	oder klicken zum Auswählen, oder mit Strg+V einfügen
+{} roll	Rolle {}
+to trim	zuzuschneiden
+{} left	noch {}
+to suit the photo	passend zum Foto
+different sizes	verschiedene Formate
+All: they fill the paper	Alle: füllen das Papier
+{} of {}	{} von {}
+No: whole photos	Nein: ganze Fotos
+As the printer is set	Wie am Drucker eingestellt
+The printer decides	Der Drucker entscheidet
+Other sizes	Andere Formate
+One less	Eins weniger
+One more	Eins mehr
+On: the photo fills the paper and what is left over is cut. Off: whole photo, with white borders.	Ein: Das Foto füllt das Papier, der Überstand wird abgeschnitten. Aus: ganzes Foto mit weißen Rändern.
+Few pixels for this size: it may look soft. A smaller size is better.	Wenige Pixel für dieses Format: Es kann unscharf wirken. Besser ein kleineres Format.
+low resolution	niedrige Auflösung
+Print 1 photo	1 Foto drucken
+Print {} photos	{} Fotos drucken
+Another roll is loaded right now: load the {} cm one.	Gerade ist eine andere Rolle eingelegt: die mit {} cm einlegen.
+{} of paper needed: {} left on the roll.	{} Papier nötig: Auf der Rolle sind noch {}.
+Uses {} of the roll, out of {}.	Braucht {} der Rolle, von {}.
+Not enough ribbon: {} prints needed, {} left.	Zu wenig Farbband: {} Drucke nötig, noch {} übrig.
+{} prints left on the ribbon after this.	Danach bleiben {} Drucke auf dem Farbband.
+They come out two at a time: one more avoids wasting half a panel.	Sie kommen paarweise heraus: Mit einem mehr wird kein halbes Farbband verschwendet.
+They come out two at a time, already cut.	Sie kommen paarweise heraus, schon geschnitten.
+Some have to be trimmed along the marks.	Einige müssen an den Marken zugeschnitten werden.
+All photos	Alle Fotos
+Only this one	Nur dieses
+Length mm	Länge mm
+Orientation	Ausrichtung
+Portrait	Hochformat
+Landscape	Querformat
+Driver settings	Treibereinstellungen
+They apply to all the photos of this print. The printer keeps its own settings.	Sie gelten für alle Fotos dieses Drucks. Der Drucker behält seine eigenen Einstellungen.
+Photo	Foto
+On the paper	Auf dem Papier
+Whole	Ganz
+Rotate	Drehen
+Rotate left	Nach links drehen
+Rotate right	Nach rechts drehen
+Leave this photo as it is	Dieses Foto unverändert lassen
+See how it was	Vorher ansehen
+See on {} paper	Auf Papier ansehen: {}
+See on paper	Auf Papier ansehen
+Colour correction of this printer	Farbkorrektur dieses Druckers
+Borders and frames	Ränder und Rahmen
+Border	Rand
+Border colour	Randfarbe
+Frame around the photo	Rahmen um das Foto
+Frame colour	Rahmenfarbe
+Caption	Beschriftung
+e.g. date or name	z. B. Datum oder Name
+The file name	Der Dateiname
+Where	Wo
+Bottom right	Unten rechts
+Bottom centre	Unten Mitte
+Bottom left	Unten links
+Below the photo, on the border	Unter dem Foto, auf dem Rand
+Colour	Farbe
+Logo or signature	Logo oder Signatur
+Choose a picture…	Bild auswählen…
+Several photos on a sheet	Mehrere Fotos auf einem Blatt
+Test sheet and sizes	Testblatt und Maße
+Saved settings	Gespeicherte Einstellungen
+Put everything back	Alles zurücksetzen
+“{}” saved	„{}“ gespeichert
+This printer does not have the paper “{}”: check the chosen one	Dieser Drucker hat das Papier „{}“ nicht: gewähltes Papier prüfen
+Logo too big to be remembered: it only counts now	Logo zu groß zum Merken: gilt nur jetzt
+Improving the photos… {} to go	Fotos werden verbessert… noch {}
+Reading the photos… {} of {}	Fotos werden gelesen… {} von {}
+{}: unreadable image	{}: Bild nicht lesbar
+pasted	eingefügt
+sending stopped	Senden abgebrochen
+Preparing photo {} of {}…	Foto {} von {} wird vorbereitet…
+sheet not created	Blatt nicht erstellt
+Photo queued for printing	Foto in der Druckwarteschlange
+{} photos queued for printing	{} Fotos in der Druckwarteschlange
+Not sent: 	Nicht gesendet: 
+ ({} jobs are already queued)	 ({} Aufträge sind schon in der Warteschlange)
+{} {} cm roll, {} left	{}, Rolle {} cm, noch {}
+ribbon {}, {} prints	Farbband {}, {} Drucke
+Format “{}” set.	Format „{}“ eingestellt.
+Ordered as “{}”: choose paper and size.	Bestellt als „{}“: Papier und Format wählen.
 100 × 150 mm (shipping)	100 × 150 mm (Versand)
 Other size…	Andere Größe…
 One at a time (label printer)	Einzeln (Etikettendrucker)
@@ -3201,7 +3301,6 @@ Each subfolder becomes a group	Jeder Unterordner wird zu einer Gruppe
 Have not chosen yet	Haben noch nicht ausgewählt
 No choices yet: send the event to a studio tablet.	Noch keine Auswahl: Senden Sie die Veranstaltung an ein Tablet des Studios.
 finished	fertig
-{} of {}	{} von {}
  · photos already on the tablet	 · Fotos schon auf dem Tablet
  · loading the photos, {}%	 · lädt die Fotos, {} %
 Studio tablets	Tablets des Studios
@@ -3261,7 +3360,6 @@ Pen	Stift
 Arrow	Pfeil
 Circle	Kreis
 Measure	Maß
-Colour	Farbe
 Undo	Rückgängig
 Clear all	Alles löschen
 Measure something of known length (a ruler), then type how long it is	Messen Sie etwas mit bekannter Länge (ein Lineal) und geben Sie dann die Länge ein
@@ -3325,7 +3423,6 @@ New layout…	Neu anordnen…
 Print again	Erneut drucken
 {}: printing	{}: wird gedruckt
 Removed from the server	Vom Server entfernt
-Photo	Foto
 Sheets from the feeder	Blätter aus dem Einzug
 Slides and film	Dias und Film
 Archive (TIFF)	Archiv (TIFF)
@@ -3377,7 +3474,6 @@ Create PDF ({} page{})	PDF erstellen ({} {2|Seite|Seiten})
 Like a copier: from the scanner to the printer	Wie ein Kopierer: vom Scanner zum Drucker
 Copy…	Kopieren…
 Clear	Leeren
-Rotate	Drehen
 PDF: page {} of {}…	PDF: Seite {} von {}…
 PDF name	PDF-Name
 PDF saved in Downloads: {} pages, {}	PDF in „Downloads“ gespeichert: {} Seiten, {}
@@ -3395,7 +3491,6 @@ It needs the LanUSB window with Microsoft Edge or Google Chrome.	Dafür ist das 
 Which machine	Welche Maschine
 Temperatures	Temperaturen
 Progress	Fortschritt
-Speed	Geschwindigkeit
 Like the RESET button of Arduino and ESP32	Wie die RESET-Taste von Arduino und ESP32
 Restart the board	Platine neu starten
 View	Ansicht
@@ -3449,23 +3544,21 @@ darks	Schatten
 The quick brown fox jumps	Zwölf Boxkämpfer jagen Viktor quer über den Deich
 ↔ must measure {} mm	↔ muss {} mm messen
 Test sheet.png	Testblatt.png
-Bottom right	Unten rechts
-Bottom left	Unten links
 Top right	Oben rechts
 Top left	Oben links
 Centre, faint	Mitte, blass
-Print photos	Fotos drucken
-Drop the photos here	Fotos hierher ziehen
+Sizes created in Windows	In Windows erstellte Formate
+Driver sizes	Formate des Treibers
+ (set now)	 (jetzt eingestellt)
+Compositions	Kompositionen
 or click to choose them, or paste with Ctrl+V (JPEG, PNG, WebP; many at once too)	oder klicken, um sie auszuwählen, oder mit Strg+V einfügen (JPEG, PNG, WebP; auch viele auf einmal)
+Composition	Komposition
 High, 300 dots per inch	Hoch, 300 Punkte pro Zoll
 Maximum, 600: texts, drawings, small prints	Maximal, 600: Texte, Zeichnungen, kleine Drucke
 Improve the photos	Fotos verbessern
 On by itself for photos sent from phones. The original stays as it is.	Bei Fotos von Handys von selbst an. Das Original bleibt, wie es ist.
 Light, colours, contrast and grain, photo by photo. The original stays as it is.	Licht, Farben, Kontrast und Rauschen, Foto für Foto. Das Original bleibt, wie es ist.
 The colour profile of each photo (Adobe RGB, Display P3…) is honoured and the sheets are sent in sRGB: the printer driver does the rest.	Das Farbprofil jedes Fotos (Adobe RGB, Display P3…) wird berücksichtigt und die Blätter werden in sRGB gesendet: Den Rest erledigt der Druckertreiber.
-Logo or signature	Logo oder Signatur
-Choose a picture…	Bild auswählen…
-Where	Wo
 Best a PNG with a transparent background. It stays saved on this PC for the next prints.	Am besten ein PNG mit transparentem Hintergrund. Es bleibt für die nächsten Drucke auf diesem PC gespeichert.
 Printer test and sizes	Druckertest und Maße
 A sheet with colours, greys, rulers and numbered edges, on the paper chosen above: it shows at once a dirty head, shifted colours and how much is cut off.	Ein Blatt mit Farben, Grautönen, Linealen und nummerierten Rändern auf dem oben gewählten Papier: Es zeigt sofort verschmutzte Köpfe, Farbstiche und wie viel abgeschnitten wird.
@@ -3475,15 +3568,9 @@ Sheet preview	Blattvorschau
 Here you see the sheet as it comes out of the printer	Hier sehen Sie das Blatt, wie es aus dem Drucker kommt
 Previous sheet	Vorheriges Blatt
 Next sheet	Nächstes Blatt
-See how it was	Vorher ansehen
 Drag the photo inside its frame to move it, use the wheel to zoom it.	Foto im Rahmen ziehen, um es zu verschieben, mit dem Mausrad zoomen.
 Copies of each sheet	Kopien von jedem Blatt
 Save the sheets	Blätter speichern
-Sizes created in Windows	In Windows erstellte Formate
-Driver sizes	Formate des Treibers
- (set now)	 (jetzt eingestellt)
-Length mm	Länge mm
-to suit the photo	passend zum Foto
 In the frame	Im Rahmen
 Photos per strip	Fotos pro Streifen
 Sheets per side	Blätter pro Seite
@@ -3494,8 +3581,6 @@ Large 88 × 107 mm	Groß 88 × 107 mm
 Small 54 × 86 mm	Klein 54 × 86 mm
 White border mm	Weißer Rand mm
 Space between photos mm	Abstand zwischen Fotos mm
-Caption	Beschriftung
-e.g. date or name	z. B. Datum oder Name
 Fill the sheet with the same photo	Blatt mit demselben Foto füllen
 Turn the photos to fill better	Fotos drehen, um besser zu füllen
 Write the file name instead of the caption	Dateinamen statt der Beschriftung schreiben
@@ -3508,49 +3593,30 @@ Sheet {} of {}	Blatt {} von {}
 The chosen size does not fit on this paper.	Die gewählte Größe passt nicht auf dieses Papier.
 Improve this one too	Dieses auch verbessern
 Leave this one as it is	Dieses so lassen
-Another roll is loaded right now: load the {} cm one.	Gerade ist eine andere Rolle eingelegt: die mit {} cm einlegen.
 The printer cuts {} cm wide: trim the sides along the marks.	Der Drucker schneidet {} cm breit: die Seiten an den Marken zuschneiden.
 Ribbon {}: two photos at a time, already cut. There are {}: one more avoids wasting half a ribbon panel.	Farbband {}: je zwei Fotos, schon geschnitten. Es sind {}: mit einem mehr geht kein halbes Farbbandfeld verloren.
 Ribbon {}: two photos at a time, already cut.	Farbband {}: je zwei Fotos, schon geschnitten.
-See on {} paper	Auf Papier ansehen: {}
-See on paper	Auf Papier ansehen
-Colour correction of this printer	Farbkorrektur dieses Druckers
 Blacks and colours as this paper can print them ({}). The real sheet also depends on the light.	Schwarz und Farben, wie dieses Papier sie wiedergeben kann ({}). Das echte Blatt hängt auch vom Licht ab.
-Improving the photos… {} to go	Fotos werden verbessert… noch {}
 Print it, then measure the horizontal ruler and write the number on the left.	Drucken Sie es, messen Sie das waagerechte Lineal und schreiben Sie die Zahl links hin.
 Right size: no correction.	Richtige Größe: keine Korrektur.
 The printer prints at {}%: ID photos and exact sizes are corrected from now on.	Der Drucker druckt mit {} %: Passfotos und exakte Größen werden ab jetzt korrigiert.
 On this paper the ruler is {} mm: check the measure and the chosen paper.	Auf diesem Papier ist das Lineal {} mm lang: Prüfen Sie das Maß und das gewählte Papier.
-One less	Eins weniger
-One more	Eins mehr
-Reading the photos… {} of {}	Fotos werden gelesen… {} von {}
-{}: unreadable image	{}: Bild nicht lesbar
 TIFF files are printed as they are, one per sheet.	TIFF-Dateien werden unverändert gedruckt, eine pro Blatt.
 Remove this format	Dieses Format entfernen
 Save the current layout, paper and options with a name	Aktuelles Layout, Papier und Optionen unter einem Namen speichern
 Save format	Format speichern
-This printer does not have the paper “{}”: check the chosen one	Dieser Drucker hat das Papier „{}“ nicht: gewähltes Papier prüfen
 Name, e.g. ID photos DNP	Name, z. B. Passfotos DNP
-Logo too big to be remembered: it only counts now	Logo zu groß zum Merken: gilt nur jetzt
-Format “{}” set.	Format „{}“ eingestellt.
 Ordered as “{}”: choose paper and layout. If you save them with “Save format” under this name, next time they are set by themselves.	Bestellt als „{}“: Papier und Layout wählen. Wenn Sie sie mit „Format speichern“ unter diesem Namen sichern, werden sie nächstes Mal von selbst eingestellt.
-pasted	eingefügt
-sheet not created	Blatt nicht erstellt
 calendar	kalender
 Sheet {} of {}…	Blatt {} von {}…
 Sheets saved in the Downloads folder	Blätter im Ordner „Downloads“ gespeichert
-Preparing photo {} of {}…	Foto {} von {} wird vorbereitet…
-sending stopped	Senden abgebrochen
 Sending {} photos…	{} Fotos werden gesendet…
 Sending sheet {} of {}…	Blatt {} von {} wird gesendet…
-Photo queued for printing	Foto in der Druckwarteschlange
 {} sheets queued for printing	{} Blätter in der Druckwarteschlange
-Not sent: 	Nicht gesendet: 
  (the first {} sheets are already queued)	 (die ersten {} Blätter sind schon in der Warteschlange)
 Glossy	Glänzend
 Satin	Seidenmatt
 Matte	Matt
-{} custom length	{} freie Länge
 Maintenance tank: {}% free	Wartungstank: {} % frei
 Tank free	Tank frei
 Roll put back at {}. If it is new, set the paper type and metres in the Epson Maintenance Tool, “Paper Settings”: the printer cannot tell by itself and keeps the previous count.	Rolle um {} wieder eingelegt. Ist sie neu, Papiertyp und Meter im Epson-Wartungsprogramm unter „Papiereinstellungen“ angeben: der Drucker merkt es nicht selbst und zählt mit dem alten Wert weiter.

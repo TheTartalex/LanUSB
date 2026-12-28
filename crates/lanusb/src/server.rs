@@ -237,6 +237,11 @@ pub struct Server {
     queue_probe: Mutex<HashMap<DeviceKey, std::time::Instant>>,
     /// Consumabili delle stampanti in USB fisico, letti dal PC che le ha.
     lent_supplies: Mutex<HashMap<DeviceKey, (std::time::Instant, serde_json::Value)>>,
+    /// Ultimo stato letto di ogni coda: chi guarda la pagina e il controllo
+    /// periodico usano la stessa risposta.
+    printer_states: Mutex<HashMap<String, (std::time::Instant, Option<crate::supplies::PrinterStatus>)>>,
+    /// C'è qualcuno ai PC?
+    presence: crate::presence::Presence,
     /// Code di stampa del sistema: lavori fermi, ripartenze, «Stampa immagini».
     print_watch: Mutex<crate::printq::Watch>,
     /// Code messe in pausa da noi per un prestito USB (anche su disco).
@@ -367,6 +372,8 @@ impl Server {
             serial: Default::default(),
             queue_probe: Mutex::new(HashMap::new()),
             lent_supplies: Mutex::new(HashMap::new()),
+            printer_states: Mutex::default(),
+            presence: Default::default(),
             print_watch: Mutex::new(Default::default()),
             paused: Mutex::new(crate::printq::PausedQueues::open(&cfg.data_dir)),
             local_clients: Mutex::new(Default::default()),
@@ -394,6 +401,7 @@ impl Server {
         let r = Router::new()
             .route("/api/v1/info", get(info))
             .route("/api/v1/events", get(list_events))
+            .route("/api/v1/presence", get(presence_get).put(presence_put))
             .route("/api/v1/devices", get(devices))
             .route("/api/v1/devices/{key}/settings", get(get_settings).put(put_settings))
             .route("/api/v1/devices/{key}/image", get(device_image).put(put_device_image).delete(delete_device_image).layer(axum::extract::DefaultBodyLimit::max(crate::device_image::MAX_UPLOAD + 1024)))
@@ -2158,7 +2166,24 @@ impl Server {
         })
     }
 
-    /// Stampanti AutoShare: ogni minuto lo stato della coda; un avviso nuovo
+    /// Nessuno ai PC e nessun lavoro in corso.
+    fn quiet(&self) -> bool {
+        self.presence.nobody() && !self.jobs.busy()
+    }
+
+    /// Stato di una coda, letto adesso o al massimo `age` fa.
+    async fn printer_state(&self, queue: &str, age: Duration) -> Option<crate::supplies::PrinterStatus> {
+        let states = || self.printer_states.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some((_, st)) = states().get(queue).filter(|(t, _)| t.elapsed() < age) {
+            return st.clone();
+        }
+        let st = crate::supplies::printer_status(queue).await;
+        states().insert(queue.to_string(), (std::time::Instant::now(), st.clone()));
+        st
+    }
+
+    /// Stampanti AutoShare: ogni minuto lo stato della coda (ogni 5 senza
+    /// nessuno ai PC, se non stampa niente); un avviso nuovo
     /// (carta finita, inceppamento, consumabile) diventa un avvenimento,
     /// notificato a chi ha stampato per ultimo con LanUSB.
     fn spawn_printer_watch(self: &Arc<Self>) -> tokio::task::JoinHandle<()> {
@@ -2182,8 +2207,10 @@ impl Server {
                         .collect()
                 };
                 seen.retain(|k, _| queues.iter().any(|q| &q.0 == k));
+                let mut printing = false;
                 for (key, queue, name) in queues {
-                    let Some(st) = crate::supplies::printer_status(&queue).await else { continue };
+                    let Some(st) = s.printer_state(&queue, Duration::ZERO).await else { continue };
+                    printing |= st.state.as_deref() == Some("processing");
                     let now = crate::supplies::alerts(&st);
                     let before = seen.insert(key.clone(), now.clone());
                     // Alla prima lettura niente avvisi per lo stato che c'era già.
@@ -2204,7 +2231,13 @@ impl Server {
                     }
                 }
                 // Ogni minuto (nelle prove, con l'aggiornamento rapido, prima).
-                tokio::time::sleep((s.cfg.refresh * 30).min(Duration::from_secs(60))).await;
+                let pace = (s.cfg.refresh * 30).min(crate::presence::PACE);
+                tokio::time::sleep(pace).await;
+                // Nessuno: si aspetta ancora, finché qualcuno torna o parte un lavoro.
+                let since = std::time::Instant::now();
+                while !printing && s.quiet() && since.elapsed() + pace < crate::presence::SLOW {
+                    tokio::time::sleep(Duration::from_secs(5)).await;
+                }
             }
         })
     }
@@ -2350,6 +2383,10 @@ async fn list_events(State(s): State<Arc<Server>>, who: Option<axum::Extension<A
     let me = requester(&who, q.client.as_deref());
     if let Some(c) = me.as_deref().filter(|_| q.ext >= 2) {
         s.logs.listening(c);
+        // Solo l'agente aspetta a lungo: la finestra chiede e basta.
+        if q.wait > 0 {
+            s.presence.heard(c);
+        }
     }
     let mut page = s.events.since(q.since, Duration::from_secs(q.wait.min(30)), me.as_deref()).await;
     if q.ext < 1 {
@@ -2493,6 +2530,21 @@ async fn list_jobs(State(s): State<Arc<Server>>, Path(key): Path<String>) -> Jso
     Json(s.jobs.list(&DeviceKey(key)))
 }
 
+/// Un PC dice se è fermo ([`crate::presence`]).
+async fn presence_put(State(s): State<Arc<Server>>, who: Option<axum::Extension<AuthClient>>, Query(q): Query<JobClientQuery>, Json(v): Json<serde_json::Value>) -> StatusCode {
+    match (requester(&who, q.client.as_deref()), v["away"].as_bool()) {
+        (Some(name), Some(away)) => {
+            s.presence.tell(&name, away);
+            StatusCode::NO_CONTENT
+        }
+        _ => StatusCode::BAD_REQUEST,
+    }
+}
+
+async fn presence_get(State(s): State<Arc<Server>>) -> Json<serde_json::Value> {
+    Json(serde_json::json!({ "nobody": s.quiet() }))
+}
+
 /// Stato della stampante e livelli dei consumabili (inchiostro, nastro), letti
 /// dalla coda di stampa del sistema. Vuoto se la coda non li riporta.
 async fn printer_supplies(State(s): State<Arc<Server>>, Path(key): Path<String>) -> ApiResult<serde_json::Value> {
@@ -2512,7 +2564,8 @@ async fn printer_supplies(State(s): State<Arc<Server>>, Path(key): Path<String>)
         return Ok(Json(g.get(&key).filter(|(at, _)| at.elapsed() < LENT_SUPPLIES).map(|(_, v)| v.clone()).unwrap_or_else(empty)));
     }
     let Some(queue) = queue else { return Ok(Json(empty())) };
-    Ok(Json(crate::supplies::printer_status(&queue).await.and_then(|v| serde_json::to_value(v).ok()).unwrap_or_else(empty)))
+    let age = if s.quiet() { crate::presence::SLOW } else { (s.cfg.refresh * 15).min(crate::presence::PACE / 2) };
+    Ok(Json(s.printer_state(&queue, age).await.and_then(|v| serde_json::to_value(v).ok()).unwrap_or_else(empty)))
 }
 
 /// Campioni e correzioni dei colori: stampante → carta → dati (`colori.json`).
@@ -2556,7 +2609,8 @@ async fn colors_put(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInfo
 }
 
 /// Dopo tanto senza notizie dal PC che ha la stampante non si mostra più niente.
-const LENT_SUPPLIES: Duration = Duration::from_secs(300);
+/// (senza nessuno ai PC li manda ogni 5 minuti).
+const LENT_SUPPLIES: Duration = Duration::from_secs(12 * 60);
 
 /// Consumabili letti dal PC che ha la stampante in USB fisico.
 async fn lent_supplies(State(s): State<Arc<Server>>, who: Option<axum::Extension<AuthClient>>, Path(key): Path<String>, Query(q): Query<JobClientQuery>, Json(v): Json<serde_json::Value>) -> ApiResult<()> {

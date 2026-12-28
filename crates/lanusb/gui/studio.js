@@ -72,7 +72,7 @@ function layoutSheet(o) {
       if (o.paper.pola) return { w: W, h: H, slots: [{ x: 5, y: 5, w: W - 10, h: H - 27 }] };
       // Formato più stretto del rotolo: la foto sta in mezzo, ai lati si rifila.
       const t = o.paper.trim, x = t && !o.paper.side ? (W - t) / 2 : 0, y = t && o.paper.side ? (H - t) / 2 : 0;
-      return { w: W, h: H, slots: [{ x: x + b, y: y + b, w: W - 2 * (x + b), h: H - 2 * (y + b) }], turnPage: true, marks: !!t };
+      return { w: W, h: H, slots: [{ x: x + b, y: y + b, w: W - 2 * (x + b), h: H - 2 * (y + b) - (under(o) ? Math.max(0, o.capSize * 2.2 - b) : 0) }], turnPage: true, marks: !!t };
     }
     case 'id': return fixed(o.id[2], o.id[3], Math.max(2, o.gap));
     case 'card': return fixed(85.6, 53.98, Math.max(2, o.gap));
@@ -106,6 +106,7 @@ function layoutSheet(o) {
   }
 }
 
+const under = (o) => o.layout === 'one' && o.caption && o.capAt === 'under';
 /** Carta a lunghezza libera: lunga quanto serve alla foto intera. */
 const freeLength = (p, r) => Math.round(Math.max(p.min || 89, Math.min(p.max || 1000, p.w * Math.max(r, 1 / r))));
 
@@ -124,8 +125,8 @@ function paginate(o, photos) {
   }
   if (o.layout === 'poster' || o.layout === 'one') {
     for (const p of list) {
-      const r = ratio(p), land = r > 1, base = o.paper.free && !o.len ? { ...o.paper, h: freeLength(o.paper, r) } : o.paper;
-      const paper = base.pola || (base.w > base.h) === land || Math.abs(r - 1) < 0.01 ? base : { ...base, w: base.h, h: base.w, side: !base.side };
+      const r = ratio(p), land = o.orient ? o.orient === 'h' : r > 1, base = o.paper.free && !o.len ? { ...o.paper, h: freeLength(o.paper, r) } : o.paper;
+      const paper = base.pola || (base.w > base.h) === land || !o.orient && Math.abs(r - 1) < 0.01 ? base : { ...base, w: base.h, h: base.w, side: !base.side };
       const Lx = layoutSheet({ ...o, paper }); const n = Lx.poster || 1;
       for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) sheets.push({ ...Lx, media: base.free ? `mm:${base.w}x${base.h}` : null, items: [{ slot: Lx.slots[0], photo: p, part: n > 1 ? [i, j, n] : null }] });
     }
@@ -172,6 +173,7 @@ function drawMonth(g, a, at, k, ink = '#222') {
   for (let d = 1; d <= days; d++) { const c = (first + d - 1) % 7, r = Math.floor((first + d - 1) / 7); put(String(d), a.x + (c + 0.5) * cw, top + head + (r + 0.5) * rh, fs, c === 6 || fest.has(`${m + 1}-${d}`) ? red : ink, c === 6 || fest.has(`${m + 1}-${d}`) ? 700 : 500); }
 }
 
+const lightOf = (c) => { const v = parseInt((c || '#ffffff').slice(1), 16); return (v >> 16) * .3 + (v >> 8 & 255) * .59 + (v & 255) * .11 > 140; };
 const ratio = (p) => (p.rot % 180 ? p.h / p.w : p.w / p.h);
 
 // Disegna un foglio: `k` pixel per mm; `img(p)` dà l'immagine da usare.
@@ -214,6 +216,7 @@ function drawSheet(g, sheet, o, k, img, { guides = false, sel = null } = {}) {
     }
     if (guides && sel === p) { g.strokeStyle = '#ff9500'; g.lineWidth = Math.max(2, .5 * k); g.strokeRect(s.x * k + 1, s.y * k + 1, s.w * k - 2, s.h * k - 2); }
   }
+  if (o.frame > 0 && o.layout === 'one') { const s = sheet.items[0].slot, f = o.frame; g.strokeStyle = o.frameColor; g.lineWidth = f * k; g.strokeRect((s.x + f / 2) * k, (s.y + f / 2) * k, (s.w - f) * k, (s.h - f) * k); }
   if (sheet.month && sheet.at) drawMonth(g, sheet.month, sheet.at, k, o.ink);
   if (sheet.strips) {
     g.fillStyle = o.ink || '#333'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -227,6 +230,13 @@ function drawSheet(g, sheet, o, k, img, { guides = false, sel = null } = {}) {
   } else if (o.caption && sheet.footer) {
     const font = (z) => `600 ${z * k}px "Segoe UI", system-ui, sans-serif`; g.fillStyle = o.ink || '#333'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = font(6); g.font = font(6 * Math.min(1, (sheet.w - 12) * k / Math.max(1, g.measureText(o.caption).width))); g.fillText(o.caption, sheet.w / 2 * k, (sheet.h - (o.border || 0) / 2 - sheet.footer / 2) * k);
+  } else if (o.caption && o.layout === 'one' && o.capAt) {
+    const s = sheet.items[0].slot, z = o.capSize, low = under(o), font = (q) => `600 ${q * k}px "Segoe UI", system-ui, sans-serif`, foot = sheet.h - s.y - s.h, m = z * .7 + (o.frame || 0);
+    g.font = font(z); g.font = font(z * Math.min(1, (s.w - 2 * m) * k / Math.max(1, g.measureText(o.caption).width))); g.lineJoin = 'round'; g.lineWidth = .16 * z * k; g.fillStyle = o.capColor;
+    g.textAlign = low || o.capAt === 'bc' ? 'center' : o.capAt === 'bl' ? 'left' : 'right'; g.textBaseline = low ? 'middle' : 'bottom'; const x = low || o.capAt === 'bc' ? s.x + s.w / 2 : o.capAt === 'bl' ? s.x + m : s.x + s.w - m, y = low ? s.y + s.h + foot / 2 : s.y + s.h - m;
+    // Sulla foto un filo scuro o chiaro la fa leggere; sul bordo no, ma mai dello stesso colore.
+    if (!low) { g.strokeStyle = lightOf(o.capColor) ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.6)'; g.strokeText(o.caption, x * k, y * k); } else if (lightOf(o.capColor) === lightOf(o.bg)) g.fillStyle = lightOf(o.bg) ? '#222' : '#fff';
+    g.fillText(o.caption, x * k, y * k);
   } else if (o.caption && o.layout === 'one') {
     g.font = `600 ${4.2 * k}px "Segoe UI", system-ui, sans-serif`; g.textAlign = 'right'; g.textBaseline = 'bottom'; g.lineWidth = .7 * k; g.strokeStyle = 'rgba(0,0,0,.55)'; g.fillStyle = '#fff'; g.lineJoin = 'round';
     const b = (o.border || 0) + 4; g.strokeText(o.caption, (sheet.w - b) * k, (sheet.h - b) * k); g.fillText(o.caption, (sheet.w - b) * k, (sheet.h - b) * k);
@@ -308,13 +318,55 @@ async function testSheet(name, paper) {
   return new File([await blobOf(c, 'image/png')], L('Foglio di prova.png', 'Test sheet.png'), { type: 'image/png' });
 }
 
+/** Il formato salvato con questo nome, scritto anche in un altro modo («10x15», «10 × 15»). */
+const presetOf = (name) => { const k = (t) => t.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').replace(/(\d)x(?=\d)/g, '$1'); return jsonOf('lanusb-print-presets', []).find((x) => k(x.name) === k(name)); };
+/** Un logo rimpicciolito, come indirizzo da ricordare. */
+async function logoOf(f) {
+  const u = URL.createObjectURL(f), im = new Image(); im.src = u;
+  try { await im.decode(); const W = im.naturalWidth || 800, H = im.naturalHeight || 800, k = /svg/.test(f.type) ? 1200 / Math.max(W, H) : Math.min(1, 1200 / Math.max(W, H)), c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c.toDataURL('image/png'); } finally { URL.revokeObjectURL(u); }
+}
 const LOGO_AT = () => [['br', L('In basso a destra', 'Bottom right')], ['bl', L('In basso a sinistra', 'Bottom left')], ['tr', L('In alto a destra', 'Top right')], ['tl', L('In alto a sinistra', 'Top left')], ['c', L('Al centro, leggero', 'Centre, faint')]];
 const jsonOf = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) || def; } catch (_) { return def; } };
+
+/** Una foto letta: l'originale resta nel file, qui un'anteprima. */
+async function loadPhoto(f) {
+  const b = await createImageBitmap(f), k = Math.min(1, 1500 / Math.max(b.width, b.height));
+  const small = k < 1 ? await createImageBitmap(b, { resizeWidth: Math.round(b.width * k), resizeHeight: Math.round(b.height * k), resizeQuality: 'medium' }) : b, p = { file: f, name: f.name || 'foto.jpg', w: b.width, h: b.height, small, count: Math.min(200, f.copies || 1), rot: 0, zoom: 1, dx: 0, dy: 0 };
+  if (small !== b) b.close(); return p;
+}
+
+/** Un foglio vero, a 300 punti per pollice o più. `cache`: foto intere già aperte. */
+async function sheetCanvas(s, o, cache, paper, curves) {
+  let k = (+o.dpi || 300) / 25.4;
+  // Un poster a 600 dpi non sta in un canvas: si resta sotto i 120 megapixel.
+  k = Math.min(k, 16000 / Math.max(s.w, s.h), Math.sqrt(120e6 / (s.w * s.h)));
+  const c = document.createElement('canvas'); c.width = Math.round(s.w * k); c.height = Math.round(s.h * k);
+  const need = new Set(s.items.map((x) => x.photo));
+  for (const [p, b] of cache) if (!need.has(p)) { b.close(); cache.delete(p); }
+  for (const p of need) if (!cache.has(p)) {
+    // Molte foto sul foglio: bastano i pixel che si stampano.
+    const slot = s.items.find((x) => x.photo === p); const px = Math.max(...s.items.filter((x) => x.photo === p).flatMap((x) => [x.slot.w, x.slot.h])) * k * p.zoom * (slot.part ? slot.part[2] : 1) * 1.6;
+    const f = Math.min(1, px / Math.min(p.w, p.h)); let b = await createImageBitmap(p.file);
+    const swap = (n) => { b.close(); b = n; };
+    if (f < 0.7) swap(await createImageBitmap(b, { resizeWidth: Math.round(b.width * f), resizeHeight: Math.round(b.height * f), resizeQuality: 'high' }));
+    if (o.auto && !p.asis) { if (!p.plan) { const t = await improvePhoto(p.small, o.auto, '', paper); p.plan = t.plan; t.im.close(); } swap((await improvePhoto(b, o.auto, p.plan, paper)).im); }
+    cache.set(p, b);
+  }
+  drawSheet(c.getContext('2d'), s, o, k, (p) => cache.get(p));
+  if (curves) applyCurves(c, curves);
+  c.dpi = k * 25.4; return c;
+}
+
+/** Tutti i formati di una stampante: del rotolo, creati in Windows, del driver. */
+const photoPapers = (c, roll) => [...rollPapers(c, roll), ...(c.forms || []).map((p) => ({ name: `mm:${p.w_mm}x${p.h_mm}`, id: 'f:' + p.name, w: p.w_mm, h: p.h_mm, group: L('Formati creati in Windows', 'Sizes created in Windows'), label: `${p.name} · ${cm(p.w_mm)} × ${cm(p.h_mm)} cm` })), ...c.papers.map((p) => ({ name: p.name, w: p.w_mm, h: p.h_mm, group: c.roll ? L('Formati del driver', 'Driver sizes') : '', label: `${p.name} · ${(p.w_mm / 10).toFixed(1).replace('.', DOT)} × ${(p.h_mm / 10).toFixed(1).replace('.', DOT)} cm${p.name === c.default ? L(' (impostata adesso)', ' (set now)') : ''}` }))];
 
 /** `o.preset`: nome del formato salvato da usare, se c'è. `file.copies`: quante.
  * `from`: foto mandate dai telefoni (`phone`) o nostre, scelte dai clienti
  * (`studio`): «Migliora» si ricorda a parte, acceso sulle prime e spento sulle altre. */
-async function printStudio(d, files = [], { preset = '', from = '', chart = false } = {}) {
+async function printStudio(d, files = [], { preset = '', from = '', chart = false, compose = '' } = {}) {
+  // Una foto per pezzo di carta: Rapida e Avanzata (lab.js). Qui le composizioni.
+  const kept = preset && presetOf(preset); if (kept && kept.layout !== 'one') compose = kept.layout;
+  if (!chart && !compose) return photoLab(d, files, { preset, from });
   const feats = await features();
   const capsWait = feats.includes('print-caps') ? srv(`/devices/${enc(d.key)}/print-caps?client=${enc(S.me.name)}`).catch(() => null) : Promise.resolve(null);
   const known = feats.includes('print-paper');
@@ -322,7 +374,7 @@ async function printStudio(d, files = [], { preset = '', from = '', chart = fals
   const memKey = `lanusb-print:${d.key}`;
   let mem = {}; try { mem = JSON.parse(localStorage.getItem(memKey) || '{}'); } catch (e) { mem = {}; }
   const o = { layout: 'one', fit: 'fill', gap: 2, border: 0, fw: 90, fh: 130, frames: 3, tiles: 2, bri: 100, con: 100, sat: 100, bw: false, cut: true, turn: true, repeat: true, caption: '', scale: 100, dpi: 300, logoAt: 'br', logoSize: 22, months: 12, per: 9, pola: 'big', names: false, ...mem, calFrom: nextMonth() };
-  o.logo = null; o.len = 0; let rib = null, caps = null, paperIs = null, curves = null;
+  if (compose) o.layout = compose; o.logo = null; o.len = 0; let rib = null, caps = null, paperIs = null, curves = null;
   // La carta montata: profilo, superficie e correzione dei colori. Chi migliora le foto l'aspetta un attimo.
   const paperWait = known ? Promise.all([paperInfo(d), srv('/colors', { fresh: true }).catch(() => ({}))]) : Promise.resolve(null), paperSoon = Promise.race([paperWait.catch(() => null), new Promise((r) => setTimeout(r, 6000))]);
   const autoKey = from === 'phone' ? 'autoPhone' : from === 'studio' ? 'autoStudio' : 'auto';
@@ -332,13 +384,13 @@ async function printStudio(d, files = [], { preset = '', from = '', chart = fals
   o.paper = papers[0];
   const photos = []; const direct = []; let page = 0; let sel = null; let sheets = []; let sending = false;
   const sld = (n, t) => `<label>${t} <span class="meta" data-sv="${n}">${o[n]}%</span><input type="range" name="${n}" min="50" max="150" value="${o[n]}"></label>`;
-  const done = dialog(`<h3>${L('Stampa foto', 'Print photos')} · ${esc(d.name)}</h3>
+  const done = dialog(`<h3>${compose ? L('Composizioni', 'Compositions') : L('Stampa foto', 'Print photos')} · ${esc(d.name)}</h3>
     <div class="studio">
       <div class="st-left">
         <label class="drop" id="st-drop"><b>${L('Trascina qui le foto', 'Drop the photos here')}</b><span class="meta">${L('oppure clic per sceglierle, o incolla con Ctrl+V (JPEG, PNG, WebP; anche tante insieme)', 'or click to choose them, or paste with Ctrl+V (JPEG, PNG, WebP; many at once too)')}</span><input type="file" id="st-files" accept="image/*" multiple></label>
         <div class="st-photos" id="st-photos"></div>
         <div class="st-pre" id="st-pre"></div>
-        <label class="field">${L('Impaginazione', 'Layout')} <select name="layout">${LAYOUTS().map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select></label>
+        <label class="field">${compose ? L('Composizione', 'Composition') : L('Impaginazione', 'Layout')} <select name="layout">${LAYOUTS().filter(([v]) => !compose || compose === 'one' || !isLab(d) || LAB_LAYOUTS.includes(v) || v === compose).map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select></label>
         <label class="field">${L('Carta', 'Paper')} <select name="paper"></select><span class="meta" id="st-two"></span></label>
         <div id="st-opts" class="fields"></div>
         <label class="field">${L('Qualità', 'Quality')} <select name="dpi"><option value="300">${L('Alta, 300 punti per pollice', 'High, 300 dots per inch')}</option><option value="600">${L('Massima, 600: testi, disegni, stampe piccole', 'Maximum, 600: texts, drawings, small prints')}</option></select></label>
@@ -381,7 +433,7 @@ async function printStudio(d, files = [], { preset = '', from = '', chart = fals
     if (!document.contains(view)) return;
     caps = c; rib = ribbonOf(sup); const roll = rollOf(sup);
     if (!c || (!c.known || !c.papers.length) && !c.roll) return;
-    papers = [...rollPapers(c, roll), ...(c.forms || []).map((p) => ({ name: `mm:${p.w_mm}x${p.h_mm}`, id: 'f:' + p.name, w: p.w_mm, h: p.h_mm, group: L('Formati creati in Windows', 'Sizes created in Windows'), label: `${p.name} · ${cm(p.w_mm)} × ${cm(p.h_mm)} cm` })), ...c.papers.map((p) => ({ name: p.name, w: p.w_mm, h: p.h_mm, group: c.roll ? L('Formati del driver', 'Driver sizes') : '', label: `${p.name} · ${(p.w_mm / 10).toFixed(1).replace('.', DOT)} × ${(p.h_mm / 10).toFixed(1).replace('.', DOT)} cm${p.name === c.default ? L(' (impostata adesso)', ' (set now)') : ''}` }))];
+    papers = photoPapers(c, roll);
     fillPapers(c.default); options(); draw();
   });
 
@@ -521,11 +573,8 @@ async function printStudio(d, files = [], { preset = '', from = '', chart = fals
       if (closed || !document.contains(view)) return;
       msg(L(`Lettura delle foto… ${++n} di ${all.length}`, `Reading the photos… ${n} of ${all.length}`));
       try {
-        const b = await createImageBitmap(f); const k = Math.min(1, 1500 / Math.max(b.width, b.height));
-        const small = k < 1 ? await createImageBitmap(b, { resizeWidth: Math.round(b.width * k), resizeHeight: Math.round(b.height * k), resizeQuality: 'medium' }) : b;
-        if (closed) { b.close(); small.close(); return; }
-        photos.push({ file: f, name: f.name || 'foto.jpg', w: b.width, h: b.height, small, count: Math.min(200, f.copies || 1), rot: 0, zoom: 1, dx: 0, dy: 0 });
-        if (small !== b) b.close();
+        const p = await loadPhoto(f); if (closed) { p.small.close(); return; }
+        photos.push(p);
       } catch (e) { if (closed) return; if (/tiff?$/i.test(f.name) || /tiff/.test(f.type)) direct.push(f); else toast(L(`${f.name}: immagine non leggibile`, `${f.name}: unreadable image`), true); }
       if (n % 4 === 0) { thumbs(); draw(); }
     }
@@ -566,13 +615,10 @@ async function printStudio(d, files = [], { preset = '', from = '', chart = fals
   }
   $('#st-logo').onchange = async (e) => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    const u = URL.createObjectURL(f), im = new Image(); im.src = u;
     try {
-      await im.decode(); const W = im.naturalWidth || 800, H = im.naturalHeight || 800, k = /svg/.test(f.type) ? 1200 / Math.max(W, H) : Math.min(1, 1200 / Math.max(W, H)); const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-      const src = c.toDataURL('image/png'); try { localStorage.setItem('lanusb-print-logo', src); } catch (_) { toast(L('Logo troppo grande per essere ricordato: vale solo adesso', 'Logo too big to be remembered: it only counts now')); }
+      const src = await logoOf(f); try { localStorage.setItem('lanusb-print-logo', src); } catch (_) { toast(L('Logo troppo grande per essere ricordato: vale solo adesso', 'Logo too big to be remembered: it only counts now')); }
       await setLogo(src);
     } catch (_) { toast(L('Immagine non leggibile', 'Unreadable image'), true); }
-    URL.revokeObjectURL(u);
   };
   $('#st-logo-x').onclick = () => { localStorage.removeItem('lanusb-print-logo'); setLogo(null); };
   el.logoAt.onchange = () => { o.logoAt = el.logoAt.value; draw(); };
@@ -581,7 +627,7 @@ async function printStudio(d, files = [], { preset = '', from = '', chart = fals
   drawPresets(); if (localStorage.getItem('lanusb-print-logo')) setLogo(localStorage.getItem('lanusb-print-logo'));
   if (preset) capsWait.then(() => {
     if (!document.contains(view)) return;
-    const k = (t) => t.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').replace(/(\d)x(?=\d)/g, '$1'), i = presets().findIndex((x) => k(x.name) === k(preset)), b = i >= 0 && $(`#st-pre [data-pr="${i}"]`);
+    const kn = presetOf(preset), i = kn ? presets().findIndex((x) => x.name === kn.name) : -1, b = i >= 0 && $(`#st-pre [data-pr="${i}"]`);
     if (b) { b.click(); msg(L(`Formato «${preset}» impostato.`, `Format “${preset}” set.`)); } else msg(L(`Ordinate in «${preset}»: scegli carta e impaginazione. Se le salvi con «Salva formato» con questo nome, la prossima volta si impostano da sole.`, `Ordered as “${preset}”: choose paper and layout. If you save them with “Save format” under this name, next time they are set by themselves.`));
   });
   // Foto copiate (Ctrl+C da qualunque programma, anche su un altro PC).
@@ -610,24 +656,7 @@ async function printStudio(d, files = [], { preset = '', from = '', chart = fals
 
   // Fogli veri a 300 o 600 dpi: una foto intera in memoria alla volta (o poche).
   async function paintSheet(i, cache) {
-    const s = sheets[i]; let k = (+o.dpi || 300) / 25.4;
-    // Un poster a 600 dpi non sta in un canvas: si resta sotto i 120 megapixel.
-    k = Math.min(k, 16000 / Math.max(s.w, s.h), Math.sqrt(120e6 / (s.w * s.h)));
-    const c = document.createElement('canvas'); c.width = Math.round(s.w * k); c.height = Math.round(s.h * k);
-    const need = new Set(s.items.map((x) => x.photo));
-    for (const [p, b] of cache) if (!need.has(p)) { b.close(); cache.delete(p); }
-    for (const p of need) if (!cache.has(p)) {
-      // Molte foto sul foglio: bastano i pixel che si stampano.
-      const slot = s.items.find((x) => x.photo === p); const px = Math.max(...s.items.filter((x) => x.photo === p).flatMap((x) => [x.slot.w, x.slot.h])) * k * p.zoom * (slot.part ? slot.part[2] : 1) * 1.6;
-      const f = Math.min(1, px / Math.min(p.w, p.h)); let b = await createImageBitmap(p.file);
-      const swap = (n) => { b.close(); b = n; };
-      if (f < 0.7) swap(await createImageBitmap(b, { resizeWidth: Math.round(b.width * f), resizeHeight: Math.round(b.height * f), resizeQuality: 'high' }));
-      if (o.auto && !p.asis) { if (!p.plan) { const t = await improvePhoto(p.small, o.auto, '', paperIs); p.plan = t.plan; t.im.close(); } swap((await improvePhoto(b, o.auto, p.plan, paperIs)).im); }
-      cache.set(p, b);
-    }
-    drawSheet(c.getContext('2d'), s, o, k, (p) => cache.get(p));
-    if (curves && $('#st-corr input').checked && !testing) applyCurves(c, curves);
-    c.dpi = k * 25.4; return c;
+    return sheetCanvas(sheets[i], o, cache, paperIs, curves && $('#st-corr input').checked && !testing ? curves : null);
   }
   async function render(i, cache) {
     const c = await paintSheet(i, cache); return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error(L('foglio non creato', 'sheet not created')))), 'image/jpeg', +o.dpi > 300 ? 1 : 0.97));

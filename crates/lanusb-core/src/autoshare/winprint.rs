@@ -38,12 +38,13 @@ pub fn place(img: (f64, f64), page: (f64, f64), fill: bool) -> (bool, [f64; 4]) 
 }
 
 #[cfg(windows)]
-pub use win::{extras, print};
+pub use win::{extras, options, print, size_for};
 
 #[cfg(windows)]
 mod win {
     use super::Custom;
-    use crate::autoshare::print::{MediaType, Paper};
+    use crate::autoshare::driver::{Choice, DriverOption, Kind};
+    use crate::autoshare::print::{FitMode, MediaType, Paper, PrintSettings};
     use std::path::Path;
     use windows_sys::Win32::Foundation::{HANDLE, POINT};
     use windows_sys::Win32::Graphics::Gdi::{CreateDCW, DeleteDC, GetDeviceCaps, DEVMODEW, HDC, LOGPIXELSX, LOGPIXELSY, PHYSICALHEIGHT, PHYSICALOFFSETX, PHYSICALOFFSETY, PHYSICALWIDTH};
@@ -63,6 +64,13 @@ mod win {
     const DMPAPER_USER: i16 = 256;
     const DC_MINEXTENT: u16 = 4;
     const DC_MAXEXTENT: u16 = 5;
+    const DC_PAPERS: u16 = 2;
+    const DC_ENUMRESOLUTIONS: u16 = 13;
+    const DC_PAPERNAMES: u16 = 16;
+    const DC_COLORDEVICE: u16 = 32;
+    const DM_PRINTQUALITY: u32 = 0x400;
+    const DM_COLOR: u32 = 0x800;
+    const DM_YRESOLUTION: u32 = 0x2000;
     const DC_MEDIATYPENAMES: u16 = 34;
     const DC_MEDIATYPES: u16 = 35;
     /// Dimensione «pagina» dei TIFF con più immagini.
@@ -74,6 +82,23 @@ mod win {
 
     fn text(b: &[u16]) -> String {
         String::from_utf16_lossy(&b[..b.iter().position(|c| *c == 0).unwrap_or(b.len())]).trim().to_string()
+    }
+
+    /// Su quale carta: a misura, un formato del driver o quella impostata.
+    #[derive(Debug, Clone, Copy)]
+    pub enum Size {
+        Custom(Custom),
+        Driver(i16),
+        Default,
+    }
+
+    impl Size {
+        fn custom(self) -> Option<Custom> {
+            match self {
+                Self::Custom(c) => Some(c),
+                _ => None,
+            }
+        }
     }
 
     struct Printer(HANDLE);
@@ -112,13 +137,59 @@ mod win {
         }
     }
 
+    fn cap(q: &[u16], what: u16, out: *mut u16) -> i32 {
+        // SAFETY: con `out` nullo il driver dice solo quanti ce ne sono.
+        unsafe { DeviceCapabilitiesW(q.as_ptr(), std::ptr::null(), what, out, std::ptr::null()) }
+    }
+
+    /// Le voci del driver, con quelle classiche per chi non ha il documento
+    /// PrintCapabilities completo.
+    pub fn options(queue: &str) -> Vec<DriverOption> {
+        let q = w(queue);
+        let Ok(dm) = Printer::open(&q).and_then(|p| p.devmode(&q)) else { return Vec::new() };
+        let mut l = super::ticket::read(&q, &dm);
+        // SAFETY: DEVMODE completo scritto dal driver.
+        let d = unsafe { &*dm.as_ptr().cast::<DEVMODEW>() };
+        let has = |l: &[DriverOption], k: &[Kind]| l.iter().any(|o| k.contains(&o.kind));
+        if !has(&l, &[Kind::Quality, Kind::Resolution]) {
+            let n = cap(&q, DC_ENUMRESOLUTIONS, std::ptr::null_mut());
+            if (2..=64).contains(&n) {
+                let mut v = vec![0i32; 2 * n as usize];
+                if cap(&q, DC_ENUMRESOLUTIONS, v.as_mut_ptr().cast()) == n {
+                    // SAFETY: campo pubblico della parte stampanti.
+                    let now = (i32::from(unsafe { d.Anonymous1.Anonymous1.dmPrintQuality }), i32::from(d.dmYResolution));
+                    let choices: Vec<Choice> = v.chunks(2).map(|r| Choice { id: format!("{}x{}", r[0], r[1]), name: format!("{} × {} dpi", r[0], r[1]) }).collect();
+                    let current = Some(format!("{}x{}", now.0, now.1)).filter(|c| choices.iter().any(|x| x.id == *c));
+                    l.push(DriverOption { key: "dm:resolution".into(), name: crate::tr!("Risoluzione", "Resolution").into(), kind: Kind::Resolution, choices, current });
+                }
+            }
+        }
+        if !has(&l, &[Kind::Color]) && cap(&q, DC_COLORDEVICE, std::ptr::null_mut()) == 1 {
+            let choices = vec![Choice { id: "2".into(), name: crate::tr!("A colori", "Colour").into() }, Choice { id: "1".into(), name: crate::tr!("Bianco e nero", "Black and white").into() }];
+            l.push(DriverOption { key: "dm:color".into(), name: crate::tr!("Colore", "Colour").into(), kind: Kind::Color, choices, current: Some(d.dmColor.to_string()) });
+        }
+        l
+    }
+
+    /// Le voci classiche scritte direttamente nelle impostazioni del lavoro.
+    pub fn classic(dm: &mut [u64], picks: &std::collections::BTreeMap<String, String>) {
+        // SAFETY: DEVMODE completo; si cambiano solo campi pubblici.
+        let d = unsafe { &mut *dm.as_mut_ptr().cast::<DEVMODEW>() };
+        if let Some((x, y)) = picks.get("dm:resolution").and_then(|v| v.split_once('x')).and_then(|(x, y)| Some((x.parse::<i16>().ok()?, y.parse::<i16>().ok()?))) {
+            d.Anonymous1.Anonymous1.dmPrintQuality = x;
+            d.dmYResolution = y;
+            d.dmFields |= DM_PRINTQUALITY | DM_YRESOLUTION;
+        }
+        if let Some(c @ (1 | 2)) = picks.get("dm:color").and_then(|v| v.parse::<i16>().ok()) {
+            d.dmColor = c;
+            d.dmFields |= DM_COLOR;
+        }
+    }
+
     /// Tipi di carta, misure limite (decimi di mm) e formati dell'utente.
     pub fn extras(queue: &str) -> (Vec<MediaType>, Option<[f64; 4]>, Vec<Paper>) {
         let q = w(queue);
-        let cap = |what: u16, out: *mut u16| {
-            // SAFETY: con `out` nullo il driver dice solo quanti ce ne sono.
-            unsafe { DeviceCapabilitiesW(q.as_ptr(), std::ptr::null(), what, out, std::ptr::null()) }
-        };
+        let cap = |what: u16, out: *mut u16| cap(&q, what, out);
         let mut types = Vec::new();
         let n = cap(DC_MEDIATYPES, std::ptr::null_mut());
         if (1..=512).contains(&n) && cap(DC_MEDIATYPENAMES, std::ptr::null_mut()) == n {
@@ -185,21 +256,63 @@ mod win {
         if s == gp::Ok { Ok(()) } else { Err(format!("{what}: GDI+ {s}")) }
     }
 
-    /// Stampa le pagine di `file` su carta `size`. `media`: codice del tipo di
-    /// carta del driver (vedi [`extras`]), se si sa quale è montata.
-    pub fn print(queue: &str, file: &Path, title: &str, copies: u32, size: Custom, media: Option<u32>, fill: bool) -> Result<(), String> {
+    /// Il formato con cui passare da qui: a misura, o uno del driver quando ci
+    /// sono sue voci da impostare. `None`: basta la strada normale.
+    pub fn size_for(queue: &str, s: &PrintSettings) -> Option<Size> {
+        if let Some(c) = s.media.as_deref().and_then(super::custom) {
+            return Some(Size::Custom(c));
+        }
+        if s.options.is_empty() {
+            return None;
+        }
+        let Some(m) = s.media.as_deref() else { return Some(Size::Default) };
+        let q = w(queue);
+        let n = cap(&q, DC_PAPERS, std::ptr::null_mut());
+        if !(1..=4096).contains(&n) || cap(&q, DC_PAPERNAMES, std::ptr::null_mut()) != n {
+            return None;
+        }
+        let (mut ids, mut names) = (vec![0u16; n as usize], vec![0u16; 64 * n as usize]);
+        if cap(&q, DC_PAPERS, ids.as_mut_ptr()) != n || cap(&q, DC_PAPERNAMES, names.as_mut_ptr()) != n {
+            return None;
+        }
+        let i = names.chunks(64).position(|c| text(c) == m)?;
+        Some(Size::Driver(ids[i] as i16))
+    }
+
+    /// Stampa le pagine di `file` su carta `size`, con le voci del driver
+    /// scelte. `media_type`: codice del tipo di carta (vedi [`extras`]).
+    pub fn print(queue: &str, file: &Path, title: &str, size: Size, s: &PrintSettings) -> Result<(), String> {
         gdiplus()?;
         let (q, path, title) = (w(queue), w(&file.to_string_lossy()), w(title));
         let p = Printer::open(&q)?;
         let mut dm = p.devmode(&q)?;
+        if !s.options.is_empty() {
+            dm = super::ticket::apply(&q, dm, &s.options);
+        }
+        // Il tipo di carta scelto a mano vince su quello letto dal rotolo.
+        let (fill, media) = (s.fit != Some(FitMode::Fit), s.media_type.filter(|_| !s.options.keys().any(|k| k.ends_with("PageMediaType"))));
+        // Copie come pagine dello stesso lavoro, o fatte dal driver.
+        let (copies, each) = if s.pages { (1, s.copies.max(1)) } else { (s.copies, 1) };
         let d = dm.as_mut_ptr().cast::<DEVMODEW>();
         // SAFETY: `d` punta a un DEVMODE completo scritto dal driver; i campi
         // cambiati sono pubblici e poi il driver li ricontrolla.
         let hdc = unsafe {
             let a = &mut (*d).Anonymous1.Anonymous1;
-            (a.dmOrientation, a.dmPaperSize, a.dmPaperWidth, a.dmPaperLength, a.dmCopies) = (1, DMPAPER_USER, size.w as i16, size.h as i16, copies.clamp(1, 999) as i16);
-            (*d).dmFormName = [0; 32];
-            (*d).dmFields = ((*d).dmFields | DM_ORIENTATION | DM_PAPERSIZE | DM_PAPERLENGTH | DM_PAPERWIDTH | DM_COPIES) & !DM_FORMNAME;
+            (a.dmOrientation, a.dmCopies) = (1, copies.clamp(1, 999) as i16);
+            (*d).dmFields |= DM_ORIENTATION | DM_COPIES;
+            match size {
+                Size::Custom(c) => {
+                    (a.dmPaperSize, a.dmPaperWidth, a.dmPaperLength) = (DMPAPER_USER, c.w as i16, c.h as i16);
+                    (*d).dmFormName = [0; 32];
+                    (*d).dmFields = ((*d).dmFields | DM_PAPERSIZE | DM_PAPERLENGTH | DM_PAPERWIDTH) & !DM_FORMNAME;
+                }
+                Size::Driver(id) => {
+                    a.dmPaperSize = id;
+                    (*d).dmFormName = [0; 32];
+                    (*d).dmFields = ((*d).dmFields | DM_PAPERSIZE) & !(DM_FORMNAME | DM_PAPERLENGTH | DM_PAPERWIDTH);
+                }
+                Size::Default => {}
+            }
             if let Some(m) = media {
                 (*d).dmMediaType = m;
                 (*d).dmFields |= DM_MEDIATYPE;
@@ -208,7 +321,8 @@ mod win {
                 return Err(crate::tr!("il driver non accetta questo formato", "the driver does not accept this size").into());
             }
             let a = &(*d).Anonymous1.Anonymous1;
-            tracing::info!("stampa a misura {}×{} mm su «{queue}»: il driver usa formato {}, {}×{}, carta {}", f64::from(size.w) / 10.0, f64::from(size.h) / 10.0, a.dmPaperSize, a.dmPaperWidth, a.dmPaperLength, (*d).dmMediaType);
+            let (res, color) = ((a.dmPrintQuality, (*d).dmYResolution), (*d).dmColor);
+            tracing::info!("stampa {size:?} su «{queue}»: il driver usa formato {}, {}×{}, carta {}, qualità {res:?}, colore {color}, voci {:?}", a.dmPaperSize, a.dmPaperWidth, a.dmPaperLength, (*d).dmMediaType, s.options);
             CreateDCW(w("WINSPOOL").as_ptr(), q.as_ptr(), std::ptr::null(), d)
         };
         if hdc.is_null() {
@@ -221,7 +335,10 @@ mod win {
         // La pagina vera deve essere quella chiesta: su un'altra carta la foto
         // uscirebbe tagliata. Le senza bordi aggiungono un paio di millimetri.
         let (got_w, got_h) = (pw / dx * 254.0, ph / dy * 254.0);
-        if dx <= 0.0 || dy <= 0.0 || (got_w - f64::from(size.w)).abs() > 80.0 || (got_h - f64::from(size.h)).abs() > 80.0 {
+        if dx <= 0.0 || dy <= 0.0 {
+            return Err(crate::tr!("il driver della stampante non risponde", "the printer driver does not answer").into());
+        }
+        if let Some(size) = size.custom().filter(|c| (got_w - f64::from(c.w)).abs() > 80.0 || (got_h - f64::from(c.h)).abs() > 80.0) {
             return Err(crate::tr!(
                 format!("la stampante non accetta {:.1}×{:.1} cm: il driver propone {:.1}×{:.1}", f64::from(size.w) / 100.0, f64::from(size.h) / 100.0, got_w / 100.0, got_h / 100.0),
                 format!("the printer does not accept {:.1}×{:.1} cm: the driver offers {:.1}×{:.1}", f64::from(size.w) / 100.0, f64::from(size.h) / 100.0, got_w / 100.0, got_h / 100.0)
@@ -249,7 +366,9 @@ mod win {
                     // SAFETY: indice sotto il numero di pagine.
                     done(unsafe { gp::GdipImageSelectActiveFrame(img.0, &PAGE, i) }, "pagina")?;
                 }
-                page(dc.0, img.0, (pw, ph), (dx, dy), off, fill)?;
+                for _ in 0..each {
+                    page(dc.0, img.0, (pw, ph), (dx, dy), off, fill)?;
+                }
             }
             Ok(())
         };
@@ -334,6 +453,205 @@ mod win {
     const _: () = assert!(std::mem::size_of::<POINT>() == 8);
 }
 
+/// PrintCapabilities e PrintTicket: il modo in cui Windows racconta tutte le
+/// voci di un driver, anche quelle private. `prntvpt.dll` si apre solo quando
+/// serve: se manca restano le voci classiche.
+#[cfg(windows)]
+mod ticket {
+    use crate::autoshare::driver::{delta_ticket, from_capabilities, DriverOption};
+    use std::collections::BTreeMap;
+    use std::ffi::c_void;
+    use windows_sys::Win32::Graphics::Gdi::DEVMODEW;
+    use windows_sys::Win32::System::Com::StructuredStorage::CreateStreamOnHGlobal;
+    use windows_sys::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_MULTITHREADED};
+    use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_SYSTEM32};
+
+    type Ptr = *mut c_void;
+    /// Tutto il lavoro, non una pagina o un documento.
+    const JOB: i32 = 2;
+    const USER_DEFAULT: i32 = 0;
+
+    #[derive(Clone, Copy)]
+    struct Api {
+        open: unsafe extern "system" fn(*const u16, u32, *mut Ptr) -> i32,
+        close: unsafe extern "system" fn(Ptr) -> i32,
+        free: unsafe extern "system" fn(Ptr),
+        caps: unsafe extern "system" fn(Ptr, Ptr, Ptr, *mut *mut u16) -> i32,
+        from_devmode: unsafe extern "system" fn(Ptr, u32, *const DEVMODEW, i32, Ptr) -> i32,
+        to_devmode: unsafe extern "system" fn(Ptr, Ptr, i32, i32, *mut u32, *mut *mut DEVMODEW, *mut *mut u16) -> i32,
+        merge: unsafe extern "system" fn(Ptr, Ptr, Ptr, i32, Ptr, *mut *mut u16) -> i32,
+    }
+
+    fn api() -> Option<Api> {
+        static API: std::sync::OnceLock<Option<Api>> = std::sync::OnceLock::new();
+        // SAFETY: libreria di sistema mai scaricata; le firme sono quelle
+        // pubblicate in prntvpt.h.
+        #[allow(clippy::missing_transmute_annotations)] // il tipo è quello del campo
+        let open = || unsafe {
+            let name: Vec<u16> = "prntvpt.dll\0".encode_utf16().collect();
+            let lib = LoadLibraryExW(name.as_ptr(), std::ptr::null_mut(), LOAD_LIBRARY_SEARCH_SYSTEM32);
+            if lib.is_null() {
+                return None;
+            }
+            macro_rules! get {
+                ($n:literal) => {
+                    std::mem::transmute(GetProcAddress(lib, concat!($n, "\0").as_ptr())?)
+                };
+            }
+            Some(Api { open: get!("PTOpenProvider"), close: get!("PTCloseProvider"), free: get!("PTReleaseMemory"), caps: get!("PTGetPrintCapabilities"), from_devmode: get!("PTConvertDevModeToPrintTicket"), to_devmode: get!("PTConvertPrintTicketToDevMode"), merge: get!("PTMergeAndValidatePrintTicket") })
+        };
+        *API.get_or_init(open)
+    }
+
+    struct Com(bool);
+    impl Com {
+        fn on() -> Self {
+            // SAFETY: bilanciata in Drop se è andata bene.
+            Self(unsafe { CoInitializeEx(std::ptr::null(), COINIT_MULTITHREADED as u32) } >= 0)
+        }
+    }
+    impl Drop for Com {
+        fn drop(&mut self) {
+            if self.0 {
+                // SAFETY: inizializzata su questo stesso thread.
+                unsafe { CoUninitialize() };
+            }
+        }
+    }
+
+    /// Un IStream in memoria. Le funzioni si chiamano dalla tabella: ordine
+    /// fissato da COM (IUnknown, ISequentialStream, IStream).
+    struct Stream(Ptr);
+    impl Stream {
+        fn new(data: &str) -> Option<Self> {
+            let mut p: Ptr = std::ptr::null_mut();
+            // SAFETY: con maniglia nulla la memoria la crea e la libera lo stream.
+            if unsafe { CreateStreamOnHGlobal(std::ptr::null_mut(), 1, &mut p) } < 0 || p.is_null() {
+                return None;
+            }
+            let s = Self(p);
+            let mut n = 0u32;
+            // SAFETY: voce 4 = Write(this, dati, quanti, scritti).
+            let ok = unsafe { std::mem::transmute::<Ptr, unsafe extern "system" fn(Ptr, *const u8, u32, *mut u32) -> i32>(s.slot(4))(p, data.as_ptr(), data.len() as u32, &mut n) } >= 0;
+            s.seek(0, 0);
+            (ok && n as usize == data.len()).then_some(s)
+        }
+        unsafe fn slot(&self, i: usize) -> Ptr {
+            *(*self.0.cast::<*const Ptr>()).add(i)
+        }
+        fn seek(&self, to: i64, from: u32) -> u64 {
+            let mut at = 0u64;
+            // SAFETY: voce 5 = Seek(this, spostamento, da dove, posizione).
+            unsafe { std::mem::transmute::<Ptr, unsafe extern "system" fn(Ptr, i64, u32, *mut u64) -> i32>(self.slot(5))(self.0, to, from, &mut at) };
+            at
+        }
+        fn text(&self) -> String {
+            let size = self.seek(0, 2).min(16 << 20) as usize;
+            self.seek(0, 0);
+            let (mut b, mut n) = (vec![0u8; size], 0u32);
+            // SAFETY: voce 3 = Read(this, dove, quanti, letti), nel buffer.
+            unsafe { std::mem::transmute::<Ptr, unsafe extern "system" fn(Ptr, *mut u8, u32, *mut u32) -> i32>(self.slot(3))(self.0, b.as_mut_ptr(), size as u32, &mut n) };
+            self.seek(0, 0);
+            b.truncate(n as usize);
+            let wide = |le: bool| String::from_utf16_lossy(&b[2..].chunks_exact(2).map(|c| if le { u16::from_le_bytes([c[0], c[1]]) } else { u16::from_be_bytes([c[0], c[1]]) }).collect::<Vec<_>>());
+            match b.get(..2) {
+                Some([0xFF, 0xFE]) => wide(true),
+                Some([0xFE, 0xFF]) => wide(false),
+                _ => String::from_utf8_lossy(&b).trim_start_matches('\u{feff}').to_string(),
+            }
+        }
+    }
+    impl Drop for Stream {
+        fn drop(&mut self) {
+            // SAFETY: voce 2 = Release.
+            unsafe { std::mem::transmute::<Ptr, unsafe extern "system" fn(Ptr) -> u32>(self.slot(2))(self.0) };
+        }
+    }
+
+    struct Provider(Api, Ptr);
+    impl Provider {
+        fn open(q: &[u16]) -> Option<Self> {
+            let a = api()?;
+            let mut p: Ptr = std::ptr::null_mut();
+            // SAFETY: nome terminato da zero; si chiude in Drop.
+            (unsafe { (a.open)(q.as_ptr(), 1, &mut p) } >= 0 && !p.is_null()).then_some(Self(a, p))
+        }
+        /// Partendo dalle impostazioni di adesso o, se non le accetta, da zero.
+        fn caps(&self, dm: &[u64]) -> Option<String> {
+            let ask = |t: Ptr| {
+                let s = Stream::new("")?;
+                // SAFETY: biglietto valido o assente; stream vuoto in scrittura.
+                let r = unsafe { (self.0.caps)(self.1, t, s.0, std::ptr::null_mut()) };
+                if r < 0 {
+                    tracing::info!("voci del driver non lette: {r:#010x}");
+                }
+                (r >= 0).then(|| s.text())
+            };
+            self.now(dm).and_then(|t| ask(t.0)).or_else(|| ask(std::ptr::null_mut()))
+        }
+        fn now(&self, dm: &[u64]) -> Option<Stream> {
+            let d = dm.as_ptr().cast::<DEVMODEW>();
+            let s = Stream::new("")?;
+            // SAFETY: DEVMODE completo, lungo quanto dichiara.
+            let r = unsafe { (self.0.from_devmode)(self.1, u32::from((*d).dmSize) + u32::from((*d).dmDriverExtra), d, JOB, s.0) };
+            s.seek(0, 0);
+            (r >= 0).then_some(s)
+        }
+    }
+    impl Drop for Provider {
+        fn drop(&mut self) {
+            // SAFETY: aperto da PTOpenProvider.
+            unsafe { (self.0.close)(self.1) };
+        }
+    }
+
+    pub fn read(q: &[u16], dm: &[u64]) -> Vec<DriverOption> {
+        let _com = Com::on();
+        let Some(p) = Provider::open(q) else { return Vec::new() };
+        let Some(caps) = p.caps(dm) else { return Vec::new() };
+        from_capabilities(&caps, p.now(dm).map(|s| s.text()).as_deref())
+    }
+
+    /// Le impostazioni della stampante con le voci scelte. Se il driver non
+    /// le prende la stampa parte lo stesso, con quelle di sempre.
+    pub fn apply(q: &[u16], mut dm: Vec<u64>, picks: &BTreeMap<String, String>) -> Vec<u64> {
+        if picks.keys().any(|k| !k.starts_with("dm:")) {
+            match merged(q, &dm, picks) {
+                Some(n) => dm = n,
+                None => tracing::warn!("il driver non ha accettato le voci {picks:?}: valgono quelle della stampante"),
+            }
+        }
+        super::win::classic(&mut dm, picks);
+        dm
+    }
+
+    fn merged(q: &[u16], dm: &[u64], picks: &BTreeMap<String, String>) -> Option<Vec<u64>> {
+        let _com = Com::on();
+        let p = Provider::open(q)?;
+        let delta = Stream::new(&delta_ticket(&p.caps(dm)?, picks)?)?;
+        let (base, out) = (p.now(dm)?, Stream::new("")?);
+        // SAFETY: stream validi e posizionati all'inizio; il DEVMODE dato dal
+        // sistema si copia e si libera subito.
+        unsafe {
+            if (p.0.merge)(p.1, base.0, delta.0, JOB, out.0, std::ptr::null_mut()) < 0 {
+                return None;
+            }
+            out.seek(0, 0);
+            let (mut n, mut d) = (0u32, std::ptr::null_mut::<DEVMODEW>());
+            if (p.0.to_devmode)(p.1, out.0, USER_DEFAULT, JOB, &mut n, &mut d, std::ptr::null_mut()) < 0 || d.is_null() {
+                return None;
+            }
+            let size = n as usize;
+            let good = size >= usize::from((*d).dmSize) + usize::from((*d).dmDriverExtra) && usize::from((*d).dmSize) >= std::mem::size_of::<DEVMODEW>();
+            // Mai più corto di quello del driver: DocumentProperties ci riscrive dentro.
+            let mut v = vec![0u64; size.div_ceil(8).max(dm.len())];
+            std::ptr::copy_nonoverlapping(d.cast::<u8>(), v.as_mut_ptr().cast::<u8>(), size);
+            (p.0.free)(d.cast());
+            good.then_some(v)
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -370,6 +688,10 @@ mod tests {
     fn on_a_queue() {
         let v = |k: &str| std::env::var(k).unwrap();
         println!("{:?}", extras(&v("PROVA_CODA")));
-        println!("{:?}", print(&v("PROVA_CODA"), std::path::Path::new(&v("PROVA_FILE")), "Prova", 1, custom(&v("PROVA_CARTA")).unwrap(), None, true));
+        options(&v("PROVA_CODA")).iter().for_each(|o| println!("{o:?}"));
+        // PROVA_VOCI: «chiave=scelta;chiave=scelta».
+        let picks = std::env::var("PROVA_VOCI").unwrap_or_default().split(';').filter_map(|p| p.split_once('=')).map(|(a, b)| (a.to_string(), b.to_string())).collect();
+        let s = crate::autoshare::print::PrintSettings { media: Some(v("PROVA_CARTA")), options: picks, ..Default::default() };
+        println!("{:?}", print(&v("PROVA_CODA"), std::path::Path::new(&v("PROVA_FILE")), "Prova", size_for(&v("PROVA_CODA"), &s).unwrap(), &s));
     }
 }

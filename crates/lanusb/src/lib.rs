@@ -36,6 +36,7 @@ pub mod obs;
 pub mod popup;
 pub mod portal;
 pub mod post;
+pub mod presence;
 pub mod usage;
 pub mod lan;
 pub mod language;
