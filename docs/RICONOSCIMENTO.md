@@ -175,11 +175,25 @@ segno che cambia quando cambia l'immagine.
 ![Modellini nella pagina Dispositivi](img/pc-dispositivi.png)
 
 I produttori non pubblicano modelli 3D in un formato leggibile dai
-programmi, quindi li abbiamo disegnati noi: 27, senza marchi dei produttori
-(il Bluetooth ha il suo simbolo). La scelta la fa `models.js` dal nome
-(DNP DS620/DS820, Epson SureLab D700/D800, stampante a sublimazione, minilab, telecamera a manipolo, microfono,
-mouse…), poi dalla categoria riconosciuta (volante, visore, stampante 3D,
-laser, chiave di licenza…), poi dal tipo.
+programmi, quindi li abbiamo disegnati noi: 140, senza marchi dei produttori
+(il Bluetooth ha il suo simbolo). Dalla 0.4.21 ci sono le famiglie USB più
+diffuse:
+
+| Tipo | Modellini |
+|---|---|
+| Stampanti foto | DNP, SureLab D700/D800, Kodak 68xx e 69xx, Mitsubishi, Citizen, HiTi, Sinfonia/ASK, Frontier DX100/DE100, SELPHY |
+| Stampanti | Canon (PRO, grande formato, laser), HP (DesignJet, LaserJet, multifunzione, inkjet), Epson (SureColor, grande formato, EcoTank), Brother, etichette, scontrini, tessere, copiatrici |
+| Scanner | Epson (Perfection, A3, documenti), Nikon Coolscan, Canon (LiDE, 9000F, DR), HP ScanJet, ScanSnap, Plustek, Noritsu LS e HS, Agfa SnapScan, dall'alto, portatili, digitalizzatori di pellicola |
+| Dischi | 25 tra SSD e hard disk portatili o da scrivania (Samsung, SanDisk, Crucial, WD, Seagate, Toshiba, LaCie, Kingston, Lexar, Transcend, ADATA), box NVMe, base per dischi, lettori di schede, masterizzatori |
+| Controller | PS4, PS5, Xbox One/Series, Xbox Elite, Switch Pro, stick da sala giochi, cloche |
+| Audio e video | Microfoni (Yeti, Snowball, Shure MV5 e MV7, Rode, QuadCast, Wave, AT2020), webcam (C920, Brio, StreamCam, Kiyo, Facecam, motorizzate, barre da riunione), cuffie, vivavoce, DAC, mixer, casse, schede di acquisizione |
+| Altro | Hub, dock, tavolette e display con penna, Stream Deck, tastiere MIDI, schede Ethernet, Wi‑Fi e Bluetooth, chiavi di sicurezza, lettori di smart card e di codici, UPS, sonde colore, microscopi, telecomandi per presentazioni, radio SDR |
+
+La scelta la fa `models.js`: prima la categoria speciale riconosciuta
+(controller, volante, chiave di licenza…), poi marca (dal codice USB), nome e
+VID:PID, infine il tipo. `node .github/scripts/modelli.js` controlla che ogni
+modellino abbia almeno un dispositivo che lo mostra. Ogni modellino pesa meno
+di 90 kB, giro completo compreso.
 
 Sono immagini rese prima, non grafica 3D calcolata sul PC: funzionano anche
 sui server senza scheda video. Per ogni modello c'è l'immagine ferma e una

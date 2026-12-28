@@ -1,7 +1,7 @@
 # Modellini 3D dei dispositivi: disegnati qui e resi con Blender (Cycles).
 #   pip install bpy pillow numpy
-#   python packaging/grafica/modelli.py giro [nome…]     fermo + giro → crates/lanusb/gui/m3
-#   python packaging/grafica/modelli.py ritaglia         toglie il vuoto attorno (dopo giro)
+#   python packaging/grafica/modelli.py giro [nome…]     fermo + giro senza perdita → target/grafica/giri
+#   python packaging/grafica/modelli.py comprimi [nome…] toglie il vuoto attorno e salva in crates/lanusb/gui/m3 (o in $DEST), sotto i 90 kB
 #   python packaging/grafica/modelli.py prova [nome…]    solo il fermo, veloce → target/grafica/m3
 # I file ottenuti sono già nel repository.
 import bpy, sys, os, math
@@ -252,6 +252,8 @@ def laptop():
     e = bpy.data.objects.new('e', None); bpy.context.collection.objects.link(e); e.location = (0, 4.3, .7); e.rotation_euler = (-.3, 0, 0)
     for o in (slab_f(0, 0, 4.3, 13, 8.6, .5, .9, 'bianco', .12), slab_f(0, -.24, 4.3, 12.1, 7.7, .1, .6, 'schermo', .02), *tube([(0, -.4, 2), (0, -.4, 6.2)], .22, 'simbolo'), *tube([(0, -.4, 3.2), (1.3, -.4, 4.4), (1.3, -.4, 5.2)], .18, 'simbolo'), *tube([(0, -.4, 2.7), (-1.3, -.4, 3.9), (-1.3, -.4, 4.6)], .18, 'simbolo'), ball(0, -.4, 1.9, .55, 'simbolo', (1, .4, 1)), ball(0, -.4, 6.4, .42, 'simbolo', (1, .4, 1)), ball(1.3, -.4, 5.4, .38, 'simbolo', (1, .4, 1)), ball(-1.3, -.4, 4.8, .38, 'simbolo', (1, .4, 1))): o.parent = e
 NOMI = 'dnp surelab kodak68 kodak69 photo_printer lab_printer printer scanner webcam medical_camera still_camera storage disk license_key audio microphone keyboard mouse controller sim_rig vr printer3d laser cnc bluetooth network serial phone other'.split()
+_attrezzi = {k: v for k, v in globals().items() if not k.startswith('__')}
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from modelli_usb import *; NOMI = NOMI + USB   # le famiglie USB stanno in un file a parte
 
 YAW, PITCH, GIRO, LATO = -32, 24, 30, 256
 def scena(nome):
@@ -287,16 +289,27 @@ def scatta(sc, dove, lato, campioni):
 if __name__ == '__main__':
     qui = os.path.dirname(os.path.abspath(__file__)); radice = os.path.join(qui, '..', '..'); tmp = os.path.join(radice, 'target', 'grafica', 'm3'); os.makedirs(tmp, exist_ok=True)
     cosa, nomi = sys.argv[1], sys.argv[2:] or NOMI
-    if cosa == 'ritaglia':
-        # Lo stesso quadrato per tutti i fotogrammi: girando non si sposta.
+    giri = os.path.join(radice, 'target', 'grafica', 'giri'); os.makedirs(giri, exist_ok=True)
+    if cosa == 'comprimi':
+        # Lo stesso quadrato per tutti i fotogrammi: girando non si sposta. Poi la qualità più alta che sta nel peso.
+        import io
+        out = os.environ.get('DEST') or os.path.join(radice, 'crates/lanusb/gui/m3'); os.makedirs(out, exist_ok=True); PESO, ALTA = int(os.environ.get('PESO', 90000)), int(os.environ.get('ALTA', 80))
+        def webp(im, q, a): b = io.BytesIO(); im.save(b, 'WEBP', quality=q, alpha_quality=a, method=6); return b.getvalue()
         for n in nomi:
-            f = os.path.join(radice, 'crates/lanusb/gui/m3', n); st = Image.open(f + '-giro.webp').convert('RGBA'); h = st.height; fermo = Image.open(f + '.webp').convert('RGBA')
+            st = Image.open(f'{giri}/{n}-giro.png').convert('RGBA'); fermo = Image.open(f'{giri}/{n}.png').convert('RGBA'); h = LATO
             al = np.maximum.reduce([np.array(st.crop((i * h, 0, i * h + h, h)))[..., 3] for i in range(GIRO)] + [np.array(fermo)[..., 3]]) > 24
-            ys, xs = np.where(al); c = h / 2; r = math.ceil(max(c - xs.min(), xs.max() + 1 - c, (ys.max() + 1 - ys.min()) / 2)) + 2; cy = round((ys.min() + ys.max() + 1) / 2)
-            if 2 * r >= h - 6: continue
-            out = Image.new('RGBA', (2 * r * GIRO, 2 * r)); q = (int(c) - r, cy - r, int(c) + r, cy + r)
-            for i in range(GIRO): out.paste(st.crop((i * h, 0, i * h + h, h)).crop(q), (i * 2 * r, 0))
-            fermo.crop(q).save(f + '.webp', quality=92, method=6); out.save(f + '-giro.webp', quality=74, method=6); print(n, h, '->', 2 * r)
+            ys, xs = np.where(al); c = h / 2; r = math.ceil(max(c - xs.min(), xs.max() + 1 - c, (ys.max() + 1 - ys.min()) / 2)) + 2; cy = round((ys.min() + ys.max() + 1) / 2); r = min(r, h // 2); cy = h // 2 if r == h // 2 else cy
+            s = Image.new('RGBA', (2 * r * GIRO, 2 * r)); q = (int(c) - r, cy - r, int(c) + r, cy + r)
+            for i in range(GIRO): s.paste(st.crop((i * h, 0, i * h + h, h)).crop(q), (i * 2 * r, 0))
+            a = np.array(s); v = a[..., 3].astype(int); a[..., 3] = np.where((v > 0) & (v < 255), np.minimum(254, (v + 5) // 10 * 10), v); s = Image.fromarray(a.astype('uint8'))   # l'ombra a passi di 10: pesa meno e non si vede
+            f = webp(fermo.crop(q), 90, 100); lo, hi, b = 20, ALTA, webp(s, ALTA, 100); k = ALTA
+            if len(f) + len(b) > PESO:
+                while hi - lo > 2:
+                    m = (lo + hi) // 2; t = webp(s, m, 100)
+                    if len(f) + len(t) > PESO: hi = m
+                    else: lo, b, k = m, t, m
+                if len(f) + len(b) > PESO: print('TROPPO', n)
+            open(f'{out}/{n}.webp', 'wb').write(f); open(f'{out}/{n}-giro.webp', 'wb').write(b); print(n, 2 * r, 'q', k, len(f) + len(b))
         sys.exit()
     for n in nomi:
         sc, asse = scena(n)
@@ -304,8 +317,8 @@ if __name__ == '__main__':
         if cosa == 'grande': scatta(sc, f'{tmp}/{n}-grande.png', 720, 48); continue
         # Fermo e giro completo (un fotogramma ogni 12 gradi) in una striscia.
         striscia = Image.new('RGBA', (LATO * GIRO, LATO))
+        c = sc.cycles; bella = c.denoising_quality, c.denoising_prefilter; c.denoising_quality = c.denoising_prefilter = 'FAST'   # i fotogrammi durano un attimo
         for i in range(GIRO):
-            asse.rotation_euler = (0, 0, math.radians(i * 360 / GIRO)); im = scatta(sc, f'{tmp}/{n}-giro.png', LATO, 14); striscia.paste(im, (i * LATO, 0))
-        asse.rotation_euler = (0, 0, 0); fermo = scatta(sc, f'{tmp}/{n}.png', LATO, 40); striscia.paste(fermo, (0, 0))
-        out = os.path.join(radice, 'crates/lanusb/gui/m3'); os.makedirs(out, exist_ok=True)
-        fermo.save(f'{out}/{n}.webp', quality=82, method=6); striscia.save(f'{out}/{n}-giro.webp', quality=62, method=6)
+            asse.rotation_euler = (0, 0, math.radians(i * 360 / GIRO)); im = scatta(sc, f'{tmp}/{n}-giro.png', LATO, 9); striscia.paste(im, (i * LATO, 0))
+        c.denoising_quality, c.denoising_prefilter = bella; asse.rotation_euler = (0, 0, 0); fermo = scatta(sc, f'{tmp}/{n}-fermo.png', LATO, 40); striscia.paste(fermo, (0, 0))
+        fermo.save(f'{giri}/{n}.png'); striscia.save(f'{giri}/{n}-giro.png')
