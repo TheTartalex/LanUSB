@@ -326,6 +326,10 @@ impl JobsService {
             tracing::info!("stampante «{queue}»: formati non letti ({e})");
             Default::default()
         });
+        for o in &c.options {
+            let l: Vec<String> = o.choices.iter().take(12).map(|x| if o.current.as_ref() == Some(&x.id) { format!("[{}]", x.name) } else { x.name.clone() }).collect();
+            tracing::info!("stampante «{queue}», voce del driver «{}» ({}, {:?}): {}", o.name, o.key, o.kind, l.join(", "));
+        }
         self.papers.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(queue.to_string(), (std::time::Instant::now(), c.clone()));
         c
     }
