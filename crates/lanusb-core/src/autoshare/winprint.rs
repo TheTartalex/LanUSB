@@ -361,4 +361,15 @@ mod tests {
         let (_, r) = place((100.0, 100.0), (102.0, 152.0), false);
         assert!((r[2] - 102.0).abs() < 0.01 && r[1] > 0.0);
     }
+
+    /// Stampa vera su una coda di Windows (anche sotto Wine):
+    /// `PROVA_CODA=… PROVA_FILE=… PROVA_CARTA=mm:102x152 … --ignored on_a_queue`.
+    #[cfg(windows)]
+    #[test]
+    #[ignore]
+    fn on_a_queue() {
+        let v = |k: &str| std::env::var(k).unwrap();
+        println!("{:?}", extras(&v("PROVA_CODA")));
+        println!("{:?}", print(&v("PROVA_CODA"), std::path::Path::new(&v("PROVA_FILE")), "Prova", 1, custom(&v("PROVA_CARTA")).unwrap(), None, true));
+    }
 }
