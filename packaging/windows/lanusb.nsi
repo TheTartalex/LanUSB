@@ -17,6 +17,9 @@
 Unicode true
 ManifestDPIAware true
 SetCompressor /SOLID lzma
+; Dizionario più grande di lanusb.exe: lanusbw.exe (quasi uguale) non pesa due
+; volte nel setup. 64 MB bastano finché il programma sta sotto quella misura.
+SetCompressorDictSize 64
 RequestExecutionLevel admin
 
 !ifndef VERSION

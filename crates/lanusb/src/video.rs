@@ -274,7 +274,10 @@ pub enum Source {
 pub fn find_ffmpeg() -> Option<PathBuf> {
     let name = if cfg!(windows) { "ffmpeg.exe" } else { "ffmpeg" };
     // Quello incluso nel pacchetto di LanUSB, accanto al programma.
-    if let Some(p) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join(name))).filter(|p| p.is_file()) {
+    if let Some(p) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join(name))).filter(|p| cfg!(not(target_os = "linux")) && p.is_file()) {
+        return Some(p);
+    }
+    if let Some(p) = lanusb_core::bundled::tool(name) {
         return Some(p);
     }
     if let Some(paths) = std::env::var_os("PATH") {

@@ -159,6 +159,11 @@ pub enum PackageTarget {
     DebianArmhf,
 }
 
+/// Il pacchetto ha già tutto dentro: niente rete e niente programmi in più.
+/// Se apt si rifiuta (un altro pacchetto del PC è rimasto a metà), lo
+/// installa dpkg da solo.
+const DEB_INSTALL: &str = r#"apt-get install -y --allow-downgrades --no-install-recommends -o DPkg::Lock::Timeout=300 "$1" || dpkg -i "$1""#;
+
 impl PackageTarget {
     pub const ALL: [PackageTarget; 6] = [PackageTarget::WindowsX64, PackageTarget::WindowsArm64, PackageTarget::DebianAmd64, PackageTarget::DebianArm64, PackageTarget::DebianArmhf, PackageTarget::MacOs];
 
@@ -202,7 +207,7 @@ impl PackageTarget {
             // systemd-run: l'installazione gira fuori dal servizio che riavvia.
             Self::DebianAmd64 | Self::DebianArm64 | Self::DebianArmhf => (
                 "systemd-run".into(),
-                s(&["--unit", "lanusb-update", "--collect", "--no-block", "--setenv=DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y", "--allow-downgrades", package]),
+                s(&["--unit", "lanusb-update", "--collect", "--no-block", "--setenv=DEBIAN_FRONTEND=noninteractive", "sh", "-c", DEB_INSTALL, "sh", package]),
             ),
             Self::MacOs => ("launchctl".into(), s(&["submit", "-l", "local.lanusb.update", "--", "/usr/sbin/installer", "-pkg", package, "-target", "/"])),
         }
@@ -346,7 +351,8 @@ mod tests {
         assert_eq!(sha256_hex(b"abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
         let (p, a) = PackageTarget::DebianAmd64.install_command("/var/lib/lanusb/updates/lanusb_0.2.1_amd64.deb");
         assert_eq!(p, "systemd-run");
-        assert!(a.contains(&"--allow-downgrades".to_string()));
+        assert!(a.iter().any(|x| x.contains("--allow-downgrades") && x.contains("|| dpkg -i \"$1\"")));
+        assert_eq!(a.last().unwrap(), "/var/lib/lanusb/updates/lanusb_0.2.1_amd64.deb");
         let (p, a) = PackageTarget::WindowsX64.install_command(r"C:\ProgramData\LanUSB\updates\LanUSB-Setup-0.2.1-x64.exe");
         assert!(p.ends_with(".exe") && a == ["/S", "/UPDATE"]);
     }

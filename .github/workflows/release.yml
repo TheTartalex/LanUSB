@@ -83,10 +83,11 @@ jobs:
         env:
           CARGO_TARGET_ARMV7_UNKNOWN_LINUX_GNUEABIHF_LINKER: arm-linux-gnueabihf-gcc
           CC_armv7_unknown_linux_gnueabihf: arm-linux-gnueabihf-gcc
-      - run: sh packaging/debian/build-deb.sh target/${{ matrix.target }}/release/lanusb "${{ needs.version.outputs.version }}" ${{ matrix.arch }} dist
-      # Pacchetto per installare senza Internet (Debian 13, con le dipendenze).
-      - run: sh packaging/debian/build-offline.sh dist/lanusb_${{ needs.version.outputs.version }}_${{ matrix.arch }}.deb dist
+      # Un solo pacchetto con dentro anche ffmpeg, usbip, Xvfb…: si installa
+      # senza Internet e non dipende dalle versioni di apt.
+      - run: sh packaging/debian/build-tools.sh strumenti
         env: { PLATFORM: "${{ matrix.platform }}" }
+      - run: sh packaging/debian/build-deb.sh target/${{ matrix.target }}/release/lanusb "${{ needs.version.outputs.version }}" ${{ matrix.arch }} dist strumenti
       - uses: actions/upload-artifact@v4
         with: { name: "debian-${{ matrix.arch }}", path: "dist/*.*" }
 

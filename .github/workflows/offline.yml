@@ -15,9 +15,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --release -p lanusb --bin lanusb
-      - run: sh packaging/debian/build-deb.sh target/release/lanusb 0.0.1 amd64 dist
-      - run: sh packaging/debian/build-offline.sh dist/lanusb_0.0.1_amd64.deb dist
-      - run: ./.github/scripts/offline-debian.sh dist/lanusb-offline-debian13_0.0.1_amd64.tar.gz
+      - run: sh packaging/debian/build-tools.sh strumenti
+      - run: sh packaging/debian/build-deb.sh target/release/lanusb 0.0.1 amd64 dist strumenti
+      - run: ./.github/scripts/offline-debian.sh dist/lanusb_0.0.1_amd64.deb
   windows:
     strategy:
       fail-fast: false

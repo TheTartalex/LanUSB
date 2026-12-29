@@ -5,6 +5,10 @@ set -e
 case "$1" in
 configure)
     systemctl daemon-reload >/dev/null 2>&1 || true
+    # Xvfb (App remote in modalità Nascosto) cerca xkbcomp solo qui: se il
+    # sistema non ce l'ha, un collegamento a quello incluso. Se poi arriva
+    # quello di Debian prende il suo posto da solo.
+    [ -e /usr/bin/xkbcomp ] || ln -sf /usr/lib/lanusb/bin/xkbcomp /usr/bin/xkbcomp || true
     if [ -z "$2" ] || [ ! -f /etc/lanusb/config.json ] || [ "${DEBCONF_RECONFIGURE:-}" = 1 ]; then
         # Prima installazione, o ruolo cambiato con «sudo dpkg-reconfigure
         # lanusb»: configura il sistema annotando ogni modifica.

@@ -6,3 +6,4 @@ installer-*/
 node_modules/
 packaging/windows/shell/dist/
 __pycache__/
+/strumenti/

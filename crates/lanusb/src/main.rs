@@ -1227,6 +1227,7 @@ async fn ctrl_c() {
 /// Il programma gira in un thread con una pila ampia: su Windows quella
 /// del thread server è di 1 MB e i comandi più ricchi la superano.
 pub fn main() -> anyhow::Result<()> {
+    lanusb_core::bundled::init();
     lanusb::language::init();
     lanusb::usersession::run_if_asked();
     lanusb::apradio::run_if_asked();

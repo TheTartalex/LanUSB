@@ -304,6 +304,7 @@ Pacchetti in locale:
 
 ```sh
 makensis -DVERSION=0.1.0 -DBINDIR=../../target/x86_64-pc-windows-gnu/release packaging/windows/lanusb.nsi
-sh packaging/debian/build-deb.sh target/release/lanusb 0.1.0 amd64 dist
+sh packaging/debian/build-tools.sh strumenti        # programmi inclusi (serve docker)
+sh packaging/debian/build-deb.sh target/release/lanusb 0.1.0 amd64 dist strumenti
 sh packaging/macos/build-pkg.sh 0.1.0 dist     # su un Mac
 ```

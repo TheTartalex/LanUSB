@@ -136,21 +136,27 @@ sudo sh /usr/share/lanusb/disinstalla.sh            # rimozione completa
 In una riga, con verifica dell'impronta (anche Ubuntu e Raspberry Pi OS),
 oppure con Docker: vedi [HOMELAB](HOMELAB.md).
 
-**Senza Internet**: `lanusb-offline-debian13_<versione>_<architettura>.tar.gz`
-(amd64, arm64 o armhf) contiene il pacchetto e tutte le dipendenze (usbip, ffmpeg, xdotool, Xvfb,
-sane-utils, cups-client…) prese da Debian 13:
+**Senza Internet**: lo stesso `.deb` (amd64, arm64 o armhf) basta da solo.
+ffmpeg, usbip, xdotool, Xvfb, scanimage, gphoto2 e i comandi di stampa sono
+inclusi in `/usr/lib/lanusb`, con le loro librerie: non si scarica niente e
+non si aggiungono altri pacchetti. È una copia a parte, quindi un
+aggiornamento di Debian non cambia le versioni con cui LanUSB è stato
+provato, e i programmi già presenti sul PC non si toccano. Per scanner e
+stampanti si usano prima quelli del sistema, se ci sono, perché i driver dei
+produttori si agganciano a quelli. Versioni e licenze:
+`/usr/share/doc/lanusb/VERSIONI.txt`.
 
-```sh
-tar xzf lanusb-offline-debian13_<versione>_amd64.tar.gz
-sudo sh lanusb-offline-debian13_<versione>_amd64/installa.sh
-```
+Restano del sistema, perché sono servizi o driver del kernel e non programmi
+da portare dietro: CUPS (stampanti in AutoShare), Bluetooth (`bluez`), Wi‑Fi
+condiviso (`network-manager`) e la webcam virtuale (v4l2loopback, che si
+compila per il kernel in uso). Un Debian con il desktop ha già i primi tre;
+se manca qualcosa lo dice Diagnostica, e «Ripara» lo installa (qui serve
+Internet).
 
-**Disinstallare con le dipendenze**: `disinstalla.sh` toglie LanUSB e poi
-i programmi che apt aveva installato *per LanUSB* (dal registro di apt),
-solo se nessun altro programma li usa; quelli che c'erano già prima
-restano. Va bene sia dopo l'installazione normale sia dopo quella senza
-Internet. La webcam virtuale (v4l2loopback, facoltativa) richiede Internet
-perché si compila per il kernel in uso: si attiva da Diagnostica → Ripara.
+**Disinstallare**: `disinstalla.sh` toglie LanUSB con tutto quello che
+contiene. Se arrivi da una versione fino alla 0.4.21 toglie anche i
+programmi che apt aveva installato *per LanUSB*, solo se nessun altro li
+usa.
 
 Installa il programma (`/usr/bin/lanusb`), i servizi systemd `lanusb`
 (tutti i ruoli) e `lanusb-usbipd` (server), l'agente per le sessioni
@@ -162,7 +168,7 @@ condivisi (valore di prima rimesso subito dopo).
 
 La rimozione (`remove` o `purge`) annulla le modifiche annotate e cancella
 `/etc/lanusb`, `/var/lib/lanusb`, icone e dati di tutti gli utenti, le
-risposte di debconf. `disinstalla.sh` toglie anche le dipendenze portate da LanUSB. **Provato**: dopo `dpkg --purge` il confronto del file
+risposte di debconf. **Provato**: dopo `dpkg --purge` il confronto del file
 system con quello di prima dell'installazione non mostra differenze.
 
 ## macOS (M3/M4, anche Intel)

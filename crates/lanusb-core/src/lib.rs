@@ -22,6 +22,7 @@ pub mod arbiter;
 pub mod audio;
 pub mod autoshare;
 pub mod backend;
+pub mod bundled;
 pub mod catalog;
 pub mod classify;
 pub mod fairqueue;

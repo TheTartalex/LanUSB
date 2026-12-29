@@ -16,16 +16,16 @@ verifica con un legale, soprattutto per le voci GPL.
 |---|---|---|---|---|
 | [usbipd-win](https://github.com/dorssel/usbipd-win) | USB fisico, server Windows | GPL-3.0 | installato da winget dalla fonte ufficiale, comandato da riga di comando | No. Se un giorno lo includessimo nell'installer: va bene, basta indicare dove si trova il sorgente |
 | [usbip-win2](https://github.com/vadimgrn/usbip-win2) | USB fisico, client Windows | BSD-2-Clause (dalla 0.9.7.0), driver firmati Microsoft | installato da winget | No. ⚠️ Il progetto si dichiara "non pronto per la produzione": va provato bene sul campo |
-| usbip del kernel Linux | USB fisico su Debian | GPL-2.0 | pacchetto Debian `usbip` | No |
+| usbip del kernel Linux | USB fisico su Debian | GPL-2.0 | programma separato, incluso nel `.deb` senza modifiche | No (sorgenti: vedi sotto) |
 | [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver) | schermo virtuale (App remota nascosta su Windows) | MIT, firmato tramite SignPath Foundation; derivato dall'esempio Microsoft (MS-PL) | scaricato dal rilascio ufficiale solo se si attiva "Nascosto" | No (va riportato l'avviso di licenza) |
 | [NefCon](https://github.com/nefarius/nefcon) | crea il dispositivo dello schermo virtuale | BSD-3-Clause (da confermare) | strumento separato | No; in alternativa lo facciamo noi con le API di Windows |
 | [softcam](https://github.com/tshino/softcam) | webcam virtuale su Windows 10 (DirectShow) | MIT | libreria inclusa | No (avviso di licenza) |
 | Webcam virtuale Windows 11 (`MFCreateVirtualCamera`), cattura finestre (Windows Graphics Capture), codifica H.264/HEVC (Media Foundation) | video e App remota | parte di Windows | API del sistema | No: brevetti H.264/HEVC coperti dalla licenza di Windows |
-| Codifica video su Debian | video | GStreamer/FFmpeg in versione **LGPL**, codificatori hardware VA-API | librerie di sistema, collegate dinamicamente | No. Da evitare x264 e le build "GPL" di FFmpeg |
+| Codifica video su Debian | video | FFmpeg di Debian (build **GPL**, con x264 e x265), codificatori hardware VA-API e NVENC | programma separato avviato da riga di comando, incluso nel `.deb` senza modifiche; niente è collegato al nostro | No (sorgenti: vedi sotto). Su Windows si usa la build LGPL |
 | [Xpra](https://xpra.org) | App remota nascosta su server Debian | GPL-2.0+ | programma separato installato con apt sul server | No. Il visore sui client lo scriviamo noi (stesso protocollo delle finestre Windows), così non serve distribuire Xpra |
 | [usb.ids](http://www.linux-usb.org/usb.ids) | nomi di riserva dei dispositivi (produttori e modelli) | GPL-2.0-or-later o BSD-3-Clause, a scelta: usiamo la BSD-3-Clause | dentro il programma (`crates/lanusb-core/data/usb-ids.txt`, solo produttori e modelli) | Sì: avviso e licenza in LICENZE-TERZE-PARTI.txt |
 | SANE (`scanimage`) | scanner su Debian/macOS | GPL con eccezione | programma separato | No |
-| [gphoto2](http://gphoto.org) | fotocamere AutoShare (Nikon, Canon, Sony, Fujifilm e altre PTP): foto, scatto, mirino, impostazioni | gphoto2 GPL-2.0+, libgphoto2 LGPL-2.1+ | programma separato installato sul server (`apt install gphoto2`, `brew install gphoto2`), avviato da riga di comando; né incluso né collegato | No |
+| [gphoto2](http://gphoto.org) | fotocamere AutoShare (Nikon, Canon, Sony, Fujifilm e altre PTP): foto, scatto, mirino, impostazioni | gphoto2 GPL-2.0+, libgphoto2 LGPL-2.1+ | programma separato avviato da riga di comando: incluso nel `.deb`, su macOS `brew install gphoto2`; non collegato al nostro | No (sorgenti: vedi sotto) |
 | CUPS via IPP (Get-Printer-Attributes) | materiali e avvisi delle stampanti AutoShare | protocollo aperto (RFC 8010/8011) | richieste IPP scritte da noi verso il CUPS del server | No |
 | Epson Scan 2 per Linux (`epsonscan2`) | backend scanner Epson su Debian | licenza Epson (gratuito) | installato dall'utente dal sito Epson | No |
 | CUPS | stampa su Debian/macOS | Apache-2.0 | sistema | No |
@@ -41,6 +41,19 @@ verifica con un legale, soprattutto per le voci GPL.
 | Librerie Rust (≈195) | tutto il programma | MIT, Apache-2.0, BSD, ISC, Zlib, Unicode-3.0, CDLA-Permissive-2.0 (certificati radice) | incluse nell'eseguibile | No: va incluso il file degli avvisi (`LICENZE-TERZE-PARTI.txt`, generato a ogni versione) |
 | Tauri 2 + WebView2 (interfaccia grafica) | app LanUSB | MIT/Apache-2.0; WebView2 ridistribuibile Microsoft | incluse | No |
 | NSIS | installer Windows | zlib | strumento di compilazione | No |
+
+## Programmi inclusi nel pacchetto Debian
+
+Il `.deb` contiene in `/usr/lib/lanusb` programmi e librerie di Debian 13
+(ffmpeg, usbip, Xvfb, xdotool, SANE, gphoto2…), presi così come sono: cambia
+solo il percorso in cui cercano le librerie. LanUSB li avvia come programmi
+separati, quindi la loro licenza non si estende al nostro codice. Per ognuno
+il pacchetto porta il testo della licenza (`/usr/share/doc/lanusb/doc`) e la
+versione esatta del sorgente su snapshot.debian.org
+(`/usr/share/doc/lanusb/VERSIONI.txt`).
+
+⚠️ Prima di vendere LanUSB: per i componenti GPL conviene mettere anche una
+copia dei sorgenti accanto al pacchetto, invece del solo indirizzo di Debian.
 
 ## Spunti da altri progetti (0.3.9)
 

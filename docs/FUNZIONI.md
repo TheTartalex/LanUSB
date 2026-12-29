@@ -169,8 +169,8 @@ studio**. Ogni scatto compare da solo a tutto schermo; il cliente scorre con il
 dito e mette il **cuore** a quelle che vuole. I cuori sono le stelle sul PC, da
 stampare con un clic.
 
-Con la fotocamera collegata al server serve `gphoto2` (`sudo apt install gphoto2`,
-su Linux e Mac). Le foto restano anche sulla scheda della
+Con la fotocamera collegata al server serve `gphoto2`: su Debian è già nel
+pacchetto, sul Mac `brew install gphoto2`. Le foto restano anche sulla scheda della
 macchina, se lei le salva lì; sul server si tengono al massimo sette giorni.
 
 **Con Windows, o con qualsiasi fotocamera**: da **Strumenti → Scatto in studio**

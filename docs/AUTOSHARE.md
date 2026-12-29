@@ -356,8 +356,8 @@ tutte, e i tasti premuti arrivano a tutte.
   livello della batteria. Si mostrano solo quelle che la fotocamera offre e
   si scelgono solo i valori che dà lei.
 
-Il lavoro lo fa **gphoto2**, che va installato sul server
-(`sudo apt install gphoto2`, `brew install gphoto2`): LanUSB lo avvia come
+Il lavoro lo fa **gphoto2**, incluso nel pacchetto Debian (sul Mac
+`brew install gphoto2`): LanUSB lo avvia come
 programma esterno, non include la sua libreria; se manca, la Diagnostica lo
 segnala e lo installa con un clic. Un comando alla volta per
 fotocamera. Se la fotocamera è in **USB fisico** su una postazione, la
