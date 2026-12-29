@@ -313,7 +313,9 @@ details.set:not([open]) { gap: 0; }
 .setpage .dir code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; padding: 8px 12px; border-radius: 8px; background: var(--grey-bg); }
 .setpage .unit { align-self: center; color: var(--muted); }
 .setpage .bk-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
-.setpage .sa-save { position: sticky; bottom: 0; background: var(--bg); padding: 12px 0; justify-content: flex-end; align-items: center; gap: 12px; }
+/* Attaccata al fondo: «bottom: 0» si fermerebbe sopra il margine della pagina,
+   e sotto si rivedrebbero le righe che scorrono. */
+.setpage .sa-save { position: sticky; bottom: calc(-1 * var(--mb)); z-index: 2; background: var(--bg); border-top: 1px solid var(--line); padding: 12px 0; justify-content: flex-end; align-items: center; gap: 12px; }
 .setpage .set > .actions { justify-content: flex-start; }
 @media (max-width: 640px) { .setpage .bk-list { grid-template-columns: 1fr; } }
 .bigtoggle { display: flex; align-items: center; gap: 24px; padding: 16px 24px; border-radius: var(--radius); border: 2px solid var(--line); background: var(--panel); cursor: pointer; }
@@ -964,7 +966,8 @@ dialog.dlg-lab { width: min(1240px, 97vw); max-width: none; height: min(880px, 9
 /* I margini che il browser dà da solo ai paragrafi si sommavano allo spazio
    della scheda: conta solo quello della scheda. */
 .card > p, .card > .meta, .card > .choices, .card > .themes, .card > .actions, .card > ul { margin-block: 0; }
-.card { gap: 12px; } main { gap: 16px; padding: 24px; } .grid, .kit { gap: 16px; }
+.card { gap: 12px; } main { --mb: 24px; gap: 16px; padding: var(--mb); } .grid, .kit { gap: 16px; }
+@media (max-width: 900px) { main { --mb: 16px; } }
 main h2 { margin: 0; } main > *, main > * > .head { margin-block: 0; }
 main > h2:not(:first-child), main > .kit-h, main > .head:not(:first-child), main > .sub-h, main > .rp-head { margin: 8px 0 0; }
 main > .head + .kit-h { margin-top: 0; } .send, .clip, .desk, .us-c, .lc-e, .kit { margin-block: 0; } #sd-people, #sd-people + .send-row { margin-top: 0; }
