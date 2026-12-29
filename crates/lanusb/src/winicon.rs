@@ -10,6 +10,56 @@ fn is_ours(class: &str, title: &str) -> bool {
     class.starts_with("Chrome_WidgetWin_") && title == "LanUSB"
 }
 
+/// La finestra grande davanti alle altre, anche se era ridotta a icona. Falso
+/// se non si trova o se qui non si può (Wayland).
+pub fn to_front() -> bool {
+    #[cfg(windows)]
+    return win::to_front();
+    #[cfg(target_os = "linux")]
+    return x11::to_front().unwrap_or(false);
+    #[cfg(target_os = "macos")]
+    return mac_front().unwrap_or(false);
+    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
+    false
+}
+
+/// Il browser delle finestre di LanUSB ha una cartella tutta sua: lo si
+/// riconosce da quella, e il Mac lo porta davanti con le sue finestre.
+#[cfg(target_os = "macos")]
+fn mac_front() -> Option<bool> {
+    use objc2_app_kit::{NSApplicationActivationOptions, NSRunningApplication};
+    let o = std::process::Command::new("pgrep").args(["-o", "-f", &format!("user-data-dir={}", crate::gui::window_profile().display())]).output().ok()?;
+    let pid = lanusb_core::text::decode(&o.stdout).trim().parse().ok()?;
+    let app = NSRunningApplication::runningApplicationWithProcessIdentifier(pid)?;
+    Some(app.activateWithOptions(NSApplicationActivationOptions::ActivateAllWindows))
+}
+
+/// Desktop X11 (e finestre X11 dentro Wayland): lo si chiede al gestore delle
+/// finestre, come fanno le barre delle applicazioni.
+#[cfg(target_os = "linux")]
+mod x11 {
+    use x11rb::connection::Connection;
+    use x11rb::protocol::xproto::{AtomEnum, ClientMessageEvent, ConnectionExt, EventMask};
+
+    pub fn to_front() -> Option<bool> {
+        let (c, screen) = x11rb::connect(None).ok()?;
+        let root = c.setup().roots.get(screen)?.root;
+        let atom = |n: &str| Some(c.intern_atom(false, n.as_bytes()).ok()?.reply().ok()?.atom);
+        let (list, name, active) = (atom("_NET_CLIENT_LIST")?, atom("_NET_WM_NAME")?, atom("_NET_ACTIVE_WINDOW")?);
+        let windows = c.get_property(false, root, list, AtomEnum::WINDOW, 0, 4096).ok()?.reply().ok()?;
+        // L'ultima aperta è in fondo.
+        let ours = windows.value32()?.collect::<Vec<_>>().into_iter().rev().find(|w| {
+            let title = c.get_property(false, *w, name, AtomEnum::ANY, 0, 256).ok().and_then(|x| x.reply().ok());
+            title.is_some_and(|t| t.value == b"LanUSB")
+        });
+        let Some(w) = ours else { return Some(false) };
+        // «2»: lo chiede l'utente, non il programma di sua iniziativa.
+        let ask = ClientMessageEvent::new(32, w, active, [2, 0, 0, 0, 0]);
+        c.send_event(false, root, EventMask::SUBSTRUCTURE_NOTIFY | EventMask::SUBSTRUCTURE_REDIRECT, ask).ok()?.check().ok()?;
+        Some(true)
+    }
+}
+
 /// Un'immagine quadrata del file `.ico` portata a `px` punti (BGRA). Parte
 /// dalla misura uguale o dalla prima più grande; ogni punto è la media di
 /// quelli che copre, pesata sulla trasparenza: i bordi restano puliti.
@@ -129,7 +179,7 @@ pub mod win {
     /// La finestra grande davanti alle altre, anche se era ridotta a icona.
     /// Windows non lascia prendere il fuoco a un programma in secondo piano:
     /// alzarla sì, quindi un attimo sopra a tutte e poi di nuovo normale.
-    pub fn to_front() {
+    pub fn to_front() -> bool {
         use windows_sys::Win32::UI::WindowsAndMessaging::{GetWindowLongW, IsIconic, SetForegroundWindow, SetWindowPos, ShowWindowAsync, GWL_EXSTYLE, HWND_NOTOPMOST, HWND_TOPMOST, SWP_ASYNCWINDOWPOS, SWP_NOMOVE, SWP_NOSIZE, SW_RESTORE, WS_EX_TOPMOST};
         let mut v: Vec<HWND> = Vec::new();
         // SAFETY: `v` vive più della chiamata, che è sincrona; le altre sono
@@ -137,7 +187,7 @@ pub mod win {
         unsafe {
             EnumWindows(Some(each), &mut v as *mut Vec<HWND> as LPARAM);
             // La finestrella ha lo stesso titolo ma sta sempre sopra.
-            let Some(h) = v.into_iter().find(|h| GetWindowLongW(*h, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST == 0) else { return };
+            let Some(h) = v.into_iter().find(|h| GetWindowLongW(*h, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST == 0) else { return false };
             if IsIconic(h) != 0 {
                 ShowWindowAsync(h, SW_RESTORE);
             }
@@ -146,6 +196,7 @@ pub mod win {
             }
             SetForegroundWindow(h);
         }
+        true
     }
 
     pub fn run() {

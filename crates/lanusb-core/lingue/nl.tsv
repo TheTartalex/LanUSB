@@ -1061,10 +1061,6 @@ you are #{} in the queue	je bent nr. {} in de wachtrij
 in use by {}	in gebruik door {}
 working	bezig
 free	vrij
-Close LanUSB and stop the server?\n\nClients will no longer be able to use the devices of this PC. It starts again when you open LanUSB or at the next power on.	LanUSB sluiten en de server stoppen?\n\nClients kunnen de apparaten van deze pc niet meer gebruiken. Hij start weer als je LanUSB opent of de pc de volgende keer aanzet.
-Close and stop	Sluiten en stoppen
-The server did not stop: {}	De server is niet gestopt: {}
-LanUSB · USB devices over the network	LanUSB · usb-apparaten via het netwerk
 Open LanUSB	LanUSB openen
 {} more…	Nog {}…
 Disconnect all	Alles loskoppelen
@@ -1074,6 +1070,11 @@ Settings	Instellingen
 Close LanUSB	LanUSB sluiten
 the server stays on	de server blijft aan
 Close and stop the server	Sluiten en server stoppen
+Close LanUSB and stop the server?\n\nClients will no longer be able to use the devices of this PC. It starts again when you open LanUSB or at the next power on.	LanUSB sluiten en de server stoppen?\n\nClients kunnen de apparaten van deze pc niet meer gebruiken. Hij start weer als je LanUSB opent of de pc de volgende keer aanzet.
+Close and stop	Sluiten en stoppen
+The server did not stop: {}	De server is niet gestopt: {}
+LanUSB · USB devices over the network	LanUSB · usb-apparaten via het netwerk
+USB devices over the network	USB-apparaten via het netwerk
 USB/IP request not allowed in the tunnel (0x{})	USB/IP-verzoek niet toegestaan in de tunnel (0x{})
 device {} is not assigned to this client	apparaat {} is niet aan deze client toegewezen
 invalid bus id	ongeldige bus-id

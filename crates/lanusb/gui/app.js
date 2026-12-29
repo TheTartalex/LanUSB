@@ -4130,13 +4130,22 @@ ping();
 // quando il browser ne ferma i timer, e alla finestra se LanUSB si chiude.
 let leaving = false, lostBox = null, checking = false;
 function lifeline() {
-  const ws = new WebSocket(`ws://${location.host}/api/window?w=${WIN}`);
+  const ws = new WebSocket(`ws://${location.host}/api/window?w=${WIN}&main=${!document.documentElement.classList.contains('float') && !document.body.classList.contains('float')}`);
   ws.onmessage = (e) => {
+    if (e.data.startsWith('show:')) return comeForward(e.data.slice(5));
+    // Ce n'è una nuova: questa si chiude, se non c'è niente a metà.
+    if (e.data === 'leave') { if (!document.querySelector('dialog[open], main video') && !S.viewer) window.close(); return; }
     if (e.data !== 'close') return;
     lost(true);
     window.close();
   };
   ws.onclose = () => { if (!leaving && !lostBox) { checkAlive(); setTimeout(() => { if (!lostBox && !leaving) lifeline(); }, 3000); } };
+}
+// LanUSB aperto di nuovo dalla sua icona: questa finestra torna davanti e va
+// sulla pagina chiesta. Un lavoro a metà in una finestra di dialogo resta lì.
+function comeForward(page) {
+  try { window.focus(); } catch (_) { /* ci pensa il programma */ }
+  if (page && page !== 'dispositivi' && !document.querySelector('dialog[open]')) location.hash = '#/' + page;
 }
 const isAlive = async () => { try { return (await fetch('/api/alive', { credentials: 'same-origin', cache: 'no-store' })).ok; } catch { return false; } };
 async function checkAlive() {

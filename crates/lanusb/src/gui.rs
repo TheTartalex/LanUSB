@@ -122,6 +122,8 @@ pub struct Gui {
     windows: Mutex<Windows>,
     /// `true`: LanUSB si chiude, le finestre si chiudono con lui.
     leaving: tokio::sync::watch::Sender<bool>,
+    /// Che cosa dire a quale finestra: «show:PAGINA» o «leave».
+    show: tokio::sync::broadcast::Sender<(String, String)>,
     uses: tokio::sync::Mutex<HashMap<String, UseProc>>,
     /// Principale chiesto all'apertura (`--server`).
     hint: Option<String>,
@@ -266,6 +268,11 @@ pub async fn run(page: Option<String>, server: Option<String>, open_window: bool
                     .is_ok_and(|r| r.status().is_success()),
                 _ => alive,
             };
+            // C'è già una finestra: si porta davanti quella, sulla pagina
+            // chiesta. Una nuova solo per una stampa, un invio, un programma.
+            if alive && print.is_none() && !page.as_deref().is_some_and(|p| p.starts_with("float/")) && show_running(&i, page.as_deref()).await {
+                return Ok(());
+            }
             if alive && staged {
                 open_browser_window(&page_url(i.port, &i.token, page.as_deref()));
                 return Ok(());
@@ -296,6 +303,7 @@ pub async fn run(page: Option<String>, server: Option<String>, open_window: bool
         local,
         windows: Mutex::new(Windows::default()),
         leaving: tokio::sync::watch::Sender::new(false),
+        show: tokio::sync::broadcast::Sender::new(8),
         uses: tokio::sync::Mutex::new(HashMap::new()),
         hint: server,
         staged: Mutex::new(print_id.zip(print).map(|(id, f)| (id, Staged::new(f))).into_iter().collect()),
@@ -390,6 +398,7 @@ pub fn router(gui: Arc<Gui>) -> Router {
         .route("/api/bye", post(bye))
         .route("/api/window", get(window_line))
         .route("/api/quit", post(quit_now))
+        .route("/api/show", post(show_window))
         .route("/api/state", get(state))
         .route("/api/connect", post(connect))
         .route("/api/discover", get(discover))
@@ -589,6 +598,9 @@ struct Windows {
     /// Finestre con il loro collegamento aperto: vive di sicuro, anche se il
     /// browser ne ha fermato i timer (nascosta, ridotta a icona).
     open: HashMap<String, u32>,
+    /// Quelle con il menu a sinistra (non un programma remoto), l'ultima
+    /// aperta in fondo.
+    mains: Vec<String>,
     ever: bool,
     empty_since: Option<Instant>,
 }
@@ -627,6 +639,11 @@ impl Windows {
         }
     }
 
+    /// La finestra da riportare davanti: l'ultima aperta, se c'è ancora.
+    fn main(&self) -> Option<&String> {
+        self.mains.iter().rev().find(|w| self.open.contains_key(*w))
+    }
+
     fn woke(&mut self) {
         self.seen.values_mut().for_each(|t| *t = Instant::now());
     }
@@ -646,6 +663,9 @@ impl Windows {
 struct WindowQuery {
     #[serde(default)]
     w: String,
+    /// La finestra principale, con il menu.
+    #[serde(default)]
+    main: bool,
 }
 
 async fn ping(State(g): State<Arc<Gui>>, Query(q): Query<WindowQuery>) -> StatusCode {
@@ -657,11 +677,23 @@ async fn ping(State(g): State<Arc<Gui>>, Query(q): Query<WindowQuery>) -> Status
 async fn window_line(State(g): State<Arc<Gui>>, Query(q): Query<WindowQuery>, ws: axum::extract::ws::WebSocketUpgrade) -> Response {
     ws.on_upgrade(move |mut ws| async move {
         let lock = || g.windows.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        lock().connected(&q.w);
+        let mut show = g.show.subscribe();
+        {
+            let mut l = lock();
+            l.connected(&q.w);
+            if q.main && !l.mains.contains(&q.w) {
+                l.mains.push(q.w.clone());
+            }
+        }
         let mut leaving = g.leaving.subscribe();
         loop {
             tokio::select! {
                 m = ws.recv() => if !matches!(m, Some(Ok(_))) { break },
+                m = show.recv() => if let Ok((w, what)) = m {
+                    if w == q.w && ws.send(axum::extract::ws::Message::Text(what.into())).await.is_err() {
+                        break;
+                    }
+                },
                 _ = async { let _ = leaving.wait_for(|l| *l).await; } => {
                     let _ = ws.send(axum::extract::ws::Message::Text("close".into())).await;
                     let _ = ws.send(axum::extract::ws::Message::Close(None)).await;
@@ -669,8 +701,47 @@ async fn window_line(State(g): State<Arc<Gui>>, Query(q): Query<WindowQuery>, ws
                 }
             }
         }
-        lock().dropped(&q.w);
+        let mut l = lock();
+        l.dropped(&q.w);
+        if !l.open.contains_key(&q.w) {
+            l.mains.retain(|w| *w != q.w);
+        }
     })
+}
+
+#[derive(Deserialize)]
+struct Show {
+    page: Option<String>,
+    #[serde(default)]
+    leave: bool,
+}
+
+/// LanUSB aperto di nuovo: la finestra che c'è va sulla pagina chiesta.
+async fn show_window(State(g): State<Arc<Gui>>, Json(r): Json<Show>) -> StatusCode {
+    let Some(w) = g.windows.lock().unwrap_or_else(std::sync::PoisonError::into_inner).main().cloned() else { return StatusCode::NOT_FOUND };
+    let what = if r.leave { "leave".to_string() } else { format!("show:{}", r.page.unwrap_or_default()) };
+    match g.show.send((w, what)) {
+        Ok(_) => StatusCode::NO_CONTENT,
+        Err(_) => StatusCode::NOT_FOUND,
+    }
+}
+
+/// Riporta davanti la finestra già aperta. Lo fa questo processo e non quello
+/// della finestra: l'ha appena avviato l'utente, e il sistema lo lascia passare.
+/// Falso se non c'è o se non si riesce a trovarla: se ne apre una nuova.
+async fn show_running(i: &Instance, page: Option<&str>) -> bool {
+    let front = tokio::task::spawn_blocking(crate::winicon::to_front).await.unwrap_or(false);
+    let sent = reqwest::Client::new()
+        .post(format!("http://127.0.0.1:{}/api/show", i.port))
+        .header("x-lanusb-gui", &i.token)
+        // Non si riesce a portarla davanti: se ne apre una nuova e quella
+        // vecchia, se non sta facendo niente, si chiude.
+        .json(&serde_json::json!({ "page": page, "leave": !front }))
+        .timeout(Duration::from_secs(3))
+        .send()
+        .await
+        .is_ok_and(|r| r.status().is_success());
+    sent && front
 }
 
 async fn quit_now(State(g): State<Arc<Gui>>) -> StatusCode {
@@ -1310,8 +1381,7 @@ async fn restart_local_server() -> Json<serde_json::Value> {
 
 /// Porta davanti la finestra di LanUSB (foto lasciate sulla finestrella).
 async fn to_front() -> StatusCode {
-    #[cfg(windows)]
-    let _ = tokio::task::spawn_blocking(crate::winicon::win::to_front).await;
+    let _ = tokio::task::spawn_blocking(crate::winicon::to_front).await;
     StatusCode::NO_CONTENT
 }
 
@@ -2322,6 +2392,11 @@ async fn staged_post(State(g): State<Arc<Gui>>, Path(id): Path<String>, Json(r):
     StatusCode::NO_CONTENT.into_response()
 }
 
+/// La cartella del browser usata solo dalle finestre di LanUSB.
+pub(crate) fn window_profile() -> PathBuf {
+    instance_file().with_file_name("finestra")
+}
+
 /// Apre `url` in una finestra a sé.
 pub fn open_browser_window(url: &str) {
     open_browser_window_at(url, (1280, 820), None)
@@ -2330,7 +2405,7 @@ pub fn open_browser_window(url: &str) {
 /// Apre `url` in una finestra a sé, grande `size` (pixel dello schermo,
 /// scala compresa) e, se indicato, in `pos`.
 pub fn open_browser_window_at(url: &str, size: (u32, u32), pos: Option<(i32, i32)>) {
-    let profile = instance_file().with_file_name("finestra");
+    let profile = window_profile();
     if let Some(b) = app_browsers().into_iter().next() {
         let mut cmd = std::process::Command::new(b);
         cmd.arg(format!("--app={url}"))

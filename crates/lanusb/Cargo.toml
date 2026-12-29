@@ -58,6 +58,14 @@ libc = "0.2"
 [target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
 # Appunti condivisi su Linux (MIT/Apache-2.0).
 x11rb = { version = "0.14", features = ["screensaver", "xfixes", "xinput", "xtest"] }
+# Icona nell'area di notifica (StatusNotifierItem su D-Bus). Unlicense; zbus è MIT.
+ksni = "0.3.9"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Icona nella barra dei menu (AppKit). MIT, Apache-2.0 o Zlib.
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "libc", "objc2-core-foundation", "NSApplication", "NSButton", "NSCell", "NSControl", "NSImage", "NSMenu", "NSMenuItem", "NSResponder", "NSRunningApplication", "NSStatusBar", "NSStatusBarButton", "NSStatusItem", "NSView"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "objc2-core-foundation", "NSData", "NSGeometry", "NSObject", "NSProcessInfo", "NSString"] }
 
 [target.'cfg(windows)'.dependencies]
 # Audio in rete: uscita WASAPI (altoparlanti, cavi audio virtuali). Apache-2.0.

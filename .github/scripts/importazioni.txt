@@ -17,6 +17,7 @@ api-ms-win-core-synch-l1-2-0.dll WaitOnAddress
 api-ms-win-core-synch-l1-2-0.dll WakeByAddressAll
 api-ms-win-core-synch-l1-2-0.dll WakeByAddressSingle
 api-ms-win-core-winrt-l1-1-0.dll RoGetActivationFactory
+api-ms-win-shcore-scaling-l1-1-1.dll GetDpiForMonitor
 bcrypt.dll BCryptGenRandom
 bcryptprimitives.dll ProcessPrng
 bluetoothapis.dll BluetoothFindDeviceClose
@@ -28,11 +29,14 @@ bluetoothapis.dll BluetoothGetRadioInfo
 cfgmgr32.dll CM_Disable_DevNode
 cfgmgr32.dll CM_Enable_DevNode
 cfgmgr32.dll CM_Locate_DevNodeW
+cfgmgr32.dll CM_Register_Notification
 cfgmgr32.dll CM_Request_Device_EjectW
 dwmapi.dll DwmGetWindowAttribute
 dwmapi.dll DwmSetWindowAttribute
 gdi32.dll AbortDoc
 gdi32.dll BitBlt
+gdi32.dll CreateBitmap
+gdi32.dll CreateCompatibleBitmap
 gdi32.dll CreateCompatibleDC
 gdi32.dll CreateDCW
 gdi32.dll CreateDIBSection
@@ -272,6 +276,7 @@ msvcrt.dll exit
 msvcrt.dll expf
 msvcrt.dll floor
 msvcrt.dll floorf
+msvcrt.dll fmodf
 msvcrt.dll fprintf
 msvcrt.dll free
 msvcrt.dll fwrite
@@ -339,6 +344,7 @@ user32.dll CallNextHookEx
 user32.dll ChangeDisplaySettingsExW
 user32.dll ChildWindowFromPointEx
 user32.dll CloseClipboard
+user32.dll CreateIconIndirect
 user32.dll CreatePopupMenu
 user32.dll CreateWindowExW
 user32.dll DefWindowProcW
@@ -369,6 +375,7 @@ user32.dll GetDC
 user32.dll GetDisplayConfigBufferSizes
 user32.dll GetDoubleClickTime
 user32.dll GetDpiForSystem
+user32.dll GetDpiForWindow
 user32.dll GetGUIThreadInfo
 user32.dll GetLastInputInfo
 user32.dll GetMessageW
@@ -377,9 +384,11 @@ user32.dll GetPropW
 user32.dll GetSystemMetrics
 user32.dll GetWindow
 user32.dll GetWindowLongPtrW
+user32.dll GetWindowLongW
 user32.dll GetWindowRect
 user32.dll GetWindowTextW
 user32.dll GetWindowThreadProcessId
+user32.dll InvalidateRect
 user32.dll IsClipboardFormatAvailable
 user32.dll IsDialogMessageW
 user32.dll IsIconic
@@ -410,6 +419,7 @@ user32.dll ReleaseDC
 user32.dll RemoveClipboardFormatListener
 user32.dll ScreenToClient
 user32.dll SendInput
+user32.dll SendMessageTimeoutW
 user32.dll SendMessageW
 user32.dll SetClipboardData
 user32.dll SetCursorPos
@@ -425,6 +435,7 @@ user32.dll SetWindowsHookExW
 user32.dll ShowWindow
 user32.dll ShowWindowAsync
 user32.dll SystemParametersInfoW
+user32.dll TrackMouseEvent
 user32.dll TrackPopupMenu
 user32.dll TranslateMessage
 user32.dll UnhookWindowsHookEx

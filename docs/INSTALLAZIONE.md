@@ -111,7 +111,12 @@ servizio in esecuzione.
 
 ### Chiudere LanUSB (dalla 0.4.10)
 
-Tasto destro sull'icona vicino all'orologio:
+L'icona di LanUSB sta vicino all'orologio su Windows, nell'area di notifica su
+Debian (KDE, XFCE, Cinnamon, MATE, LXQt; con GNOME serve l'estensione
+«AppIndicator») e nella barra dei menu, in alto, sul Mac. Un clic apre LanUSB: se
+la finestra c'è già torna davanti quella, senza aprirne un'altra. Il menu (tasto
+destro; sul Mac un clic) ha le stesse voci su tutti e tre: i dispositivi con il loro
+stato, Scollega tutto, Appunti condivisi, Diagnostica, Impostazioni e:
 
 * **Chiudi LanUSB**: rilascia i dispositivi presi da questo PC e chiude
   finestra e icona. Su un server il servizio **resta acceso** e i client

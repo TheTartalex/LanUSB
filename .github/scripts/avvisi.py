@@ -13,6 +13,9 @@ import urllib.request
 NOTI = {
     "RUSTSEC-2026-0543": "chrono non è più mantenuta: la usa solo dav-server, per le date dei dischi di rete",
     "RUSTSEC-2026-0192": "ttf-parser non è più mantenuta: legge solo i due caratteri che includiamo noi",
+    "RUSTSEC-2026-0370": "zvariant è confluita in zbus 6: la usa ksni 0.3 per l'icona su Debian; ksni 0.4 toglie il rimedio per i pannelli più vecchi",
+    "RUSTSEC-2026-0371": "zbus_names è confluita in zbus 6: la usa ksni 0.3 per l'icona su Debian; ksni 0.4 toglie il rimedio per i pannelli più vecchi",
+    "RUSTSEC-2026-0372": "zvariant_derive è confluita in zbus 6: la usa ksni 0.3 per l'icona su Debian; ksni 0.4 toglie il rimedio per i pannelli più vecchi",
     "RUSTSEC-2026-0253": "lru: serve una chiave che va in errore mentre si libera, e quelle di dav-server non lo fanno",
 }
 

@@ -34,6 +34,8 @@ verifica con un legale, soprattutto per le voci GPL.
 | [mdns-sd](https://github.com/keepsimple1/mdns-sd) | annuncio dello scanner di rete (`_uscan._tcp`) | MIT o Apache-2.0 | libreria Rust inclusa | No (avviso nel file degli avvisi) |
 | [async-compression](https://github.com/Nullus157/async-compression) | caricamenti grandi compressi al volo (zstd) dalla finestra | MIT o Apache-2.0 | libreria Rust inclusa (era già usata da tower-http) | No (avviso nel file degli avvisi) |
 | [cpal](https://github.com/RustAudio/cpal) | audio in rete su Windows: uscita WASAPI verso altoparlanti e cavi audio virtuali | Apache-2.0 | libreria Rust inclusa (solo Windows) | No (avviso nel file degli avvisi) |
+| [ksni](https://github.com/iovxw/ksni) e [zbus](https://github.com/z-galaxy/zbus) | icona nell'area di notifica su Debian | ksni Unlicense (pubblico dominio), zbus MIT | librerie Rust incluse (solo Linux) | No |
+| [objc2](https://github.com/madsmtm/objc2) (AppKit, Foundation) | icona nella barra dei menu del Mac | MIT, Apache-2.0 o Zlib | librerie Rust incluse (solo Mac) | No |
 | [fontdue](https://github.com/mooman219/fontdue) | misura e disegna i caratteri del riepilogo degli ordini | MIT, Apache-2.0 o Zlib | libreria Rust inclusa | No (avviso nel file degli avvisi) |
 | [PDF.js](https://github.com/mozilla/pdf.js) 4.10.38 (Mozilla) | legge i PDF da stampare | Apache-2.0 | inclusa nell'eseguibile, non modificata (`crates/lanusb/gui/pdf`) | No: avviso in `third-party.txt` |
 | Roboto (Google) | carattere del riepilogo in PDF, ridotto alle lettere che servono | Apache-2.0 | incluso nell'eseguibile (`crates/lanusb/data`) | No: avviso in `third-party.txt` |

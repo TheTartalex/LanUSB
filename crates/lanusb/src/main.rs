@@ -1232,11 +1232,26 @@ pub fn main() -> anyhow::Result<()> {
     lanusb::usersession::run_if_asked();
     lanusb::apradio::run_if_asked();
     const STACK: usize = 16 << 20;
-    std::thread::Builder::new()
+    let work = std::thread::Builder::new()
         .name("lanusb-main".into())
         .stack_size(STACK)
-        .spawn(|| tokio::runtime::Builder::new_multi_thread().enable_all().thread_stack_size(8 << 20).build()?.block_on(run()))?
-        .join()
+        .spawn(|| tokio::runtime::Builder::new_multi_thread().enable_all().thread_stack_size(8 << 20).build()?.block_on(run()))?;
+    // Mac, agente: l'icona nella barra dei menu vuole questo thread. Finito
+    // il lavoro si esce comunque, da un terzo thread che lo aspetta.
+    #[cfg(target_os = "macos")]
+    let work = {
+        while std::env::args().nth(1).as_deref() == Some("agent") && !work.is_finished() {
+            if lanusb::tray::mac::wanted() {
+                std::thread::spawn(move || std::process::exit(i32::from(!matches!(work.join(), Ok(Ok(()))))));
+                lanusb::tray::mac::run();
+                // Non si arriva qui: l'icona resta finché il programma vive.
+                return Ok(());
+            }
+            std::thread::sleep(std::time::Duration::from_millis(200));
+        }
+        work
+    };
+    work.join()
         .unwrap_or_else(|_| Err(anyhow::anyhow!("errore interno")))
         .inspect_err(|e| lanusb::logfile::line("ERROR", &format!("uscita con errore: {e:#}")))
 }
@@ -2645,7 +2660,7 @@ async fn run_agent() -> anyhow::Result<()> {
     let (serve, work) = if cfg.role.is_some() { (cfg.starts_server(), cfg.starts_client()) } else { (false, true) };
     let name = client::default_client_name();
     let platform = Platform::current();
-    // Icona nell'area di notifica (Windows): apre la finestra di LanUSB.
+    // Icona vicino all'orologio (Mac: in alto): apre la finestra di LanUSB.
     if serve || work {
         let launcher = exe.with_file_name(if cfg!(windows) { "lanusbw.exe" } else { "lanusb" });
         let (rt, me) = (tokio::runtime::Handle::current(), name.clone());

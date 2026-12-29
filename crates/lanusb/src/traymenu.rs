@@ -33,7 +33,7 @@ pub enum Kind {
     Line,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Row {
     pub id: usize,
     pub text: String,

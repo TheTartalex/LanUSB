@@ -1077,10 +1077,6 @@ you are #{} in the queue	eres el n.º {} en la cola
 in use by {}	en uso por {}
 working	trabajando
 free	libres
-Close LanUSB and stop the server?\n\nClients will no longer be able to use the devices of this PC. It starts again when you open LanUSB or at the next power on.	¿Cerrar LanUSB y detener el servidor?\n\nLos equipos ya no podrán usar los dispositivos de este PC. Vuelve a arrancar al abrir LanUSB o en el próximo encendido.
-Close and stop	Cerrar y detener
-The server did not stop: {}	El servidor no se detuvo: {}
-LanUSB · USB devices over the network	LanUSB · dispositivos USB por la red
 Open LanUSB	Abrir LanUSB
 {} more…	{} más…
 Disconnect all	Desconectar todo
@@ -1090,6 +1086,11 @@ Settings	Ajustes
 Close LanUSB	Cerrar LanUSB
 the server stays on	el servidor sigue encendido
 Close and stop the server	Cerrar y detener el servidor
+Close LanUSB and stop the server?\n\nClients will no longer be able to use the devices of this PC. It starts again when you open LanUSB or at the next power on.	¿Cerrar LanUSB y detener el servidor?\n\nLos equipos ya no podrán usar los dispositivos de este PC. Vuelve a arrancar al abrir LanUSB o en el próximo encendido.
+Close and stop	Cerrar y detener
+The server did not stop: {}	El servidor no se detuvo: {}
+LanUSB · USB devices over the network	LanUSB · dispositivos USB por la red
+USB devices over the network	Dispositivos USB en red
 USB/IP request not allowed in the tunnel (0x{})	petición USB/IP no permitida en el túnel (0x{})
 device {} is not assigned to this client	el dispositivo {} no está asignado a este equipo
 invalid bus id	id de bus no válido

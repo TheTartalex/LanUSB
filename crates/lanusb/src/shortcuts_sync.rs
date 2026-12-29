@@ -180,6 +180,19 @@ pub fn ask(title: &str, text: &str, yes: &str, no: &str) -> Option<bool> {
     ask_with_desktop(title, text, yes, no)
 }
 
+/// Un messaggio con il solo «OK».
+pub fn tell(title: &str, text: &str) {
+    #[cfg(windows)]
+    crate::popup::show(title, text, "OK", None);
+    #[cfg(target_os = "macos")]
+    {
+        let esc = |s: &str| s.replace('\\', "\\\\").replace('"', "\\\"");
+        let _ = std::process::Command::new("osascript").args(["-e", &format!("display dialog \"{}\" with title \"{}\" buttons {{\"OK\"}} default button \"OK\"", esc(text), esc(title))]).status();
+    }
+    #[cfg(target_os = "linux")]
+    let _ = std::process::Command::new("zenity").args(["--warning", "--no-markup", "--title", title, "--text", text]).status();
+}
+
 #[cfg(not(windows))]
 fn ask_with_desktop(title: &str, text: &str, yes: &str, no: &str) -> Option<bool> {
     if cfg!(target_os = "macos") {
