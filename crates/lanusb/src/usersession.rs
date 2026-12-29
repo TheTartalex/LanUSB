@@ -11,6 +11,9 @@
 //!                    └─ ffmpeg
 //! ```
 //!
+//! Con [`wrap_stdin`] un quarto tubo porta al programma quello che si scrive
+//! al primo: serve alle stampe (vedi [`crate::userprint`]).
+//!
 //! I due si parlano con tre named pipe dal nome a caso, aperte solo a SYSTEM e
 //! a quell'utente. Se il servizio ferma il primo, il terzo tubo si chiude e
 //! anche ffmpeg si ferma.
@@ -19,6 +22,11 @@ use std::path::{Path, PathBuf};
 
 const RELAY: &str = "in-user-session";
 const HELPER: &str = "user-io";
+/// Primo argomento quando il programma legge anche lo standard input.
+#[cfg_attr(not(windows), allow(dead_code))]
+const STDIN: &str = "<";
+/// La stampa fatta da chi usa il PC ([`crate::userprint`]).
+pub(crate) const PRINT: &str = "user-print";
 
 /// Il comando `exe args` fatto partire nella sessione dell'utente; `None` se
 /// non serve (non siamo un servizio) o se non è collegato nessuno.
@@ -32,6 +40,14 @@ pub fn wrap(exe: &Path, args: &[String]) -> Option<(PathBuf, Vec<String>)> {
     Some((me, a))
 }
 
+/// Come [`wrap`], ma quello che si scrive allo standard input arriva a `exe`.
+pub fn wrap_stdin(exe: &Path, args: &[String]) -> Option<(PathBuf, Vec<String>)> {
+    wrap(exe, args).map(|(me, mut a)| {
+        a.insert(1, STDIN.into());
+        (me, a)
+    })
+}
+
 /// Da chiamare all'inizio di `main`: se il programma è stato avviato per fare
 /// da ponte lo fa e termina.
 pub fn run_if_asked() {
@@ -40,6 +56,7 @@ pub fn run_if_asked() {
     let rest: Vec<String> = a.collect();
     match what.as_deref() {
         Some(RELAY) if !rest.is_empty() => std::process::exit(relay(&rest)),
+        Some(PRINT) if rest.len() == 4 => std::process::exit(crate::userprint::here(&rest)),
         Some(HELPER) if rest.len() > 1 => std::process::exit(helper(&rest)),
         _ => {}
     }
@@ -89,7 +106,7 @@ use win::{helper, needed, relay};
 
 #[cfg(windows)]
 mod win {
-    use super::{quote, HELPER};
+    use super::{quote, HELPER, STDIN};
     use std::fs::File;
     use std::io::{Read, Write};
     use std::os::windows::ffi::OsStrExt;
@@ -263,6 +280,7 @@ mod win {
         let id = uuid::Uuid::new_v4().simple().to_string();
         let name = |k: &str| format!(r"\\.\pipe\lanusb-{id}-{k}");
         let (o, e, c) = (pipe(&name("o"), true, sddl.as_deref())?, pipe(&name("e"), true, sddl.as_deref())?, pipe(&name("c"), false, sddl.as_deref())?);
+        let input = args.first().is_some_and(|a| a == STDIN).then(|| pipe(&name("i"), false, sddl.as_deref())).transpose()?;
         let mut a = vec![HELPER.to_string(), id];
         a.extend(args.iter().cloned());
         let child = start(token.as_ref(), &a)?;
@@ -289,6 +307,15 @@ mod win {
             })
         };
         let threads = [pour(o, false), pour(e, true)];
+        if let Some(mut i) = input {
+            std::thread::spawn(move || {
+                if connect(&i) {
+                    let _ = std::io::copy(&mut std::io::stdin().lock(), &mut i);
+                    // Chiudere un tubo butta quello che non è ancora stato letto.
+                    let _ = i.sync_all();
+                }
+            });
+        }
         // Resta aperto finché viviamo: quando si chiude, l'aiutante si ferma.
         let _hold = std::thread::spawn(move || {
             connect(&c);
@@ -317,7 +344,14 @@ mod win {
         let name = |k: &str| format!(r"\\.\pipe\lanusb-{}-{k}", args[0]);
         let write = |k: &str| std::fs::OpenOptions::new().write(true).open(name(k));
         let (Ok(o), Ok(e), Ok(mut c)) = (write("o"), write("e"), File::open(name("c"))) else { return 4 };
-        let Ok(mut child) = Command::new(&args[1]).args(&args[2..]).stdin(Stdio::null()).stdout(Stdio::from(o)).stderr(Stdio::from(e)).creation_flags(CREATE_NO_WINDOW).spawn() else { return 5 };
+        let (input, cmd) = match &args[1..] {
+            [first, cmd @ ..] if first == STDIN && !cmd.is_empty() => match File::open(name("i")) {
+                Ok(f) => (Stdio::from(f), cmd),
+                Err(_) => return 4,
+            },
+            cmd => (Stdio::null(), cmd),
+        };
+        let Ok(mut child) = Command::new(&cmd[0]).args(&cmd[1..]).stdin(input).stdout(Stdio::from(o)).stderr(Stdio::from(e)).creation_flags(CREATE_NO_WINDOW).spawn() else { return 5 };
         let gone = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let g = gone.clone();
         std::thread::spawn(move || {

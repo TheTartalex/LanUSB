@@ -376,7 +376,7 @@ async function pageDevices(main, _arg, alive) {
   S.featuresAt = null;
   const feats = await features();
   const manage = own || feats.includes('manage');
-  let blocked = false, painted = '';
+  let painted = '';
   async function draw() {
     let devs;
     try {
@@ -388,21 +388,17 @@ async function pageDevices(main, _arg, alive) {
       return;
     }
     if (!alive()) return;
+    // I bloccati li vede solo il server (e da lì si sbloccano).
+    if (!own) devs = devs.filter(isShared);
     S.devices = devs;
     refreshSupplies(devs);
     // Appena rilasciato da qui: il server se ne accorge un attimo dopo.
     for (const d of devs) if (holderOf(d) === S.me.name && Date.now() - ((S.released || {})[d.key] || 0) < 20000 && !S.uses.some((u) => u.key === d.key && u.running)) d.state.holder = null;
-    const all = devs.filter((d) => own || blocked || d.mode !== 'disabled');
+    const all = devs;
     const F = { free: (d) => d.online && !holderOf(d), mine: (d) => holderOf(d) === S.me.name || S.uses.some((u) => u.running && u.key.split(':').pop() === d.key), fav: isFav, scanner: (d) => d.kind === 'scanner' || (d.functions || []).includes('scan') };
     const shown = S.filter ? all.filter(F[S.filter] || ((d) => d.kind === S.filter)) : all;
     drawRecent();
     $('#dev-sub').textContent = L(`${shown.length} dispositivi su ${S.current.name}`, `${shown.length} devices on ${S.current.name}`) + (own ? L(' (questo PC)', ' (this PC)') : '');
-    // Bloccati: un client li rivede solo per sbloccarli dalle impostazioni.
-    const nb = own || !manage ? 0 : devs.filter((d) => d.mode === 'disabled').length;
-    if (nb) {
-      $('#dev-sub').insertAdjacentHTML('beforeend', ` · <button class="link" type="button" id="dev-blocked">${blocked ? L('nascondi i bloccati', 'hide the blocked ones') : L(`mostra i bloccati (${nb})`, `show the blocked ones (${nb})`)}</button>`);
-      $('#dev-blocked').onclick = () => { blocked = !blocked; draw(); };
-    }
     if (!shown.length) {
       $('#devs').innerHTML = `<div class="empty">${S.filter && all.length ? L('Nessun dispositivo con questo filtro.', 'No device matches this filter.') : L('Nessun dispositivo condiviso su questo server.', 'No shared devices on this server.')}</div>`;
       painted = '';
@@ -512,6 +508,7 @@ const INFO = {
   // --- dispositivo
   name: () => [L('Il nome che tutti vedono per questo dispositivo.', 'The name everyone sees for this device.'), [], L('il nome dato dal produttore.', 'the manufacturer name.'), L('dagli un nome che riconosci subito, per esempio «Stampante banco 2».', 'use a name you recognise at once, for example “Printer desk 2”.')],
   kind: () => [L('Che cos’è il dispositivo: decide i pulsanti che compaiono nella sua scheda.', 'What the device is: it decides which buttons its card shows.'), [], L('riconosciuto da solo.', 'detected automatically.'), L('cambialo solo se è stato riconosciuto male, per esempio una stampante vista come «Altro».', 'change it only if it was detected wrongly, for example a printer shown as “Other”.')],
+  color_fix: () => [L('Ogni foto stampata da LanUSB passa dalla correzione trovata per la carta montata. Le stampe degli altri programmi non cambiano.', 'Every photo printed by LanUSB goes through the correction found for the loaded paper. Prints from other programs do not change.')],
   share: () => [L('Se gli altri PC possono usarlo.', 'Whether the other PCs can use it.'), [[L('Condiviso', 'Shared'), L('i client lo vedono e lo usano.', 'clients see it and use it.')], [L('Bloccato', 'Blocked'), L('resta solo del server: i client non lo vedono e ogni richiesta viene rifiutata.', 'only the server keeps it: clients do not see it and every request is refused.')]], L('Condiviso.', 'Shared.'), L('blocca le cose personali, come la chiavetta o la webcam di chi lavora sul server.', 'block personal things, such as the USB stick or the webcam of whoever works on the server.')],
   borrow: () => [L('Un client può prenderlo intero, come se il cavo fosse attaccato al suo PC. Uno alla volta.', 'A client can take it whole, as if the cable were plugged into its own PC. One at a time.'), [[L('Attivo', 'On'), L('sui client c’è il pulsante «Usa in USB fisico».', 'clients get the “Use as physical USB” button.')], [L('Spento', 'Off'), L('si usa solo a distanza, in più persone insieme: stampa, scansione, video.', 'it is only used remotely, by several people together: printing, scanning, video.')]], L('Attivo.', 'On.'), L('spegnilo se nessuno deve poterlo togliere agli altri, per esempio la stampante di tutti.', 'turn it off if nobody should be able to take it from the others, for example the shared printer.')],
   usage: () => [L('Quanto LanUSB è prudente prima di passarlo a un altro PC.', 'How careful LanUSB is before passing it to another PC.'), [[L('Automatico', 'Automatic'), L('lo decide dal tipo di dispositivo.', 'decided from the device type.')], [L('Normale', 'Standard'), L('valgono i tempi scritti qui sotto.', 'the times below apply.')], ['Gaming', L('volanti e controller: mai tolti perché fermi.', 'wheels and controllers: never taken away for being idle.')], [L('Lavori lunghi', 'Long jobs'), L('stampa 3D, laser, CNC: finché passano dati nessuno li interrompe, fino a 48 ore.', '3D printing, laser, CNC: while data flows nobody interrupts them, up to 48 hours.')], [L('Chiave di licenza', 'License key'), L('passa solo su richiesta e con almeno 5 minuti di preavviso.', 'handed over only on request, with at least 5 minutes’ notice.')]], L('Automatico.', 'Automatic.'), L('lascialo così, a meno che il tipo non sia stato riconosciuto male.', 'leave it, unless the type was detected wrongly.')],
@@ -1366,6 +1363,11 @@ async function settingsDialog(d) {
   if (d.kind === 'storage') special.push(`<section class="set"><h4>${L('File', 'Files')}</h4>${setSw(L('Solo lettura', 'Read only'), 'read_only', st.read_only, 'ro')}</section>`);
   const feats2 = await features(), hrs = st.hours || { from: 540, to: 1080, days: 31 };
   const nApps = progs.length + (st.remote_apps || []).length + (st.busy_processes || []).length;
+  // Correzione dei colori: si accende quando il foglio dei colori ne ha trovata una.
+  if (d.kind === 'printer' && feats2.includes('color-fix')) {
+    const found = Object.entries((await srv('/colors', { fresh: true }).catch(() => ({})))[d.key] || {}).filter(([, e]) => e.done && e.lut).map(([f, e]) => { const t = e.tries.map((x) => x.score), a = t[0], b = Math.max(...t); return f === 'any' ? L(`da ${a} a ${b} su 100`, `from ${a} to ${b} out of 100`) : L(`carta ${finishText(f).toLowerCase()} da ${a} a ${b} su 100`, `${finishText(f).toLowerCase()} paper from ${a} to ${b} out of 100`); });
+    special.push(`<section class="set"><h4>${L('Colori', 'Colours')}</h4>${found.length ? setSw(L('Correggi i colori di tutte le stampe di LanUSB', 'Correct the colours of all LanUSB prints'), 'color_fix', st.color_fix, 'color_fix') + `<p class="meta">${L('Trovata con il controllo dei colori', 'Found with the colour check')}: ${esc(found.join(' · '))}.</p>` : `<p class="meta">${L('Nessuna correzione ancora. Si trova in Strumenti → Controllo dei colori: si stampa un foglio, si legge con lo scanner e si ripete finché il voto smette di salire.', 'No correction yet. Find one in Tools → Colour check: print a sheet, read it with the scanner and repeat until the score stops rising.')}</p>`}</section>`);
+  }
   // Consumabili finiti ed errori: chi riceve la notifica.
   if (feats2.includes('alerts') && (d.kind === 'printer' || d.kind === 'scanner' || (d.functions || []).includes('scan'))) special.push(`<section class="set"><h4>${L('Avvisi', 'Alerts')}</h4>${setRow(d.kind === 'printer' ? L('Inchiostro, nastro o carta finiti, errori', 'Ink, ribbon or paper out, errors') : L('Se c’è un errore', 'If there is an error'), sel('alerts', [['user', L('Avvisa chi lo sta usando', 'Alert whoever is using it')], ['all', L('Avvisa tutti i PC connessi', 'Alert all connected PCs')], ['nobody', L('Non avvisare nessuno', 'Alert nobody')]], st.alerts || 'user'), '', 'alerts')}</section>`);
   const v = await dialog(`<h3>${esc(d.name)}</h3>
@@ -1374,7 +1376,7 @@ async function settingsDialog(d) {
       ${setRow(L('Nome', 'Name'), `<input name="display_name" value="${esc(st.display_name || '')}" placeholder="${esc(d.name)}">`, '', 'name')}
       ${feats2.includes('groups') ? setRow(L('Gruppo', 'Group'), `<input name="group" maxlength="40" list="dv-groups" value="${esc(st.group || '')}" placeholder="${L('es. Sala 1, Laboratorio', 'e.g. Room 1, Workshop')}"><datalist id="dv-groups">${[...new Set(S.devices.map((x) => x.group).filter(Boolean))].map((g) => `<option value="${esc(g)}">`).join('')}</datalist>`)
         + setRow(L('Nota per tutti', 'Note for everyone'), `<input name="note" maxlength="140" value="${esc(st.note || '')}" placeholder="${L('es. carta 15 × 20 caricata', 'e.g. 6 × 8 in paper loaded')}">`) : ''}
-      ${setRow(L('Condivisione', 'Sharing'), sel('mode', SHARE_OPTS(), st.mode === 'disabled' ? 'disabled' : 'auto_share'), '', 'share')}
+      ${setRow(L('Condivisione', 'Sharing'), sel('mode', SHARE_OPTS(), st.mode === 'disabled' ? 'disabled' : 'auto_share'), own ? '' : L('Se lo blocchi sparisce da tutti i client: si sblocca solo dal server.', 'If you block it, it disappears from every client: it can only be unblocked on the server.'), 'share')}
       ${setSw(L('Si può prendere in USB fisico', 'Can be taken as physical USB'), 'borrow', p.allow_exclusive_borrow, 'borrow')}
       ${feats2.includes('groups') ? setSw(L('Solo in certi orari', 'Only at certain times'), 'timed', !!st.hours, '', L('Fuori orario le richieste nuove vengono rifiutate; chi lo sta usando finisce.', 'Outside these times new requests are refused; whoever is using it can finish.'))
         + `<div class="set-hours" ${st.hours ? '' : 'hidden'}><input type="time" name="hfrom" aria-label="${L('Dalle', 'From')}" value="${hm(hrs.from)}"> – <input type="time" name="hto" aria-label="${L('Alle', 'To')}" value="${hm(hrs.to)}"><div class="days">${DAYS().map((n, i) => `<label><input type="checkbox" data-hday="${i}" ${hrs.days & (1 << i) ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div></div>` : ''}
@@ -1469,6 +1471,7 @@ async function settingsDialog(d) {
   if (f.elements.video_codec) st.video_codec = val('video_codec') || null;
   if (f.elements.read_only) st.read_only = f.elements.read_only.checked;
   if (f.elements.alerts) st.alerts = val('alerts');
+  if (f.elements.color_fix) st.color_fix = f.elements.color_fix.checked;
   if (f.elements.escl) st.escl = f.elements.escl.checked;
   st.busy_processes = val('busy').split('\n').map((x) => x.trim()).filter(Boolean);
   st.programs = progs;

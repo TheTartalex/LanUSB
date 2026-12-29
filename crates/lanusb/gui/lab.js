@@ -48,7 +48,7 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   const supWait = srv(`/devices/${enc(d.key)}/supplies`).catch(() => (SUPPLIES[d.key] || {}).data || null);
   const autoKey = from === 'phone' ? 'autoPhone' : from === 'studio' ? 'autoStudio' : 'auto', roller = /surelab|lab_printer/.test(M3.which(d)), photoPrinter = isLab(d);
   const o = { layout: 'one', fit: mem.fit || 'fill', ...LAB_ZERO, cut: true, logo: null, logoAt: 'br', logoSize: 22, gap: 0, auto: levelOf(mem[autoKey], from === 'phone' ? 'normal' : '') }, drv = {};
-  let papers = PAPERS_STD().map(([name, label, w, h]) => ({ name, label, w, h, id: label })), caps = null, speed = null, roll = null, rib = null, paperIs = null, curves = null, correct = true;
+  let papers = PAPERS_STD().map(([name, label, w, h]) => ({ name, label, w, h, id: label })), caps = null, speed = null, roll = null, rib = null, paperIs = null, correct = null;
   o.paper = papers[0];
   const photos = [], direct = []; let sending = false, closed = false, result = false, next = null, adv = false, cur = 0, one = false, proof = false, was = false, pop = '';
   const four = (k, t) => `<button type="button" class="lab-b" data-four="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${LAB_ICON[k]}</svg><span><b>${t}</b><small data-v="${k}"></small></span></button>`;
@@ -195,7 +195,7 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
       ${list.length ? sec('driver', L('Impostazioni del driver', 'Driver settings'), list.map(line).join('') + `<p class="meta">${L('Valgono per tutte le foto di questa stampa. La stampante resta impostata com’è.', 'They apply to all the photos of this print. The printer keeps its own settings.')}</p>`) : ''}
       ${sec('foto', L('Foto', 'Photo'), row(L('Sulla carta', 'On the paper'), seg('fit', [['fill', L('Adatta', 'Fit')], ['fit', L('Intera', 'Whole')]])) + (p ? row(L('Gira', 'Rotate'), `<span class="lab-seg"><button type="button" data-turn="270" aria-label="${L('Gira a sinistra', 'Rotate left')}">↺</button><button type="button" data-turn="90" aria-label="${L('Gira a destra', 'Rotate right')}">↻</button></span>`) + `<label class="lab-r"><span>${L('Ingrandimento', 'Zoom')}</span><output></output><input type="range" data-zoom min="100" max="400" value="${Math.round(p.zoom * 100)}"></label>` : '')
         + row(L('Migliora', 'Improve'), `<select data-auto>${BETTER().map(([v, t]) => `<option value="${v}" ${v === o.auto ? 'selected' : ''}>${t}</option>`).join('')}</select>`) + (o.auto && p ? `<label class="chk"><input type="checkbox" data-asis ${p.asis ? 'checked' : ''}> ${L('Questa foto lasciala com’è', 'Leave this photo as it is')}</label><label class="chk"><input type="checkbox" data-was ${was ? 'checked' : ''}> ${L('Vedi com’era', 'See how it was')}</label>` : '') + sld('bri', L('Luminosità', 'Brightness'), 50, 150) + sld('con', L('Contrasto', 'Contrast'), 50, 150) + sld('sat', L('Saturazione', 'Saturation'), 0, 200) + `<label class="chk"><input type="checkbox" data-b="bw" ${x.bw ? 'checked' : ''}> ${L('Bianco e nero', 'Black and white')}</label>`
-        + (paperIs && paperIs.table ? `<label class="chk"><input type="checkbox" data-proof ${proof ? 'checked' : ''}> ${paperIs.finish ? L(`Vedi su carta ${finishText(paperIs.finish).toLowerCase()}`, `See on ${finishText(paperIs.finish).toLowerCase()} paper`) : L('Vedi su carta', 'See on paper')}</label>` : '') + (curves ? `<label class="chk"><input type="checkbox" data-corr ${correct ? 'checked' : ''}> ${L('Correzione dei colori di questa stampante', 'Colour correction of this printer')}</label>` : ''))}
+        + (paperIs && paperIs.table ? `<label class="chk"><input type="checkbox" data-proof ${proof ? 'checked' : ''}> ${paperIs.finish ? L(`Vedi su carta ${finishText(paperIs.finish).toLowerCase()}`, `See on ${finishText(paperIs.finish).toLowerCase()} paper`) : L('Vedi su carta', 'See on paper')}</label>` : '') + (paperIs && paperIs.fix ? `<label class="chk"><input type="checkbox" data-corr ${correct ? 'checked' : ''}> ${L('Correzione dei colori di questa stampante', 'Colour correction of this printer')}</label>` : ''))}
       ${sec('bordi', L('Bordi e riquadri', 'Borders and frames'), sld('border', L('Bordo', 'Border'), 0, 40, ' mm') + row(L('Colore del bordo', 'Border colour'), col('bg')) + sld('frame', L('Riquadro attorno alla foto', 'Frame around the photo'), 0, 8, ' mm', .5) + row(L('Colore del riquadro', 'Frame colour'), col('frameColor')))}
       ${sec('scritta', L('Scritta', 'Caption'), `<input type="text" data-t="caption" maxlength="60" value="${esc(x.names ? '' : x.caption)}" ${x.names ? 'disabled' : ''} placeholder="${L('es. data o nome', 'e.g. date or name')}" aria-label="${L('Scritta', 'Caption')}"><label class="chk"><input type="checkbox" data-b="names" ${x.names ? 'checked' : ''}> ${L('Il nome del file', 'The file name')}</label>` + row(L('Dove', 'Where'), `<select data-s="capAt">${[['br', L('In basso a destra', 'Bottom right')], ['bc', L('In basso al centro', 'Bottom centre')], ['bl', L('In basso a sinistra', 'Bottom left')], ['under', L('Sotto la foto, sul bordo', 'Below the photo, on the border')]].map(([v, t]) => `<option value="${v}" ${v === x.capAt ? 'selected' : ''}>${t}</option>`).join('')}</select>`) + sld('capSize', L('Grandezza', 'Size'), 2, 20, ' mm', .5) + row(L('Colore', 'Colour'), col('capColor')))}
       ${sec('logo', L('Logo o firma', 'Logo or signature'), `<div class="lab-line"><label class="btn">${L('Scegli immagine…', 'Choose a picture…')}<input type="file" data-logo accept="image/png,image/webp,image/jpeg,image/svg+xml" hidden></label>${o.logo ? `<button type="button" class="btn" data-nologo>${L('Togli', 'Remove')}</button>` : ''}</div>` + (o.logo ? row(L('Dove', 'Where'), `<select data-s="logoAt">${LOGO_AT().map(([v, t]) => `<option value="${v}" ${v === o.logoAt ? 'selected' : ''}>${t}</option>`).join('')}</select>`) + sld('logoSize', L('Grandezza', 'Size'), 8, 60) : ''))}
@@ -239,7 +239,7 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
 
   // ---- «Migliora», una foto alla volta
   let busy = false; const gone = (p) => { p.gone = true; p.small.close(); if (p.best) p.best.im.close(); };
-  const paperWait = feats.includes('print-paper') ? Promise.all([paperInfo(d), srv('/colors', { fresh: true }).catch(() => ({}))]) : Promise.resolve(null), paperSoon = Promise.race([paperWait.catch(() => null), new Promise((r) => setTimeout(r, 6000))]);
+  const paperWait = feats.includes('print-paper') ? paperInfo(d) : Promise.resolve(null), paperSoon = Promise.race([paperWait.catch(() => null), new Promise((r) => setTimeout(r, 6000))]);
   async function better() {
     if (busy) return; busy = true; await paperSoon;
     try {
@@ -252,7 +252,7 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
     } catch (e) { if (alive() && !sending) { o.auto = ''; refresh(); toast(e.message, true); } }
     busy = false; if (alive()) sum();
   }
-  paperWait.then((r) => { if (!r || !alive()) return; const [p, all] = r; paperIs = p; const e = colorsOf(all, d.key, p.finish); curves = e && e.curves ? e.curves : null; if (adv) panel(); }).catch(() => {});
+  paperWait.then((r) => { if (!r || !alive()) return; paperIs = r; if (correct === null) correct = r.auto_fix; if (adv) panel(); }).catch(() => {});
 
   // ---- foto da aggiungere
   async function add(list) {
@@ -274,8 +274,8 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   $('#lab-go').onclick = async () => {
     if (sending) return; sending = true; openPop(''); $('#lab-go').disabled = true; remember(); o.dpi = dpiNow();
     const cache = new Map(), todo = photos.filter((p) => p.count), total = todo.length + direct.length, options = picks(); let n = 0, sent = 0;
-    const send = async (blob, name, media, times, fit = 'fill') => { if (!alive() || !$('#dlg').open) throw new Error(L('invio interrotto', 'sending stopped')); await srv(`/devices/${enc(d.key)}/print?client=${enc(S.me.name)}&name=${enc(name)}&settings=${enc(JSON.stringify({ copies: times, media: media || null, fit, options }))}`, { method: 'POST', body: blob, headers: { 'content-type': 'application/octet-stream' } }); sent += 1; };
-    const paintFull = async (p) => { msg(L(`Preparo la foto ${++n} di ${total}…`, `Preparing photo ${n} of ${total}…`)); return sheetCanvas(sheetOf(p), opts(p), cache, paperIs, correct ? curves : null); };
+    const send = async (blob, name, media, times, fit = 'fill') => { if (!alive() || !$('#dlg').open) throw new Error(L('invio interrotto', 'sending stopped')); await srv(`/devices/${enc(d.key)}/print?client=${enc(S.me.name)}&name=${enc(name)}&settings=${enc(JSON.stringify({ copies: times, media: media || null, fit, options, ...(paperIs && paperIs.fix ? { color_fix: !!correct } : {}) }))}`, { method: 'POST', body: blob, headers: { 'content-type': 'application/octet-stream' } }); sent += 1; };
+    const paintFull = async (p) => { msg(L(`Preparo la foto ${++n} di ${total}…`, `Preparing photo ${n} of ${total}…`)); return sheetCanvas(sheetOf(p), opts(p), cache, paperIs); };
     const name = (p) => fixName(p.name.replace(/\.[^.]+$/, ''));
     try {
       await paperSoon;

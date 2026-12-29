@@ -803,6 +803,7 @@ No log folder of the Epson or Fujifilm drivers.\n	Nenhuma pasta de registos dos 
 {}\n  driver: {}\n  port: {}\n	{}\n  controlador: {}\n  porta: {}\n
   state: {}\n	  estado: {}\n
 No DNP, Citizen, Epson or Fujifilm print queue.\n	Nenhuma fila de impressão DNP, Citizen, Epson ou Fujifilm.\n
+\nWindows print errors, last day\n\n	\nErros de impressão do Windows, último dia\n\n
 Print queues not read: {}\n	Filas de impressão não lidas: {}\n
 Not finished in time.\n	Não terminou a tempo.\n
 Photo printers of this PC\n\nLogs of the Epson and Fujifilm drivers\n\n{}\nPrint queues\n\n{}	Impressoras fotográficas deste PC\n\nRegistos dos controladores Epson e Fujifilm\n\n{}\nFilas de impressão\n\n{}
@@ -1053,6 +1054,9 @@ Light magenta	Magenta claro
 Magenta	Magenta
 Black	Preto
 Maintenance tank	Depósito de manutenção
+there is no paper in the printer, load the roll	não há papel na impressora, coloque o rolo
+the print is for the {} cm roll, the printer has the {} cm one	a impressão é para o rolo de {} cm, a impressora tem o de {} cm
+code {}, look at the printer screen	código {}, veja o ecrã da impressora
 {} is free	{} está livre
 You can use it now. This alert was for one time only.	Já o pode usar. Este aviso era só por uma vez.
 studio shooting is open with another camera: close it first	a fotografia em estúdio está aberta com outra câmara: feche-a primeiro
@@ -1109,6 +1113,7 @@ the server does not have the package for this system	o servidor não tem o pacot
 package received from the server with a different checksum: discarded	pacote recebido do servidor com soma diferente: descartado
 {} is not in the release	{} não está na versão publicada
 {}: checksum differs from the published one, not using it	{}: soma diferente da publicada, não é usado
+the photo did not arrive	a foto não chegou
 on Windows the virtual webcam is chosen with --to virtual (or virtual2)	no Windows a webcam virtual escolhe-se com --to virtual (ou virtual2)
 no virtual webcam: the v4l2loopback module is needed (Diagnostics → Virtual webcam → Repair)	nenhuma webcam virtual: é preciso o módulo v4l2loopback (Diagnóstico → Webcam virtual → Reparar)
 virtual webcam not available on this system: you can watch the webcam in the LanUSB window or record it with --record	webcam virtual não disponível neste sistema: pode ver a webcam na janela do LanUSB ou gravá-la com --record
@@ -1218,8 +1223,6 @@ Refresh	Atualizar
 Disconnected {} devices; favorites paused	{} dispositivos desligados; favoritos em pausa
 {} devices on {}	{} dispositivos em {}
  (this PC)	 (este PC)
-hide the blocked ones	ocultar os bloqueados
-show the blocked ones ({})	mostrar os bloqueados ({})
 No device matches this filter.	Nenhum dispositivo com este filtro.
 No shared devices on this server.	Nenhum dispositivo partilhado neste servidor.
 Resume favorites	Retomar favoritos
@@ -1266,6 +1269,7 @@ use a name you recognise at once, for example “Printer desk 2”.	dê-lhe um n
 What the device is: it decides which buttons its card shows.	O que é o dispositivo: decide os botões que aparecem na sua ficha.
 detected automatically.	detetado automaticamente.
 change it only if it was detected wrongly, for example a printer shown as “Other”.	mude só se foi mal detetado, por exemplo uma impressora vista como «Outro».
+Every photo printed by LanUSB goes through the correction found for the loaded paper. Prints from other programs do not change.	Cada foto impressa pelo LanUSB passa pela correção encontrada para o papel carregado. As impressões de outros programas não mudam.
 Whether the other PCs can use it.	Se os outros PC o podem usar.
 clients see it and use it.	os PC clientes veem-no e usam-no.
 only the server keeps it: clients do not see it and every request is refused.	fica só no servidor: os clientes não o veem e todos os pedidos são recusados.
@@ -1686,6 +1690,12 @@ Scanning	Digitalização
 Visible as a network scanner	Visível como scanner de rede
 Files	Ficheiros
 Read only	Só leitura
+from {} to {} out of 100	de {} para {} em 100
+{} paper from {} to {} out of 100	papel {} de {} para {} em 100
+Colours	Cores
+Correct the colours of all LanUSB prints	Corrigir as cores de todas as impressões do LanUSB
+Found with the colour check	Encontrada com o controlo de cores
+No correction yet. Find one in Tools → Colour check: print a sheet, read it with the scanner and repeat until the score stops rising.	Ainda sem correção. Encontra-se em Ferramentas → Controlo de cores: imprima uma folha, leia-a com o scanner e repita até a nota deixar de subir.
 Alerts	Avisos
 Ink, ribbon or paper out, errors	Tinta, fita ou papel esgotados, erros
 If there is an error	Se houver um erro
@@ -1699,6 +1709,7 @@ e.g. Room 1, Workshop	p. ex. Sala 1, Oficina
 Note for everyone	Nota para todos
 e.g. 6 × 8 in paper loaded	p. ex. papel 15 × 20 carregado
 Sharing	Partilha
+If you block it, it disappears from every client: it can only be unblocked on the server.	Se o bloquear, desaparece de todos os clientes: só se desbloqueia no servidor.
 Can be taken as physical USB	Pode ser usado como USB físico
 Only at certain times	Só a certas horas
 Outside these times new requests are refused; whoever is using it can finish.	Fora deste horário, os novos pedidos são recusados; quem o estiver a usar pode terminar.
@@ -2361,7 +2372,6 @@ A webcam shared with AutoShare is needed.	É precisa uma webcam partilhada com A
 Photos	Fotos
 What gets printed	O que se imprime
 Countdown	Contagem decrescente
-Colours	Cores
 Text	Texto
 e.g. Christmas party	p. ex. Festa de Natal
 Background	Fundo
@@ -2457,6 +2467,13 @@ copied here: no other PC connected	copiado aqui: nenhum outro PC ligado
 Waiting for another PC	À espera de outro PC
 copy something to try	copie algo para experimentar
 turn it on on the other PC too: LanUSB → Shared	ligue-a também no outro PC: LanUSB → Partilhados
+The sizes do not match: the sheet was printed on another size, or the driver fits it to the page.	As medidas não batem certo: a folha foi impressa noutro formato, ou o controlador ajusta-a à página.
+A 10 × 10 mm square comes out {} mm.	Um quadrado de 10 × 10 mm sai com {} mm.
+Everything comes out larger (+{}%): it happens with borderless printing.	Tudo sai maior (+{}%): acontece na impressão sem margens.
+Everything comes out smaller (−{}%).	Tudo sai mais pequeno (−{}%).
+The image is not stretched.	A imagem não está esticada.
+The image is stretched vertically (+{}%).	A imagem está esticada na altura (+{}%).
+The image is stretched horizontally (+{}%).	A imagem está esticada na largura (+{}%).
 red	vermelho
 orange	laranja
 yellow	amarelo
@@ -2472,10 +2489,15 @@ Greys are neutral.	Os cinzentos são neutros.
 Shadows lean towards {}.	As sombras puxam para {}.
 Black is not very deep.	O preto é pouco profundo.
 Some neighbouring greys look the same: detail is lost in shadows or highlights.	Alguns cinzentos vizinhos não se distinguem: perde-se detalhe nas sombras ou nas altas luzes.
+Colours are far from the expected ones: check the finish and colour profile in the driver, then correct from here.	As cores estão longe das esperadas: verifique o acabamento e o perfil de cor no controlador e depois corrija aqui.
 Colours are far from the expected ones: check nozzles, head and the chosen paper type.	As cores estão longe do esperado: verifique injetores, cabeça e tipo de papel escolhido.
+Starting the scanner…	A iniciar o scanner…
 scan cancelled	digitalização cancelada
 The scanner is busy: queued…	O scanner está ocupado: em fila…
-Scanning… {} s	A digitalizar… {} s
+Started: the scanner has been reading for {} s, about {} to go.	Começou: o scanner está a ler há {} s, faltam cerca de {}.
+Started: the scanner has been reading for {} s.	Começou: o scanner está a ler há {} s.
+Almost done: the scanner has been reading for {} s.	Quase pronto: o scanner está a ler há {} s.
+Scan finished: receiving the file…	Digitalização concluída: a receber o ficheiro…
 the scan did not arrive	a digitalização não chegou
 The server needs version 0.4.21	O servidor precisa da versão 0.4.21
 Needs an AutoShare printer	Precisa de uma impressora AutoShare
@@ -2484,33 +2506,69 @@ LanUSB prints a sheet of colours, reads it with the scanner and tells how the pr
 I already have the scan in a file	Já tenho a digitalização num ficheiro
 Print the sheet	Imprimir a folha
 On 10 × 15 paper or larger, without trimming it. If it is inkjet let it dry for a couple of minutes.	Em papel 10 × 15 ou maior, sem a recortar. Se for a tinta, deixe secar uns minutos.
-Print the colour sheet	Imprimir a folha de cores
 Read it	Ler
-Place it face down on the glass, any way round. Turn off the scanner’s automatic corrections, if it has any.	Coloque-a virada para baixo no vidro, em qualquer sentido. Desligue as correções automáticas do scanner, se as tiver.
+Face down on the glass, any way round. Cover it with a fresh white A4 sheet over the whole glass: the inside of the lid yellows and spoils the reading. Turn off the scanner’s automatic corrections.	Virada para baixo no vidro, em qualquer sentido. Cubra-a com uma folha A4 branca nova sobre todo o vidro: o fundo da tampa amarelece e falseia a leitura. Desligue as correções automáticas do scanner.
 Read the sheet	Ler a folha
 {} paper	Papel {}
 profile {}	perfil {}
 no colour profile found: judged without one	nenhum perfil de cor encontrado: avalia-se sem ele
 reference of {}	referência de {}
-correction on	correção ativa
-Print the sheet with the correction on? It shows whether it works. If you cancel it is printed without.	Imprimir a folha com a correção ativa? Mostra se funciona. Se cancelar, sai sem correção.
- · with correction	 · com correção
+ · check	 · verificação
+ · sheet {}	 · folha {}
 Colour sheet.png	Folha de cores.png
+Print corrected sheet no. {}	Imprimir a folha corrigida n.º {}
+Print the colour sheet	Imprimir a folha de cores
+sheet {}	folha {}
+at first	no início
+Now {}, {} before. It can still get better: print corrected sheet no. {} and read it.	Agora {}, antes {}. Ainda pode melhorar: imprima a folha corrigida n.º {} e leia-a.
+Correction ready: print corrected sheet no. 1 and read it. It goes on until the score stops rising.	Correção pronta: imprima a folha corrigida n.º 1 e leia-a. Continua até a nota deixar de subir.
+Final value reached: from {} to {}.	Valor final alcançado: de {} para {}.
+Final value reached: from {} to {}. More sheets do not improve it.	Valor final alcançado: de {} para {}. Mais folhas não o melhoram.
+The correction does not improve this printer: it prints without one.	A correção não melhora esta impressora: imprime sem ela.
+Applied to all LanUSB prints on this paper.	Aplicada a todas as impressões do LanUSB neste papel.
+Apply to all prints	Aplicar a todas as impressões
+Good enough: keep {}	Chega assim: manter {}
+Print a check sheet	Imprimir uma folha de verificação
+Stop applying it	Deixar de a aplicar
+Start over	Recomeçar
+From now on every LanUSB print on this paper comes out corrected.	A partir de agora cada impressão do LanUSB neste papel sai corrigida.
+Start over? The correction found for this paper is deleted.	Recomeçar? A correção encontrada para este papel é apagada.
+Reading colours and sizes…	A ler cores e medidas…
 Image not readable: use a JPEG or PNG file.	Imagem ilegível: use um ficheiro JPEG ou PNG.
 I cannot find the sheet: check that all four black squares in the corners are visible.	Não encontro a folha: verifique se os quatro quadrados pretos dos cantos estão visíveis.
+Sizes	Medidas
+The sheet is distorted or photographed: sizes need a scan.	A folha está deformada ou fotografada: para as medidas é preciso uma digitalização.
+What dpi is the scan?	A quantos dpi é a digitalização?
+To know whether it comes out larger or smaller too, print a new sheet from here.	Para saber também se sai maior ou menor, imprima uma folha nova a partir daqui.
+Expected	Prevista
+Measured	Medida
+Difference	Diferença
+Width	Largura
+Height	Altura
+On this format sizes are already corrected in “Print photos”, on this sheet too.	Neste formato as medidas já são corrigidas em «Imprimir fotos», também nesta folha.
+Update the size correction	Atualizar a correção das medidas
+Correct the sizes	Corrigir as medidas
+Do not correct sizes	Não corrigir as medidas
+The scanner itself is a few thousandths off: below 0.5% the size is right.	O próprio scanner erra alguns milésimos: abaixo de 0,5% a medida está certa.
+The correction holds: it was {}, now {}.	A correção mantém-se: era {}, agora {}.
+The printer has changed since it was found: it was {}, now {}. Better start over.	A impressora mudou desde então: era {}, agora {}. É melhor recomeçar.
+This is sheet no. {}: no. {} is needed now.	Esta é a folha n.º {}: agora é precisa a n.º {}.
+This is the sheet without correction: no. {} is needed now.	Esta é a folha sem correção: agora é precisa a n.º {}.
+This sheet belongs to a finished search: to look for a new correction print one without it.	Esta folha é de uma procura terminada: para procurar outra correção imprima uma sem ela.
+Around the sheet the scanner sees yellowish: cover it with a white A4 sheet reaching the edges of the glass and read it again.	À volta da folha o scanner vê amarelado: cubra-a com uma folha A4 branca até às bordas do vidro e leia-a de novo.
+Around the sheet the scanner sees dark: cover it with a white A4 sheet reaching the edges of the glass and read it again.	À volta da folha o scanner vê escuro: cubra-a com uma folha A4 branca até às bordas do vidro e leia-a de novo.
 out of 100	em 100
 Colours read from the sheet	Cores lidas da folha
 Compare with	Comparar com
 No reference	Nenhuma referência
 paper	papel
+Correct to match the reference	Corrigir como a referência
+Correct automatically	Corrigir automaticamente
 Replace the reference	Substituir a referência
 Keep as the reference	Guardar como referência
-Correct this printer	Corrigir esta impressora
-Remove the correction	Remover a correção
-A scanner is not a measuring instrument: the score is indicative, comparing sheets read with the same scanner is reliable. The correction is gentle, applies to this printer and this paper and is used by “Print photos”.	Um scanner não é um instrumento de medida: a nota é indicativa, comparar folhas lidas com o mesmo scanner é fiável. A correção é ligeira, vale para esta impressora e este papel e aplica-se em «Imprimir fotos».
+A scanner is not a measuring instrument: the score is indicative, comparing sheets read with the same scanner is reliable. The correction applies to this printer and this paper, only for prints that go through LanUSB. Without a reference it fixes casts and colours, not brightness.	Um scanner não é um instrumento de medida: a nota é indicativa, a comparação entre folhas lidas com o mesmo scanner é fiável. A correção vale para esta impressora e este papel, só para as impressões que passam pelo LanUSB. Sem uma referência corrige dominantes e cores, não a luminosidade.
 Reference saved	Referência guardada
-Correction saved: “Print photos” uses it from now on. Print the sheet again to see the difference.	Correção guardada: «Imprimir fotos» usa-a a partir de agora. Imprima de novo a folha para ver a diferença.
-Correction removed	Correção removida
+From now on sizes are corrected in “Print photos” on this format.	A partir de agora as medidas são corrigidas em «Imprimir fotos» neste formato.
 One mouse and keyboard for several PCs	Um rato e um teclado para vários PC
 The pointer moves from one PC to the next by crossing the screen edge.	O ponteiro passa de um PC para outro ao atravessar a margem do ecrã.
 The server needs an update for this.	O servidor precisa de ser atualizado para isto.
@@ -3462,6 +3520,7 @@ Scanner: up to {} dpi, glass {} × {} cm.	Scanner: até {} ppp, vidro {} × {} c
 I cannot find the original: drag on the glass to choose the area.	Não encontro o original: arraste sobre o vidro para escolher a área.
 Your turn: place the original on the glass.	É a sua vez: coloque o original no vidro.
 Queued{}…	Na fila{}…
+Scanning… {} s	A digitalizar… {} s
 preview did not arrive	a pré-visualização não chegou
 Area found: move it or change it by dragging the corners.	Área encontrada: mova-a ou altere-a arrastando os cantos.
 Drag on the glass to choose the area, or scan everything.	Arraste sobre o vidro para escolher a área, ou digitalize tudo.

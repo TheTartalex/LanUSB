@@ -213,11 +213,17 @@ fn turn(px: &[u8], w: usize, h: usize, ch: usize, o: u8) -> (Vec<u8>, usize, usi
 /// Copia dritta e in sRGB accanto al file; `None` se va già bene così (o se
 /// non è un JPEG che sappiamo leggere: ci pensa il driver).
 pub fn for_cups(file: &Path) -> Option<PathBuf> {
+    prepare(file, None)
+}
+
+/// Come [`for_cups`], con la correzione dei colori della stampante: allora il
+/// file si rifà sempre. `None` se non serve o se non è un JPEG leggibile.
+pub fn prepare(file: &Path, fix: Option<&crate::color_fix::Lut>) -> Option<PathBuf> {
     let mut start = Vec::new();
     std::io::Read::read_to_end(&mut std::io::Read::take(std::fs::File::open(file).ok()?, 4 << 20), &mut start).ok()?;
     let h = head(&start)?;
     let color = matrix_profile(&h.icc).map(ToSrgb::new).filter(|c| !c.same());
-    if h.orientation == 1 && color.is_none() {
+    if h.orientation == 1 && color.is_none() && fix.is_none() {
         return None;
     }
     drop(start);
@@ -233,6 +239,11 @@ pub fn for_cups(file: &Path) -> Option<PathBuf> {
     if let (Some(c), 3) = (&color, ch) {
         px.chunks_exact_mut(3).for_each(|p| p.copy_from_slice(&c.pixel([p[0], p[1], p[2]])));
     }
+    // Una foto in bianco e nero diventa a colori: i grigi si correggono anche loro.
+    let (mut px, ch, kind) = if fix.is_some() && ch == 1 { (px.iter().flat_map(|v| [*v; 3]).collect(), 3, jpeg_encoder::ColorType::Rgb) } else { (px, ch, kind) };
+    if let Some(f) = fix {
+        f.apply(&mut px);
+    }
     let (px, w, h_) = turn(&px, usize::from(i.width), usize::from(i.height), ch, h.orientation);
     let out = file.with_extension("dritta.jpg");
     let mut e = jpeg_encoder::Encoder::new_file(&out, 97).ok()?;
@@ -242,7 +253,7 @@ pub fn for_cups(file: &Path) -> Option<PathBuf> {
         tracing::warn!("foto non raddrizzata prima della stampa: {e}");
         return None;
     }
-    tracing::info!("foto preparata per la stampa: orientamento {}{}", h.orientation, if color.is_some() { ", colori portati in sRGB" } else { "" });
+    tracing::info!("foto preparata per la stampa: orientamento {}{}{}", h.orientation, if color.is_some() { ", colori portati in sRGB" } else { "" }, if fix.is_some() { ", correzione della stampante" } else { "" });
     Some(out)
 }
 

@@ -599,11 +599,27 @@ stampa 3D. Per i programmi (Arduino IDE, PrusaSlicer, LightBurn) serve invece
   rilascia (la spunta in basso la disattiva). Sempre in primo piano con Chrome ed Edge; con gli
   altri browser è una finestra normale.
 - **Controllo dei colori** (Strumenti): stampa un foglio con 96 colori, lo legge con lo
-  scanner e dà un voto a grigi, neri e colori. Un foglio si può tenere come campione,
-  per vedere se la stampante cambia o per avvicinarne due fra loro con una correzione
-  leggera, che vale per quella stampante e quella carta in «Stampa foto». Uno scanner
-  non è uno strumento di misura: il confronto fra fogli letti con lo stesso scanner è
-  affidabile, il voto da solo è indicativo.
+  scanner e dà un voto alla stampante. Tenendo un foglio come campione si vede se cambia nel
+  tempo o si avvicinano due stampanti fra loro.
+- **Correzione automatica dei colori** (dalla 0.4.24): dopo la prima lettura «Correggi in
+  automatico» calcola la correzione e stampa il foglio corretto; si rilegge e si ripete, un
+  foglio alla volta, finché il voto smette di salire (ogni foglio porta il suo numero: uno
+  letto fuori posto non conta). Il foglio migliore è il valore finale. «Applica a tutte le
+  stampe», o l'interruttore nelle impostazioni della stampante, lo fa usare a ogni foto che
+  passa da LanUSB: Stampa foto, ordini, cabina, cartelle, ristampe. Le stampe degli altri
+  programmi non cambiano. Vale per la carta con cui è stata trovata, e in «Stampa foto» si
+  toglie per una stampa sola. Senza un campione corregge dominanti e colori, non la
+  luminosità, che dipende anche dallo scanner.
+- **Misure di stampa** (dalla 0.4.24): dallo stesso foglio dei colori LanUSB ricava anche
+  quanto la stampante ingrandisce in larghezza e in altezza, se stira l'immagine e quanto
+  esce davvero un quadrato di 10 × 10 mm. «Correggi le misure» vale per quella stampante, quella
+  carta e quel formato in «Stampa foto»: fototessere, tessere e misure libere escono a
+  misura; alle foto a tutta pagina si toglie solo lo stiramento, così restano senza bordi.
+  Serve una scansione (non una foto); lo scanner stesso sbaglia di qualche millesimo.
+- **Durante la lettura** una barra dice se lo scanner è in coda, è partito o ha quasi finito:
+  i driver non danno l'avanzamento, il tempo è quello dell'ultima lettura con lo stesso
+  scanner. Sul foglio va messo un A4 bianco che copra tutto il vetro: se attorno si vede il
+  fondo giallino o scuro del coperchio, LanUSB lo segnala.
 - **Avvisi delle stampanti e degli scanner**: nelle impostazioni del dispositivo,
   «Avvisi», si sceglie chi riceve la notifica quando finisce un inchiostro, il
   nastro o la carta, o quando c'è un errore: chi lo sta usando, tutti i PC

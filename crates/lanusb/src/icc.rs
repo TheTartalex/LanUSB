@@ -307,6 +307,39 @@ pub fn find(said: Option<&str>, driver: &str, finish: Option<&str>) -> Option<(S
     None
 }
 
+/// Che carta c'è sotto: superficie e, se si trova il profilo colore del
+/// driver, il nero più scuro e come cambiano i colori.
+#[derive(serde::Serialize, Default, Clone)]
+pub struct Paper {
+    pub finish: Option<&'static str>,
+    pub paper: Option<String>,
+    pub profile: Option<String>,
+    pub black: Option<f64>,
+    /// Tabella 17×17×17 da sRGB a sRGB stampato, in base64.
+    pub table: Option<String>,
+}
+
+/// La carta di una coda di stampa (bloccante).
+pub fn paper_of(queue: &str) -> Paper {
+    use base64::Engine as _;
+    let mut out = Paper::default();
+    let driver = lanusb_core::spooler::windows_queue_state(queue).map(|q| q.driver).unwrap_or_else(|| queue.replace('_', " "));
+    let mut said = None;
+    if let Some((r, _)) = crate::surelab::is_one(&driver).then(|| crate::surelab::status(&driver)).flatten() {
+        out.paper = r.paper.map(|p| p.2).filter(|n| !n.is_empty());
+        out.finish = out.paper.as_deref().and_then(crate::surelab::finish);
+        // Il profilo dell'ultima stampa vale solo per la stessa superficie.
+        said = r.profile.filter(|p| out.finish.is_none() || crate::surelab::finish(p) == out.finish);
+    }
+    if let Some((name, p)) = find(said.as_deref(), &driver, out.finish) {
+        out.finish = out.finish.or_else(|| crate::surelab::finish(&name));
+        out.black = Some(p.black());
+        out.table = Some(base64::engine::general_purpose::STANDARD.encode(p.table()));
+        out.profile = Some(name);
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

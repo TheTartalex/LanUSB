@@ -1022,6 +1022,12 @@ impl Server {
         self.images.token(&key.0)
     }
 
+    /// La richiesta arriva dal PC server: da solo, o con la sua stessa identità
+    /// passando dall'indirizzo di rete.
+    fn at_server(&self, addr: &SocketAddr, who: &Option<axum::Extension<AuthClient>>) -> bool {
+        addr.ip().is_loopback() || who.as_ref().is_none_or(|w| w.0.id == self.identity.id())
+    }
+
     fn device_view(&self, key: &DeviceKey, e: &DeviceEntry, now: Millis) -> DeviceView {
         DeviceView {
             key: key.clone(),
@@ -1245,13 +1251,15 @@ async fn info(State(s): State<Arc<Server>>) -> Json<ServerInfo> {
 
 /// Vedi [`ServerInfo::features`]. Con `manage` i client abbinati aprono le
 /// impostazioni dei dispositivi e creano il pacchetto dei log.
-pub const FEATURES: &[&str] = &["zstd", "range", "chunks", "zip", "patches", "video-adaptive", "scan-split", "print-caps", "feeder-all", "post", "probe", "wake", "usage", "exchange-chunks", "timelapse", "hooks", "clip", "thumb", "restart", "desk", "cast", "motion", "guests", "serial", "reprint", "tether", "disktest", "groups", "tablets", "shop", "choice", "forget", "alerts", "print-paper", "lent-supplies"];
+pub const FEATURES: &[&str] = &["zstd", "range", "chunks", "zip", "patches", "video-adaptive", "scan-split", "print-caps", "feeder-all", "post", "probe", "wake", "usage", "exchange-chunks", "timelapse", "hooks", "clip", "thumb", "restart", "desk", "cast", "motion", "guests", "serial", "reprint", "tether", "disktest", "groups", "tablets", "shop", "choice", "forget", "alerts", "print-paper", "lent-supplies", "color-fix"];
 
-async fn devices(State(s): State<Arc<Server>>) -> Json<Vec<DeviceView>> {
+async fn devices(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInfo<SocketAddr>, who: Option<axum::Extension<AuthClient>>) -> Json<Vec<DeviceView>> {
     let now = s.now();
+    // I dispositivi bloccati li vede solo chi è davanti al server.
+    let here = s.at_server(&addr, &who);
     let mut v: Vec<DeviceView> = {
         let g = s.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        g.devices.iter().map(|(k, e)| s.device_view(k, e, now)).collect()
+        g.devices.iter().filter(|(_, e)| here || e.settings.mode != Mode::Disabled).map(|(k, e)| s.device_view(k, e, now)).collect()
     };
     // Fotocamere e microfoni dei telefoni collegati alla pagina web.
     v.extend(s.portal.device_views());
@@ -2018,6 +2026,7 @@ impl Server {
             name: e.settings.display_name.clone().filter(|n| !n.trim().is_empty()).unwrap_or_else(|| e.info.description.clone()),
             busid: e.info.busid.clone(),
             scanner_id: e.settings.scanner_id.clone(),
+            color_fix: e.settings.color_fix,
             printer_queue: e.settings.printer_queue.clone(),
             print_presets: e.settings.print_presets.clone(),
             paused: e.arbiter.holder_client().is_some(),
@@ -2278,7 +2287,10 @@ impl Server {
         let queue_paused = self.queue_paused(&queue).await;
         let autoshare = self.jobs.print_refs();
         let mut w = self.print_watch.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        Ok(crate::printq::view(&mut w, crate::printq::ViewInput { queue: &queue, device_name: &name, jobs, now: unix_now(), by, autoshare: &autoshare, loaned, queue_paused }))
+        let mut v = crate::printq::view(&mut w, crate::printq::ViewInput { queue: &queue, device_name: &name, jobs, now: unix_now(), by, autoshare: &autoshare, loaned, queue_paused });
+        // Le stampe di LanUSB: qui si sa anche perché sono ferme.
+        v.explain(|id| self.jobs.note(id));
+        Ok(v)
     }
 
     /// Controllo delle code di stampa del sistema: i lavori rimasti in errore
@@ -2379,7 +2391,7 @@ struct EventsQuery {
     ext: u32,
 }
 
-async fn list_events(State(s): State<Arc<Server>>, who: Option<axum::Extension<AuthClient>>, Query(q): Query<EventsQuery>) -> Json<crate::events::EventPage> {
+async fn list_events(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInfo<SocketAddr>, who: Option<axum::Extension<AuthClient>>, Query(q): Query<EventsQuery>) -> Json<crate::events::EventPage> {
     let me = requester(&who, q.client.as_deref());
     if let Some(c) = me.as_deref().filter(|_| q.ext >= 2) {
         s.logs.listening(c);
@@ -2392,6 +2404,11 @@ async fn list_events(State(s): State<Arc<Server>>, who: Option<axum::Extension<A
     if q.ext < 1 {
         use crate::events::EventKind as K;
         page.events.retain(|e| !matches!(e.kind, K::PrinterAlert { .. } | K::Plugged | K::Unplugged | K::Motion { .. } | K::Guest { .. }));
+    }
+    // Dei dispositivi bloccati i client non sanno niente.
+    if !s.at_server(&addr, &who) {
+        let g = s.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        page.events.retain(|e| g.devices.get(&DeviceKey(e.device.clone())).is_none_or(|d| d.settings.mode != Mode::Disabled));
     }
     if q.ext < 2 {
         page.events.retain(|e| !matches!(e.kind, crate::events::EventKind::LogRequest { .. }));
@@ -2568,15 +2585,9 @@ async fn printer_supplies(State(s): State<Arc<Server>>, Path(key): Path<String>)
     Ok(Json(s.printer_state(&queue, age).await.and_then(|v| serde_json::to_value(v).ok()).unwrap_or_else(empty)))
 }
 
-/// Campioni e correzioni dei colori: stampante → carta → dati (`colori.json`).
-type Colors = std::collections::BTreeMap<String, std::collections::BTreeMap<String, serde_json::Value>>;
-
-fn colors_read(s: &Server) -> Colors {
-    std::fs::read(s.cfg.data_dir.join("colori.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
-}
-
-async fn colors_get(State(s): State<Arc<Server>>) -> Json<Colors> {
-    Json(tokio::task::spawn_blocking(move || colors_read(&s)).await.unwrap_or_default())
+/// Campioni e correzioni dei colori ([`crate::color_fix`]).
+async fn colors_get(State(s): State<Arc<Server>>) -> Json<crate::color_fix::Colors> {
+    Json(tokio::task::spawn_blocking(move || crate::color_fix::read(&s.cfg.data_dir)).await.unwrap_or_default())
 }
 
 #[derive(serde::Deserialize)]
@@ -2587,15 +2598,16 @@ struct ColorsQuery {
 async fn colors_put(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInfo<SocketAddr>, who: Option<axum::Extension<AuthClient>>, Path(key): Path<String>, Query(q): Query<ColorsQuery>, Json(v): Json<serde_json::Value>) -> ApiResult<()> {
     let by = may_manage(&s, &addr, &who)?;
     let known = s.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner).devices.contains_key(&DeviceKey(key.clone()));
-    let curves = |c: &serde_json::Value| c.as_array().is_some_and(|c| c.len() == 3 && c.iter().all(|c| c.as_array().is_some_and(|c| (2..=64).contains(&c.len()) && c.iter().all(|n| n.as_f64().is_some_and(|n| (0.0..=255.0).contains(&n))))));
-    let good = known && ["any", "gloss", "satin", "matte"].contains(&q.paper.as_str()) && v.is_object() && v.to_string().len() <= 32 << 10 && v.get("curves").is_none_or(|c| c.is_null() || curves(c));
+    // La correzione e quella in prova: tabelle 17×17×17 in base64.
+    let lut = |c: Option<&serde_json::Value>| c.is_none_or(|c| c.is_null() || c.as_str().is_some_and(|c| crate::color_fix::Lut::parse(c).is_some()));
+    let good = known && ["any", "gloss", "satin", "matte"].contains(&q.paper.as_str()) && v.is_object() && v.to_string().len() <= 64 << 10 && lut(v.get("lut")) && lut(v.get("trial").and_then(|t| t.get("lut")));
     if !good {
         return err(StatusCode::BAD_REQUEST, lanusb_core::tr!("dati dei colori non validi", "invalid colour data"));
     }
     static ONE: Mutex<()> = Mutex::new(());
     let done = tokio::task::spawn_blocking(move || {
         let _one = ONE.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        let mut all = colors_read(&s);
+        let mut all = crate::color_fix::read(&s.cfg.data_dir);
         all.entry(key.clone()).or_default().insert(q.paper.clone(), v);
         let path = s.cfg.data_dir.join("colori.json");
         let tmp = path.with_extension("tmp");
@@ -2631,40 +2643,28 @@ async fn lent_supplies(State(s): State<Arc<Server>>, who: Option<axum::Extension
     Ok(Json(()))
 }
 
-/// Che carta c'è sotto: superficie e, se si trova il profilo colore del
-/// driver, il nero più scuro e come cambiano i colori ([`crate::icc`]).
-#[derive(serde::Serialize, Default, Clone)]
+#[derive(serde::Serialize, Default)]
 struct PrintPaper {
-    finish: Option<&'static str>,
-    paper: Option<String>,
-    profile: Option<String>,
-    black: Option<f64>,
-    /// Tabella 17×17×17 da sRGB a sRGB stampato, in base64.
-    table: Option<String>,
+    #[serde(flatten)]
+    paper: crate::icc::Paper,
+    /// C'è una correzione dei colori per questa carta, e si applica da sola.
+    fix: bool,
+    auto_fix: bool,
+    /// Misure lette dallo scanner per formato: quanto ingrandisce la stampante.
+    sizes: serde_json::Value,
 }
 
+/// Che carta c'è sotto e se ha una correzione dei colori.
 async fn print_paper(State(s): State<Arc<Server>>, who: Option<axum::Extension<AuthClient>>, Path(key): Path<String>, Query(q): Query<JobClientQuery>) -> ApiResult<PrintPaper> {
     let client = requester(&who, q.client.as_deref()).unwrap_or_default();
     let (dev, _) = s.job_target(&key, &client, JobKind::Print)?;
     let Some(queue) = dev.printer_queue else { return Ok(Json(PrintPaper::default())) };
     let done = tokio::task::spawn_blocking(move || {
-        use base64::Engine as _;
-        let mut out = PrintPaper::default();
-        let driver = lanusb_core::spooler::windows_queue_state(&queue).map(|q| q.driver).unwrap_or_else(|| queue.replace('_', " "));
-        let mut said = None;
-        if let Some((r, _)) = crate::surelab::is_one(&driver).then(|| crate::surelab::status(&driver)).flatten() {
-            out.paper = r.paper.map(|p| p.2).filter(|n| !n.is_empty());
-            out.finish = out.paper.as_deref().and_then(crate::surelab::finish);
-            // Il profilo dell'ultima stampa vale solo per la stessa superficie.
-            said = r.profile.filter(|p| out.finish.is_none() || crate::surelab::finish(p) == out.finish);
-        }
-        if let Some((name, p)) = crate::icc::find(said.as_deref(), &driver, out.finish) {
-            out.finish = out.finish.or_else(|| crate::surelab::finish(&name));
-            out.black = Some(p.black());
-            out.table = Some(base64::engine::general_purpose::STANDARD.encode(p.table()));
-            out.profile = Some(name);
-        }
-        out
+        let paper = crate::icc::paper_of(&queue);
+        let all = crate::color_fix::read(&s.cfg.data_dir);
+        let fix = crate::color_fix::Lut::of(&all, &key, paper.finish).is_some();
+        let sizes = all.get(&key).and_then(|m| m.get(paper.finish.unwrap_or("any"))).and_then(|e| e.get("sizes")).cloned().unwrap_or_default();
+        PrintPaper { paper, fix, auto_fix: dev.color_fix, sizes }
     });
     Ok(Json(done.await.unwrap_or_default()))
 }

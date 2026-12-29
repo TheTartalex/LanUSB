@@ -257,12 +257,12 @@ mod win {
     }
 
     /// Il formato con cui passare da qui: a misura, o uno del driver quando ci
-    /// sono sue voci da impostare. `None`: basta la strada normale.
+    /// sono sue voci o il tipo di carta da impostare. `None`: basta la strada normale.
     pub fn size_for(queue: &str, s: &PrintSettings) -> Option<Size> {
         if let Some(c) = s.media.as_deref().and_then(super::custom) {
             return Some(Size::Custom(c));
         }
-        if s.options.is_empty() {
+        if s.options.is_empty() && s.media_type.is_none() {
             return None;
         }
         let Some(m) = s.media.as_deref() else { return Some(Size::Default) };

@@ -87,6 +87,10 @@ pub struct DeviceSettings {
     /// (stampanti e scanner).
     #[serde(default, skip_serializing_if = "AlertsTo::is_default")]
     pub alerts: AlertsTo,
+    /// Applica a ogni stampa di LanUSB la correzione trovata con il foglio dei
+    /// colori (stampanti).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub color_fix: bool,
     /// Versione delle regole predefinite con cui è stato salvato (0 = prima
     /// della 0.4.3), per aggiornare solo i valori mai scelti a mano.
     #[serde(default)]
@@ -168,6 +172,7 @@ impl DeviceSettings {
             note: None,
             hours: None,
             alerts: AlertsTo::default(),
+            color_fix: false,
             policy_rev: POLICY_REV,
         }
     }

@@ -42,11 +42,15 @@ pub struct PrintSettings {
     /// fanno due per volta e le tagliano (Windows).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub pages: bool,
+    /// Correzione dei colori della stampante: `None` = come nelle impostazioni
+    /// del dispositivo.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub color_fix: Option<bool>,
 }
 
 impl Default for PrintSettings {
     fn default() -> Self {
-        Self { copies: 1, preset: None, media: None, fit: None, options: BTreeMap::new(), media_type: None, pages: false }
+        Self { copies: 1, preset: None, media: None, fit: None, options: BTreeMap::new(), media_type: None, pages: false, color_fix: None }
     }
 }
 
@@ -69,6 +73,7 @@ impl PrintSettings {
         }
         out.media_type = self.media_type.or(out.media_type);
         out.pages |= self.pages;
+        out.color_fix = self.color_fix.or(out.color_fix);
         out.options.extend(self.options.clone());
         Ok(out)
     }

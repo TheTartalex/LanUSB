@@ -81,6 +81,8 @@ pub mod updater;
 pub mod storage;
 pub mod supervise;
 pub mod stream;
+pub mod color_fix;
+pub mod userprint;
 pub mod usersession;
 pub mod vcam;
 pub mod video;

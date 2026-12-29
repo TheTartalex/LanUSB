@@ -223,6 +223,7 @@ pub fn apply(r: &Reading, age: u64, st: &mut PrinterStatus) {
                 st.state = Some("stopped".into());
                 add(match r.event {
                     _ if r.no_paper => "media-needed-error".into(),
+                    Some(NO_PAPER) => "media-needed-error".into(),
                     Some(n) => format!("fault-{n}-error"),
                     None => "other-error".into(),
                 });
@@ -232,6 +233,29 @@ pub fn apply(r: &Reading, age: u64, st: &mut PrinterStatus) {
     }
     let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(0, |d| d.as_secs());
     st.read_at = Some(now.saturating_sub(age));
+}
+
+/// Il codice con cui la stampante dice che non c'è carta: compare a ogni
+/// cambio di rotolo e passa quando il nuovo è pronto.
+const NO_PAPER: u32 = 21301;
+
+/// Perché la stampante tiene fermo un lavoro largo `want` millimetri.
+pub fn why(r: &Reading, age: u64, want: Option<f64>) -> Option<String> {
+    let cm = |mm: f64| format!("{:.1}", mm / 10.0).replace('.', tr!(",", "."));
+    if age <= FRESH && (r.no_paper || (r.status == Some(2) && r.event == Some(NO_PAPER))) {
+        return Some(tr!("nella stampante non c'è carta, rimetti il rotolo", "there is no paper in the printer, load the roll").into());
+    }
+    if let (Some(w), Some((have, _, _))) = (want, &r.paper) {
+        let have = f64::from(*have);
+        if (w - have).abs() > 2.0 {
+            return Some(tr!(
+                format!("la stampa è per il rotolo da {} cm, nella stampante c'è quello da {} cm", cm(w), cm(have)),
+                format!("the print is for the {} cm roll, the printer has the {} cm one", cm(w), cm(have))
+            ));
+        }
+    }
+    let n = r.event.filter(|_| age <= FRESH && r.status == Some(2))?;
+    Some(tr!(format!("codice {n}, guarda lo schermo della stampante"), format!("code {n}, look at the printer screen")))
 }
 
 /// Legge i log più recenti della cartella finché trova carta o inchiostri.
@@ -336,11 +360,11 @@ mod tests {
         apply(&r, 86_400, &mut st);
         assert_eq!(st.reasons, ["marker-supply-low-warning", "marker-waste-almost-full-warning"]);
         assert_eq!(st.state.as_deref(), Some("idle"));
-        // Con la carta montata resta il codice dell'errore.
+        // Il codice «senza carta» si dice a parole anche mentre il rotolo si carica.
         let r = Reading { no_paper: false, paper: Some((102, 250, String::new())), ..r };
         let mut st = PrinterStatus::default();
         apply(&r, 3, &mut st);
-        assert!(st.reasons.contains(&"fault-21301-error".into()) && st.reasons.contains(&"media-low-warning".into()), "{:?}", st.reasons);
+        assert!(st.reasons.contains(&"media-needed-error".into()) && st.reasons.contains(&"media-low-warning".into()), "{:?}", st.reasons);
     }
 
     #[test]
@@ -356,6 +380,20 @@ mod tests {
         assert_eq!(parse(&t).swapped, None);
         let t = t + &line("16:42:00.000", "CData::GetReasonableOutputProfile", "out_strFileName:Epson SL-D800 Photo Paper (Glossy).icc");
         assert_eq!(parse(&t).profile.as_deref(), Some("Epson SL-D800 Photo Paper (Glossy).icc"));
+    }
+
+    #[test]
+    fn why_a_job_is_stopped() {
+        let r = Reading { status: Some(4), kind: Some(723), paper: Some((102, 5561, "Epson SLP-SP Luster".into())), ..Default::default() };
+        // Il rotolo giusto, anche un po' più largo della stampa: niente da dire.
+        assert_eq!(why(&r, 5, Some(102.0)), None);
+        assert_eq!(why(&r, 5, None), None);
+        let t = why(&r, 5, Some(152.0)).unwrap();
+        assert!(t.contains("15") && t.contains("10"), "{t}");
+        let empty = Reading { status: Some(2), event: Some(NO_PAPER), ..Default::default() };
+        assert!(why(&empty, 5, Some(102.0)).is_some());
+        assert_eq!(why(&empty, 5000, Some(102.0)), None, "letto troppo tempo fa");
+        assert!(why(&Reading { status: Some(2), event: Some(777), ..Default::default() }, 5, None).unwrap().contains("777"));
     }
 
     #[test]

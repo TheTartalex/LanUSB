@@ -790,6 +790,7 @@ No log folder of the Epson or Fujifilm drivers.\n	Geen logmap van de stuurprogra
 {}\n  driver: {}\n  port: {}\n	{}\n  stuurprogramma: {}\n  poort: {}\n
   state: {}\n	  status: {}\n
 No DNP, Citizen, Epson or Fujifilm print queue.\n	Geen afdrukwachtrij van DNP, Citizen, Epson of Fujifilm.\n
+\nWindows print errors, last day\n\n	\nAfdrukfouten van Windows, afgelopen dag\n\n
 Print queues not read: {}\n	Afdrukwachtrijen niet gelezen: {}\n
 Not finished in time.\n	Niet op tijd klaar.\n
 Photo printers of this PC\n\nLogs of the Epson and Fujifilm drivers\n\n{}\nPrint queues\n\n{}	Fotoprinters van deze pc\n\nLogboeken van de stuurprogramma’s van Epson en Fujifilm\n\n{}\nAfdrukwachtrijen\n\n{}
@@ -1039,6 +1040,9 @@ Light magenta	Lichtmagenta
 Magenta	Magenta
 Black	Zwart
 Maintenance tank	Onderhoudstank
+there is no paper in the printer, load the roll	er zit geen papier in de printer, plaats de rol
+the print is for the {} cm roll, the printer has the {} cm one	de afdruk is voor de rol van {} cm, in de printer zit die van {} cm
+code {}, look at the printer screen	code {}, kijk op het scherm van de printer
 {} is free	{} is vrij
 You can use it now. This alert was for one time only.	Je kunt het nu gebruiken. Deze melding gold maar één keer.
 studio shooting is open with another camera: close it first	studiofotografie is open met een andere camera: sluit die eerst
@@ -1095,6 +1099,7 @@ the server does not have the package for this system	de server heeft het pakket 
 package received from the server with a different checksum: discarded	van de server ontvangen pakket met een andere controlesom: verwijderd
 {} is not in the release	{} zit niet in de release
 {}: checksum differs from the published one, not using it	{}: controlesom wijkt af van de gepubliceerde, wordt niet gebruikt
+the photo did not arrive	de foto is niet aangekomen
 on Windows the virtual webcam is chosen with --to virtual (or virtual2)	op Windows kies je de virtuele webcam met --to virtual (of virtual2)
 no virtual webcam: the v4l2loopback module is needed (Diagnostics → Virtual webcam → Repair)	geen virtuele webcam: de module v4l2loopback is nodig (Diagnose → Virtuele webcam → Repareren)
 virtual webcam not available on this system: you can watch the webcam in the LanUSB window or record it with --record	virtuele webcam niet beschikbaar op dit systeem: je kunt de webcam in het LanUSB-venster bekijken of opnemen met --record
@@ -1195,8 +1200,6 @@ Refresh	Vernieuwen
 Disconnected {} devices; favorites paused	{} apparaten losgekoppeld; favorieten gepauzeerd
 {} devices on {}	{} apparaten op {}
  (this PC)	 (deze pc)
-hide the blocked ones	geblokkeerde verbergen
-show the blocked ones ({})	geblokkeerde tonen ({})
 No device matches this filter.	Geen apparaat met dit filter.
 No shared devices on this server.	Geen gedeelde apparaten op deze server.
 Resume favorites	Favorieten hervatten
@@ -1243,6 +1246,7 @@ use a name you recognise at once, for example “Printer desk 2”.	kies een naa
 What the device is: it decides which buttons its card shows.	Wat het apparaat is: dat bepaalt welke knoppen op de kaart staan.
 detected automatically.	automatisch herkend.
 change it only if it was detected wrongly, for example a printer shown as “Other”.	alleen wijzigen als het verkeerd herkend is, bijvoorbeeld een printer als ‘Overig’.
+Every photo printed by LanUSB goes through the correction found for the loaded paper. Prints from other programs do not change.	Elke foto die LanUSB afdrukt gaat door de correctie die voor het geladen papier is gevonden. Afdrukken van andere programma’s veranderen niet.
 Whether the other PCs can use it.	Of de andere pc’s het kunnen gebruiken.
 clients see it and use it.	de clients zien en gebruiken het.
 only the server keeps it: clients do not see it and every request is refused.	het blijft alleen bij de server: clients zien het niet en elk verzoek wordt geweigerd.
@@ -1665,6 +1669,12 @@ Scanning	Scannen
 Visible as a network scanner	Zichtbaar als netwerkscanner
 Files	Bestanden
 Read only	Alleen lezen
+from {} to {} out of 100	van {} naar {} van de 100
+{} paper from {} to {} out of 100	papier {} van {} naar {} van de 100
+Colours	Kleuren
+Correct the colours of all LanUSB prints	Kleuren van alle LanUSB-afdrukken corrigeren
+Found with the colour check	Gevonden met de kleurcontrole
+No correction yet. Find one in Tools → Colour check: print a sheet, read it with the scanner and repeat until the score stops rising.	Nog geen correctie. Te vinden bij Hulpmiddelen → Kleurcontrole: druk een vel af, lees het met de scanner en herhaal tot de score niet meer stijgt.
 Alerts	Meldingen
 Ink, ribbon or paper out, errors	Inkt, lint of papier op, fouten
 If there is an error	Bij een fout
@@ -1678,6 +1688,7 @@ e.g. Room 1, Workshop	bijv. Kamer 1, Werkplaats
 Note for everyone	Notitie voor iedereen
 e.g. 6 × 8 in paper loaded	bijv. papier 15 × 20 geladen
 Sharing	Delen
+If you block it, it disappears from every client: it can only be unblocked on the server.	Als je het blokkeert, verdwijnt het van alle clients: deblokkeren kan alleen op de server.
 Can be taken as physical USB	Te gebruiken als fysieke USB
 Only at certain times	Alleen op bepaalde tijden
 Outside these times new requests are refused; whoever is using it can finish.	Buiten deze tijden worden nieuwe aanvragen geweigerd; wie het gebruikt, mag het afmaken.
@@ -2329,7 +2340,6 @@ A webcam shared with AutoShare is needed.	Er is een met AutoShare gedeelde webca
 Photos	Foto’s
 What gets printed	Wat er wordt afgedrukt
 Countdown	Aftellen
-Colours	Kleuren
 Design	Ontwerp
 Text	Tekst
 e.g. Christmas party	bijv. Kerstfeest
@@ -2425,6 +2435,13 @@ copied here: no other PC connected	hier gekopieerd: geen andere pc verbonden
 Waiting for another PC	Wachten op een andere pc
 copy something to try	kopieer iets om het te proberen
 turn it on on the other PC too: LanUSB → Shared	zet het ook aan op de andere pc: LanUSB → Gedeeld
+The sizes do not match: the sheet was printed on another size, or the driver fits it to the page.	De maten kloppen niet: het vel is op een ander formaat afgedrukt, of het stuurprogramma past het aan de pagina aan.
+A 10 × 10 mm square comes out {} mm.	Een vierkant van 10 × 10 mm wordt {} mm.
+Everything comes out larger (+{}%): it happens with borderless printing.	Alles wordt groter (+{}%): dat gebeurt bij randloos afdrukken.
+Everything comes out smaller (−{}%).	Alles wordt kleiner (−{}%).
+The image is not stretched.	Het beeld is niet uitgerekt.
+The image is stretched vertically (+{}%).	Het beeld is in de hoogte uitgerekt (+{}%).
+The image is stretched horizontally (+{}%).	Het beeld is in de breedte uitgerekt (+{}%).
 red	rood
 orange	oranje
 yellow	geel
@@ -2440,10 +2457,15 @@ Greys are neutral.	De grijstinten zijn neutraal.
 Shadows lean towards {}.	De schaduwen neigen naar {}.
 Black is not very deep.	Het zwart is niet erg diep.
 Some neighbouring greys look the same: detail is lost in shadows or highlights.	Sommige grijstinten naast elkaar zien er gelijk uit: er gaat detail verloren in schaduwen of hoge lichten.
+Colours are far from the expected ones: check the finish and colour profile in the driver, then correct from here.	De kleuren wijken sterk af van de verwachte: controleer de afwerking en het kleurprofiel in het stuurprogramma en corrigeer dan hier.
 Colours are far from the expected ones: check nozzles, head and the chosen paper type.	De kleuren wijken sterk af: controleer spuitmondjes, kop en gekozen papiersoort.
+Starting the scanner…	Scanner starten…
 scan cancelled	scan geannuleerd
 The scanner is busy: queued…	De scanner is bezet: in de wachtrij…
-Scanning… {} s	Scannen… {} s
+Started: the scanner has been reading for {} s, about {} to go.	Gestart: de scanner leest al {} s, nog ongeveer {}.
+Started: the scanner has been reading for {} s.	Gestart: de scanner leest al {} s.
+Almost done: the scanner has been reading for {} s.	Bijna klaar: de scanner leest al {} s.
+Scan finished: receiving the file…	Scan klaar: bestand ontvangen…
 the scan did not arrive	de scan is niet aangekomen
 The server needs version 0.4.21	De server heeft versie 0.4.21 nodig
 Needs an AutoShare printer	Heeft een AutoShare-printer nodig
@@ -2452,33 +2474,69 @@ LanUSB prints a sheet of colours, reads it with the scanner and tells how the pr
 I already have the scan in a file	Ik heb de scan al in een bestand
 Print the sheet	Druk het vel af
 On 10 × 15 paper or larger, without trimming it. If it is inkjet let it dry for a couple of minutes.	Op papier van 10 × 15 of groter, zonder bij te snijden. Bij inkjet een paar minuten laten drogen.
-Print the colour sheet	Kleurenvel afdrukken
 Read it	Lees het
-Place it face down on the glass, any way round. Turn off the scanner’s automatic corrections, if it has any.	Leg het met de bedrukte kant op het glas, richting maakt niet uit. Zet automatische correcties van de scanner uit, als die er zijn.
+Face down on the glass, any way round. Cover it with a fresh white A4 sheet over the whole glass: the inside of the lid yellows and spoils the reading. Turn off the scanner’s automatic corrections.	Met de bedrukte kant op het glas, in elke richting. Leg er een nieuw wit A4-vel overheen dat het hele glas bedekt: de binnenkant van het deksel vergeelt en verstoort de meting. Zet automatische correcties van de scanner uit.
 Read the sheet	Vel lezen
 {} paper	Papier: {}
 profile {}	profiel {}
 no colour profile found: judged without one	geen kleurprofiel gevonden: beoordeling zonder profiel
 reference of {}	referentie van {}
-correction on	correctie aan
-Print the sheet with the correction on? It shows whether it works. If you cancel it is printed without.	Vel afdrukken met de correctie aan? Zo zie je of het werkt. Bij annuleren wordt het zonder correctie afgedrukt.
- · with correction	 · met correctie
+ · check	 · controle
+ · sheet {}	 · vel {}
 Colour sheet.png	Kleurenvel.png
+Print corrected sheet no. {}	Gecorrigeerd vel nr. {} afdrukken
+Print the colour sheet	Kleurenvel afdrukken
+sheet {}	vel {}
+at first	in het begin
+Now {}, {} before. It can still get better: print corrected sheet no. {} and read it.	Nu {}, eerst {}. Het kan nog beter: druk gecorrigeerd vel nr. {} af en lees het.
+Correction ready: print corrected sheet no. 1 and read it. It goes on until the score stops rising.	Correctie klaar: druk gecorrigeerd vel nr. 1 af en lees het. Dit gaat door tot de score niet meer stijgt.
+Final value reached: from {} to {}.	Eindwaarde bereikt: van {} naar {}.
+Final value reached: from {} to {}. More sheets do not improve it.	Eindwaarde bereikt: van {} naar {}. Meer vellen verbeteren die niet.
+The correction does not improve this printer: it prints without one.	De correctie verbetert deze printer niet: hij drukt zonder af.
+Applied to all LanUSB prints on this paper.	Toegepast op alle LanUSB-afdrukken op dit papier.
+Apply to all prints	Op alle afdrukken toepassen
+Good enough: keep {}	Goed genoeg: {} houden
+Print a check sheet	Controlevel afdrukken
+Stop applying it	Niet meer toepassen
+Start over	Opnieuw beginnen
+From now on every LanUSB print on this paper comes out corrected.	Vanaf nu komt elke LanUSB-afdruk op dit papier gecorrigeerd uit de printer.
+Start over? The correction found for this paper is deleted.	Opnieuw beginnen? De correctie voor dit papier wordt verwijderd.
+Reading colours and sizes…	Kleuren en maten lezen…
 Image not readable: use a JPEG or PNG file.	Afbeelding niet leesbaar: gebruik een JPEG- of PNG-bestand.
 I cannot find the sheet: check that all four black squares in the corners are visible.	Vel niet gevonden: controleer of alle vier zwarte vierkanten in de hoeken zichtbaar zijn.
+Sizes	Maten
+The sheet is distorted or photographed: sizes need a scan.	Het vel is vervormd of gefotografeerd: voor de maten is een scan nodig.
+What dpi is the scan?	Hoeveel dpi heeft de scan?
+To know whether it comes out larger or smaller too, print a new sheet from here.	Druk hier een nieuw vel af om ook te zien of het groter of kleiner wordt.
+Expected	Verwacht
+Measured	Gemeten
+Difference	Verschil
+Width	Breedte
+Height	Hoogte
+On this format sizes are already corrected in “Print photos”, on this sheet too.	Op dit formaat worden de maten al gecorrigeerd in ‘Foto’s afdrukken’, ook op dit vel.
+Update the size correction	Maatcorrectie bijwerken
+Correct the sizes	Maten corrigeren
+Do not correct sizes	Maten niet corrigeren
+The scanner itself is a few thousandths off: below 0.5% the size is right.	De scanner zelf wijkt enkele duizendsten af: onder 0,5% is de maat goed.
+The correction holds: it was {}, now {}.	De correctie houdt stand: het was {}, nu {}.
+The printer has changed since it was found: it was {}, now {}. Better start over.	De printer is sindsdien veranderd: het was {}, nu {}. Beter opnieuw beginnen.
+This is sheet no. {}: no. {} is needed now.	Dit is vel nr. {}: nu is nr. {} nodig.
+This is the sheet without correction: no. {} is needed now.	Dit is het vel zonder correctie: nu is nr. {} nodig.
+This sheet belongs to a finished search: to look for a new correction print one without it.	Dit vel hoort bij een afgeronde zoektocht: druk er een zonder correctie af om opnieuw te zoeken.
+Around the sheet the scanner sees yellowish: cover it with a white A4 sheet reaching the edges of the glass and read it again.	Rond het vel ziet de scanner iets geligs: dek het af met een wit A4-vel tot aan de glasranden en lees het opnieuw.
+Around the sheet the scanner sees dark: cover it with a white A4 sheet reaching the edges of the glass and read it again.	Rond het vel ziet de scanner iets donkers: dek het af met een wit A4-vel tot aan de glasranden en lees het opnieuw.
 out of 100	van 100
 Colours read from the sheet	Van het vel gelezen kleuren
 Compare with	Vergelijken met
 No reference	Geen referentie
 paper	papier
+Correct to match the reference	Corrigeren naar de referentie
+Correct automatically	Automatisch corrigeren
 Replace the reference	Referentie vervangen
 Keep as the reference	Als referentie bewaren
-Correct this printer	Deze printer corrigeren
-Remove the correction	Correctie verwijderen
-A scanner is not a measuring instrument: the score is indicative, comparing sheets read with the same scanner is reliable. The correction is gentle, applies to this printer and this paper and is used by “Print photos”.	Een scanner is geen meetinstrument: de score is een indicatie, vellen van dezelfde scanner vergelijken is betrouwbaar. De correctie is licht, geldt voor deze printer en dit papier en werkt in “Foto’s afdrukken”.
+A scanner is not a measuring instrument: the score is indicative, comparing sheets read with the same scanner is reliable. The correction applies to this printer and this paper, only for prints that go through LanUSB. Without a reference it fixes casts and colours, not brightness.	Een scanner is geen meetinstrument: de score is een indicatie, vellen vergelijken die met dezelfde scanner zijn gelezen is betrouwbaar. De correctie geldt voor deze printer en dit papier, alleen voor afdrukken via LanUSB. Zonder referentie corrigeert ze kleurzwemen en kleuren, niet de helderheid.
 Reference saved	Referentie opgeslagen
-Correction saved: “Print photos” uses it from now on. Print the sheet again to see the difference.	Correctie opgeslagen: “Foto’s afdrukken” gebruikt die vanaf nu. Druk het vel opnieuw af om het verschil te zien.
-Correction removed	Correctie verwijderd
+From now on sizes are corrected in “Print photos” on this format.	Vanaf nu worden de maten gecorrigeerd in ‘Foto’s afdrukken’ op dit formaat.
 One mouse and keyboard for several PCs	Eén muis en toetsenbord voor meerdere pc’s
 The pointer moves from one PC to the next by crossing the screen edge.	De aanwijzer gaat via de schermrand van de ene pc naar de andere.
 The server needs an update for this.	De server moet hiervoor worden bijgewerkt.
@@ -3431,6 +3489,7 @@ Scanner: up to {} dpi, glass {} × {} cm.	Scanner: tot {} dpi, glas {} × {} cm.
 I cannot find the original: drag on the glass to choose the area.	Origineel niet gevonden: sleep op het glas om het gebied te kiezen.
 Your turn: place the original on the glass.	Jouw beurt: leg het origineel op het glas.
 Queued{}…	In de wachtrij{}…
+Scanning… {} s	Scannen… {} s
 preview did not arrive	voorbeeld niet aangekomen
 Area found: move it or change it by dragging the corners.	Gebied gevonden: verplaats het of wijzig het door aan de hoeken te slepen.
 Drag on the glass to choose the area, or scan everything.	Sleep op het glas om het gebied te kiezen, of scan alles.
