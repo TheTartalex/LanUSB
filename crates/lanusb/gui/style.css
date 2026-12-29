@@ -942,6 +942,6 @@ dialog.dlg-lab { width: min(1240px, 97vw); max-width: none; height: min(880px, 9
 /* Diagnostica dal vivo e avanzamento degli aggiornamenti. */
 #doc-tiles { display: contents; } .doc-tab td:first-child { width: 2.4em; }
 .spin { display: inline-block; width: 10px; height: 10px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: doc-spin .8s linear infinite; vertical-align: -1px; }
-.doc-wait b { color: var(--muted); font-weight: 500; } .doc-in { animation: doc-in .3s ease-out; } .up-go { margin: 12px 0 0; }
+.doc-wait .pill { background: none; padding-left: 4px; } .doc-wait .spin { width: 14px; height: 14px; } .doc-wait b { color: var(--muted); font-weight: 500; } .doc-in { animation: doc-in .3s ease-out; } .up-go { margin: 12px 0 0; }
 @keyframes doc-spin { to { transform: rotate(360deg); } } @keyframes doc-in { from { opacity: 0; transform: translateY(4px); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } .doc-in { animation: none; } }
