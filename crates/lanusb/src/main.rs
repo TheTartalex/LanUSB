@@ -1390,7 +1390,7 @@ async fn run() -> anyhow::Result<()> {
             } else {
                 tokio::select! {
                     _ = connector.maintain(std::future::pending::<()>()) => {}
-                    _ = lanusb::updater::follow_servers(default_data_dir(), std::future::pending::<()>()) => {}
+                    _ = lanusb::follow::run(default_data_dir(), std::future::pending::<()>()) => {}
                     _ = ctrl_c() => {}
                 }
             }
@@ -2764,9 +2764,13 @@ async fn run_agent() -> anyhow::Result<()> {
             // finestra non si è potuta mostrare).
             let mut asked: HashMap<String, std::time::Instant> = HashMap::new();
             loop {
-                if let Ok(api) = ApiClient::new("127.0.0.1") {
-                    if let Ok(list) = api.clients().await {
-                        for c in list.into_iter().filter(|c| c.status == lanusb_core::identity::ClientStatus::Pending) {
+                let Ok(api) = ApiClient::new("127.0.0.1") else { return };
+                // Una richiesta sola, che risponde quando qualcuno chiede.
+                let mut idle = false;
+                if let Ok((clients, phones)) = api.agent_pending(55).await {
+                    idle = clients.is_empty() && phones.is_empty();
+                    {
+                        for c in clients {
                             if asked.get(&c.id).is_some_and(|t| t.elapsed() < Duration::from_secs(60)) {
                                 continue;
                             }
@@ -2791,8 +2795,8 @@ async fn run_agent() -> anyhow::Result<()> {
                         }
                     }
                     // Telefoni e tablet della pagina web.
-                    if let Ok(list) = api.phones().await {
-                        for p in list.into_iter().filter(|p| p["status"] == "pending") {
+                    {
+                        for p in phones {
                             let id = p["id"].as_str().unwrap_or_default().to_string();
                             let key = format!("m:{id}");
                             if id.is_empty() || asked.get(&key).is_some_and(|t| t.elapsed() < Duration::from_secs(60)) {
@@ -2817,7 +2821,9 @@ async fn run_agent() -> anyhow::Result<()> {
                         }
                     }
                 }
-                tokio::time::sleep(Duration::from_secs(5)).await;
+                if !idle {
+                    tokio::time::sleep(Duration::from_secs(5)).await;
+                }
             }
         });
     }
@@ -2871,10 +2877,13 @@ async fn run_agent() -> anyhow::Result<()> {
             }
         }
         tokio::select! {
-            _ = tokio::time::sleep(Duration::from_secs(60)) => {}
-            // Impostazioni cambiate: subito, non al prossimo giro.
+            _ = tokio::time::sleep(Duration::from_secs(if serve { 300 } else { 600 })) => {}
+            // Programmi cambiati sul server: lo dice lui.
+            _ = APPS.notified() => {}
+            // Impostazioni cambiate o LanUSB aggiornato: subito, non al
+            // prossimo giro.
             _ = async {
-                while lanusb::config::InstallConfig::load() == cfg {
+                while lanusb::config::InstallConfig::load() == cfg && stamp(&exe) == started {
                     tokio::time::sleep(Duration::from_secs(3)).await;
                 }
             } => {}
@@ -2882,6 +2891,9 @@ async fn run_agent() -> anyhow::Result<()> {
         }
     }
 }
+
+/// Un server ha cambiato i programmi che offre, o i dispositivi collegati.
+static APPS: tokio::sync::Notify = tokio::sync::Notify::const_new();
 
 /// Segue gli avvenimenti dei server abbinati e mostra le notifiche
 /// che riguardano questo client.
@@ -2909,11 +2921,16 @@ async fn watch_events() {
                         loop {
                             // La prima volta solo il punto di partenza: niente
                             // notifiche per quello che è successo prima.
-                            let wait = if since.is_some() { 25 } else { 0 };
+                            let wait = if since.is_some() { 55 } else { 0 };
                             match api.events(since.unwrap_or(u64::MAX), wait).await {
                                 Ok(page) => {
                                     // La lingua può essere cambiata nella finestra.
                                     lanusb::language::refresh();
+                                    use lanusb::events::EventKind as K;
+                                    // Alla prima lettura (server riavviato o ritrovato) si guarda comunque.
+                                    if since.is_none() || page.events.iter().any(|e| matches!(e.kind, K::AppsChanged | K::Plugged | K::Unplugged)) {
+                                        APPS.notify_one();
+                                    }
                                     if since.is_some() {
                                         for e in &page.events {
                                             if let lanusb::events::EventKind::LogRequest { pack } = &e.kind {

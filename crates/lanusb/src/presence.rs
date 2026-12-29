@@ -2,7 +2,7 @@
 //! né sul server né sui client, le stampanti si interrogano molto più di rado.
 //!
 //! L'agente di ogni PC dice ai suoi server solo «fermo» o «in uso»: quando
-//! cambia, e ogni minuto per conferma. Nient'altro lascia il PC.
+//! cambia, e ogni due minuti per conferma. Nient'altro lascia il PC.
 
 use crate::client::ApiClient;
 use std::collections::HashMap;
@@ -15,7 +15,7 @@ pub const AWAY: Duration = Duration::from_secs(4 * 60);
 pub const PACE: Duration = Duration::from_secs(60);
 pub const SLOW: Duration = Duration::from_secs(5 * 60);
 /// Un PC che non si fa sentire da tanto è spento o in sospensione.
-const GONE: Duration = Duration::from_secs(150);
+const GONE: Duration = Duration::from_secs(300);
 
 #[derive(Default)]
 struct Pc {
@@ -80,7 +80,7 @@ pub async fn run(name: String, serve: bool) {
     loop {
         let away = tokio::task::spawn_blocking(idle).await.ok().flatten().is_some_and(|t| t >= AWAY);
         let changed = last != Some(away);
-        if changed || sent.elapsed() >= Duration::from_secs(60) {
+        if changed || sent.elapsed() >= Duration::from_secs(120) {
             (last, sent) = (Some(away), Instant::now());
             let mut to: Vec<String> = crate::net::Connector::system().known().servers.into_iter().map(|k| k.id).collect();
             if serve {

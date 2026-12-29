@@ -203,11 +203,14 @@ pacchetto.
   * modalità **chiedi**: finestra "È disponibile LanUSB x.y.z ·
     Aggiornare adesso?", un clic e parte.
 * Le **client si allineano da sole** alla versione del server
-  (anche all'indietro, conta che siano uguali): ogni minuto confrontano la
-  versione, scaricano il pacchetto **dal server** in rete locale (non
+  (anche all'indietro, conta che siano uguali). Non la chiedono di continuo:
+  la confrontano all'accensione, quando apri e quando chiudi la finestra e
+  quando il server torna dopo un aggiornamento (tengono aperta una richiesta
+  sola, e il server li avvisa quando si riavvia); in **Impostazioni →
+  Versione** c'è anche **Allinea adesso**. Se è diversa scaricano il pacchetto **dal server** in rete locale (non
   serve internet), verificano l'impronta, lo installano senza finestre; il
   servizio si riavvia e l'agente aperto si rilancia da solo con la nuova
-  versione entro un minuto.
+  versione entro pochi secondi.
 * Su Windows l'installer avviato dall'aggiornamento si rilancia subito come
   attività pianificata temporanea (`LanUSB-Aggiornamento`, si cancella da
   sola): così non viene chiuso insieme al servizio che ferma. Fino alla

@@ -357,6 +357,18 @@ details.set:not([open]) { gap: 0; }
 .fx-rec b { background: #E5383B; }
 .fx-rec i { border: 1.5px solid #E5383B; opacity: 0; }
 .fx-live { font-weight: 700; letter-spacing: .08em; color: #E5383B; }
+/* Webcam che si accende: la scena del pulsante, al centro dello schermo. */
+.camwait { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; pointer-events: none; transition: opacity .35s; }
+.camwait.off { opacity: 0; } .camwait.off * { animation: none; }
+.camwait div { display: flex; align-items: center; gap: 18px; }
+.camwait .fx-rec { width: 30px; height: 30px; }
+.camwait .fx-rec i { border-width: 2.5px; animation: cw-ring 1.5s ease-out infinite; } .camwait .fx-rec i + i { animation-delay: .75s; }
+.camwait .fx-rec b { animation: cw-beat 1.5s ease-in-out infinite; }
+.camwait .fx-live { font-size: 30px; line-height: 1; }
+.camwait p { margin: 0; min-height: 1.4em; color: #c9ccd1; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+@keyframes cw-ring { from { transform: scale(.6); opacity: .9; } to { transform: scale(2.4); opacity: 0; } }
+@keyframes cw-beat { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .camwait * { animation: none !important; } }
 
 /* Finestre: nascono dal pulsante (app.js) e chiudendole ci rientrano. */
 #dlg { transition: transform .24s cubic-bezier(.5, 0, .8, .4), opacity .24s ease-in, display .24s allow-discrete, overlay .24s allow-discrete; }

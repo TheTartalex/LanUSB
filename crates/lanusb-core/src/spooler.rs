@@ -502,9 +502,52 @@ fn parse_tab_queues(out: &str) -> Vec<QueueInfo> {
 
 pub struct CupsSpooler;
 
+/// Le code trovate vuote, con l'ora della cartella dei lavori di CUPS in quel
+/// momento: finché nessuno vi aggiunge un lavoro (la cartella non cambia)
+/// sono ancora vuote, e non serve lanciare un programma per saperlo.
+#[cfg(unix)]
+mod empty {
+    use std::collections::HashMap;
+    use std::path::Path;
+    use std::sync::Mutex;
+    use std::time::SystemTime;
+
+    pub const JOBS: &str = "/var/spool/cups";
+    static KNOWN: Mutex<Option<HashMap<String, SystemTime>>> = Mutex::new(None);
+
+    pub fn stamp(dir: &Path) -> Option<SystemTime> {
+        std::fs::metadata(dir).and_then(|m| m.modified()).ok()
+    }
+
+    pub fn still(key: &str, now: Option<SystemTime>) -> bool {
+        let g = KNOWN.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        now.is_some() && g.as_ref().and_then(|m| m.get(key)).copied() == now
+    }
+
+    /// `at`: l'ora letta prima di contare. Una cartella cambiata da poco
+    /// può cambiare ancora senza che l'ora si muova: si riconta.
+    pub fn note(key: &str, at: Option<SystemTime>, is_empty: bool) {
+        let mut g = KNOWN.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let m = g.get_or_insert_with(HashMap::new);
+        match at.filter(|t| is_empty && t.elapsed().is_ok_and(|e| e.as_secs() >= 2)) {
+            Some(t) => m.insert(key.into(), t),
+            None => m.remove(key),
+        };
+    }
+}
+
 impl PrintSpooler for CupsSpooler {
     fn job_count(&self, queue: &str) -> Result<usize> {
-        Ok(run("lpstat", &["-o", queue])?.lines().filter(|l| !l.trim().is_empty()).count())
+        #[cfg(unix)]
+        let (key, at) = (format!("n {queue}"), empty::stamp(std::path::Path::new(empty::JOBS)));
+        #[cfg(unix)]
+        if empty::still(&key, at) {
+            return Ok(0);
+        }
+        let n = run("lpstat", &["-o", queue])?.lines().filter(|l| !l.trim().is_empty()).count();
+        #[cfg(unix)]
+        empty::note(&key, at, n == 0);
+        Ok(n)
     }
 
     fn pause(&self, queue: &str) -> Result<()> {
@@ -524,7 +567,16 @@ impl PrintSpooler for CupsSpooler {
     }
 
     fn jobs(&self, queue: &str) -> Result<Vec<SysJob>> {
-        Ok(parse_lpq(&run("lpq", &["-P", queue])?))
+        #[cfg(unix)]
+        let (key, at) = (format!("j {queue}"), empty::stamp(std::path::Path::new(empty::JOBS)));
+        #[cfg(unix)]
+        if empty::still(&key, at) {
+            return Ok(Vec::new());
+        }
+        let v = parse_lpq(&run("lpq", &["-P", queue])?);
+        #[cfg(unix)]
+        empty::note(&key, at, v.is_empty());
+        Ok(v)
     }
 
     fn control(&self, queue: &str, id: u32, action: JobAction) -> Result<()> {
@@ -720,6 +772,23 @@ fn tcp_port_host(port: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn an_empty_queue_is_counted_again_only_when_jobs_arrive() {
+        let t = |secs| Some(std::time::SystemTime::now() - std::time::Duration::from_secs(secs));
+        let old = t(100);
+        assert!(!empty::still("q", old));
+        empty::note("q", old, true);
+        assert!(empty::still("q", old));
+        assert!(!empty::still("q", t(50)), "è arrivato un lavoro");
+        assert!(!empty::still("q", None), "cartella illeggibile: si chiede sempre");
+        empty::note("q", old, false);
+        assert!(!empty::still("q", old));
+        let fresh = t(0);
+        empty::note("q", fresh, true);
+        assert!(!empty::still("q", fresh), "cambiata un attimo fa: si riconta");
+    }
 
     #[test]
     fn windows_status_bits() {

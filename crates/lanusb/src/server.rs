@@ -202,6 +202,10 @@ pub struct Server {
     updater: Option<Arc<crate::updater::Updater>>,
     launches: Mutex<Launches>,
     launch_ready: tokio::sync::Notify,
+    /// Un client o un telefono nuovo chiede di entrare.
+    asking: tokio::sync::Notify,
+    /// Il server si sta chiudendo: le attese lunghe rispondono subito.
+    closing: tokio::sync::watch::Sender<bool>,
     identity: Identity,
     auth: Mutex<AuthState>,
     jobs: crate::jobs::JobsService,
@@ -383,6 +387,8 @@ impl Server {
             paused: Mutex::new(crate::printq::PausedQueues::open(&cfg.data_dir)),
             local_clients: Mutex::new(Default::default()),
             launch_ready: tokio::sync::Notify::new(),
+            asking: tokio::sync::Notify::new(),
+            closing: tokio::sync::watch::Sender::new(false),
             settings: {
                 let st = crate::server_admin::ServerSettings::load(&cfg.data_dir);
                 crate::internet::set_port(st.ports.internet);
@@ -428,9 +434,11 @@ impl Server {
             .route("/api/v1/apps/live", get(live_apps))
             .route("/api/v1/agent/streams", get(agent_next_stream))
             .route("/api/v1/agent/stream/{hub}/{gen}", get(agent_stream))
+            .route("/api/v1/agent/pending", get(agent_pending))
             .route("/api/v1/agent/launches", get(agent_next_launch))
             .route("/api/v1/agent/launches/{id}", post(agent_launch_result))
             .route("/api/v1/update/status", get(update_status))
+            .route("/api/v1/update/wait", get(update_wait))
             .route("/api/v1/update/package/{target}", get(update_package))
             .route("/api/v1/update/check", post(update_check))
             .route("/api/v1/update/install", post(update_install))
@@ -569,11 +577,14 @@ impl Server {
             .name("lanusb-reconciler".into())
             .spawn(move || {
                 let mut last_refresh: Option<std::time::Instant> = None;
+                let mut list = ListPace::default();
                 let mut sleep_guard = lanusb_core::power::SleepGuard::default();
                 let mut usb_power = lanusb_core::power::UsbAutosuspend::default();
                 while !stop.load(std::sync::atomic::Ordering::Relaxed) {
                     if last_refresh.is_none_or(|t| t.elapsed() >= me.cfg.refresh) {
-                        me.refresh_devices();
+                        if list.due(me.cfg.refresh, crate::usbwatch::changes(), me.anyone_holding(), std::time::Instant::now()) {
+                            me.refresh_devices();
+                        }
                         if me.cfg.gather_facts {
                             me.detect_print_queues();
                         }
@@ -860,6 +871,7 @@ impl Server {
         if effects.is_empty() {
             return;
         }
+        crate::usbwatch::poke();
         // Uno alla volta e nell'ordine: rilascio e nuova concessione dello
         // stesso dispositivo non si accavallano.
         let _turn = self.apply_turn.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -1435,6 +1447,7 @@ async fn put_settings(
         let acts = e.arbiter.set_mode(e.settings.mode, now);
         log_actions(e, &acts, &s.events);
         collect_effects(e, &acts, s.cfg.share_keeps_local_access, &s.locals(), &mut effects);
+        s.events.push(&key.0, &e.info.description, crate::events::EventKind::AppsChanged);
         tracing::info!("impostazioni di {} aggiornate da {}: {}", e.info.description, remote.as_deref().unwrap_or("questo PC"), e.settings.mode.label_it());
         s.device_view(&key, e, now)
     };
@@ -1695,11 +1708,32 @@ fn loopback_only(addr: &SocketAddr) -> Result<(), (StatusCode, Json<ApiError>)> 
 
 /// L'agente della sessione utente chiede la prossima apertura (attesa
 /// fino a 25 s; 204 se non c'è nulla).
+/// Client e telefoni in attesa di un sì, per l'agente: risponde appena ce
+/// n'è uno.
+async fn agent_pending(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInfo<SocketAddr>, Query(q): Query<WaitQuery>) -> Result<Json<serde_json::Value>, ApiErr> {
+    loopback_only(&addr)?;
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(q.wait.min(60));
+    loop {
+        let asking = s.asking.notified();
+        let clients: Vec<ClientRecord> = s.clients().into_iter().filter(|c| c.status == ClientStatus::Pending).collect();
+        let phones = s.portal.waiting();
+        let over = tokio::time::Instant::now() >= deadline;
+        if over || !clients.is_empty() || !phones.is_empty() {
+            return Ok(Json(serde_json::json!({ "clients": clients, "phones": phones })));
+        }
+        tokio::select! {
+            _ = asking => {}
+            _ = tokio::time::sleep_until(deadline) => {}
+            _ = s.leaving() => return Ok(Json(serde_json::json!({ "clients": [], "phones": [] }))),
+        }
+    }
+}
+
 async fn agent_next_launch(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInfo<SocketAddr>) -> axum::response::Response {
     if let Err(e) = loopback_only(&addr) {
         return e.into_response();
     }
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(25);
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(55);
     loop {
         let notified = s.launch_ready.notified();
         if let Some((id, app)) = s.launches.lock().unwrap_or_else(std::sync::PoisonError::into_inner).pending.pop_front() {
@@ -1848,7 +1882,7 @@ async fn agent_next_stream(State(s): State<Arc<Server>>, ConnectInfo(addr): Conn
     if let Err(e) = loopback_only(&addr) {
         return e.into_response();
     }
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(25);
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(55);
     loop {
         let notified = s.stream_ready.notified();
         if let Some(r) = s.streams.lock().unwrap_or_else(std::sync::PoisonError::into_inner).pop_front() {
@@ -1960,6 +1994,19 @@ async fn update_status(State(s): State<Arc<Server>>) -> ApiResult<lanusb_core::u
         Some(u) => Ok(Json(u.status())),
         None => no_updater(),
     }
+}
+
+#[derive(serde::Deserialize)]
+struct WaitQuery {
+    #[serde(default)]
+    wait: u64,
+}
+
+/// Un client allineato resta in linea: si risponde quando il server sta per
+/// riavviarsi, o a tempo scaduto. Al posto di una domanda al minuto.
+async fn update_wait(State(s): State<Arc<Server>>, Query(q): Query<WaitQuery>) -> Json<serde_json::Value> {
+    let leaving = tokio::time::timeout(Duration::from_secs(q.wait.min(crate::follow::HOLD.as_secs())), s.leaving()).await.is_ok();
+    Json(serde_json::json!({ "version": lanusb_core::update::Version::current().to_string(), "leaving": leaving }))
 }
 
 /// Pacchetto per le postazioni: trasmesso a pezzi dal disco (non resta in
@@ -2427,7 +2474,10 @@ async fn list_events(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInf
             s.presence.heard(c);
         }
     }
-    let mut page = s.events.since(q.since, Duration::from_secs(q.wait.min(30)), me.as_deref()).await;
+    let mut page = tokio::select! {
+        p = s.events.since(q.since, Duration::from_secs(q.wait.min(60)), me.as_deref()) => p,
+        _ = s.leaving() => s.events.since(q.since, Duration::ZERO, me.as_deref()).await,
+    };
     if q.ext < 1 {
         use crate::events::EventKind as K;
         page.events.retain(|e| !matches!(e.kind, K::PrinterAlert { .. } | K::Plugged | K::Unplugged | K::Motion { .. } | K::Guest { .. }));
@@ -2436,6 +2486,9 @@ async fn list_events(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInf
     if !s.at_server(&addr, &who) {
         let g = s.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         page.events.retain(|e| g.devices.get(&DeviceKey(e.device.clone())).is_none_or(|d| d.settings.mode != Mode::Disabled));
+    }
+    if q.ext < 4 {
+        page.events.retain(|e| !matches!(e.kind, crate::events::EventKind::AppsChanged));
     }
     if q.ext < 3 {
         page.events.retain(|e| !matches!(e.kind, crate::events::EventKind::NetTest { .. }));
@@ -4795,6 +4848,7 @@ async fn pair(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInfo<Socke
     match out {
         Ok(PairOutcome::New(c)) => {
             tracing::info!("nuovo client «{}» ({}, {}) chiede di collegarsi · codice {}", c.name, c.id, c.last_ip, c.code);
+            s.asking.notify_waiters();
             Ok(Json(PairResponse { status: c.status, code: c.code, name: c.name }))
         }
         Ok(PairOutcome::Known(c)) => Ok(Json(PairResponse { status: c.status, code: c.code, name: c.name })),
@@ -4878,7 +4932,10 @@ async fn post_get(State(s): State<Arc<Server>>, who: Option<axum::Extension<Auth
     if let Some(m) = &q.macs {
         s.macs.learn(&me, &m.split(',').map(str::to_string).collect::<Vec<_>>());
     }
-    let mail = s.post.get(&me, Duration::from_secs(q.wait.min(30))).await;
+    let mail = tokio::select! {
+        m = s.post.get(&me, Duration::from_secs(q.wait.min(60))) => m,
+        _ = s.leaving() => s.post.get(&me, Duration::ZERO).await,
+    };
     let here = crate::client::default_client_name();
     let mut names: Vec<String> = s.clients().into_iter().filter(|c| c.status == lanusb_core::identity::ClientStatus::Approved).map(|c| c.name).collect();
     if !names.iter().any(|n| n.eq_ignore_ascii_case(&here)) {
@@ -5178,6 +5235,20 @@ impl Server {
         self.local_clients.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
     }
 
+    /// Finisce quando il server si sta chiudendo.
+    async fn leaving(&self) {
+        let _ = self.closing.subscribe().wait_for(|c| *c).await;
+    }
+
+    pub(crate) fn someone_asks(&self) {
+        self.asking.notify_waiters();
+    }
+
+    /// Qualcuno tiene un dispositivo in prestito.
+    fn anyone_holding(&self) -> bool {
+        self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner).devices.values().any(|e| e.arbiter.holder_client().is_some())
+    }
+
     fn tunnel_port(&self) -> Option<u16> {
         Some(self.tunnel_port.load(std::sync::atomic::Ordering::Relaxed)).filter(|p| *p != 0)
     }
@@ -5355,6 +5426,13 @@ pub async fn serve(server: Arc<Server>, listener: tokio::net::TcpListener, shutd
         None
     };
     let app = server.router().into_make_service_with_connect_info::<SocketAddr>();
+    // Chi sta aspettando un avvenimento viene liberato: altrimenti la
+    // chiusura durerebbe quanto l'attesa più lunga.
+    let closing = server.closing.clone();
+    let shutdown = async move {
+        shutdown.await;
+        closing.send_replace(true);
+    };
     let res = axum::serve(crate::net::quick(listener), app).with_graceful_shutdown(shutdown).await;
     stop.store(true, std::sync::atomic::Ordering::Relaxed);
     escl_task.abort();
@@ -5413,6 +5491,63 @@ impl Server {
         if let Err(e) = axum::serve(l.tap_io(|_| {}), app).await {
             tracing::warn!("pagina telefoni: HTTPS fermo: {e}");
         }
+    }
+}
+
+/// Quando rileggere l'elenco dei dispositivi USB. Su Windows ogni lettura è
+/// un programma lanciato: se il sistema avvisa dei cambiamenti e nessuno ha
+/// dispositivi in prestito, basta un'occhiata ogni tanto.
+#[derive(Default)]
+struct ListPace {
+    read: Option<std::time::Instant>,
+    /// Ultimo movimento: per un po' si guarda spesso.
+    stir: Option<std::time::Instant>,
+    seen: u64,
+}
+
+impl ListPace {
+    const CALM: Duration = Duration::from_secs(15);
+
+    fn due(&mut self, refresh: Duration, changes: Option<u64>, holding: bool, now: std::time::Instant) -> bool {
+        let ago = |t: Option<std::time::Instant>| t.map(|t| now.saturating_duration_since(t));
+        if changes.is_some_and(|c| c != self.seen) || holding || self.read.is_none() {
+            self.seen = changes.unwrap_or_default();
+            self.stir = Some(now);
+        }
+        let calm = changes.is_some() && ago(self.stir).is_some_and(|t| t >= Self::CALM);
+        let due = !calm || ago(self.read).is_none_or(|t| t >= Self::CALM.max(refresh));
+        if due {
+            self.read = Some(now);
+        }
+        due
+    }
+}
+
+#[cfg(test)]
+mod pace_tests {
+    use super::*;
+
+    /// Letture in un'ora, con un giro ogni due secondi.
+    fn reads(changes: impl Fn(u64) -> Option<u64>, holding: bool) -> usize {
+        let (mut p, t0, two) = (ListPace::default(), std::time::Instant::now(), Duration::from_secs(2));
+        (0..1800u64).filter(|n| p.due(two, changes(*n), holding, t0 + two * *n as u32)).count()
+    }
+
+    #[test]
+    fn the_usb_list_is_read_often_only_when_it_matters() {
+        assert_eq!(reads(|_| None, false), 1800, "senza avvisi dal sistema: come prima");
+        assert_eq!(reads(|_| Some(0), true), 1800, "con un prestito in corso: come prima");
+        let calm = reads(|_| Some(0), false);
+        assert!(calm < 260, "{calm}");
+        // Un dispositivo collegato si vede al giro successivo.
+        let mut p = ListPace::default();
+        let t0 = std::time::Instant::now();
+        let s = Duration::from_secs;
+        assert!(p.due(s(2), Some(0), false, t0));
+        assert!(p.due(s(2), Some(0), false, t0 + s(100)));
+        assert!(!p.due(s(2), Some(0), false, t0 + s(102)));
+        assert!(p.due(s(2), Some(1), false, t0 + s(104)));
+        assert!(p.due(s(2), Some(1), false, t0 + s(106)));
     }
 }
 

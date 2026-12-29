@@ -66,6 +66,9 @@ pub enum EventKind {
     /// Il PC server chiede a un client la prova della rete (dalla 0.4.25,
     /// vedi [`crate::nettest`]).
     NetTest { client: String, run: String },
+    /// I programmi offerti possono essere cambiati (dalla 0.4.25): gli agenti
+    /// rileggono le icone adesso, invece di chiederle ogni minuto.
+    AppsChanged,
     /// Avvenimento di un principale più nuovo: si ignora (le postazioni non
     /// smettono di leggere gli altri).
     #[serde(other)]
@@ -86,7 +89,7 @@ impl EventKind {
             | EventKind::NetTest { client, .. }
             | EventKind::Guest { client, .. }
             | EventKind::PrinterAlert { client, .. } => client,
-            EventKind::Plugged | EventKind::Unplugged | EventKind::LogRequest { .. } | EventKind::Other => "",
+            EventKind::Plugged | EventKind::Unplugged | EventKind::LogRequest { .. } | EventKind::AppsChanged | EventKind::Other => "",
         }
     }
 }
@@ -199,7 +202,7 @@ pub fn describe(e: &Event) -> String {
         EventKind::Guest { name, count, chosen, .. } => guest_text(name, *count, *chosen),
         EventKind::LogRequest { .. } => tr!("raccolta dei log", "log collection").into(),
         EventKind::NetTest { client, .. } => tr!(format!("prova della rete con {client}"), format!("network test with {client}")),
-        EventKind::Other => d.clone(),
+        EventKind::AppsChanged | EventKind::Other => d.clone(),
     }
 }
 

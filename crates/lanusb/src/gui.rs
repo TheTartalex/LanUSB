@@ -314,6 +314,12 @@ pub async fn run(page: Option<String>, server: Option<String>, open_window: bool
     }
     let started = Instant::now();
     tokio::spawn(keep_local_server(gui.clone()));
+    // Un client guarda se il server ha un'altra versione quando la finestra
+    // si apre e quando si chiude (qui sotto).
+    let follows = (!gui.connector.local_server).then(|| gui.connector.data_dir.clone());
+    if let Some(d) = follows.clone() {
+        tokio::spawn(async move { crate::follow::ask(&d, true, false).await });
+    }
     tokio::task::spawn_blocking(ensure_agent);
     let g2 = gui.clone();
     let quit = async move {
@@ -346,6 +352,9 @@ pub async fn run(page: Option<String>, server: Option<String>, open_window: bool
         }
     };
     axum::serve(crate::net::quick(listener), router(gui.clone())).with_graceful_shutdown(quit).await?;
+    if let Some(d) = follows {
+        let _ = crate::follow::ask(&d, true, false).await;
+    }
     // Chiusa l'interfaccia: si rilasciano i dispositivi presi da qui.
     let mut uses = gui.uses.lock().await;
     for u in uses.values_mut() {
@@ -417,6 +426,7 @@ pub fn router(gui: Arc<Gui>) -> Router {
         .route("/api/look", get(look_get).put(look_put))
         .route("/api/backup", get(backup_get).post(backup_post))
         .route("/api/import", get(import_get).post(import_post))
+        .route("/api/align", get(align_get).post(align_now))
         .route("/api/nettest", post(nettest))
         .route("/api/wake", get(wake_known).post(wake_server))
         .route("/api/improve", post(improve_photo).layer(axum::extract::DefaultBodyLimit::max(IMPROVE_MOST * 4 + 16384)))
@@ -958,6 +968,27 @@ async fn received_act(Json(r): Json<ReceivedAct>) -> Response {
         Ok(Ok(())) => StatusCode::NO_CONTENT.into_response(),
         Ok(Err(e)) => fail(StatusCode::NOT_FOUND, format!("{e:#}")),
         Err(e) => fail(StatusCode::INTERNAL_SERVER_ERROR, e),
+    }
+}
+
+/// Versione di questo PC e del server, come la vede il servizio del client.
+async fn align_get(State(g): State<Arc<Gui>>) -> Json<serde_json::Value> {
+    align(&g, false).await
+}
+
+/// «Allinea adesso».
+async fn align_now(State(g): State<Arc<Gui>>) -> Json<serde_json::Value> {
+    align(&g, true).await
+}
+
+async fn align(g: &Gui, now: bool) -> Json<serde_json::Value> {
+    let own = lanusb_core::update::Version::current().to_string();
+    match crate::follow::ask(&g.connector.data_dir, now, now).await {
+        Ok(s) => Json(serde_json::json!(s)),
+        Err(e) => {
+            tracing::debug!("servizio del client: {e:#}");
+            Json(serde_json::json!({ "own": own, "phase": "off" }))
+        }
     }
 }
 

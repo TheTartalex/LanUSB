@@ -776,6 +776,30 @@ impl ApiClient {
         Self::decode(self.send(self.http.get(self.url("/update/status"))).await?).await
     }
 
+    /// Tiene aperta una richiesta finché il server sta per riavviarsi
+    /// (`Some(true)`) o passa `hold` (`Some(false)`). `None`: server che non
+    /// sa avvisare.
+    pub async fn update_wait(&self, hold: Duration) -> anyhow::Result<Option<bool>> {
+        let r = self.send(self.http.get(self.url(&format!("/update/wait?wait={}", hold.as_secs()))).timeout(hold + Duration::from_secs(20))).await?;
+        if r.status() == reqwest::StatusCode::NOT_FOUND {
+            return Ok(None);
+        }
+        let v: serde_json::Value = Self::decode(r).await?;
+        Ok(Some(v["leaving"].as_bool().unwrap_or(false)))
+    }
+
+    /// Agente del server: client e telefoni che chiedono di entrare. Aspetta
+    /// finché ce n'è uno, al massimo `wait` secondi.
+    pub async fn agent_pending(&self, wait: u64) -> anyhow::Result<(Vec<lanusb_core::identity::ClientRecord>, Vec<serde_json::Value>)> {
+        #[derive(serde::Deserialize)]
+        struct P {
+            clients: Vec<lanusb_core::identity::ClientRecord>,
+            phones: Vec<serde_json::Value>,
+        }
+        let p: P = Self::decode(self.send(self.http.get(self.url(&format!("/agent/pending?wait={wait}"))).timeout(Duration::from_secs(wait + 15))).await?).await?;
+        Ok((p.clients, p.phones))
+    }
+
     pub async fn update_package(&self, target: lanusb_core::update::PackageTarget) -> anyhow::Result<Vec<u8>> {
         let name = serde_json::to_value(target)?.as_str().unwrap_or_default().to_string();
         // Il pacchetto può essere grande: tempo più lungo.
@@ -797,7 +821,7 @@ impl ApiClient {
 
     /// Agente: prossima App remota da aprire (None se nessuna entro 25 s).
     pub async fn agent_next_launch(&self) -> anyhow::Result<Option<(u64, lanusb_core::autoshare::remoteapp::RemoteAppConfig)>> {
-        let r = self.send(self.http.get(self.url("/agent/launches")).timeout(Duration::from_secs(40))).await?;
+        let r = self.send(self.http.get(self.url("/agent/launches")).timeout(Duration::from_secs(70))).await?;
         if r.status() == reqwest::StatusCode::NO_CONTENT {
             return Ok(None);
         }
@@ -975,7 +999,7 @@ impl ApiClient {
 
     /// L'agente chiede la prossima finestra da trasmettere.
     pub async fn agent_next_stream(&self) -> anyhow::Result<Option<crate::server::StreamRequest>> {
-        let r = self.send(self.http.get(self.url("/agent/streams")).timeout(Duration::from_secs(40))).await?;
+        let r = self.send(self.http.get(self.url("/agent/streams")).timeout(Duration::from_secs(70))).await?;
         if r.status() == reqwest::StatusCode::NO_CONTENT {
             return Ok(None);
         }
@@ -1125,7 +1149,7 @@ impl ApiClient {
 
     /// Avvenimenti dopo `since` (attesa lunga fino a `wait` secondi).
     pub async fn events(&self, since: u64, wait: u64) -> anyhow::Result<crate::events::EventPage> {
-        let req = self.http.get(self.url(&format!("/events?since={since}&wait={wait}&ext=3"))).timeout(Duration::from_secs(wait + 15));
+        let req = self.http.get(self.url(&format!("/events?since={since}&wait={wait}&ext=4"))).timeout(Duration::from_secs(wait + 15));
         Self::decode(self.send(req).await?).await
     }
 

@@ -21,7 +21,7 @@ pub const MAX_TEXT: usize = 20_000;
 /// Un blocco caricato.
 pub const MAX_CHUNK: usize = 64 << 20;
 /// Chi ha chiesto la posta da meno di così è acceso.
-const ONLINE: Duration = Duration::from_secs(60);
+const ONLINE: Duration = Duration::from_secs(90);
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Parcel {
@@ -369,7 +369,7 @@ async fn follow(api: &crate::client::ApiClient, me: &str) -> anyhow::Result<()> 
         }
     }
     loop {
-        let mail = api.post_get(me, 25).await?;
+        let mail = api.post_get(me, 55).await?;
         for p in mail.inbox {
             let first = {
                 let mut b = lock(&BUSY);

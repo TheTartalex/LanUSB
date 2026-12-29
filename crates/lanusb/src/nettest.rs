@@ -10,7 +10,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 /// Un agente in ascolto rinnova la richiesta ogni 25 secondi.
-const LISTENING: Duration = Duration::from_secs(45);
+const LISTENING: Duration = Duration::from_secs(80);
 /// Una prova dura una decina di secondi: dopo tanto i numeri si buttano.
 const KEEP: Duration = Duration::from_secs(600);
 

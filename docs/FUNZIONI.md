@@ -586,6 +586,9 @@ stampa 3D. Per i programmi (Arduino IDE, PrusaSlicer, LightBurn) serve invece
   che fa la prova e manda i numeri man mano (serve la 0.4.25 anche lì).
 - **Aggiornamenti**: «Controlla ora» dice subito che cosa c'è di nuovo, poi si
   vede a che punto è lo scaricamento.
+- **Allinea adesso** (sui client, in Impostazioni → Versione): prende subito la
+  versione del server. Di solito non serve: il client la confronta quando apri e
+  chiudi LanUSB, e il server lo avvisa quando si aggiorna.
 - **Accensione a distanza** (Wake on LAN) dei PC abbinati e del server.
 - **Riavvia dispositivo**: come staccare e riattaccare il cavo, senza alzarsi.
   Non si può mentre qualcuno lo usa.

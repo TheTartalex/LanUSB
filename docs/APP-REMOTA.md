@@ -319,4 +319,4 @@ Test (in aggiunta alla matrice di `PIANO.md`):
 | T-97 | Antivirus server (Defender, ESET, Kaspersky, Bitdefender) | nessun blocco con l'eseguibile firmato |
 | T-98 | Schermo virtuale: Epson Scan, Order Controller, Hot Folder DNP, Futudent comandati da un client mentre al server si lavora in Photoshop | chi è al server non vede nulla e non perde mouse, tastiera né finestra attiva |
 | T-99 | Schermo virtuale: messaggio d'errore del programma | compare sul client, mai sul monitor del server |
-| T-100 | Icone: programma aggiunto, rinominato, tolto, client esclusa | le icone sui client seguono entro un minuto; quelle dell'utente non vengono toccate |
+| T-100 | Icone: programma aggiunto, rinominato, tolto, client esclusa | le icone sui client seguono in pochi secondi; quelle dell'utente non vengono toccate |

@@ -531,6 +531,11 @@ Recording has started by itself on the server.	L’enregistrement a démarré to
 It still prints for now: keep the replacement ready.	Elle imprime encore pour l’instant : préparez le remplacement.
 The server's printer needs attention: prints are waiting.	L’imprimante du serveur demande une intervention : des impressions attendent.
 Job failed on {}	Échec du travail sur {}
+unreadable server version	version du serveur illisible
+the installation did not finish	l’installation n’est pas allée au bout
+unsupported system	système non pris en charge
+the server does not have the package for this system	le serveur n’a pas le paquet pour ce système
+package received from the server with a different checksum: discarded	paquet reçu du serveur avec une empreinte différente : rejeté
 unplugged from the server	débranché du serveur
 print queue paused	file d’impression en pause
 nothing (driver missing?)	rien (pilote manquant ?)
@@ -655,7 +660,6 @@ Saved. It applies within a few seconds, if LanUSB is running.	Enregistré. Cela 
 Automation API turned off. To turn it on again: lanusb automation	API d’automatisation désactivée. Pour la réactiver : lanusb automation
 Accept	Accepter
 Refuse	Refuser
-unsupported system	système non pris en charge
 identity of this PC not available in {} (is LanUSB installed? The service creates it at first start)	identité de ce PC indisponible dans {} (LanUSB est-il installé ? Le service la crée au premier démarrage)
 this client is paired with several servers: pick one with --server\n{}	ce poste est associé à plusieurs serveurs : choisissez-en un avec --server\n{}
 no LanUSB server found on the network: is it on, with LanUSB running, on the same network?	aucun serveur LanUSB trouvé sur le réseau : est-il allumé, avec LanUSB actif, sur le même réseau ?
@@ -1097,9 +1101,6 @@ release {} not found	version {} introuvable
 no update downloaded	aucune mise à jour téléchargée
 no update ready for this system	aucune mise à jour prête pour ce système
 the downloaded package was modified: not installing it	le paquet téléchargé a été modifié : il n’est pas installé
-unreadable server version	version du serveur illisible
-the server does not have the package for this system	le serveur n’a pas le paquet pour ce système
-package received from the server with a different checksum: discarded	paquet reçu du serveur avec une empreinte différente : rejeté
 {} is not in the release	{} n’est pas dans la version publiée
 {}: checksum differs from the published one, not using it	{} : empreinte différente de celle publiée, non utilisé
 the photo did not arrive	la photo n’est pas arrivée
@@ -2174,6 +2175,13 @@ Update now	Mettre à jour maintenant
 Checked	Vérifié
 Go back to the official {}? A full settings backup is saved first. Functions added after {} disappear until you update again; clients that are on go back by themselves. The service restarts: connected clients wait a few minutes.	Revenir à la {} officielle ? Une sauvegarde complète des paramètres est d’abord enregistrée. Les fonctions ajoutées après la {} disparaissent jusqu’à la prochaine mise à jour ; les postes allumés reviennent en arrière tout seuls. Le service redémarre : les postes connectés attendent quelques minutes.
 Update now? The service restarts: connected clients wait a few seconds.	Mettre à jour maintenant ? Le service redémarre : les postes connectés attendent quelques secondes.
+Aligned	Même version
+Downloading…	Téléchargement…
+The server does not answer	Le serveur ne répond pas
+Service stopped	Service arrêté
+The LanUSB service does not answer on this PC: restart the PC, or look in Diagnostics.	Le service LanUSB ne répond pas sur ce PC : redémarre le PC ou regarde dans Diagnostic.
+The client keeps the same version as the server. It checks when you open and close LanUSB, and the server tells it when it updates.	Le client garde la même version que le serveur. Il vérifie quand tu ouvres et fermes LanUSB, et le serveur le prévient quand il se met à jour.
+Align now	Aligner maintenant
 Windows will ask for administrator permission.	Windows demandera l’autorisation d’administrateur.
 The administrator password will be asked.	Le mot de passe administrateur sera demandé.
 macOS will ask for the administrator password.	macOS demandera le mot de passe administrateur.

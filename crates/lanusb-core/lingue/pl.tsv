@@ -536,6 +536,11 @@ Recording has started by itself on the server.	Nagrywanie rozpoczęło się samo
 It still prints for now: keep the replacement ready.	Na razie drukuje: przygotuj wymianę.
 The server's printer needs attention: prints are waiting.	Drukarka serwera wymaga uwagi: wydruki czekają.
 Job failed on {}	Zadanie nie powiodło się: {}
+unreadable server version	nie można odczytać wersji serwera
+the installation did not finish	instalacja nie została ukończona
+unsupported system	system nieobsługiwany
+the server does not have the package for this system	serwer nie ma pakietu dla tego systemu
+package received from the server with a different checksum: discarded	pakiet z serwera ma inną sumę kontrolną: odrzucono
 unplugged from the server	odłączone od serwera
 print queue paused	kolejka wydruku wstrzymana
 nothing (driver missing?)	nic (brak sterownika?)
@@ -663,7 +668,6 @@ Saved. It applies within a few seconds, if LanUSB is running.	Zapisano. Zacznie 
 Automation API turned off. To turn it on again: lanusb automation	API automatyzacji wyłączone. Aby włączyć ponownie: lanusb automation
 Accept	Akceptuj
 Refuse	Odrzuć
-unsupported system	system nieobsługiwany
 identity of this PC not available in {} (is LanUSB installed? The service creates it at first start)	tożsamość tego komputera niedostępna w {} (czy LanUSB jest zainstalowany? Usługa tworzy ją przy pierwszym uruchomieniu)
 this client is paired with several servers: pick one with --server\n{}	to stanowisko jest sparowane z kilkoma serwerami: wybierz jeden przez --server\n{}
 no LanUSB server found on the network: is it on, with LanUSB running, on the same network?	nie znaleziono serwera LanUSB w sieci: czy jest włączony, z działającym LanUSB, w tej samej sieci?
@@ -1110,9 +1114,6 @@ release {} not found	nie znaleziono wydania {}
 no update downloaded	nie pobrano aktualizacji
 no update ready for this system	brak gotowej aktualizacji dla tego systemu
 the downloaded package was modified: not installing it	pobrany pakiet został zmieniony: nie zostanie zainstalowany
-unreadable server version	nie można odczytać wersji serwera
-the server does not have the package for this system	serwer nie ma pakietu dla tego systemu
-package received from the server with a different checksum: discarded	pakiet z serwera ma inną sumę kontrolną: odrzucono
 {} is not in the release	{} nie ma w wydaniu
 {}: checksum differs from the published one, not using it	{}: suma kontrolna różni się od opublikowanej, plik nie zostanie użyty
 the photo did not arrive	zdjęcie nie dotarło
@@ -2215,6 +2216,13 @@ Update now	Aktualizuj teraz
 Checked	Sprawdzono
 Go back to the official {}? A full settings backup is saved first. Functions added after {} disappear until you update again; clients that are on go back by themselves. The service restarts: connected clients wait a few minutes.	Wrócić do oficjalnej {}? Najpierw zostanie zapisana pełna kopia ustawień. Funkcje dodane po {} znikną do następnej aktualizacji; włączone stanowiska cofną się same. Usługa uruchomi się ponownie: połączone stanowiska poczekają kilka minut.
 Update now? The service restarts: connected clients wait a few seconds.	Zaktualizować teraz? Usługa uruchomi się ponownie: połączone stanowiska poczekają kilka sekund.
+Aligned	Ta sama wersja
+Downloading…	Pobieranie…
+The server does not answer	Serwer nie odpowiada
+Service stopped	Usługa zatrzymana
+The LanUSB service does not answer on this PC: restart the PC, or look in Diagnostics.	Usługa LanUSB nie odpowiada na tym komputerze: uruchom go ponownie lub zajrzyj do Diagnostyki.
+The client keeps the same version as the server. It checks when you open and close LanUSB, and the server tells it when it updates.	Klient utrzymuje tę samą wersję co serwer. Sprawdza to przy otwieraniu i zamykaniu LanUSB, a serwer powiadamia go o swojej aktualizacji.
+Align now	Wyrównaj teraz
 Windows will ask for administrator permission.	Windows poprosi o uprawnienia administratora.
 The administrator password will be asked.	Pojawi się prośba o hasło administratora.
 macOS will ask for the administrator password.	macOS poprosi o hasło administratora.

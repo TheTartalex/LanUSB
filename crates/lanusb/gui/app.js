@@ -1828,7 +1828,7 @@ async function webcamDialog(d) {
   const fileBase = () => `${d.name} ${new Date().toLocaleString(LOC).replace(/[/:]/g, '-').replace(',', '')}`.replace(/[\\/:*?"<>|]/g, '_');
   await dialog(`<h3>${esc(d.name)}</h3>
     <div class="camwrap" id="camwrap">
-      <div class="camview" id="camview"><div class="camstage" id="camstage"><canvas class="cam" id="cam" aria-label="${L('Video della webcam', 'Webcam video')}"></canvas></div></div>
+      <div class="camview" id="camview"><div class="camstage" id="camstage"><canvas class="cam" id="cam" aria-label="${L('Video della webcam', 'Webcam video')}"></canvas></div><div class="camwait" id="camwait" aria-hidden="true"><div>${FX_REC}</div><p id="camwait-t"></p></div></div>
       <div class="camhud"><span class="rec-dot" id="cam-hud-rec" hidden>● REC</span><span id="cam-hud"></span>
         <button class="btn" type="button" id="cam-hud-rec-stop" hidden>■ ${L('Ferma registrazione', 'Stop recording')}</button>
         <button class="btn" type="button" id="cam-hud-exit">${L('Esci dallo schermo intero', 'Exit full screen')}</button></div>
@@ -1864,6 +1864,8 @@ async function webcamDialog(d) {
       let live = false;
       const wrap = $('#camwrap'); const canvas = $('#cam');
       const msg = (t) => { if ($('#cam-msg')) $('#cam-msg').textContent = t; };
+      // Schermo ancora vuoto: la stessa scena «LIVE» del pulsante, in grande.
+      const shade = (on, t) => { const w = $('#camwait'); if (!w) return; w.classList.toggle('off', !on); if (t !== undefined) $('#camwait-t').textContent = t; };
       const urls = {
         stream: (accept, sid) => `${base}/video?${q}&sid=${sid}${accept.length ? '&accept=' + accept.join(',') : ''}`,
         feedback: `${base}/video/feedback?${q}`,
@@ -1881,15 +1883,15 @@ async function webcamDialog(d) {
         quality: () => quality,
         filter: filterText,
         onLadder: fillQuality,
-        onLive: () => { if (!live) { live = true; msg(L('Dal vivo dal server, trasmissione adattiva', 'Live from the server, adaptive streaming')); } },
+        onLive: () => { if (!live) { live = true; shade(false); msg(L('Dal vivo dal server, trasmissione adattiva', 'Live from the server, adaptive streaming')); } },
         onInfo: (t) => { if ($('#cam-stats')) $('#cam-stats').textContent = t; if ($('#cam-hud')) $('#cam-hud').textContent = t; },
-        onError: (m) => { live = false; msg(m); },
+        onError: (m) => { live = false; msg(m); shade(true); },
       });
       // Finché non arriva la prima immagine si vede che sta lavorando, e da quanto.
       const t0 = Date.now(), wait = setInterval(() => {
         const n = Math.round((Date.now() - t0) / 1000), m = $('#cam-msg');
         if (live || !m || !document.contains(canvas)) return clearInterval(wait);
-        if (n > 20) { msg(L('Il video non arriva: la webcam è collegata e libera sul server?', 'No video yet: is the webcam plugged in and free on the server?')); clearInterval(wait); } else if (n > 1) msg(L(`Accendo la webcam… ${n} s`, `Turning the webcam on… ${n} s`));
+        if (n > 20) { msg(L('Il video non arriva: la webcam è collegata e libera sul server?', 'No video yet: is the webcam plugged in and free on the server?')); shade(true, ''); clearInterval(wait); } else if (n > 1) shade(true, L(`Accendo la webcam… ${n} s`, `Turning the webcam on… ${n} s`));
       }, 1000);
 
       // Schermo intero (anche con doppio clic sull'immagine; Esc per uscire).
@@ -3677,6 +3679,22 @@ function paintTheme(t) {
   else swap();
 }
 
+// Client: la sua versione e quella del server. Il servizio si allinea da
+// solo; il pulsante gli dice di guardare adesso.
+async function alignCard(box, alive, now) {
+  const r = await call('/api/align', now ? { method: 'POST' } : { fresh: true }).catch(() => null);
+  if (!r || !alive() || !document.contains(box)) return;
+  const busy = /^(checking|downloading|installing)$/.test(r.phase), apart = r.server && r.server !== r.own;
+  const [kind, text] = { aligned: ['ok', L('Allineato', 'Aligned')], checking: ['', L('Controllo…', 'Checking…')], downloading: ['', L('Scarico…', 'Downloading…')], installing: ['', L('Installo…', 'Installing…')], offline: ['warn', L('Il server non risponde', 'The server does not answer')], failed: ['bad', L('Non riuscito', 'Failed')], off: ['warn', L('Servizio fermo', 'Service stopped')] }[r.phase] || ['', ''];
+  box.innerHTML = `<div class="row"><div class="name" style="flex:1">${L('Versione', 'Version')}</div><span class="pill ${kind}" role="status">${text}</span></div>
+    <p class="meta">${L('Questo PC', 'This PC')}: <b>${esc(r.own)}</b>${r.server ? ` · ${esc(r.server_name || 'Server')}: <b>${esc(r.server)}</b>` : ''}</p>
+    ${r.phase === 'failed' && r.error ? `<p class="bad">${esc(r.error)}</p>` : ''}
+    <p class="meta">${r.phase === 'off' ? L('Il servizio di LanUSB non risponde su questo PC: riavvia il PC, o guarda in Diagnostica.', 'The LanUSB service does not answer on this PC: restart the PC, or look in Diagnostics.') : L('Il client tiene la stessa versione del server. Lo controlla quando apri e chiudi LanUSB, e il server lo avvisa quando si aggiorna.', 'The client keeps the same version as the server. It checks when you open and close LanUSB, and the server tells it when it updates.')}</p>
+    <div class="actions"><button class="btn ${apart ? 'p' : ''}" type="button" ${busy || r.phase === 'off' ? 'disabled' : ''}>${L('Allinea adesso', 'Align now')}</button></div>`;
+  box.querySelector('button').onclick = (e) => { e.target.disabled = true; alignCard(box, alive, true); };
+  if (busy) setTimeout(() => alive() && document.contains(box) && alignCard(box, alive), 1000);
+}
+
 async function pageSettings(main, _arg, alive) {
   const st = await call('/api/settings');
   if (!alive()) return;
@@ -3689,6 +3707,7 @@ async function pageSettings(main, _arg, alive) {
   main.innerHTML = `<div class="head"><div><h1>${L('Impostazioni', 'Settings')}</h1><p class="sub">${L('Solo per questo PC', 'Only for this PC')} · LanUSB ${esc(S.version || '')}</p></div></div>
     <div class="card"><div class="name">${L('Aspetto', 'Appearance')}${tip('theme')}</div>
       <div class="themes" id="th" role="radiogroup" aria-label="${L('Tema', 'Theme')}">${[['auto', S.os === 'windows' ? L('Come Windows', 'Like Windows') : L('Come il sistema', 'Like the system')], ['light', L('Chiaro', 'Light')], ['dark', L('Scuro', 'Dark')]].map(([v, t]) => `<label class="theme ${v}"><input type="radio" name="th" value="${v}" ${(st.theme || 'auto') === v ? 'checked' : ''}><span class="th-win" aria-hidden="true"><i></i><i></i><i></i></span><b>${t}</b></label>`).join('')}</div></div>
+    ${S.local ? '' : '<div class="card" id="al-card"></div>'}
     <div class="card"><div class="name">${L('Avvio automatico', 'Start automatically')}${tip('auto')}</div>
       ${st.installed ? `<p class="meta">${admin}</p>
       <div class="choices" id="as">
@@ -3709,6 +3728,7 @@ async function pageSettings(main, _arg, alive) {
     <div class="card"><div class="name"><label for="lingua">${L('Lingua', 'Language')}</label></div><p class="meta">${L('Della finestra di LanUSB su questo PC.', 'Of the LanUSB window on this PC.')}</p>
       <select id="lingua">${[['', L('Come il sistema', 'Like the system')], ...LINGUE].map(([v, t]) => `<option value="${v}"${v ? ` lang="${v}"` : ''} ${(st.language || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`;
   $('#lp-make').onclick = logPack;
+  if ($('#al-card')) alignCard($('#al-card'), alive);
   if ($('#mini-auto')) $('#mini-auto').onchange = (e) => localStorage.setItem('lanusb-mini', e.target.checked ? 'si' : 'no');
   $('#lingua').onchange = async (e) => { if (await act(() => call('/api/settings/language', { method: 'POST', json: { language: e.target.value || null } }))) location.reload(); };
   main.querySelectorAll('input[name=th]').forEach((x) => (x.onchange = async () => {
@@ -4153,11 +4173,10 @@ window.addEventListener('pagehide', () => navigator.sendBeacon(`/api/bye?w=${WIN
 setInterval(async () => {
   if (!S.local || document.hidden) return;
   try {
-    let n = (await loc('/clients')).filter((c) => c.status === 'pending').length;
-    try { n += (await loc('/m/devices')).filter((c) => c.status === 'pending').length; } catch (_) {}
+    const w = await loc('/agent/pending?wait=0'), n = w.clients.length + w.phones.length;
     const b = $('#pending-badge'); b.hidden = !n; b.textContent = n;
   } catch (_) {}
-}, 5000);
+}, 10000);
 
 // Apertura: mentre i dispositivi si collegano al server la prima pagina è già
 // disegnata, in piccolo, nello schermo del portatile in basso; poi la scena si

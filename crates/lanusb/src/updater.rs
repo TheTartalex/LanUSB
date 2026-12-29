@@ -1,8 +1,8 @@
-//! Aggiornamenti: il principale da GitHub, le postazioni dal principale.
+//! Aggiornamenti del server da GitHub. I client seguono il server:
+//! [`crate::follow`].
 //! Regole in `lanusb_core::update`; qui scaricamento, verifica e avvio
 //! dell'installazione.
 
-use crate::client::ApiClient;
 use lanusb_core::update::{self, PackageTarget, ServerDecision, UpdateMode, UpdateSettings, UpdateStatus, Version};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -406,85 +406,9 @@ pub(crate) fn save_secret(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
 
 // ------------------------------------------------------------ postazioni
 
-/// Postazione: segue la versione del principale. Ogni minuto confronta la
-/// propria versione con quella del principale e, se diversa, scarica il
-/// pacchetto dal principale (o, se non riesce, la stessa versione da GitHub)
-/// e lo installa.
-pub async fn follow_servers(data_dir: PathBuf, stop: impl std::future::Future<Output = ()>) {
-    let mut failed: Option<(Version, std::time::Instant)> = None;
-    let mut attempted: Option<(Version, std::time::Instant)> = None;
-    tokio::pin!(stop);
-    loop {
-        // Il principale predefinito (abbinato), ritrovato anche se ha
-        // cambiato indirizzo.
-        match crate::net::Connector::system().connect(None).await {
-            Ok(api) => match follow_once(&api, &data_dir, &mut attempted, &mut failed).await {
-                Ok(Some(v)) => tracing::info!("allineamento al server: installo la versione {v}"),
-                Ok(None) => {}
-                Err(e) => tracing::debug!("allineamento al server: {e:#}"),
-            },
-            Err(e) => tracing::debug!("allineamento: nessun server ({e:#})"),
-        }
-        tokio::select! {
-            _ = tokio::time::sleep(Duration::from_secs(60)) => {}
-            _ = &mut stop => return,
-        }
-    }
-}
-
-async fn follow_once(api: &ApiClient, data_dir: &Path, attempted: &mut Option<(Version, std::time::Instant)>, failed: &mut Option<(Version, std::time::Instant)>) -> anyhow::Result<Option<Version>> {
-    let info = api.info().await?;
-    let server_v = Version::parse(&info.version).ok_or_else(|| anyhow::anyhow!("{}", lanusb_core::tr!("versione del server illeggibile", "unreadable server version")))?;
-    let own = Version::current();
-    // Tentativo fatto da più di 15 minuti e versione ancora diversa: fallito.
-    if let Some((v, t)) = *attempted {
-        if t.elapsed() > Duration::from_secs(900) && own != v {
-            *failed = Some((v, std::time::Instant::now()));
-            *attempted = None;
-        } else if own != v {
-            return Ok(None);
-        }
-    }
-    // Dopo un fallimento si riprova la stessa versione dopo un'ora.
-    let failed_recently = failed.filter(|(_, t)| t.elapsed() < Duration::from_secs(3600)).map(|(v, _)| v);
-    if !update::client_should_follow(own, server_v, failed_recently) {
-        return Ok(None);
-    }
-    let target = PackageTarget::current().ok_or_else(|| anyhow::anyhow!("{}", lanusb_core::tr!("sistema non supportato", "unsupported system")))?;
-    // Prima dal server; se non riesce (pacchetto mancante, rete lenta,
-    // impronta diversa) la stessa versione da GitHub.
-    let mut repo = update::DEFAULT_REPO.to_string();
-    let from_server = async {
-        let status = api.update_status().await?;
-        if let Some(r) = status.settings.as_ref().map(|s| s.repo.trim()).filter(|r| !r.is_empty()) {
-            repo = r.to_string();
-        }
-        let (_, sha) = status.packages.get(&target).cloned().ok_or_else(|| anyhow::anyhow!("{}", lanusb_core::tr!("il server non ha il pacchetto per questo sistema", "the server does not have the package for this system")))?;
-        let bytes = api.update_package(target).await?;
-        if update::sha256_hex(&bytes) != sha {
-            anyhow::bail!("{}", lanusb_core::tr!("pacchetto ricevuto dal server con impronta diversa: scartato", "package received from the server with a different checksum: discarded"));
-        }
-        anyhow::Ok(bytes)
-    };
-    let bytes = match from_server.await {
-        Ok(b) => b,
-        Err(e) => {
-            tracing::warn!("allineamento: dal server non riuscito ({e:#}), scarico la versione {server_v} da GitHub");
-            package_from_github(&repo, server_v, target).await.map_err(|g| anyhow::anyhow!("server: {e:#}; GitHub: {g:#}"))?
-        }
-    };
-    let dir = data_dir.join("updates");
-    std::fs::create_dir_all(&dir)?;
-    let path = dir.join(target.asset_name(server_v));
-    std::fs::write(&path, &bytes)?;
-    spawn_installer(target, &path)?;
-    *attempted = Some((server_v, std::time::Instant::now()));
-    Ok(Some(server_v))
-}
-
 /// Pacchetto della versione `version` per `target` dalla release pubblica di
 /// GitHub, verificato con SHA256SUMS.txt della stessa release.
-async fn package_from_github(repo: &str, version: Version, target: PackageTarget) -> anyhow::Result<Vec<u8>> {
+pub(crate) async fn package_from_github(repo: &str, version: Version, target: PackageTarget) -> anyhow::Result<Vec<u8>> {
     package_from_github_at("https://api.github.com", repo, version, target).await
 }
 

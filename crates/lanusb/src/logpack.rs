@@ -27,7 +27,7 @@ const KEEP: usize = 5;
 const WAIT: Duration = Duration::from_secs(30);
 /// Un agente è in ascolto se ha chiesto gli avvenimenti da meno di così
 /// (l'attesa lunga dura 25-30 secondi).
-const LISTENING: Duration = Duration::from_secs(45);
+const LISTENING: Duration = Duration::from_secs(80);
 /// Testo dei log di un PC, al massimo (si tiene la fine).
 const MAX_TEXT: usize = 12 << 20;
 /// Corpo della richiesta con i log di un PC.
