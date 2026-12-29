@@ -18,6 +18,7 @@ mkdir -p "$STAGE/usr/lib/systemd/user/graphical-session.target.wants"
 ln -s ../lanusb-agent.service "$STAGE/usr/lib/systemd/user/graphical-session.target.wants/lanusb-agent.service"
 install -Dm644 "$ROOT/assets/icon/png/lanusb-256.png" "$STAGE/usr/share/icons/hicolor/256x256/apps/lanusb.png"
 install -Dm755 "$HERE/files/disinstalla.sh" "$STAGE/usr/share/lanusb/disinstalla.sh"
+install -Dm755 "$ROOT/packaging/repair.sh" "$STAGE/usr/bin/lanusb-repair"
 # LanUSB nell'elenco delle applicazioni (dalla 0.4.2: senza, su GNOME non
 # c'era modo di aprirlo). Stesso nome del file che l'agente scrive per utente
 # in ~/.local/share/applications, così le due voci non si doppiano. Icona sul

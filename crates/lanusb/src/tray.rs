@@ -1,35 +1,42 @@
 //! Icona di LanUSB nell'area di notifica (Windows): clic = apre la finestra
-//! di LanUSB; tasto destro = menu (dispositivi con il loro stato, Apri,
-//! Scollega tutto, Diagnostica, Impostazioni, Chiudi, Ferma il server). «Scollega tutto» anche con una combinazione di tasti, da
+//! di LanUSB; tasto destro = il menu di `traymenu` (Apri, dispositivi con il
+//! loro stato, Scollega tutto, Appunti condivisi, Diagnostica, Impostazioni,
+//! Chiudi, Ferma il server). «Scollega tutto» anche con una combinazione di tasti, da
 //! qualunque programma, se scelta nelle Impostazioni (di default nessuna).
 //! Sugli altri sistemi non fa niente (Debian e macOS: collegamento
 //! «LanUSB» nel menu delle applicazioni).
 
 use std::path::PathBuf;
 
-/// Righe del menu con i dispositivi del server: nome e come sta.
-pub type Devices = std::sync::Arc<dyn Fn() -> Vec<(String, String)> + Send + Sync>;
+use crate::traymenu::Tone;
+
+/// Righe del menu con i dispositivi del server: nome, come sta, colore.
+pub type Devices = std::sync::Arc<dyn Fn() -> Vec<(String, String, Tone)> + Send + Sync>;
+
+/// Oltre, il menu diventa più alto dello schermo: il resto è nella finestra.
+#[cfg_attr(not(windows), allow(dead_code))]
+const MOST: usize = 8;
 
 /// I dispositivi condivisi e il loro stato, per il menu dell'icona.
-pub fn lines(devices: &[lanusb_core::api::DeviceView], me: &str) -> Vec<(String, String)> {
+pub fn lines(devices: &[lanusb_core::api::DeviceView], me: &str) -> Vec<(String, String, Tone)> {
     use lanusb_core::tr;
-    let mut out: Vec<_> = devices
+    devices
         .iter()
         .filter(|d| d.online && d.mode != lanusb_core::model::Mode::Disabled)
         .map(|d| {
             let place = d.state.queue.iter().position(|w| w.client.to_string().eq_ignore_ascii_case(me));
-            let how = match (&d.state.holder, place) {
-                (Some(h), _) if h.client.to_string().eq_ignore_ascii_case(me) => tr!("in uso qui", "in use here").to_string(),
-                (Some(_), Some(n)) => tr!(format!("sei {}° in coda", n + 1), format!("you are #{} in the queue", n + 1)),
-                (Some(h), None) => tr!(format!("in uso da {}", h.client), format!("in use by {}", h.client)),
-                (None, _) if d.state.shared_busy => tr!("al lavoro", "working").to_string(),
-                (None, _) => tr!("libero", "free").to_string(),
+            let (how, tone) = match (&d.state.holder, place) {
+                (Some(h), _) if h.client.to_string().eq_ignore_ascii_case(me) => (tr!("in uso qui", "in use here").to_string(), Tone::Here),
+                (Some(_), Some(n)) => (tr!(format!("sei {}° in coda", n + 1), format!("you are #{} in the queue", n + 1)), Tone::Busy),
+                (Some(h), None) => (tr!(format!("in uso da {}", h.client), format!("in use by {}", h.client)), Tone::Busy),
+                (None, _) if d.state.shared_busy => (tr!("al lavoro", "working").to_string(), Tone::Here),
+                (None, _) => (tr!("libero", "free").to_string(), Tone::Free),
             };
-            (d.name.clone(), how)
+            // Windows a volte attacca il nome del driver: «Lettore X, Microsoft Usbccid…».
+            let name = d.name.split(", ").next().unwrap_or(&d.name);
+            (name.to_string(), how, tone)
         })
-        .collect();
-    out.truncate(12);
-    out
+        .collect()
 }
 
 /// Avvia l'icona su un thread suo (resta finché il processo vive).
@@ -46,7 +53,7 @@ pub fn spawn(launcher: PathBuf, devices: Devices) {
 mod imp {
     use std::path::PathBuf;
     use std::sync::OnceLock;
-    use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
+    use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
     use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows_sys::Win32::UI::HiDpi::{GetDpiForSystem, SetThreadDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2};
     use windows_sys::Win32::UI::Shell::{Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NOTIFYICONDATAW};
@@ -187,54 +194,42 @@ mod imp {
     const RETRY_TIMER: usize = 1;
 
     unsafe fn menu(hwnd: HWND) {
+        use crate::traymenu::{Icon, Kind, Row, Tone};
+        use lanusb_core::tr;
         crate::language::refresh();
-        let m = CreatePopupMenu();
-        if m.is_null() {
-            return;
-        }
-        let mut disconnect = lanusb_core::tr!("Scollega tutto", "Disconnect all").to_string();
-        if let Some(h) = *HOTKEY.lock().unwrap_or_else(std::sync::PoisonError::into_inner) {
-            disconnect = format!("{disconnect}\t{}", h.label(lanusb_core::i18n::italian()));
-        }
+        let hotkey = HOTKEY.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref().map(|h| h.label(lanusb_core::i18n::italian())).unwrap_or_default();
+        let mut rows = vec![Row::new(CMD_OPEN, Kind::Head, tr!("Apri LanUSB", "Open LanUSB"), env!("CARGO_PKG_VERSION")), Row::line()];
         // I dispositivi del server, chiesti ora (mezzo secondo al massimo).
-        // Il tabulatore mette lo stato a destra.
         let list = DEVICES.get().map(|f| f()).unwrap_or_default();
-        for (i, (name, how)) in list.iter().enumerate() {
-            // «&» nei menu sottolinea la lettera dopo: si raddoppia.
-            let t = w(&format!("{}\t{how}", name.replace('&', "&&")));
-            AppendMenuW(m, MF_STRING, CMD_DEVICE + i, t.as_ptr());
+        let more = list.len().saturating_sub(super::MOST);
+        for (i, (name, how, tone)) in list.into_iter().take(super::MOST).enumerate() {
+            rows.push(Row::new(CMD_DEVICE + i, Kind::Device(tone), name, how));
         }
-        if !list.is_empty() {
-            AppendMenuW(m, MF_SEPARATOR, 0, std::ptr::null());
+        if more > 0 {
+            rows.push(Row::new(CMD_OPEN, Kind::Device(Tone::Free), tr!(format!("Altri {more}…"), format!("{more} more…")), ""));
         }
-        let items = [
-            (CMD_OPEN, lanusb_core::tr!("Apri LanUSB", "Open LanUSB").to_string()),
-            (CMD_DISCONNECT_ALL, disconnect),
-            (CMD_CLIP, lanusb_core::tr!("Appunti condivisi", "Shared clipboard").to_string()),
-            (CMD_DOCTOR, lanusb_core::tr!("Diagnostica", "Diagnostics").to_string()),
-            (CMD_SETTINGS, lanusb_core::tr!("Impostazioni", "Settings").to_string()),
-        ];
-        for (id, label) in items {
-            let t = w(&label);
-            // La spunta dice se gli appunti condivisi sono accesi.
-            let tick = if id == CMD_CLIP && crate::clip::load().on { MF_CHECKED } else { 0 };
-            AppendMenuW(m, MF_STRING | tick, id, t.as_ptr());
+        if rows.len() > 2 {
+            rows.push(Row::line());
         }
-        AppendMenuW(m, MF_SEPARATOR, 0, std::ptr::null());
+        rows.push(Row::new(CMD_DISCONNECT_ALL, Kind::Action(Icon::Unplug), tr!("Scollega tutto", "Disconnect all"), hotkey));
+        rows.push(Row::new(CMD_CLIP, Kind::Switch(Icon::Clipboard, crate::clip::load().on), tr!("Appunti condivisi", "Shared clipboard"), ""));
+        rows.push(Row::new(CMD_DOCTOR, Kind::Action(Icon::Pulse), tr!("Diagnostica", "Diagnostics"), ""));
+        rows.push(Row::new(CMD_SETTINGS, Kind::Action(Icon::Gear), tr!("Impostazioni", "Settings"), ""));
+        rows.push(Row::line());
         let server = runs_server();
-        let t = w(if server { lanusb_core::tr!("Chiudi LanUSB (il server resta acceso)", "Close LanUSB (the server stays on)") } else { lanusb_core::tr!("Chiudi LanUSB", "Close LanUSB") });
-        AppendMenuW(m, MF_STRING, CMD_CLOSE, t.as_ptr());
+        rows.push(Row::new(CMD_CLOSE, Kind::Action(Icon::Close), tr!("Chiudi LanUSB", "Close LanUSB"), if server { tr!("il server resta acceso", "the server stays on") } else { "" }));
         if server {
-            let t = w(lanusb_core::tr!("Chiudi LanUSB e ferma il server", "Close LanUSB and stop the server"));
-            AppendMenuW(m, MF_STRING, CMD_STOP_ALL, t.as_ptr());
+            rows.push(Row::new(CMD_STOP_ALL, Kind::Action(Icon::Power), tr!("Chiudi e ferma il server", "Close and stop the server"), ""));
         }
-        SetMenuDefaultItem(m, CMD_OPEN as u32, 0);
-        let mut pt = POINT { x: 0, y: 0 };
-        GetCursorPos(&mut pt);
-        // Senza questo il menu non si chiude cliccando altrove.
-        SetForegroundWindow(hwnd);
-        let cmd = TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_BOTTOMALIGN, pt.x, pt.y, 0, hwnd, std::ptr::null()) as usize;
-        DestroyMenu(m);
+        let clip = |_: usize, on: bool| {
+            let mut s = crate::clip::load();
+            s.on = on;
+            if let Err(e) = crate::clip::save(&s) {
+                tracing::warn!("appunti condivisi: {e}");
+            }
+        };
+        let ico = LAUNCHER.get().map(|l| l.with_file_name("lanusb.ico")).unwrap_or_default();
+        let cmd = crate::traymenu::show(rows, &ico, &clip).unwrap_or(0);
         match cmd {
             CMD_OPEN => open("dispositivi"),
             c if c >= CMD_DEVICE => open("dispositivi"),
@@ -243,13 +238,6 @@ mod imp {
             CMD_DISCONNECT_ALL => disconnect_all(),
             CMD_CLOSE => close(hwnd, false),
             CMD_STOP_ALL => close(hwnd, true),
-            CMD_CLIP => {
-                let mut s = crate::clip::load();
-                s.on = !s.on;
-                if let Err(e) = crate::clip::save(&s) {
-                    tracing::warn!("appunti condivisi: {e}");
-                }
-            }
             _ => {}
         }
     }

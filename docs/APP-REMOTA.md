@@ -249,6 +249,16 @@ la sezione **App remote**:
 3. Sui client compaiono **da sole** le icone (vedi sotto). Nessuna
    installazione sui client oltre a LanUSB.
 
+## Offrire un programma, passo per passo
+
+Serve quando il programma del produttore funziona solo sul PC a cui è collegato il
+dispositivo: i client ne aprono la finestra e lo usano con il loro mouse e la loro
+tastiera, senza installarlo.
+
+1. Sul **server**: pagina **Programmi**, riquadro «Offri un programma ai client».
+2. Si sceglie il dispositivo a cui serve e si preme «Scegli il programma…».
+3. Sul **client**: pagina **Programmi**, un clic sul programma e si apre.
+
 ## Icone sui client
 
 Ogni client abbinato riceve dal server l'elenco dei programmi

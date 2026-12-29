@@ -126,6 +126,26 @@ Resta chiuso finché non riapri LanUSB, rientri in Windows o riaccendi il PC.
 improvvisa), al posto di «Failed to fetch» compare un avviso con «Riapri
 LanUSB»; appena il programma riparte la finestra si ricollega da sola.
 
+## Riparare LanUSB
+
+Se LanUSB non parte più, nella sua cartella c'è un file che rimette tutto a posto
+(dalla 0.4.26): scarica da GitHub l'**ultima versione pubblicata**, ne controlla
+l'impronta SHA-256 e la installa sopra. Ruolo, impostazioni e dispositivi restano.
+
+| Sistema | Come |
+|---|---|
+| Windows | doppio clic su `C:\Program Files\LanUSB\repair.bat` |
+| Debian | `lanusb-repair` in un terminale |
+| Mac | `/Applications/LanUSB.app/Contents/Resources/repair.command` |
+
+L'unica cosa chiesta è il permesso di amministratore. Con una versione di prova
+installata torna all'ultima ufficiale, anche se è più vecchia. Da programma, senza
+attese alla fine: `repair.bat /S`.
+
+L'installer di Windows, prima di buttare il programma vecchio, controlla che quello
+nuovo **si apra davvero** su quel PC. Se non parte rimette quello di prima, lo
+riaccende e lo dice.
+
 ## Debian 13
 
 ```sh

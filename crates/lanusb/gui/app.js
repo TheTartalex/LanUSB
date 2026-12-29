@@ -316,7 +316,7 @@ async function route(how = {}) {
     history.replaceState(null, '', '#/' + page + (arg ? '/' + enc(arg) : ''));
   }
   if (page === 'strumenti') newsSeen();
-  document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('sel', a.dataset.r === (page === 'app' ? 'programmi' : ['cabina', 'scatto', 'clienti', 'lanchoice', 'etichette', 'regia', 'rete', 'mouse'].includes(page) ? 'strumenti' : page)));
+  document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('sel', a.dataset.r === (page === 'app' ? 'programmi' : ['cabina', 'scatto', 'clienti', 'lanchoice', 'etichette', 'regia', 'rete', 'mouse', 'trasmetti', 'statistiche'].includes(page) ? 'strumenti' : page)));
   const main = $('#view');
   const seq = ++S.renderSeq;
   // «Caricamento…» solo se la pagina non si disegna subito (con i dati in
@@ -2709,11 +2709,26 @@ async function pageApps(main, _arg, alive) {
   if (!(await ensureConnected())) return needServer(main);
   const apps = await srv(`/apps?client=${enc(S.me.name)}`);
   if (!alive()) return;
+  // Sul server i programmi sono già qui: la pagina serve a sceglierli.
+  if (S.current && S.current.id === S.me.id) {
+    const devs = (S.devices.length ? S.devices : (S.devices = await srv('/devices'))).filter(isShared); if (!alive()) return;
+    main.innerHTML = `<div class="head"><div><h1>${L('Programmi', 'Programs')}</h1><p class="sub">${L('I programmi di questo PC che i client possono aprire a distanza, senza installarli.', 'The programs of this PC that clients can open remotely, without installing them.')}</p></div></div>
+      ${apps.length ? '<div class="grid">' + apps.map((a) => `<div class="card"><div class="row"><div class="ico">${a.has_icon ? `<img alt="" src="/api/p/s/apps/${enc(a.id)}/icon">` : icon('other')}</div><div style="flex:1;min-width:0"><div class="name">${esc(a.name)}</div><div class="meta">${L('per', 'for')} ${esc(a.device_name)}</div></div></div></div>`).join('') + '</div>' : ''}
+      <section class="card"><h2>${L('Offri un programma ai client', 'Offer a program to the clients')}</h2>
+        <p class="text">${L('Serve per i programmi che funzionano solo sul PC con il dispositivo collegato: quello dello scanner, della stampante o della webcam. Resta aperto qui; sul client si vede la sua finestra e si usa con mouse e tastiera.', 'For programs that only work on the PC the device is plugged into: the one for the scanner, the printer or the webcam. It runs here; the client sees its window and uses it with mouse and keyboard.')}</p>
+        ${devs.length ? `<div class="actions"><select id="pa-dev" aria-label="${L('Dispositivo', 'Device')}">${devs.map((d) => `<option value="${esc(d.key)}">${esc(d.name)}</option>`).join('')}</select><button class="btn p" type="button" id="pa-go">${L('Scegli il programma…', 'Choose the program…')}</button></div>` : `<p class="meta">${L('Prima collega un dispositivo a questo PC.', 'First plug a device into this PC.')}</p>`}</section>`;
+    if ($('#pa-go')) $('#pa-go').onclick = () => {
+      settingsDialog(devs.find((d) => d.key === $('#pa-dev').value)).catch((e) => toast(e.message, true));
+      // Aperta sulla sezione giusta, appena c'è.
+      let n = 0; const t = setInterval(() => { const l = $('#ra-list'); if (l || ++n > 80) clearInterval(t); if (l) { l.closest('details').open = true; if (!l.children.length) $('#ra-add').click(); setTimeout(() => { if ($('#ra-add')) $('#ra-add').scrollIntoView({ block: 'center' }); }, 500); } }, 100);
+    };
+    return;
+  }
   main.innerHTML = `<div class="head"><div><h1>${L('Programmi', 'Programs')}</h1><p class="sub">${L(`Programmi di ${esc(S.current.name)} da usare da qui: la finestra arriva su questo PC, mouse e tastiera tornano al server.`, `Programs of ${esc(S.current.name)} to use from here: the window comes to this PC, mouse and keyboard go back to the server.`)}</p></div></div>
     ${apps.length ? '<div class="grid">' + apps.map((a) => `<div class="card"><div class="row"><div class="ico">${a.has_icon ? `<img alt="" src="/api/p/s/apps/${enc(a.id)}/icon">` : icon('other')}</div>
       <div style="flex:1;min-width:0"><div class="name">${esc(a.name)}</div><div class="meta">${L('per', 'for')} ${esc(a.device_name)}</div></div></div>
       <div class="actions"><a class="btn p" href="#/app/${enc(a.id)}">${L('Apri', 'Open')}</a></div></div>`).join('') + '</div>'
-      : `<div class="empty">${L('Il server non offre programmi a questo client. Si aggiungono nelle impostazioni del dispositivo sul server.', 'The server offers no programs to this client. They are added in the device settings on the server.')}</div>`}`;
+      : `<div class="empty">${L('Il server non offre ancora programmi a questo PC. Si scelgono sul server, in questa stessa pagina.', 'The server offers no programs to this PC yet. They are chosen on the server, on this same page.')}</div>`}`;
 }
 
 // ------------------------------------------------------------ App remota dal vivo
@@ -3505,7 +3520,7 @@ const CLIENT_STATE = { pending: [L('In attesa', 'Waiting'), 'warn'], approved: [
 
 async function pageClients(main, _arg, alive) {
   main.innerHTML = `<div class="head"><div><h1>${L('Client', 'Clients')}</h1><p class="sub">${L('I PC che possono usare i dispositivi di questo server. Accetta solo quelli che riconosci (stesso codice sul client).', 'The PCs that can use the devices of this server. Only accept the ones you recognise (same code on the client).')}</p></div></div><div id="clients"></div>
-    <div class="head" style="margin-top:24px"><div><h2>${L('Telefoni e tablet', 'Phones and tablets')}</h2><p class="sub">${L('Dal browser del telefono, solo in rete locale: file condivisi, webcam e microfoni del server, fotocamera e microfono del telefono come webcam e microfono dei PC.', 'From the phone browser, local network only: shared files, server webcams and microphones, phone camera and microphone as webcam and microphone of the PCs.')}</p></div></div><div id="phones"></div>`;
+    <div class="head"><div><h2>${L('Telefoni e tablet', 'Phones and tablets')}</h2><p class="sub">${L('Dal browser del telefono, solo in rete locale: file condivisi, webcam e microfoni del server, fotocamera e microfono del telefono come webcam e microfono dei PC.', 'From the phone browser, local network only: shared files, server webcams and microphones, phone camera and microphone as webcam and microphone of the PCs.')}</p></div></div><div id="phones"></div>`;
   let qrFor = '';
   async function drawPhones() {
     const [info, list] = await Promise.all([loc('/m/info').catch(() => null), loc('/m/devices').catch(() => null)]);
@@ -3529,7 +3544,7 @@ async function pageClients(main, _arg, alive) {
     }).join('');
     if (qrFor !== url || !$('#qr-box')) {
       qrFor = url;
-      box.innerHTML = `<div class="card" style="flex-direction:row;gap:20px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+      box.innerHTML = `<div class="card" style="flex-direction:row;gap:24px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
         <div id="qr-box">${url ? `<img alt="QR" width="180" height="180" style="background:#fff;border-radius:8px" src="/api/p/local/m/qr?text=${enc(url)}">` : ''}</div>
         <div style="flex:1;min-width:240px">
           <p><b>${L('Inquadra il codice con il telefono', 'Scan the code with the phone')}</b> ${L('(stessa rete Wi‑Fi) oppure apri:', '(same Wi‑Fi network) or open:')}</p>

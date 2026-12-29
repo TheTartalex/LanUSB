@@ -1,6 +1,7 @@
 // LanUSB: finestrella di una stampante, sempre in primo piano: stato, chi la usa,
 // carta, nastro e inchiostri. Si apre da «Tieni in vista» e da sola quando si
-// prende una stampante in USB fisico.
+// prende una stampante in USB fisico. Le foto, le cartelle e i PDF lasciati qui sopra
+// aprono «Stampa foto».
 'use strict';
 
 const MINI = { img: {}, win: null, key: '', auto: false, last: '' };
@@ -11,7 +12,7 @@ const miniPrinters = () => S.devices.filter((d) => d.kind === 'printer' && d.mod
 async function miniWindow(key, auto = false) {
   MINI.key = key; MINI.auto = auto; MINI.last = '';
   if (MINI.win && !MINI.win.closed) return miniDraw();
-  const size = { width: 340, height: 236 }; let w = null;
+  const size = { width: 340, height: 288 }; let w = null;
   try { if (window.documentPictureInPicture) w = await documentPictureInPicture.requestWindow(size); } catch (_) { /* si prova con una finestra */ }
   // Senza finestre in primo piano (Firefox, Safari) una finestra piccola normale.
   if (!w) w = window.open('', 'lanusb-mini', `popup,width=${size.width},height=${size.height}`);
@@ -27,9 +28,25 @@ async function miniWindow(key, auto = false) {
   const end = () => { if (MINI.win === w) MINI.win = null; w.clearInterval(MINI.timer); };
   w.addEventListener('pagehide', end);
   doc.body.onchange = (e) => { if (e.target.matches('[data-m=pick]')) { const k = e.target.value; e.target.blur(); miniWindow(k); } };
+  // Quello che si lascia qui sopra va in «Stampa foto», nella finestra grande.
+  const over = (e) => { const d = S.devices.find((x) => x.key === MINI.key); e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = miniPrints(d) ? 'copy' : 'none'; doc.body.dataset.drop = miniPrints(d) ? L('Lascia qui per stampare', 'Drop here to print') : L('Da qui non si può stampare', 'You cannot print from here'); doc.body.classList.add('over'); };
+  doc.addEventListener('dragenter', over); doc.addEventListener('dragover', over);
+  doc.addEventListener('dragleave', (e) => { if (!e.relatedTarget) doc.body.classList.remove('over'); });
+  doc.addEventListener('drop', (e) => { e.preventDefault(); doc.body.classList.remove('over'); const l = dropped(e.dataTransfer); miniPrint(l); });
+  doc.body.onclick = (e) => {
+    if (!e.target.closest('[data-m=add]')) return;
+    const i = doc.createElement('input'); i.type = 'file'; i.multiple = true; i.accept = 'image/*,application/pdf'; i.onchange = () => miniPrint(Promise.resolve([...i.files])); i.click();
+  };
   // Il tempo lo batte la finestrella: quello di una pagina nascosta rallenta.
   MINI.timer = w.setInterval(miniTick, 3000);
   miniDraw(); miniTick();
+}
+/** Si stampa da LanUSB: il server ha la sua coda (o la avrà quando qui si rilascia). */
+const miniPrints = (d) => !!d && d.online && servicesOf(d).includes('print');
+async function miniPrint(wait) {
+  const d = S.devices.find((x) => x.key === MINI.key); if (!miniPrints(d)) return;
+  const files = await wait; if (!files.length) return toast(L('Qui dentro non ci sono foto né PDF', 'There are no photos or PDFs in there'), true);
+  printDrop(d, files).catch((e) => toast(e.message, true));
 }
 async function miniTick() {
   const w = MINI.win; if (!w || w.closed) return;
@@ -55,7 +72,7 @@ function miniDraw() {
     // Con più stampanti il nome è un menu.
     const all = miniPrinters(), name = all.length < 2 ? `<b>${esc(d.name)}</b>` : `<select data-m="pick" aria-label="${L('Stampante', 'Printer')}">${all.map((x) => `<option value="${esc(x.key)}" ${x.key === d.key ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`;
     html = `<header><span class="mini-ic">${deviceIcon(d)}</span><div>${name}<small><i class="dot-s ${!d.online || r.state === 'stopped' ? 'bad' : r.state === 'processing' || who ? 'on' : 'ok'}"></i>${state} · ${where}</small></div></header>
-      ${pills ? `<div class="mini-p">${pills}</div>` : ''}${box || `<p class="meta">${who ? L('Carta e inchiostri arrivano dal PC che la sta usando: un attimo…', 'Paper and inks come from the PC using it: one moment…') : L('Questa stampante non dice carta e inchiostri.', 'This printer does not report paper and inks.')}</p>`}`;
+      ${pills ? `<div class="mini-p">${pills}</div>` : ''}${box || `<p class="meta">${who ? L('Carta e inchiostri arrivano dal PC che la sta usando: un attimo…', 'Paper and inks come from the PC using it: one moment…') : L('Questa stampante non dice carta e inchiostri.', 'This printer does not report paper and inks.')}</p>`}${miniPrints(d) ? `<button type="button" class="mini-d" data-m="add"><b>${L('Stampa', 'Print')}</b><span>${L('trascina qui foto, cartelle o PDF', 'drop photos, folders or PDFs here')}</span></button>` : ''}`;
   }
   // Anche le immagini passano da qui: la finestrella non può chiederle da sola.
   html = html.replace(/(<img[^>]*? src=")(\/[^"]+)"/g, (m, a, u) => (MINI.img[u] ? `${a}${MINI.img[u]}"` : (miniImage(u), `${a}data:,"`)));

@@ -608,7 +608,12 @@ stampa 3D. Per i programmi (Arduino IDE, PrusaSlicer, LightBurn) serve invece
   riquadro sempre in primo piano con stato, chi la usa, carta, nastro e inchiostri. Si
   apre da sola quando si prende una stampante in USB fisico, e si chiude quando la si
   rilascia (la spunta in basso la disattiva). Sempre in primo piano con Chrome ed Edge; con gli
-  altri browser è una finestra normale.
+  altri browser è una finestra normale. Trascinandoci sopra foto, una cartella o un PDF
+  (dalla 0.4.26) si apre la pagina di stampa di quella stampante con i file già dentro; il
+  pulsante «Stampa» della finestrella fa lo stesso scegliendo i file.
+- **PDF in Stampa foto** (dalla 0.4.26): ogni pagina diventa un foglio, a 300 punti per
+  pollice, fino a 200 pagine; se ha una password la chiede. Word, Excel e gli altri
+  documenti vanno prima salvati in PDF.
 - **Controllo dei colori** (Strumenti): stampa un foglio con 96 colori, lo legge con lo
   scanner e dà un voto alla stampante. Tenendo un foglio come campione si vede se cambia nel
   tempo o si avvicinano due stampanti fra loro.
@@ -638,7 +643,7 @@ stampa 3D. Per i programmi (Arduino IDE, PrusaSlicer, LightBurn) serve invece
 - **Dispositivi scollegati**: dopo 6 minuti escono da soli dall'elenco, di qualunque
   tipo siano. «Togli dall'elenco» lo fa subito. Le impostazioni restano salvate: se
   si ricollegano ricompaiono com'erano.
-- **Statistiche**: quanto e da chi è usato ogni dispositivo. Con «Costo delle
+- **Statistiche** (dentro Strumenti): quanto e da chi è usato ogni dispositivo. Con «Costo delle
   stampe…» si scrive quanto costa una stampa su ogni stampante e si vede la spesa
   per giorno, per dispositivo e per PC.
 - **Avvisami**: se un dispositivo è occupato o scollegato, una notifica quando si può

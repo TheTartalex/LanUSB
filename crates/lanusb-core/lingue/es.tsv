@@ -1081,14 +1081,15 @@ Close LanUSB and stop the server?\n\nClients will no longer be able to use the d
 Close and stop	Cerrar y detener
 The server did not stop: {}	El servidor no se detuvo: {}
 LanUSB · USB devices over the network	LanUSB · dispositivos USB por la red
-Disconnect all	Desconectar todo
 Open LanUSB	Abrir LanUSB
+{} more…	{} más…
+Disconnect all	Desconectar todo
 Shared clipboard	Portapapeles compartido
 Diagnostics	Diagnóstico
 Settings	Ajustes
-Close LanUSB (the server stays on)	Cerrar LanUSB (el servidor sigue activo)
 Close LanUSB	Cerrar LanUSB
-Close LanUSB and stop the server	Cerrar LanUSB y detener el servidor
+the server stays on	el servidor sigue encendido
+Close and stop the server	Cerrar y detener el servidor
 USB/IP request not allowed in the tunnel (0x{})	petición USB/IP no permitida en el túnel (0x{})
 device {} is not assigned to this client	el dispositivo {} no está asignado a este equipo
 invalid bus id	id de bus no válido
@@ -1987,10 +1988,15 @@ Uploads in progress	Subidas en curso
 Name of the new folder:	Nombre de la carpeta nueva:
 Safe removal of {}: data is written and the disk unmounted on the server. Clients will not see the files until it is plugged in again. Continue?	Extracción segura de {}: se escriben los datos y se desmonta el disco en el servidor. Los equipos no verán los archivos hasta que se vuelva a conectar. ¿Continuar?
 {}: it can be unplugged from the server	{}: ya se puede desconectar del servidor
-Programs of {} to use from here: the window comes to this PC, mouse and keyboard go back to the server.	Programas de {} para usar desde aquí: la ventana llega a este PC, el ratón y el teclado vuelven al servidor.
+The programs of this PC that clients can open remotely, without installing them.	Los programas de este PC que los clientes pueden abrir a distancia, sin instalarlos.
 for	para
+Offer a program to the clients	Ofrecer un programa a los clientes
+For programs that only work on the PC the device is plugged into: the one for the scanner, the printer or the webcam. It runs here; the client sees its window and uses it with mouse and keyboard.	Para los programas que solo funcionan en el PC donde está conectado el dispositivo: el del escáner, la impresora o la webcam. Se ejecuta aquí; el cliente ve su ventana y la usa con ratón y teclado.
+Choose the program…	Elegir el programa…
+First plug a device into this PC.	Primero conecta un dispositivo a este PC.
+Programs of {} to use from here: the window comes to this PC, mouse and keyboard go back to the server.	Programas de {} para usar desde aquí: la ventana llega a este PC, el ratón y el teclado vuelven al servidor.
 Open	Abrir
-The server offers no programs to this client. They are added in the device settings on the server.	El servidor no ofrece programas a este equipo. Se añaden en los ajustes del dispositivo, en el servidor.
+The server offers no programs to this PC yet. They are chosen on the server, on this same page.	El servidor aún no ofrece programas a este PC. Se eligen en el servidor, en esta misma página.
 Program opened in its own window	Programa abierto en su propia ventana
 Opening…	Abriendo…
 Take control	Tomar el control
@@ -2622,6 +2628,17 @@ Can be controlled	Se puede controlar
 by	por
 Choose who is next to this PC	Elige quién está al lado de este PC
 or who can control it	o quién puede controlarlo
+A very large folder: the first {} photos are taken.	Una carpeta muy grande: se toman las primeras {} fotos.
+Wrong password: try again with the one of “{}”	Contraseña incorrecta: prueba otra vez con la de «{}»
+Password of “{}”	Contraseña de «{}»
+{}: the first {} pages of {} are taken.	{}: se toman las primeras {} páginas de {}.
+{}: page {} of {}…	{}: página {} de {}…
+{}: unreadable PDF	{}: PDF ilegible
+{}: save it as PDF from its program and drop that.	{}: guárdalo en PDF desde su programa y arrastra ese archivo.
+Close the open window: printing then opens with what you dropped.	Cierra la ventana abierta: después se abre la impresión con lo que has arrastrado.
+Release {} and print from here? It is attached to this PC as physical USB: for “Print photos” it must go back to the server.	¿Liberar {} e imprimir desde aquí? Está conectada a este PC como USB físico: para «Imprimir fotos» debe volver al servidor.
+Release and continue	Liberar y continuar
+{} is in use by {}: printing starts when they release it.	{} está en uso por {}: la impresión empieza cuando la libere.
 Send to a PC	Enviar a un PC
 Files, photos, texts and links: they reach the other PC at once with a notification, in Downloads → LanUSB. If it is off, it finds them when it comes back (within 7 days).	Archivos, fotos, textos y enlaces: llegan al momento al otro PC con una notificación, en Descargas → LanUSB. Si está apagado, los encuentra al encenderse (en un plazo de 7 días).
 Write a text or a link, or drop files here	Escribe un texto o un enlace, o suelta archivos aquí
@@ -3162,6 +3179,7 @@ Files and texts, even if the PC is off right now	Archivos y textos, aunque el PC
 Control room	Sala de control
 All the webcams together on one screen	Todas las webcams juntas en una pantalla
 Tests and tools	Pruebas y herramientas
+Hours of use, prints and costs, by device and by PC	Horas de uso, impresiones y costes, por dispositivo y por PC
 The server’s connection shared with the clients, and its Wi‑Fi	La conexión del servidor compartida con los equipos, y su Wi‑Fi
 The printer rates itself with the scanner: greys, colours and sizes, and corrects itself automatically	La impresora se evalúa sola con el escáner: grises, colores y medidas, y se corrige automáticamente
 Speed, latency and stability to the server	Velocidad, latencia y estabilidad hacia el servidor
@@ -3181,7 +3199,7 @@ Fit	Ajustar
 Speed	Velocidad
 Improve	Mejorar
 Print preview	Vista previa de impresión
-Drop the photos here	Suelta las fotos aquí
+Drop photos, folders or PDFs here	Arrastra aquí fotos, carpetas o PDF
 or click to choose them, or paste with Ctrl+V	o haz clic para elegirlas, o pega con Ctrl+V
 {} roll	rollo {}
 to trim	para recortar
@@ -3482,6 +3500,9 @@ Columns	Columnas
 automatic	automáticas
 No webcam available right now.	No hay ninguna webcam disponible ahora mismo.
 The browser blocked the small window	El navegador ha bloqueado la ventanita
+Drop here to print	Suelta aquí para imprimir
+You cannot print from here	Desde aquí no se puede imprimir
+There are no photos or PDFs in there	Ahí no hay fotos ni PDF
 Printer not connected	Impresora no conectada
 Disconnected	Desconectada
 Stopped	Detenida
@@ -3489,6 +3510,7 @@ physical USB on this PC	USB físico en este PC
 physical USB on {}	USB físico en {}
 Paper and inks come from the PC using it: one moment…	El papel y las tintas llegan del PC que la usa: un momento…
 This printer does not report paper and inks.	Esta impresora no informa del papel ni de las tintas.
+drop photos, folders or PDFs here	arrastra aquí fotos, carpetas o PDF
  · reconnecting…	 · reconectando…
 Video not available: 	Vídeo no disponible: 
 The video stopped	El vídeo se ha interrumpido

@@ -1065,14 +1065,15 @@ Close LanUSB and stop the server?\n\nClients will no longer be able to use the d
 Close and stop	Sluiten en stoppen
 The server did not stop: {}	De server is niet gestopt: {}
 LanUSB · USB devices over the network	LanUSB · usb-apparaten via het netwerk
-Disconnect all	Alles loskoppelen
 Open LanUSB	LanUSB openen
+{} more…	Nog {}…
+Disconnect all	Alles loskoppelen
 Shared clipboard	Gedeeld klembord
 Diagnostics	Diagnose
 Settings	Instellingen
-Close LanUSB (the server stays on)	LanUSB sluiten (de server blijft aan)
 Close LanUSB	LanUSB sluiten
-Close LanUSB and stop the server	LanUSB sluiten en server stoppen
+the server stays on	de server blijft aan
+Close and stop the server	Sluiten en server stoppen
 USB/IP request not allowed in the tunnel (0x{})	USB/IP-verzoek niet toegestaan in de tunnel (0x{})
 device {} is not assigned to this client	apparaat {} is niet aan deze client toegewezen
 invalid bus id	ongeldige bus-id
@@ -1958,10 +1959,15 @@ Uploads in progress	Lopende uploads
 Name of the new folder:	Naam van de nieuwe map:
 Safe removal of {}: data is written and the disk unmounted on the server. Clients will not see the files until it is plugged in again. Continue?	{} veilig verwijderen: de gegevens worden weggeschreven en de schijf wordt op de server ontkoppeld. Clients zien de bestanden pas weer als hij opnieuw wordt aangesloten. Doorgaan?
 {}: it can be unplugged from the server	{}: kan van de server worden losgekoppeld
-Programs of {} to use from here: the window comes to this PC, mouse and keyboard go back to the server.	Programma’s van {} om hier te gebruiken: het venster komt naar deze pc, muis en toetsenbord gaan terug naar de server.
+The programs of this PC that clients can open remotely, without installing them.	De programma’s van deze pc die clients op afstand kunnen openen, zonder ze te installeren.
 for	voor
+Offer a program to the clients	Een programma aan de clients aanbieden
+For programs that only work on the PC the device is plugged into: the one for the scanner, the printer or the webcam. It runs here; the client sees its window and uses it with mouse and keyboard.	Voor programma’s die alleen werken op de pc waarop het apparaat is aangesloten: dat van de scanner, de printer of de webcam. Het draait hier; de client ziet het venster en bedient het met muis en toetsenbord.
+Choose the program…	Programma kiezen…
+First plug a device into this PC.	Sluit eerst een apparaat op deze pc aan.
+Programs of {} to use from here: the window comes to this PC, mouse and keyboard go back to the server.	Programma’s van {} om hier te gebruiken: het venster komt naar deze pc, muis en toetsenbord gaan terug naar de server.
 Open	Openen
-The server offers no programs to this client. They are added in the device settings on the server.	De server biedt deze client geen programma’s aan. Je voegt ze toe in de apparaatinstellingen op de server.
+The server offers no programs to this PC yet. They are chosen on the server, on this same page.	De server biedt deze pc nog geen programma’s aan. Ze worden op de server gekozen, op dezelfde pagina.
 Program opened in its own window	Programma geopend in een eigen venster
 Opening…	Openen…
 Take control	Bediening overnemen
@@ -2586,6 +2592,17 @@ Can be controlled	Kan worden bediend
 by	door
 Choose who is next to this PC	Kies wie er naast deze pc staat
 or who can control it	of wie hem mag bedienen
+A very large folder: the first {} photos are taken.	Een zeer grote map: de eerste {} foto’s worden genomen.
+Wrong password: try again with the one of “{}”	Verkeerd wachtwoord: probeer het opnieuw met dat van “{}”
+Password of “{}”	Wachtwoord van “{}”
+{}: the first {} pages of {} are taken.	{}: de eerste {} van {} pagina’s worden genomen.
+{}: page {} of {}…	{}: pagina {} van {}…
+{}: unreadable PDF	{}: onleesbare pdf
+{}: save it as PDF from its program and drop that.	{}: sla het in het eigen programma op als pdf en sleep dat bestand hierheen.
+Close the open window: printing then opens with what you dropped.	Sluit het open venster: daarna opent het afdrukken met wat je hebt neergezet.
+Release {} and print from here? It is attached to this PC as physical USB: for “Print photos” it must go back to the server.	{} vrijgeven en vanaf hier afdrukken? De printer is als fysieke USB met deze pc verbonden: voor ‘Foto’s afdrukken’ moet hij terug naar de server.
+Release and continue	Vrijgeven en doorgaan
+{} is in use by {}: printing starts when they release it.	{} is in gebruik door {}: het afdrukken begint na het vrijgeven.
 Send to a PC	Naar een pc verzenden
 Files, photos, texts and links: they reach the other PC at once with a notification, in Downloads → LanUSB. If it is off, it finds them when it comes back (within 7 days).	Bestanden, foto’s, teksten en links: ze komen meteen met een melding op de andere pc aan, in Downloads → LanUSB. Staat die uit, dan vindt hij ze als hij weer aangaat (binnen 7 dagen).
 Write a text or a link, or drop files here	Schrijf een tekst of link, of sleep bestanden hierheen
@@ -3123,6 +3140,7 @@ Files and texts, even if the PC is off right now	Bestanden en teksten, ook als d
 Control room	Regiekamer
 All the webcams together on one screen	Alle webcams samen op één scherm
 Tests and tools	Tests en hulpmiddelen
+Hours of use, prints and costs, by device and by PC	Gebruiksuren, afdrukken en kosten, per apparaat en per pc
 The server’s connection shared with the clients, and its Wi‑Fi	De verbinding van de server gedeeld met de clients, en zijn wifi
 The printer rates itself with the scanner: greys, colours and sizes, and corrects itself automatically	De printer beoordeelt zichzelf met de scanner: grijstinten, kleuren en maten, en corrigeert zich automatisch
 Speed, latency and stability to the server	Snelheid, vertraging en stabiliteit naar de server
@@ -3142,7 +3160,7 @@ Fit	Passend
 Speed	Snelheid
 Improve	Verbeteren
 Print preview	Afdrukvoorbeeld
-Drop the photos here	Sleep de foto’s hierheen
+Drop photos, folders or PDFs here	Sleep foto’s, mappen of pdf’s hierheen
 or click to choose them, or paste with Ctrl+V	of klik om ze te kiezen, of plak met Ctrl+V
 {} roll	rol {}
 to trim	bij te snijden
@@ -3441,6 +3459,9 @@ Columns	Kolommen
 automatic	automatisch
 No webcam available right now.	Nu geen webcam beschikbaar.
 The browser blocked the small window	De browser heeft het kleine venster geblokkeerd
+Drop here to print	Laat hier los om af te drukken
+You cannot print from here	Hiervandaan kan niet worden afgedrukt
+There are no photos or PDFs in there	Daar zitten geen foto’s of pdf’s in
 Printer not connected	Printer niet verbonden
 Disconnected	Niet verbonden
 Stopped	Gestopt
@@ -3448,6 +3469,7 @@ physical USB on this PC	fysieke USB op deze pc
 physical USB on {}	fysieke USB op {}
 Paper and inks come from the PC using it: one moment…	Papier en inkt komen van de pc die hem gebruikt: een ogenblik…
 This printer does not report paper and inks.	Deze printer meldt papier en inkt niet.
+drop photos, folders or PDFs here	sleep foto’s, mappen of pdf’s hierheen
  · reconnecting…	 · opnieuw verbinden…
 Video not available: 	Video niet beschikbaar: 
 The video stopped	De video is gestopt

@@ -52,10 +52,11 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   o.paper = papers[0];
   const photos = [], direct = []; let sending = false, closed = false, result = false, next = null, adv = false, cur = 0, one = false, proof = false, was = false, pop = '';
   const four = (k, t) => `<button type="button" class="lab-b" data-four="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${LAB_ICON[k]}</svg><span><b>${t}</b><small data-v="${k}"></small></span></button>`;
+  const here = { key: d.key, add: (l) => { if (closed || sending) return false; add(l); return true; } }; PRINT_NOW = here;
   const done = dialog(`<header class="lab-h"><div><h3>${L('Stampa foto', 'Print photos')}</h3><p class="meta" id="lab-m">${esc(d.name)}</p></div><span class="grow"></span><span class="lab-seg" role="group" aria-label="${L('Modalità', 'Mode')}"><button type="button" data-mode="">${L('Rapida', 'Quick')}</button><button type="button" data-mode="1">${L('Avanzata', 'Advanced')}</button></span></header>
     <section class="lab-four" id="lab-four">${four('paper', L('Carta e formato', 'Paper and size'))}${four('fit', L('Adatta', 'Fit'))}${four('speed', L('Velocità', 'Speed'))}${four('better', L('Migliora', 'Improve'))}<div class="lab-pop" id="lab-pop" hidden></div></section>
     <div class="lab-main" id="lab-main"><div class="lab-left"><div class="lab-stage" id="lab-stage" hidden><canvas aria-label="${L('Anteprima della stampa', 'Print preview')}"></canvas></div><div class="lab-grid" id="lab-grid"></div>
-      <label class="drop lab-drop" id="lab-drop"><b>${L('Trascina qui le foto', 'Drop the photos here')}</b><span class="meta">${L('oppure clic per sceglierle, o incolla con Ctrl+V', 'or click to choose them, or paste with Ctrl+V')}</span><input type="file" id="lab-files" accept="image/*" multiple></label></div><aside class="lab-side" id="lab-side" hidden></aside></div>
+      <label class="drop lab-drop" id="lab-drop"><b>${L('Trascina qui foto, cartelle o PDF', 'Drop photos, folders or PDFs here')}</b><span class="meta">${L('oppure clic per sceglierle, o incolla con Ctrl+V', 'or click to choose them, or paste with Ctrl+V')}</span><input type="file" id="lab-files" accept="image/*,application/pdf" multiple></label></div><aside class="lab-side" id="lab-side" hidden></aside></div>
     <footer class="lab-f"><div><b id="lab-sum"></b><p class="meta" id="lab-msg" role="status"></p></div><span class="grow"></span><button class="btn" value="" formnovalidate>${L('Annulla', 'Cancel')}</button><button class="btn p lab-go" type="button" id="lab-go" disabled>${L('Stampa', 'Print')}</button></footer>`, { wide: true, cls: 'dlg-lab' });
   const grid = $('#lab-grid'), stage = $('#lab-stage'), view = stage.querySelector('canvas'), side = $('#lab-side'), alive = () => !closed && document.contains(grid), msg = (t) => { if (alive()) $('#lab-msg').textContent = t; };
   const idOf = (p) => p.id || p.name || p.label;
@@ -257,17 +258,18 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   // ---- foto da aggiungere
   async function add(list) {
     const all = [...list]; let n = 0;
-    for (const f of all) {
-      if (!alive()) return; msg(L(`Lettura delle foto… ${++n} di ${all.length}`, `Reading the photos… ${n} of ${all.length}`));
-      try { const p = await loadPhoto(f); if (!alive()) { p.small.close(); return; } p.set = {}; photos.push(p); } catch (e) { if (!alive()) return; if (/tiff?$/i.test(f.name) || /tiff/.test(f.type)) direct.push(f); else toast(L(`${f.name}: immagine non leggibile`, `${f.name}: unreadable image`), true); }
+    await eachPicture(all, msg, async (f) => {
+      if (!alive()) return false; n++; if (!f.whole) msg(L(`Lettura delle foto… ${n} di ${Math.max(n, all.length)}`, `Reading the photos… ${n} of ${Math.max(n, all.length)}`));
+      try { const p = await loadPhoto(f); if (!alive()) { p.small.close(); return false; } p.set = f.whole ? { fit: 'fit' } : {}; photos.push(p); } catch (e) { if (!alive()) return false; if (/tiff?$/i.test(f.name) || /tiff/.test(f.type)) direct.push(f); else toast(L(`${f.name}: immagine non leggibile`, `${f.name}: unreadable image`), true); }
       if (n % 6 === 0) refresh();
-    }
+      return true;
+    });
     refresh();
   }
   const paste = (e) => { const f = [...(e.clipboardData ? e.clipboardData.files : [])].filter((x) => /^image\//.test(x.type)); if (f.length) { e.preventDefault(); add(f.map((x, i) => (x.name && x.name !== 'image.png' ? x : new File([x], L('incollata', 'pasted') + (photos.length + i + 1) + '.png', { type: x.type })))); } };
   document.addEventListener('paste', paste);
   const drop = $('#dlg'), over = (e) => { e.preventDefault(); if ($('#lab-drop')) $('#lab-drop').classList.toggle('over', e.type === 'dragover'); };
-  drop.ondragover = over; drop.ondragleave = over; drop.ondrop = (e) => { over(e); if (e.dataTransfer) add(e.dataTransfer.files); };
+  drop.ondragover = over; drop.ondragleave = over; drop.ondrop = (e) => { over(e); dropped(e.dataTransfer).then(add); };
   $('#lab-files').onchange = (e) => { add(e.target.files); e.target.value = ''; };
 
   // ---- stampa
@@ -312,7 +314,7 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   });
   refresh(); if (files.length) add(files);
   await done;
-  closed = true; seen.disconnect(); document.removeEventListener('paste', paste); document.removeEventListener('keydown', esc1, true); $('#dlg').removeEventListener('pointerdown', away); drop.ondragover = drop.ondragleave = drop.ondrop = null; photos.splice(0).forEach(gone);
+  closed = true; if (PRINT_NOW === here) PRINT_NOW = null; seen.disconnect(); document.removeEventListener('paste', paste); document.removeEventListener('keydown', esc1, true); $('#dlg').removeEventListener('pointerdown', away); drop.ondragover = drop.ondragleave = drop.ondrop = null; photos.splice(0).forEach(gone);
   if (next) return next();
   if (result) location.hash = '#/attivita';
   return result;

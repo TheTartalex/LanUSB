@@ -80,6 +80,7 @@ pub mod client_shortcuts;
 pub mod shortcuts_sync;
 pub mod thumb;
 pub mod tray;
+pub mod traymenu;
 pub mod tunnel;
 pub mod updater;
 pub mod storage;

@@ -133,6 +133,8 @@ Page custom ShortcutsPage ShortcutsPageLeave
 !insertmacro MUI_LANGUAGE "Italian"
 !include "lingue.nsh"
 
+LangString DoesNotStart ${LANG_ENGLISH} "This version does not start on this PC: the previous one has been put back."
+LangString DoesNotStart ${LANG_ITALIAN} "Questa versione non parte su questo PC: è stata rimessa quella di prima."
 LangString WelcomeTitle ${LANG_ENGLISH} "${APP} ${VERSION} setup"
 LangString WelcomeTitle ${LANG_ITALIAN} "Installazione di ${APP} ${VERSION}"
 LangString WelcomeText ${LANG_ENGLISH} "LanUSB shares scanners, printers, webcams and other USB devices over the local network between the server and the clients.$\r$\n$\r$\nEvery change to the system is recorded and uninstalling undoes it."
@@ -531,6 +533,57 @@ FunctionEnd
     Delete /REBOOTOK "${FILE}.old"
 !macroend
 
+;; Il programma di prima resta da parte finché quello nuovo non ha
+;; dimostrato di partire.
+!macro KeepBefore FILE
+  Delete "${FILE}.prima"
+  IfFileExists "${FILE}" 0 +2
+    Rename "${FILE}" "${FILE}.prima"
+!macroend
+
+!macro PutBack FILE
+  ; Con LogicLib: i salti «+N» contano anche le righe dentro alle macro.
+  ${If} ${FileExists} "${FILE}.prima"
+    !insertmacro MoveAside "${FILE}"
+    Rename "${FILE}.prima" "${FILE}"
+  ${EndIf}
+!macroend
+
+;; Il programma nuovo si apre su questo Windows? Se manca qualcosa («punto di
+;; ingresso non trovato», antivirus, file rovinato) si rimette quello di prima
+;; e si riaccende: meglio la versione vecchia che un server spento.
+!macro ProveItStarts
+  ; Niente finestre di errore del sistema: le eredita chi viene avviato da qui.
+  System::Call 'kernel32::SetErrorMode(i 0x8003)'
+  nsExec::Exec /TIMEOUT=60000 '"$INSTDIR\lanusb.exe" --version'
+  Pop $0
+  ${If} $0 != "0"
+    ; Un antivirus può trattenere un file appena scritto.
+    Sleep 3000
+    nsExec::Exec /TIMEOUT=60000 '"$INSTDIR\lanusb.exe" --version'
+    Pop $0
+  ${EndIf}
+  ${If} $0 != "0"
+    DetailPrint "$(DoesNotStart) ($0)"
+    ${If} ${FileExists} "$INSTDIR\lanusb.exe.prima"
+      !insertmacro PutBack "$INSTDIR\lanusb.exe"
+      !insertmacro PutBack "$INSTDIR\lanusbw.exe"
+      nsExec::Exec `powershell.exe -NoProfile -NonInteractive -Command "Start-ScheduledTask -TaskPath '\LanUSB\' -TaskName 'Servizio' -ErrorAction SilentlyContinue"`
+      Pop $1
+      !insertmacro StartAgent
+    ${EndIf}
+    ${If} $IsUpdate == "1"
+      nsExec::Exec `schtasks.exe /Delete /TN "${UPDATE_TASK}" /F`
+      Pop $1
+    ${EndIf}
+    MessageBox MB_OK|MB_ICONEXCLAMATION "$(DoesNotStart)" /SD IDOK
+    SetErrorLevel 3
+    Abort "$(DoesNotStart)"
+  ${EndIf}
+  Delete /REBOOTOK "$INSTDIR\lanusb.exe.prima"
+  Delete /REBOOTOK "$INSTDIR\lanusbw.exe.prima"
+!macroend
+
 ;; Programma lasciato da un installer per un altro processore (ARM64 su un
 ;; PC x64 o viceversa): si toglie, così non resta niente che Windows
 ;; rifiuta con «Impossibile eseguire questa app nel tuo PC».
@@ -579,8 +632,8 @@ Section "LanUSB" SecMain
 
   DetailPrint "$(StepCopy)"
   SetOutPath "$INSTDIR"
-  !insertmacro MoveAside "$INSTDIR\lanusb.exe"
-  !insertmacro MoveAside "$INSTDIR\lanusbw.exe"
+  !insertmacro KeepBefore "$INSTDIR\lanusb.exe"
+  !insertmacro KeepBefore "$INSTDIR\lanusbw.exe"
   File "${BINDIR}\lanusb.exe"
   File "${BINDIR}\lanusbw.exe"
   ; Copie vecchie ancora aperte: si chiudono, le nuove partono dopo.
@@ -588,9 +641,13 @@ Section "LanUSB" SecMain
   Pop $0
   nsExec::Exec 'taskkill.exe /F /IM lanusb.exe /T'
   Pop $0
+  !insertmacro ProveItStarts
   File "/oname=lanusb.ico" "..\..\assets\icon\lanusb.ico"
   File "/oname=lanusb.png" "..\..\assets\icon\png\lanusb-256.png"
   File "license.txt"
+  ; Scarica da GitHub l'ultima versione e la rimette al suo posto.
+  File "repair.bat"
+  File "repair.ps1"
   File "/oname=LICENZE-TERZE-PARTI.txt" "third-party.txt"
   ; Menu breve di Windows 11 («Stampa con LanUSB»): pacchetto e certificato
   ; creati da build-shell-menu.ps1; li registra «lanusb system setup».
@@ -780,8 +837,12 @@ Section "Uninstall"
   Delete "$INSTDIR\lanusb.ico"
   Delete "$INSTDIR\lanusb.png"
   Delete "$INSTDIR\license.txt"
+  Delete "$INSTDIR\repair.bat"
+  Delete "$INSTDIR\repair.ps1"
   Delete "$INSTDIR\LICENZE-TERZE-PARTI.txt"
   Delete /REBOOTOK "$INSTDIR\lanusb.exe.old"
+  Delete /REBOOTOK "$INSTDIR\lanusb.exe.prima"
+  Delete /REBOOTOK "$INSTDIR\lanusbw.exe.prima"
   Delete /REBOOTOK "$INSTDIR\lanusbw.exe.old"
   Delete /REBOOTOK "$INSTDIR\ffmpeg.exe.old"
   Delete "$INSTDIR\${UNINSTALLER}"

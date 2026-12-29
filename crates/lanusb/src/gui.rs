@@ -48,6 +48,10 @@ const TETHER_JS: &str = include_str!("../gui/tether.js");
 const REPRINT_JS: &str = include_str!("../gui/reprint.js");
 const SUPPLY_JS: &str = include_str!("../gui/supply.js");
 const MINI_JS: &str = include_str!("../gui/mini.js");
+const DROP_JS: &str = include_str!("../gui/drop.js");
+/// pdf.js (Mozilla, Apache-2.0): le pagine dei PDF da stampare.
+const PDF_JS: &str = include_str!("../gui/pdf/pdf.min.mjs");
+const PDF_WORKER_JS: &str = include_str!("../gui/pdf/pdf.worker.min.mjs");
 const COLORS_JS: &str = include_str!("../gui/colors.js");
 const SERIAL_JS: &str = include_str!("../gui/serial.js");
 const GUESTS_JS: &str = include_str!("../gui/guests.js");
@@ -403,6 +407,7 @@ pub fn router(gui: Arc<Gui>) -> Router {
         .route("/api/internet", get(internet_state).post(internet_set))
         .route("/api/server/restart", post(restart_local_server))
         .route("/api/open-dir", post(open_dir))
+        .route("/api/front", post(to_front))
         .route("/api/settings/autostart", post(set_autostart))
         .route("/api/settings/window", post(set_window))
         .route("/api/settings/theme", post(set_theme))
@@ -456,6 +461,10 @@ pub fn router(gui: Arc<Gui>) -> Router {
         .route("/reprint.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], REPRINT_JS) }))
         .route("/supply.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], SUPPLY_JS) }))
         .route("/mini.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], MINI_JS) }))
+        .route("/drop.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], DROP_JS) }))
+        .route("/pdf/pdf.min.mjs", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "max-age=3600")], PDF_JS) }))
+        // Il lettore dei PDF gira da parte: solo lì il codice compilato (immagini JPEG 2000).
+        .route("/pdf/pdf.worker.min.mjs", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "max-age=3600"), (header::CONTENT_SECURITY_POLICY, "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'")], PDF_WORKER_JS) }))
         .route("/colors.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], COLORS_JS) }))
         .route("/serial.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], SERIAL_JS) }))
         .route("/lanchoice.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], LANCHOICE_JS) }))
@@ -1297,6 +1306,13 @@ async fn restart_local_server() -> Json<serde_json::Value> {
         }
     }
     Json(serde_json::json!({ "ok": alive, "error": r.err() }))
+}
+
+/// Porta davanti la finestra di LanUSB (foto lasciate sulla finestrella).
+async fn to_front() -> StatusCode {
+    #[cfg(windows)]
+    let _ = tokio::task::spawn_blocking(crate::winicon::win::to_front).await;
+    StatusCode::NO_CONTENT
 }
 
 #[derive(Deserialize)]

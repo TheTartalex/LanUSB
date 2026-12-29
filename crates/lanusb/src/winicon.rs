@@ -10,6 +10,53 @@ fn is_ours(class: &str, title: &str) -> bool {
     class.starts_with("Chrome_WidgetWin_") && title == "LanUSB"
 }
 
+/// Un'immagine quadrata del file `.ico` portata a `px` punti (BGRA). Parte
+/// dalla misura uguale o dalla prima più grande; ogni punto è la media di
+/// quelli che copre, pesata sulla trasparenza: i bordi restano puliti.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn at(ico: &[u8], px: usize) -> Option<Vec<u8>> {
+    let n = u16::from_le_bytes(ico.get(4..6)?.try_into().ok()?) as usize;
+    let mut all = Vec::new();
+    for i in 0..n {
+        let e = ico.get(6 + 16 * i..22 + 16 * i)?;
+        let four = |a: usize| u32::from_le_bytes([e[a], e[a + 1], e[a + 2], e[a + 3]]) as usize;
+        all.push((if e[0] == 0 { 256 } else { e[0] as usize }, four(12), four(8)));
+    }
+    all.sort_unstable();
+    let &(_, from, len) = all.iter().find(|x| x.0 >= px).or(all.last())?;
+    let mut r = png::Decoder::new(std::io::Cursor::new(ico.get(from..from.checked_add(len)?)?)).read_info().ok()?;
+    let mut buf = vec![0; r.output_buffer_size()?];
+    let f = r.next_frame(&mut buf).ok()?;
+    if (f.color_type, f.bit_depth) != (png::ColorType::Rgba, png::BitDepth::Eight) || f.width != f.height || px == 0 {
+        return None;
+    }
+    let (w, k) = (f.width as usize, f.width as f32 / px as f32);
+    // Quanto di ogni punto di partenza sta sotto il punto `i`.
+    let under = |i: usize| {
+        let (a, b) = (i as f32 * k, (i + 1) as f32 * k);
+        (a as usize..(b.ceil() as usize).min(w)).map(move |s| (s, (b.min(s as f32 + 1.0) - a.max(s as f32)).max(0.0)))
+    };
+    let mut out = Vec::with_capacity(px * px * 4);
+    for y in 0..px {
+        for x in 0..px {
+            let (mut c, mut alpha, mut area) = ([0f32; 3], 0f32, 0f32);
+            for (sy, hy) in under(y) {
+                for (sx, hx) in under(x) {
+                    let p = &buf[(sy * w + sx) * 4..][..4];
+                    let q = hx * hy;
+                    let a = f32::from(p[3]) * q;
+                    (0..3).for_each(|i| c[i] += f32::from(p[i]) * a);
+                    alpha += a;
+                    area += q;
+                }
+            }
+            let v = |i: usize| if alpha > 0.0 { (c[i] / alpha).round() as u8 } else { 0 };
+            out.extend([v(2), v(1), v(0), (alpha / area).round() as u8]);
+        }
+    }
+    Some(out)
+}
+
 /// Finché l'interfaccia è aperta. Fuori da Windows non serve.
 pub fn keep() {
     #[cfg(windows)]
@@ -22,21 +69,33 @@ pub mod win {
     use std::os::windows::ffi::OsStrExt;
     use std::path::Path;
     use windows_sys::Win32::Foundation::{BOOL, HWND, LPARAM};
-    use windows_sys::Win32::UI::Controls::LoadIconWithScaleDown;
+    use windows_sys::Win32::Graphics::Gdi::{CreateBitmap, DeleteObject};
     use windows_sys::Win32::UI::HiDpi::{GetDpiForWindow, SetThreadDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2};
-    use windows_sys::Win32::UI::WindowsAndMessaging::{EnumWindows, GetClassNameW, GetWindowTextW, IsWindowVisible, LoadImageW, SendMessageTimeoutW, HICON, ICON_BIG, ICON_SMALL, IMAGE_ICON, LR_LOADFROMFILE, SMTO_ABORTIFHUNG, WM_GETICON, WM_SETICON};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{CreateIconIndirect, EnumWindows, GetClassNameW, GetWindowTextW, IsWindowVisible, LoadImageW, SendMessageTimeoutW, HICON, ICONINFO, ICON_BIG, ICON_SMALL, IMAGE_ICON, LR_LOADFROMFILE, SMTO_ABORTIFHUNG, WM_GETICON, WM_SETICON};
 
     /// `lanusb.ico` a `px` punti: dalla misura uguale o più grande, rimpicciolita.
+    ///
+    /// Qui e non con `LoadIconWithScaleDown`: quella c'è solo nella comctl32
+    /// versione 6, che va chiesta nel manifesto. Senza, Windows non trova la
+    /// funzione e il programma **non parte** (0.4.25).
     pub fn load(ico: &Path, px: i32) -> HICON {
-        let w: Vec<u16> = ico.as_os_str().encode_wide().chain([0]).collect();
-        let mut h: HICON = std::ptr::null_mut();
-        // SAFETY: percorso terminato da zero, `h` valido per tutta la chiamata.
+        let drawn = std::fs::read(ico).ok().and_then(|b| super::at(&b, px as usize));
+        // SAFETY: `bgra` ha px·px punti e vive più delle chiamate; le due
+        // immagini, copiate nell'icona, si liberano qui.
         unsafe {
-            if LoadIconWithScaleDown(std::ptr::null_mut(), w.as_ptr(), px, px, &mut h) < 0 || h.is_null() {
-                h = LoadImageW(std::ptr::null_mut(), w.as_ptr(), IMAGE_ICON, px, px, LR_LOADFROMFILE);
+            if let Some(bgra) = drawn {
+                let mask = vec![0u8; ((px + 15) / 16 * 2 * px) as usize];
+                let info = ICONINFO { fIcon: 1, xHotspot: 0, yHotspot: 0, hbmMask: CreateBitmap(px, px, 1, 1, mask.as_ptr().cast()), hbmColor: CreateBitmap(px, px, 1, 32, bgra.as_ptr().cast()) };
+                let h = CreateIconIndirect(&info);
+                DeleteObject(info.hbmMask);
+                DeleteObject(info.hbmColor);
+                if !h.is_null() {
+                    return h;
+                }
             }
+            let w: Vec<u16> = ico.as_os_str().encode_wide().chain([0]).collect();
+            LoadImageW(std::ptr::null_mut(), w.as_ptr(), IMAGE_ICON, px, px, LR_LOADFROMFILE)
         }
-        h
     }
 
     unsafe extern "system" fn each(hwnd: HWND, l: LPARAM) -> BOOL {
@@ -67,6 +126,28 @@ pub mod win {
         }
     }
 
+    /// La finestra grande davanti alle altre, anche se era ridotta a icona.
+    /// Windows non lascia prendere il fuoco a un programma in secondo piano:
+    /// alzarla sì, quindi un attimo sopra a tutte e poi di nuovo normale.
+    pub fn to_front() {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{GetWindowLongW, IsIconic, SetForegroundWindow, SetWindowPos, ShowWindowAsync, GWL_EXSTYLE, HWND_NOTOPMOST, HWND_TOPMOST, SWP_ASYNCWINDOWPOS, SWP_NOMOVE, SWP_NOSIZE, SW_RESTORE, WS_EX_TOPMOST};
+        let mut v: Vec<HWND> = Vec::new();
+        // SAFETY: `v` vive più della chiamata, che è sincrona; le altre sono
+        // richieste a finestre di un altro processo, senza attesa.
+        unsafe {
+            EnumWindows(Some(each), &mut v as *mut Vec<HWND> as LPARAM);
+            // La finestrella ha lo stesso titolo ma sta sempre sopra.
+            let Some(h) = v.into_iter().find(|h| GetWindowLongW(*h, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST == 0) else { return };
+            if IsIconic(h) != 0 {
+                ShowWindowAsync(h, SW_RESTORE);
+            }
+            for z in [HWND_TOPMOST, HWND_NOTOPMOST] {
+                SetWindowPos(h, z, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_ASYNCWINDOWPOS);
+            }
+            SetForegroundWindow(h);
+        }
+    }
+
     pub fn run() {
         let Some(ico) = std::env::current_exe().ok().map(|e| e.with_file_name("lanusb.ico")).filter(|p| p.is_file()) else { return };
         // SAFETY: vale per questo thread, che fa solo questo.
@@ -85,7 +166,23 @@ pub mod win {
 
 #[cfg(test)]
 mod tests {
-    use super::is_ours;
+    use super::{at, is_ours};
+
+    #[test]
+    fn the_icon_comes_out_at_any_size() {
+        let ico = include_bytes!("../../../assets/icon/lanusb.ico");
+        for px in [16, 20, 22, 24, 28, 32, 33, 40, 44, 48, 56, 64, 80, 96, 128, 256, 300] {
+            let b = at(ico, px).unwrap_or_else(|| panic!("{px}"));
+            assert_eq!(b.len(), px * px * 4);
+            // In mezzo piena; il fondo è blu (BGRA) e gli angoli sono tondi.
+            assert_eq!(b[(px / 2 * px + px / 2) * 4 + 3], 255, "{px}");
+            assert!(b[3] < 128, "{px}: angolo {}", b[3]);
+            let side = &b[(px / 2 * px + px / 12 + 1) * 4..][..4];
+            assert!(side[0] > 150 && side[2] < 60, "{px}: {side:?}");
+        }
+        assert!(at(&ico[..40], 16).is_none());
+        assert!(at(b"", 16).is_none());
+    }
 
     #[test]
     fn only_our_windows() {
