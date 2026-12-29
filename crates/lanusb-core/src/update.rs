@@ -290,6 +290,14 @@ pub struct UpdateStatus {
     pub waiting_for_user: bool,
     pub installing: bool,
     pub last_check: Option<String>,
+    /// Sta chiedendo a GitHub, oppure sta scaricando la versione nuova.
+    #[serde(default)]
+    pub checking: bool,
+    #[serde(default)]
+    pub downloading: bool,
+    /// Quanto è già arrivato, in percentuale.
+    #[serde(default)]
+    pub progress: u8,
     pub last_error: Option<String>,
     pub settings: Option<UpdateSettings>,
     pub token_set: bool,

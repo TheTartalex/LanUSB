@@ -44,8 +44,6 @@ function fixName(n) {
 // pagina. I controlli periodici e i pulsanti «Aggiorna» vanno sempre in rete.
 const CACHE = new Map();
 const CACHE_MS = 120000;
-// Dati costosi da rifare: solo con il pulsante della pagina.
-const NO_AUTO_REFRESH = ['/api/doctor'];
 
 async function call(path, opts = {}) {
   const get = !opts.method || opts.method === 'GET';
@@ -53,7 +51,7 @@ async function call(path, opts = {}) {
   if (get && S.cacheOk && !opts.fresh) {
     const c = CACHE.get(path);
     if (c && Date.now() - c.t < CACHE_MS) {
-      if (Date.now() - c.t > 3000 && !c.busy && !NO_AUTO_REFRESH.includes(path)) revalidate(path, c);
+      if (Date.now() - c.t > 3000 && !c.busy) revalidate(path, c);
       return structuredClone(c.data);
     }
   }
@@ -278,7 +276,7 @@ function needServer(main) {
       if (!(r && r.ok)) {
         // Senza permessi non è partito: riparazione con l'amministratore.
         toast(L('Serve la conferma di amministratore…', 'Administrator confirmation needed…'));
-        r = await act(() => call('/api/doctor/fix', { method: 'POST', json: { ids: ['service'] } }));
+        r = await act(() => call('/api/doctor/fix', { method: 'POST', json: { ids: ['service'], live: true } }));
       }
       setTimeout(() => route(), 1500);
     };
@@ -982,6 +980,20 @@ const linkOf = (e) => e.target.closest && e.target.closest('a');
 document.addEventListener('pointerover', (e) => { const a = linkOf(e); if (a) hideHref(a); }, true);
 document.addEventListener('pointerout', (e) => { const a = linkOf(e); if (a && !a.contains(e.relatedTarget)) showHref(a); }, true);
 document.addEventListener('keydown', (e) => { const a = linkOf(e); if (a) showHref(a); }, true);
+
+// La finestra è un programma, non una pagina: il menu del browser («Esamina»,
+// «Visualizza origine», «Salva con nome»…) e i suoi tasti non servono. Resta
+// dove si scrive o c'è testo selezionato, per copia e incolla. Non è una
+// protezione: i permessi li controlla sempre il server.
+document.addEventListener('contextmenu', (e) => {
+  const t = e.target;
+  const text = t.closest && t.closest('input:not([type=button]):not([type=checkbox]):not([type=radio]):not([type=range]), textarea, [contenteditable]');
+  if (!text && !String(getSelection() || '').trim()) e.preventDefault();
+});
+document.addEventListener('keydown', (e) => {
+  const k = (e.key || '').toLowerCase(), c = e.ctrlKey || e.metaKey;
+  if (k === 'f12' || (c && e.shiftKey && 'ijc'.includes(k)) || (c && !e.shiftKey && !e.altKey && 'usp'.includes(k))) e.preventDefault();
+}, true);
 document.addEventListener('click', (e) => {
   const a = linkOf(e);
   if (!a || a.dataset.href === undefined) return;
@@ -1873,7 +1885,12 @@ async function webcamDialog(d) {
         onInfo: (t) => { if ($('#cam-stats')) $('#cam-stats').textContent = t; if ($('#cam-hud')) $('#cam-hud').textContent = t; },
         onError: (m) => { live = false; msg(m); },
       });
-      setTimeout(() => { if (!live && $('#cam-msg')) msg(L('Il video non arriva: la webcam è collegata e libera sul server?', 'No video yet: is the webcam plugged in and free on the server?')); }, 20000);
+      // Finché non arriva la prima immagine si vede che sta lavorando, e da quanto.
+      const t0 = Date.now(), wait = setInterval(() => {
+        const n = Math.round((Date.now() - t0) / 1000), m = $('#cam-msg');
+        if (live || !m || !document.contains(canvas)) return clearInterval(wait);
+        if (n > 20) { msg(L('Il video non arriva: la webcam è collegata e libera sul server?', 'No video yet: is the webcam plugged in and free on the server?')); clearInterval(wait); } else if (n > 1) msg(L(`Accendo la webcam… ${n} s`, `Turning the webcam on… ${n} s`));
+      }, 1000);
 
       // Schermo intero (anche con doppio clic sull'immagine; Esc per uscire).
       const full = () => (document.fullscreenElement ? document.exitFullscreen() : wrap.requestFullscreen()).catch((e) => msg(e.message));
@@ -3613,20 +3630,24 @@ function updateScene(version) {
 async function pageUpdates(main, _arg, alive) {
   async function draw() {
     let st;
-    try { st = await loc('/update/status'); } catch (e) { main.innerHTML = `<div class="head"><div><h1>${L('Aggiornamenti', 'Updates')}</h1></div></div><div class="empty">${esc(e.message)}</div>`; return; }
+    try { st = await loc('/update/status', { fresh: true }); } catch (e) { main.innerHTML = `<div class="head"><div><h1>${L('Aggiornamenti', 'Updates')}</h1></div></div><div class="empty">${esc(e.message)}</div>`; return; }
     if (!alive()) return;
     const v = (x) => (x ? (typeof x === 'string' ? x : x.join ? x.join('.') : `${x.major}.${x.minor}.${x.patch}`) : '—');
     const newer = st.latest && v(st.latest) !== v(st.current);
     const beta = !newer && st.official ? esc(v(st.official)) : '';
+    const busy = st.checking || st.downloading;
+    const pill = st.checking ? ['', L('Controllo…', 'Checking…')] : newer ? ['warn', L('Disponibile ', 'Available ') + esc(v(st.latest))] : beta ? ['warn', L('Versione di prova', 'Test version')] : st.last_check ? ['ok', L('Aggiornato', 'Up to date')] : ['', L('Da controllare', 'Not checked yet')];
     main.innerHTML = `<div class="head"><div><h1>${L('Aggiornamenti', 'Updates')}</h1><p class="sub">${L('Le versioni arrivano da GitHub sul server; i client si allineano da sole.', 'New versions come from GitHub to the server; clients follow on their own.')}</p></div></div>
       <div class="card up-card"><div class="row"><div class="up-ic ${newer ? 'new' : ''}"><img src="/icon.svg" alt=""></div><div style="flex:1"><div class="name">LanUSB ${esc(v(st.current))}</div>
         <div class="meta">${st.last_check ? L('Ultimo controllo: ', 'Last check: ') + esc(st.last_check.replace('T', ' ').slice(0, 16)) : L('Mai controllato', 'Never checked')}</div></div>
-        <span class="pill ${newer || beta ? 'warn' : 'ok'}">${newer ? L('Disponibile ', 'Available ') + esc(v(st.latest)) : beta ? L('Versione di prova', 'Test version') : L('Aggiornato', 'Up to date')}</span></div>
+        <span class="pill ${pill[0]}">${pill[1]}</span></div>
+        ${st.downloading ? `<div class="cc-go up-go"><progress max="100" value="${st.progress || 0}"></progress><span class="meta">${L('Scarico la nuova versione', 'Downloading the new version')} · ${st.progress || 0}%</span></div>` : ''}
         ${beta ? `<div class="up-beta"><p>${L(`Hai la <b>${esc(v(st.current))}</b>, una versione di prova più avanti dell’ultima ufficiale, la <b>${beta}</b>. Quando ne esce una ufficiale più nuova LanUSB la trova da solo.`, `You have <b>${esc(v(st.current))}</b>, a test version ahead of the latest official one, <b>${beta}</b>. When a newer official one comes out LanUSB finds it by itself.`)}</p><button class="btn" type="button" id="u-back" ${st.installing ? 'disabled' : ''}>${st.installing ? L('Installazione…', 'Installing…') : L(`Torna alla ${beta}…`, `Go back to ${beta}…`)}</button></div>` : ''}
-        ${st.last_error ? `<div class="pill bad">${esc(st.last_error)}</div>` : ''}
+        ${st.last_error && !st.checking ? `<p class="bad">${esc(st.last_error)}</p>` : ''}
         ${newer && st.notes ? `<div class="text" style="white-space:pre-wrap">${esc(st.notes)}</div>` : ''}
-        <div class="actions"><button class="btn" type="button" id="u-check">${L('Controlla ora', 'Check now')}</button>${newer ? `<button class="btn p" type="button" id="u-install" ${st.installing ? 'disabled' : ''}>${st.installing ? L('Installazione…', 'Installing…') : L('Aggiorna ora', 'Update now')}</button>` : ''}</div></div>`;
-    $('#u-check').onclick = async () => { await act(() => loc('/update/check', { method: 'POST' }), L('Controllo fatto', 'Checked')); draw(); };
+        <div class="actions"><button class="btn" type="button" id="u-check" ${busy ? 'disabled' : ''}>${st.checking ? L('Controllo…', 'Checking…') : L('Controlla ora', 'Check now')}</button>${newer ? `<button class="btn p" type="button" id="u-install" ${st.installing || busy ? 'disabled' : ''}>${st.installing ? L('Installazione…', 'Installing…') : L('Aggiorna ora', 'Update now')}</button>` : ''}</div></div>`;
+    if (busy && !st.installing) setTimeout(() => { if (alive()) draw(); }, 1000);
+    $('#u-check').onclick = async (e) => { e.target.disabled = true; e.target.textContent = L('Controllo…', 'Checking…'); const r = await act(() => loc('/update/check', { method: 'POST' })); if (r && !r.checking) toast(L('Controllo fatto', 'Checked')); if (alive()) draw(); };
     const back = $('#u-back');
     if (back) back.onclick = async () => {
       if (!(await sure(L(`Tornare alla ${beta} ufficiale? Prima salvo un backup completo delle impostazioni. Le funzioni arrivate dopo la ${beta} spariscono finché non aggiorni di nuovo; i client accesi tornano indietro da soli. Il servizio si riavvia: i client collegati aspettano qualche minuto.`, `Go back to the official ${beta}? A full settings backup is saved first. Functions added after ${beta} disappear until you update again; clients that are on go back by themselves. The service restarts: connected clients wait a few minutes.`)))) return;
@@ -3787,8 +3808,8 @@ async function pageDoctor(main, _arg, alive) {
     <button class="btn" type="button" id="doc-fixall" hidden></button>
     <button class="btn" type="button" id="doc-notify" title="${L('Mostra una notifica di prova e controlla che l\'agente (icona nell\'area di notifica) sia attivo', 'Shows a test notification and checks that the agent (notification area icon) is running')}">${L('Prova notifica', 'Test notification')}</button>
     <button class="btn" type="button" id="doc-net" title="${L('Ritardo e velocità verso il server, e per che cosa bastano', 'Latency and speed to the server, and what they are enough for')}">${L('Prova la rete', 'Test the network')}</button>
-    <button class="btn" type="button" id="doc-again">${L('Ripeti controlli', 'Run checks again')}</button></div></div><div id="doc"><p class="meta">${L('Controllo in corso (qualche secondo)…', 'Checking (a few seconds)…')}</p></div>`;
-  $('#doc-again').onclick = () => { CACHE.delete('/api/doctor'); route(); };
+    <button class="btn" type="button" id="doc-again">${L('Ripeti controlli', 'Run checks again')}</button></div></div><div id="doc"></div>`;
+  $('#doc-again').onclick = () => startDoctor();
   $('#doc-log').onclick = clientLog;
   $('#doc-net').onclick = async () => { if (await ensureConnected()) netTestDialog(); else toast(L('Nessun server collegato.', 'No server connected.'), true); };
   $('#doc-notify').onclick = async () => {
@@ -3798,61 +3819,111 @@ async function pageDoctor(main, _arg, alive) {
     else toast(L('Notifica inviata. Se non compare, controlla «Non disturbare» nelle impostazioni di Windows.', 'Notification sent. If it does not appear, check "Do not disturb" in the Windows settings.'));
     if (!r.agent) toast(L("L'agente (icona nell'area di notifica, notifiche, richieste dei client) non era attivo: avviato ora.", 'The agent (notification area icon, notifications, client requests) was not running: started now.'), true);
   };
-  const t0 = Date.now();
-  const list = await call('/api/doctor');
-  if (!alive()) return;
-  // Dati in memoria: l'ora è quella del controllo vero.
-  const c = CACHE.get('/api/doctor');
-  if (c && c.t < t0) paintDoctor(list, c.secs || 0, c.t);
-  else {
-    const secs = (Date.now() - t0) / 1000;
-    if (c) c.secs = secs;
-    paintDoctor(list, secs, Date.now());
-  }
+  // Controlli già fatti da poco, o ancora in corso: si riprende da lì.
+  if (DOC.run && (!DOC.end || Date.now() - DOC.end < CACHE_MS)) paintDoctor();
+  else startDoctor();
 }
 
-function paintDoctor(list, secs, at = Date.now()) {
-  const MARK = { ok: ['✓', 'ok'], warn: ['!', 'warn'], fail: ['✗', 'bad'] };
-  const areas = [...new Set(list.map((c) => c.area))];
-  const bad = list.filter((c) => c.status === 'fail').length;
-  const warn = list.filter((c) => c.status === 'warn').length;
-  const ok = list.length - bad - warn;
-  const fixes = [...new Map(list.filter((c) => c.status !== 'ok' && c.fix && !c.fix.id.startsWith('page:')).map((c) => [c.fix.id, c.fix])).values()];
-  const when = new Date(at).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
-  $('#doc-sub').textContent = L(`Ultimo controllo: oggi ${when}${secs ? ` · durata ${secs.toFixed(1).replace('.', ',')} s` : ''} · ${S.me.name}`, `Last check: today ${when}${secs ? ` · took ${secs.toFixed(1)} s` : ''} · ${S.me.name}`);
-  // Riepilogo come nel mockup: stato generale, rete verso il principale, versione.
-  const server = list.find((c) => / · \d+ ms$/.test(c.detail || ''));
-  const inst = list.find((c) => /^LanUSB \d/.test(c.detail || ''));
-  const tile = (title, big, small, cls) => `<div class="card tile"><div class="meta">${esc(title)}</div><div class="big ${cls || ''}">${esc(big)}</div><div class="meta">${esc(small)}</div></div>`;
-  const tiles = [
-    tile(L('Stato generale', 'Overall status'), bad ? L(`${bad} problemi`, `${bad} problems`) : warn ? L(`${warn} avvisi`, `${warn} warnings`) : L('Tutto a posto', 'All good'), L(`${ok} controlli ok, ${bad} errori, ${warn} avvisi`, `${ok} checks ok, ${bad} errors, ${warn} warnings`), bad ? 'bad' : warn ? 'warn' : 'ok'),
-    server ? tile(L('Rete verso il server', 'Network to the server'), server.detail.split(' · ').pop(), server.name, server.status) : '',
-    inst ? tile(L('Versione LanUSB', 'LanUSB version'), inst.detail.split(' · ')[0].replace('LanUSB ', ''), inst.detail.split(' · ').slice(1).join(' · '), '') : '',
-    '<div class="card tile" id="doc-day" hidden></div>',
-  ].join('');
-  const fixAll = $('#doc-fixall');
-  fixAll.hidden = fixes.length < 2;
-  fixAll.className = 'btn p';
-  fixAll.textContent = L(`Ripara tutto (${fixes.length})`, `Repair all (${fixes.length})`);
-  fixAll.onclick = () => runFixes(fixes.map((f) => f.id), fixes.some((f) => f.admin));
-  const exp = $('#doc-export');
-  exp.disabled = false;
-  exp.onclick = () => exportDoctor(list);
+// Diagnostica dal vivo: si vede subito tutto l'elenco, poi gli esiti uno per
+// uno man mano che arrivano. Va avanti anche se si cambia pagina.
+const DOC = { run: 0, plan: [], got: [], end: 0, secs: 0, error: '' };
+async function startDoctor() {
+  const run = ++DOC.run;
+  Object.assign(DOC, { plan: [], got: [], end: 0, secs: 0, error: '' });
+  paintDoctor();
+  try {
+    const r = await fetchApi('/api/doctor/live');
+    const rd = r.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buf = '';
+    for (;;) {
+      const { value, done } = await rd.read();
+      if (run !== DOC.run) { rd.cancel().catch(() => {}); return; }
+      if (done) break;
+      buf += value;
+      const rows = buf.split('\n');
+      buf = rows.pop();
+      for (const t of rows) {
+        const m = JSON.parse(t);
+        if (m.plan) { DOC.plan = m.plan; paintDoctor(); }
+        else if (m.checks) { DOC.got[m.i] = m.checks; paintJob(m.i); }
+        else DOC.secs = m.secs;
+      }
+    }
+  } catch (e) { if (run !== DOC.run) return; DOC.error = e.message; }
+  DOC.end = Date.now();
+  paintDoctorTop();
+}
+const docList = () => DOC.got.flat().filter(Boolean);
+const docHere = () => !!$('#doc');
+
+const DOC_MARK = { ok: ['✓', 'ok'], warn: ['!', 'warn'], fail: ['✗', 'bad'] };
+function jobRows(i) {
+  if (!DOC.got[i]) return `<tr class="doc-wait"><td><span class="pill"><i class="spin"></i></span></td><td><b>${esc(DOC.plan[i].name)}</b><div class="meta">${L('controllo…', 'checking…')}</div></td><td></td></tr>`;
+  return DOC.got[i].map((c) => {
+    const [m, cls] = DOC_MARK[c.status] || ['?', ''];
+    const fx = c.status !== 'ok' && c.fix ? `<button class="btn" type="button" data-fix="${esc(c.fix.id)}" data-admin="${c.fix.admin ? 1 : ''}" title="${c.fix.admin ? esc(L('Chiede i permessi di amministratore', 'Asks for administrator rights')) : ''}">${c.fix.admin ? '🛡 ' : ''}${esc(c.fix.label)}</button>` : '';
+    return `<tr><td><span class="pill ${cls}">${m}</span></td><td><b>${esc(c.name)}</b><div class="meta">${esc(c.detail)}</div>${c.hint ? `<div class="hint">→ ${esc(c.hint)}</div>` : ''}</td><td class="fix-cell">${fx}</td></tr>`;
+  }).join('');
+}
+
+function paintJob(i) {
+  const b = document.querySelector(`#doc [data-job="${i}"]`);
+  if (!b) return;
+  b.innerHTML = jobRows(i);
+  b.classList.add('doc-in');
+  paintDoctorTop();
+}
+
+function paintDoctor() {
+  if (!docHere()) return;
   // Due colonne come nel mockup, riempite in modo equilibrato.
-  const h = [0, 0], side = areas.map((a) => { const n = list.filter((c) => c.area === a).length + 1.5, k = h[1] < h[0] ? 1 : 0; h[k] += n; return k; });
-  const sum = (a) => { const n = list.filter((c) => c.area === a && c.status !== 'ok').length, f = list.some((c) => c.area === a && c.status === 'fail'); return n ? `<span class="pill ${f ? 'bad' : 'warn'}">${n} ${L('da vedere', 'to check')}</span>` : `<span class="pill ok">${L('a posto', 'fine')}</span>`; };
-  $('#doc').innerHTML = `<div class="tiles">${tiles}</div>` +
-    `<div class="doc-cols">${[0, 1].map((col) => `<section>${areas.filter((_, i) => side[i] === col).map((a) => `<h2 class="doc-t">${esc(a)} ${sum(a)}</h2><table><tbody>${list.filter((c) => c.area === a).map((c) => {
-      const [m, cls] = MARK[c.status] || ['?', ''];
-      const fx = c.status !== 'ok' && c.fix ? `<button class="btn" type="button" data-fix="${esc(c.fix.id)}" data-admin="${c.fix.admin ? 1 : ''}" title="${c.fix.admin ? esc(L('Chiede i permessi di amministratore', 'Asks for administrator rights')) : ''}">${c.fix.admin ? '🛡 ' : ''}${esc(c.fix.label)}</button>` : '';
-      return `<tr><td style="width:2em"><span class="pill ${cls}">${m}</span></td><td><b>${esc(c.name)}</b><div class="meta">${esc(c.detail)}</div>${c.hint ? `<div class="hint">→ ${esc(c.hint)}</div>` : ''}</td><td class="fix-cell">${fx}</td></tr>`;
-    }).join('')}</tbody></table>`).join('')}</section>`).join('')}</div>`;
-  dayTile();
-  document.querySelectorAll('[data-fix]').forEach((b) => (b.onclick = () => {
+  const areas = [...new Set(DOC.plan.map((j) => j.area))], h = [0, 0];
+  const side = areas.map((a) => { const k = h[1] < h[0] ? 1 : 0; h[k] += DOC.plan.filter((j) => j.area === a).length + 1.5; return k; });
+  $('#doc').innerHTML = `<div class="tiles"><div id="doc-tiles"></div><div class="card tile" id="doc-day" hidden></div></div>` +
+    `<div class="doc-cols">${[0, 1].map((col) => `<section>${areas.map((a, n) => (side[n] !== col ? '' : `<h2 class="doc-t">${esc(a)} <span data-area="${n}"></span></h2><table class="doc-tab">${DOC.plan.map((j, i) => (j.area === a ? `<tbody data-job="${i}">${jobRows(i)}</tbody>` : '')).join('')}</table>`)).join('')}</section>`).join('')}</div>`;
+  $('#doc').onclick = (e) => {
+    const b = e.target.closest('[data-fix]');
+    if (!b) return;
     const id = b.dataset.fix;
     if (id.startsWith('page:')) { location.hash = '#/' + id.slice(5); return; }
     runFixes([id], !!b.dataset.admin);
-  }));
+  };
+  paintDoctorTop();
+  dayTile();
+}
+
+// Riepilogo, pallini dei gruppi e pulsanti: con quello che si sa finora.
+function paintDoctorTop() {
+  if (!docHere()) return;
+  const list = docList(), all = DOC.plan.length, did = DOC.got.filter(Boolean).length, busy = !DOC.end;
+  const count = (l, s) => l.filter((c) => c.status === s).length;
+  const bad = count(list, 'fail'), warn = count(list, 'warn'), ok = list.length - bad - warn;
+  const fixes = [...new Map(list.filter((c) => c.status !== 'ok' && c.fix && !c.fix.id.startsWith('page:')).map((c) => [c.fix.id, c.fix])).values()];
+  const when = new Date(DOC.end).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }), secs = DOC.secs;
+  $('#doc-sub').textContent = DOC.error || (busy ? L('Quello che serve a LanUSB su questo PC, e cosa fare quando manca qualcosa.', 'What LanUSB needs on this PC, and what to do when something is missing.') : L(`Ultimo controllo: oggi ${when}${secs ? ` · durata ${secs.toFixed(1).replace('.', ',')} s` : ''} · ${S.me.name}`, `Last check: today ${when}${secs ? ` · took ${secs.toFixed(1)} s` : ''} · ${S.me.name}`));
+  const server = list.find((c) => / · \d+ ms$/.test(c.detail || ''));
+  const inst = list.find((c) => /^LanUSB \d/.test(c.detail || ''));
+  const tile = (title, big, small, cls, more = '') => `<div class="card tile"><div class="meta">${esc(title)}</div><div class="big ${cls || ''}">${esc(big)}</div><div class="meta">${esc(small)}</div>${more}</div>`;
+  $('#doc-tiles').innerHTML = [
+    busy ? tile(L('Controllo in corso', 'Checking'), all ? L(`${did} di ${all}`, `${did} of ${all}`) : '…', bad || warn ? L(`finora ${bad} errori, ${warn} avvisi`, `so far ${bad} errors, ${warn} warnings`) : L('finora tutto a posto', 'all good so far'), bad ? 'bad' : warn ? 'warn' : '', `<div class="bar"><i style="width:${all ? (did / all) * 100 : 0}%"></i></div>`)
+      : tile(L('Stato generale', 'Overall status'), bad ? L(`${bad} problemi`, `${bad} problems`) : warn ? L(`${warn} avvisi`, `${warn} warnings`) : L('Tutto a posto', 'All good'), L(`${ok} controlli ok, ${bad} errori, ${warn} avvisi`, `${ok} checks ok, ${bad} errors, ${warn} warnings`), bad ? 'bad' : warn ? 'warn' : 'ok'),
+    server ? tile(L('Rete verso il server', 'Network to the server'), server.detail.split(' · ').pop(), server.name, server.status) : '',
+    inst ? tile(L('Versione LanUSB', 'LanUSB version'), inst.detail.split(' · ')[0].replace('LanUSB ', ''), inst.detail.split(' · ').slice(1).join(' · '), '') : '',
+  ].join('');
+  [...new Set(DOC.plan.map((j) => j.area))].forEach((a, n) => {
+    const box = document.querySelector(`#doc [data-area="${n}"]`), mine = DOC.plan.map((j, i) => (j.area === a ? i : -1)).filter((i) => i >= 0);
+    const l = mine.flatMap((i) => DOC.got[i] || []), todo = l.filter((c) => c.status !== 'ok').length;
+    if (box) box.innerHTML = todo ? `<span class="pill ${count(l, 'fail') ? 'bad' : 'warn'}">${todo} ${L('da vedere', 'to check')}</span>` : mine.every((i) => DOC.got[i]) ? `<span class="pill ok">${L('a posto', 'fine')}</span>` : '';
+  });
+  const fixAll = $('#doc-fixall');
+  fixAll.hidden = busy || fixes.length < 2;
+  fixAll.className = 'btn p';
+  fixAll.textContent = L(`Ripara tutto (${fixes.length})`, `Repair all (${fixes.length})`);
+  fixAll.onclick = () => runFixes(fixes.map((f) => f.id), fixes.some((f) => f.admin));
+  $('#doc-again').disabled = busy;
+  const exp = $('#doc-export');
+  exp.disabled = busy || !list.length;
+  exp.onclick = () => exportDoctor(list);
 }
 
 // Ultime 24 ore: lavori e passaggi annotati dal server.
@@ -3866,21 +3937,17 @@ async function dayTile() {
 }
 
 async function runFixes(ids, admin) {
-  document.querySelectorAll('[data-fix], #doc-fixall, #doc-again').forEach((b) => (b.disabled = true));
+  const lockAll = (v) => document.querySelectorAll('[data-fix], #doc-fixall, #doc-again').forEach((b) => (b.disabled = v));
+  lockAll(true);
   toast(admin ? L('Riparazione in corso: conferma la richiesta di amministratore…', 'Repairing: confirm the administrator request…') : L('Riparazione in corso…', 'Repairing…'));
-  const t0 = Date.now();
   try {
-    const r = await call('/api/doctor/fix', { method: 'POST', json: { ids } });
-    if (r.ok) toast(L('Riparato. Controlli ripetuti.', 'Repaired. Checks run again.'));
+    const r = await call('/api/doctor/fix', { method: 'POST', json: { ids, live: true } });
+    if (r.ok) toast(L('Riparato: ripeto i controlli.', 'Repaired: running the checks again.'));
     else toast(r.error || L('Riparazione non riuscita', 'Repair failed'), true);
-    if ($('#doc')) {
-      CACHE.set('/api/doctor', { t: Date.now(), data: structuredClone(r.checks), secs: (Date.now() - t0) / 1000 });
-      paintDoctor(r.checks, (Date.now() - t0) / 1000);
-    }
+    startDoctor();
   } catch (e) {
     toast(e.message, true);
-  } finally {
-    document.querySelectorAll('[data-fix], #doc-fixall, #doc-again').forEach((b) => (b.disabled = false));
+    lockAll(false);
   }
 }
 

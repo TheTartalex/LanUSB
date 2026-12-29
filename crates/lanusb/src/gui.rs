@@ -306,6 +306,7 @@ pub async fn run(page: Option<String>, server: Option<String>, open_window: bool
 
     let url = page_url(port, &token, page.as_deref());
     tracing::info!("interfaccia su http://127.0.0.1:{port}/");
+    crate::winicon::keep();
     if open_window {
         open_browser_window(&url);
     } else {
@@ -384,6 +385,7 @@ pub fn router(gui: Arc<Gui>) -> Router {
         .route("/api/uses", get(list_uses))
         .route("/api/settings", get(settings))
         .route("/api/doctor", get(|| async { Json(crate::doctor::run_all().await) }))
+        .route("/api/doctor/live", get(doctor_live))
         .route("/api/doctor/fix", post(doctor_fix))
         .route("/api/logs", get(logs))
         .route("/api/logpack", post(log_pack))
@@ -968,14 +970,7 @@ async fn nettest(State(g): State<Arc<Gui>>, Query(q): Query<HashMap<String, Stri
     };
     let r = match q.get("phase").map(String::as_str) {
         Some("link") => {
-            let host = api.host();
-            let l = tokio::task::spawn_blocking(move || {
-                let ip = host.trim_matches(['[', ']']).parse().ok().or_else(|| std::net::ToSocketAddrs::to_socket_addrs(&(host.as_str(), 9)).ok()?.next().map(|a| a.ip()));
-                ip.map(crate::lan::link_to).unwrap_or_default()
-            })
-            .await
-            .unwrap_or_default();
-            Ok(serde_json::json!(l))
+            Ok(serde_json::json!(crate::lan::link_with(api.host()).await))
         }
         Some("ping") => Ok(serde_json::json!(crate::lan::ping(&api, 60).await)),
         Some("down") => crate::lan::down(&api, 3.0).await.map(|v| serde_json::json!({ "mbit": v })),
@@ -1418,6 +1413,23 @@ async fn set_autostart(State(g): State<Arc<Gui>>, Json(r): Json<AutostartReq>) -
 #[derive(serde::Deserialize)]
 struct FixReq {
     ids: Vec<String>,
+    /// La finestra ripete i controlli da sé, uno per uno.
+    #[serde(default)]
+    live: bool,
+}
+
+/// I controlli uno per uno: prima riga l'elenco, poi un esito per riga man
+/// mano che arriva, alla fine la durata.
+async fn doctor_live() -> Response {
+    use futures_util::StreamExt;
+    let t = std::time::Instant::now();
+    let jobs = crate::doctor::plan().await;
+    let names: Vec<_> = jobs.iter().map(|j| serde_json::json!({ "area": j.area, "name": j.name })).collect();
+    let row = |v: serde_json::Value| Ok::<_, std::convert::Infallible>(format!("{v}\n"));
+    let s = futures_util::stream::once(async move { row(serde_json::json!({ "plan": names })) })
+        .chain(crate::doctor::as_they_come(jobs).map(move |(i, c)| row(serde_json::json!({ "i": i, "checks": c }))))
+        .chain(futures_util::stream::once(async move { row(serde_json::json!({ "secs": t.elapsed().as_secs_f64() })) }));
+    ([(header::CONTENT_TYPE, "text/plain; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], Body::from_stream(s)).into_response()
 }
 
 /// "Ripara" / "Ripara tutto": esegue le riparazioni (chiedendo
@@ -1457,7 +1469,7 @@ async fn doctor_fix(State(g): State<Arc<Gui>>, Json(r): Json<FixReq>) -> Respons
     })
     .await
     .unwrap_or_else(|e| Err(e.to_string()));
-    let checks = doctor::run_all().await;
+    let checks = if r.live { vec![] } else { doctor::run_all().await };
     Json(serde_json::json!({ "ok": res.is_ok(), "error": res.err(), "checks": checks })).into_response()
 }
 

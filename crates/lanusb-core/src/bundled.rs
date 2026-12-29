@@ -43,7 +43,7 @@ mod tests {
     #[test]
     fn included_programs_come_first_and_drivers_last() {
         let d = tempfile::tempdir().unwrap();
-        // Senza la cartella (compilato da sé, Docker) non cambia niente.
+        // Senza la cartella (compilato da sé) non cambia niente.
         assert_eq!(path_with(d.path(), Some("/usr/bin".into())), None);
         std::fs::create_dir(d.path().join("bin")).unwrap();
         let r = d.path().display();

@@ -57,6 +57,45 @@ async fn server_downloads_and_verifies_new_version() {
     }
 }
 
+/// Che cosa c'è di nuovo si sa subito, anche se lo scaricamento è lungo.
+#[tokio::test]
+async fn the_new_version_shows_before_the_download_ends() {
+    let next = Version(Version::current().0, Version::current().1 + 1, 0);
+    let Some(own) = PackageTarget::current() else { return };
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let name = own.asset_name(next);
+    let releases = serde_json::json!([{ "tag_name": format!("v{next}"), "draft": false, "prerelease": false, "body": "", "assets": [
+        {"name": name, "url": format!("{base}/slow"), "size": 5}, {"name": "SHA256SUMS.txt", "url": format!("{base}/sums"), "size": 1}] }]).to_string();
+    let sums = format!("{}  {name}\n", sha256_hex(b"setup"));
+    let gate = std::sync::Arc::new(tokio::sync::Notify::new());
+    let g = gate.clone();
+    let app = Router::new()
+        .route("/repos/o/r/releases", get(move || async move { releases }))
+        .route("/sums", get(move || async move { sums }))
+        .route("/slow", get(move || async move { g.notified().await; "setup" }));
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let dir = tempfile::tempdir().unwrap();
+    let up = Updater::new(dir.path(), Some(base)).unwrap();
+    up.set_settings(UpdateSettings { repo: "o/r".into(), ..Default::default() }).unwrap();
+    assert!(up.status().last_check.is_none());
+    let u = up.clone();
+    let work = tokio::spawn(async move { u.check().await.map(|_| ()) });
+    for _ in 0..200 {
+        if up.status().downloading { break; }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    let st = up.status();
+    assert!(st.downloading && !st.checking && st.last_check.is_some());
+    assert_eq!(st.latest, Some(next));
+    assert!(up.install_now().is_err(), "non ancora scaricato");
+    gate.notify_one();
+    work.await.unwrap().unwrap();
+    assert!(!up.status().downloading);
+    // Dopo un riavvio l'ultimo controllo si ricorda.
+    assert_eq!(Updater::new(dir.path(), None).unwrap().status().last_check, st.last_check);
+}
+
 #[tokio::test]
 async fn tampered_package_is_refused() {
     let dir = tempfile::tempdir().unwrap();

@@ -1,4 +1,4 @@
-# Homelab: installazione in una riga, Docker, API e assistenti
+# Homelab: installazione in una riga, API e assistenti
 
 ## Installazione in una riga (Debian, Ubuntu, Raspberry Pi OS)
 
@@ -27,36 +27,10 @@ curl -fsSL …/install.sh | sudo sh -s -- --role both --version 0.3.7
 Gli aggiornamenti arrivano poi da soli, come per le altre installazioni
 (vedi [INSTALLAZIONE](INSTALLAZIONE.md)).
 
-## Docker
+## Proxmox e contenitori
 
-Nel repository c'è `docker/compose.yaml`:
-
-```sh
-git clone https://github.com/TheTartalex/USB_SHARE_ON_LAN
-cd USB_SHARE_ON_LAN/docker
-docker compose up -d --build
-```
-
-Il contenitore:
-
-- usa la rete dell'host (`network_mode: host`), perché la ricerca dei
-  server e USB/IP lavorano sulla rete locale;
-- è `privileged` e vede `/dev/bus/usb` e `/lib/modules` (sola lettura);
-- carica i moduli `usbip-host` e `vhci-hcd` del kernel dell'host e avvia
-  `usbipd`. L'host deve avere quei moduli: `linux-tools`/`usbip` su
-  Debian/Ubuntu, già presenti su Proxmox e Unraid recenti;
-- tiene configurazione e abbinamenti nei volumi `lanusb-data` e
-  `lanusb-config`.
-
-Comandi dentro il contenitore:
-
-```sh
-docker compose exec lanusb lanusb devices
-docker compose exec lanusb lanusb clients list
-docker compose exec lanusb lanusb clients accept pc-officina
-```
-
-Su Proxmox installa LanUSB **sull'host** (pacchetto `.deb` o script) oppure
+LanUSB va installato dove sono collegati i dispositivi: un contenitore non li
+vede. Su Proxmox installa LanUSB **sull'host** (pacchetto `.deb` o script) oppure
 in una VM a cui passi il controller USB. Un container LXC non privilegiato
 non può usare USB/IP.
 

@@ -403,13 +403,14 @@ module {} loaded	module {} geladen
 {} installed	{} geïnstalleerd
 repair “{}” not available	reparatie ‘{}’ niet beschikbaar
 missing: needed for	ontbreekt: nodig voor
+no result within {} seconds	geen resultaat binnen {} seconden
 This PC	Deze pc
+Installation	Installatie
 server and client	server en client
 automatic start: client and server	automatisch starten: client en server
 automatic start: client	automatisch starten: client
 automatic start: server	automatisch starten: server
 automatic start: none	automatisch starten: geen
-Installation	Installatie
 not installed: LanUSB was started from the command line	niet geïnstalleerd: LanUSB is vanaf de opdrachtregel gestart
 install LanUSB to get the service, icons and automatic start	installeer LanUSB voor de service, pictogrammen en automatisch starten
 Identity	Identiteit
@@ -462,11 +463,11 @@ needed to use the server's webcams in Zoom, Teams and capture programs	nodig om 
 Paired servers	Gekoppelde servers
 none	geen
 Servers → Search the network → Pair	Servers → Netwerk doorzoeken → Koppelen
+Server “{}”	Server ‘{}’
 Clock	Klok
 in step with the server ({} s)	gelijk met de server ({} s)
 {} s off compared to the server	wijkt {} s af van de server
 it can delay automatic hand-overs by a few seconds	kan automatische overdrachten een paar seconden vertragen
-Server “{}”	Server ‘{}’
 reachable at	bereikbaar op
 slow network: cable is better than Wi-Fi	traag netwerk: kabel is beter dan wifi
 is it on, with LanUSB running, on the same network?	staat hij aan, met LanUSB actief, op hetzelfde netwerk?
@@ -503,6 +504,7 @@ The file manager did not connect the drive (GVfs): connect it by hand with the a
 {} unplugged from the server	{} losgekoppeld van de server
 {}: something moved	{}: er bewoog iets
 log collection	logs verzamelen
+network test with {}	netwerktest met {}
 A customer	Een klant
 {} chose one photo	{} koos één foto
 {} chose {} photos	{} koos {} foto’s
@@ -973,6 +975,7 @@ challenge expired: try again	uitdaging verlopen: probeer het opnieuw
 unknown client: it must first be paired with the server	onbekende client: hij moet eerst aan de server worden gekoppeld
 waiting for approval on the server (code {})	wacht op goedkeuring op de server (code {})
 this client was refused by the server	deze client is door de server geweigerd
+{} is not on	{} staat niet aan
 log collection already finished	logs verzamelen al voltooid
 package no longer available	pakket niet meer beschikbaar
 no client “{}”	geen client ‘{}’
@@ -1084,6 +1087,7 @@ USB/IP daemon {} unreachable	USB/IP-daemon {} onbereikbaar
 USB/IP tunnel to {}	USB/IP-tunnel naar {}
 USB/IP tunnel: the PC answering is not the paired server	USB/IP-tunnel: de pc die antwoordt is niet de gekoppelde server
 the server refuses the tunnel: {}	de server weigert de tunnel: {}
+GitHub cannot be reached: the connection is closed or no answer comes. It may be an antivirus, the firewall or the network. LanUSB tries again on its own within an hour.	GitHub is niet bereikbaar: de verbinding wordt verbroken of er komt geen antwoord. Het kan een virusscanner, de firewall of het netwerk zijn. LanUSB probeert het binnen een uur vanzelf opnieuw.
 GitHub does not show the repository {}: the read-only token is missing or expired	GitHub toont de repository {} niet: het alleen-lezen token ontbreekt of is verlopen
 version {} has no SHA256SUMS.txt	versie {} heeft geen SHA256SUMS.txt
 {} without a checksum in SHA256SUMS.txt	{} zonder controlesom in SHA256SUMS.txt
@@ -1802,6 +1806,7 @@ Only writes when something moves, and tells you: to watch over a room or see who
 Original {}p (highest, even with fewer fps)	Origineel {}p (hoogste, ook met minder fps)
 Live from the server, adaptive streaming	Live van de server, adaptieve streaming
 No video yet: is the webcam plugged in and free on the server?	Nog geen video: is de webcam aangesloten en vrij op de server?
+Turning the webcam on… {} s	Webcam wordt ingeschakeld… {} s
 Automatic quality: the highest network, server and PC can handle	Automatische kwaliteit: de hoogste die netwerk, server en pc aankunnen
 Fixed quality: it stays even if fps drop	Vaste kwaliteit: blijft zo, ook als de fps dalen
 Recording	Opname
@@ -2154,12 +2159,15 @@ Install	Installeren
 Ready	Klaar
 Do not switch the PC off.	Zet de pc niet uit.
 LanUSB closed to update itself: open it again from its icon in a minute.	LanUSB is gesloten om te updaten: open het over een minuut opnieuw via het pictogram.
-New versions come from GitHub to the server; clients follow on their own.	Nieuwe versies komen van GitHub naar de server; de clients volgen vanzelf.
-Last check: 	Laatste controle: 
-Never checked	Nooit gecontroleerd
+Checking…	Controleren…
 Available 	Beschikbaar 
 Test version	Testversie
 Up to date	Bijgewerkt
+Not checked yet	Nog niet gecontroleerd
+New versions come from GitHub to the server; clients follow on their own.	Nieuwe versies komen van GitHub naar de server; de clients volgen vanzelf.
+Last check: 	Laatste controle: 
+Never checked	Nooit gecontroleerd
+Downloading the new version	Nieuwe versie wordt gedownload
 You have <b>{}</b>, a test version ahead of the latest official one, <b>{}</b>. When a newer official one comes out LanUSB finds it by itself.	Je hebt <b>{}</b>, een testversie die nieuwer is dan de laatste officiële, <b>{}</b>. Als er een nieuwere officiële versie uitkomt, vindt LanUSB die vanzelf.
 Installing…	Installeren…
 Go back to {}…	Terug naar {}…
@@ -2229,12 +2237,17 @@ Test notification	Testmelding
 Latency and speed to the server, and what they are enough for	Vertraging en snelheid naar de server, en waarvoor die genoeg zijn
 Test the network	Netwerk testen
 Run checks again	Controles herhalen
-Checking (a few seconds)…	Controleren (een paar seconden)…
 No server connected.	Geen server verbonden.
 Notification not shown: {}	Melding niet getoond: {}
 Notification sent. If it does not appear, check "Do not disturb" in the Windows settings.	Melding verzonden. Verschijnt hij niet, controleer dan ‘Niet storen’ in de Windows-instellingen.
 The agent (notification area icon, notifications, client requests) was not running: started now.	De agent (pictogram, meldingen, clientaanvragen) was niet actief: nu gestart.
+checking…	controleren…
+Asks for administrator rights	Vraagt om beheerdersrechten
 Last check: today {}{} · {}	Laatste controle: vandaag {}{} · {}
+Checking	Bezig met controleren
+{} of {}	{} van {}
+so far {} errors, {} warnings	tot nu toe {} fouten, {} waarschuwingen
+all good so far	tot nu toe alles in orde
 Overall status	Algemene status
 {} problems	{} problemen
 {} warnings	{} waarschuwingen
@@ -2242,10 +2255,9 @@ All good	Alles in orde
 {} checks ok, {} errors, {} warnings	{} controles in orde, {} fouten, {} waarschuwingen
 Network to the server	Netwerk naar de server
 LanUSB version	LanUSB-versie
-Repair all ({})	Alles repareren ({})
 to check	te controleren
 fine	in orde
-Asks for administrator rights	Vraagt om beheerdersrechten
+Repair all ({})	Alles repareren ({})
 Last 24 hours	Afgelopen 24 uur
 uses	keer gebruikt
 jobs	taken
@@ -2253,7 +2265,7 @@ jobs	taken
 No failed jobs	Geen mislukte taken
 Repairing: confirm the administrator request…	Repareren: bevestig de beheerdersvraag…
 Repairing…	Repareren…
-Repaired. Checks run again.	Gerepareerd. Controles herhaald.
+Repaired: running the checks again.	Hersteld: de controles worden herhaald.
 Repair failed	Reparatie mislukt
 Collecting the logs of the PCs that are on… (half a minute at most)	Logs verzamelen van de pc’s die aanstaan… (hoogstens een halve minuut)
 It also contains the logs of the Epson and Fujifilm printer drivers and the status of DNP and Citizen printers. It has PC names, local network addresses and print job names: do not publish it. User names in paths, e-mails and tokens are removed.	Het bevat ook de logboeken van de printerstuurprogramma’s van Epson en Fujifilm en de status van printers van DNP en Citizen. Er staan pc-namen, adressen van het lokale netwerk en namen van afdruktaken in: publiceer het niet. Gebruikersnamen in paden, e-mailadressen en tokens worden verwijderd.
@@ -2613,16 +2625,21 @@ about {} MB/s: like a USB disk	ongeveer {} MB/s: als een usb-schijf
 Printing and scanning	Afdrukken en scannen
 long waits with photos	lang wachten bij foto’s
 immediate	direct
+{} is on Wi‑Fi{}: with a cable the latency drops and stays steady.	{} zit op wifi{}: met een kabel daalt de vertraging en blijft die stabiel.
 This PC is on Wi‑Fi{}: with a cable the latency drops and stays steady.	Deze pc zit op wifi{}: met een kabel daalt de vertraging en blijft ze stabiel.
 The network port runs at 100 Mbit/s: a Cat 5e cable and a gigabit switch bring it to 1000.	De netwerkpoort draait op 100 Mbit/s: een Cat 5e-kabel en een gigabit-switch brengen hem op 1000.
 The card is fast but data arrives slower: the limit may be the server (processor) or an old switch.	De kaart is snel maar de gegevens komen trager aan: de grens kan de server (processor) of een oude switch zijn.
 {} of {} packets lost: check cable and sockets, or move closer to the router.	{} van {} pakketten verloren: controleer kabel en aansluitingen, of ga dichter bij de router zitten.
 Latency varies a lot: usually crowded Wi‑Fi (try the 5 GHz band) or a network busy with other downloads.	De vertraging wisselt sterk: meestal druk wifi (probeer de 5GHz-band) of een netwerk dat bezet is door andere downloads.
 Network test	Netwerktest
+This is the server PC: the test measures the network between it and a client, and no client can run it right now.	Dit is de server-pc: de test meet het netwerk tussen deze pc en een client, en op dit moment kan geen enkele client hem uitvoeren.
+On, but to be updated for this test: {}.	Aan, maar bij te werken voor deze test: {}.
+Turn on a client with LanUSB and try again.	Zet een client met LanUSB aan en probeer het opnieuw.
 Latency	Vertraging
 From the server	Van de server
 To the server	Naar de server
 Run again	Opnieuw uitvoeren
+{} does not answer: check that it is on.	{} antwoordt niet: controleer of hij aanstaat.
 The server needs LanUSB 0.4.4 for this test.	De server heeft LanUSB 0.4.4 nodig voor deze test.
 The server does not answer.	De server antwoordt niet.
 Network cable	Netwerkkabel
@@ -3099,7 +3116,7 @@ Control room	Regiekamer
 All the webcams together on one screen	Alle webcams samen op één scherm
 Tests and tools	Tests en hulpmiddelen
 The server’s connection shared with the clients, and its Wi‑Fi	De verbinding van de server gedeeld met de clients, en zijn wifi
-The printer rates itself with the scanner: greys, blacks, colours and comparison with a reference	De printer beoordeelt zichzelf met de scanner: grijs, zwart, kleuren en vergelijking met een referentie
+The printer rates itself with the scanner: greys, colours and sizes, and corrects itself automatically	De printer beoordeelt zichzelf met de scanner: grijstinten, kleuren en maten, en corrigeert zich automatisch
 Speed, latency and stability to the server	Snelheid, vertraging en stabiliteit naar de server
 Buttons, sticks, rumble and drift	Knoppen, sticks, trillen en drift
 Keys, rate in Hz, faulty double clicks, bar codes	Toetsen, frequentie in Hz, foute dubbelklikken, streepjescodes
@@ -3125,7 +3142,6 @@ to trim	bij te snijden
 to suit the photo	naar de foto
 different sizes	verschillende formaten
 All: they fill the paper	Alle: vullen het papier
-{} of {}	{} van {}
 No: whole photos	Nee: hele foto’s
 As the printer is set	Zoals de printer staat
 The printer decides	De printer beslist

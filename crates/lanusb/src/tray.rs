@@ -48,6 +48,7 @@ mod imp {
     use std::sync::OnceLock;
     use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
     use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+    use windows_sys::Win32::UI::HiDpi::{GetDpiForSystem, SetThreadDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2};
     use windows_sys::Win32::UI::Shell::{Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NOTIFYICONDATAW};
     use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
@@ -297,8 +298,9 @@ mod imp {
         let _ = LAUNCHER.set(launcher.clone());
         unsafe {
             let inst = GetModuleHandleW(std::ptr::null());
-            let ico = w(&launcher.with_file_name("lanusb.ico").to_string_lossy());
-            let mut icon = LoadImageW(std::ptr::null_mut(), ico.as_ptr(), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_LOADFROMFILE);
+            // Alla scala vera dello schermo: se no Windows ingrandisce quella da 16 punti.
+            SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+            let mut icon = crate::winicon::win::load(&launcher.with_file_name("lanusb.ico"), 16 * (GetDpiForSystem() as i32).clamp(96, 480) / 96);
             if icon.is_null() {
                 icon = LoadIconW(std::ptr::null_mut(), IDI_APPLICATION) as _;
             }

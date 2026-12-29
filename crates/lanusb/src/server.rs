@@ -251,6 +251,7 @@ pub struct Server {
     local_clients: Mutex<std::collections::HashSet<String>>,
     /// Impostazioni della pagina «Server» lette all'avvio.
     logs: Arc<crate::logpack::LogPacks>,
+    nettests: crate::nettest::NetTests,
     post: Arc<crate::post::PostOffice>,
     macs: crate::lan::MacBook,
     settings: crate::server_admin::ServerSettings,
@@ -336,7 +337,11 @@ impl Server {
             jobs,
             tether: crate::tether::Tether::new(&cfg.data_dir),
             disktest: Default::default(),
-            video: Arc::new(crate::video::VideoHubs::default()),
+            video: {
+                let v = crate::video::VideoHubs::default();
+                v.keep_notes(cfg.data_dir.join("webcam.json"));
+                Arc::new(v)
+            },
             audio: Arc::new(crate::audio::AudioHubs::default()),
             images: Arc::new(crate::device_image::DeviceImages::new(&cfg.data_dir)),
             remote: crate::remote::RemoteHubs::default(),
@@ -389,6 +394,7 @@ impl Server {
             guests: crate::portal::guests::Guests::new(&cfg.data_dir),
             hotspot: crate::portal::hotspot::Hotspot::new(&cfg.data_dir),
             logs: crate::logpack::LogPacks::new(&cfg.data_dir),
+            nettests: Default::default(),
             post: Arc::new(crate::post::PostOffice::new(&cfg.data_dir)),
             macs: crate::lan::MacBook::open(&cfg.data_dir.join("schede.json")),
             recordings: Arc::new(crate::record::Recordings::new(cfg.data_dir.join("registrazioni"))),
@@ -529,6 +535,8 @@ impl Server {
             .route("/api/v1/post/{id}/done", post(post_done))
             .route("/api/v1/usage", get(usage_rows))
             .route("/api/v1/wake", get(wake_info).post(wake_pc))
+            .route("/api/v1/nettest", get(nettest_clients).post(nettest_start))
+            .route("/api/v1/nettest/{id}", get(nettest_get).post(nettest_put))
             .route("/api/v1/probe/ping", get(|| async { StatusCode::NO_CONTENT }))
             .route("/api/v1/probe/down", get(probe_down))
             .route("/api/v1/probe/up", post(probe_up).layer(axum::extract::DefaultBodyLimit::disable()))
@@ -1970,8 +1978,23 @@ async fn update_package(State(s): State<Arc<Server>>, Path(target): Path<String>
 async fn update_check(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInfo<SocketAddr>) -> ApiResult<lanusb_core::update::UpdateStatus> {
     loopback_only(&addr)?;
     let Some(u) = s.updater.clone() else { return no_updater() };
-    if let Err(e) = u.check().await {
-        return err(StatusCode::BAD_GATEWAY, format!("{e:#}"));
+    // Si risponde appena si sa che cosa c'è e comunque entro 3 secondi: la
+    // finestra segue il resto dallo stato. Con le richieste tenute aperte
+    // restava senza collegamenti e non apriva più le altre pagine.
+    let st = u.status();
+    if st.checking || st.downloading {
+        return Ok(Json(st));
+    }
+    let u2 = u.clone();
+    let mut work = tokio::spawn(async move { u2.check().await.map(|_| ()) });
+    let t = std::time::Instant::now();
+    while t.elapsed() < Duration::from_secs(3) {
+        match tokio::time::timeout(Duration::from_millis(100), &mut work).await {
+            Ok(Ok(Err(e))) => return err(StatusCode::BAD_GATEWAY, format!("{e:#}")),
+            Ok(_) => break,
+            Err(_) if u.status().downloading => break,
+            Err(_) => {}
+        }
     }
     Ok(Json(u.status()))
 }
@@ -2386,7 +2409,8 @@ struct EventsQuery {
     /// Livello degli avvenimenti che la postazione conosce: 0 fino alla
     /// 0.3.8 (non sa scartare quelli nuovi), 1 dalla 0.3.9 (avvisi delle
     /// stampanti e tipi futuri ignorati), 2 dalla 0.4.3 (l'agente risponde
-    /// alla raccolta dei log).
+    /// alla raccolta dei log), 3 dalla 0.4.25 (prova della rete chiesta dal
+    /// server).
     #[serde(default)]
     ext: u32,
 }
@@ -2395,6 +2419,9 @@ async fn list_events(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInf
     let me = requester(&who, q.client.as_deref());
     if let Some(c) = me.as_deref().filter(|_| q.ext >= 2) {
         s.logs.listening(c);
+        if q.ext >= 3 && !s.at_server(&addr, &who) {
+            s.nettests.listening(c);
+        }
         // Solo l'agente aspetta a lungo: la finestra chiede e basta.
         if q.wait > 0 {
             s.presence.heard(c);
@@ -2409,6 +2436,9 @@ async fn list_events(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInf
     if !s.at_server(&addr, &who) {
         let g = s.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         page.events.retain(|e| g.devices.get(&DeviceKey(e.device.clone())).is_none_or(|d| d.settings.mode != Mode::Disabled));
+    }
+    if q.ext < 3 {
+        page.events.retain(|e| !matches!(e.kind, crate::events::EventKind::NetTest { .. }));
     }
     if q.ext < 2 {
         page.events.retain(|e| !matches!(e.kind, crate::events::EventKind::LogRequest { .. }));
@@ -3767,7 +3797,8 @@ impl Server {
                         crate::camctl::apply(&node, &self.cam_controls.get(key));
                     }
                 }
-                crate::video::camera_source(&desc, &busid, camera_id.as_deref(), mock, video_mode.as_deref()).map(|c| {
+                crate::video::camera_source(&desc, &busid, camera_id.as_deref(), mock, video_mode.as_deref(), hubs.note(&format!("cam:{key}"))).map(|c| {
+                    hubs.set_tries(&format!("cam:{key}"), c.tries);
                     hubs.set_modes(&format!("cam:{key}"), c.modes, c.chosen);
                     c.source
                 })
@@ -4968,6 +4999,46 @@ async fn log_start(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInfo<
     match s.start_log_pack(&by, r.uploads, r.send) {
         Ok(id) => Ok(Json(serde_json::json!({ "id": id }))),
         Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, e),
+    }
+}
+
+/// I client a cui si può chiedere la prova della rete, e quelli accesi ma da
+/// aggiornare.
+async fn nettest_clients(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInfo<SocketAddr>, who: Option<axum::Extension<AuthClient>>) -> ApiResult<serde_json::Value> {
+    may_manage(&s, &addr, &who)?;
+    let ready = s.nettests.ready();
+    let mut old: Vec<String> = s.logs.agents_on().into_iter().filter(|n| !ready.contains(n) && !n.eq_ignore_ascii_case(&s.cfg.name)).collect();
+    old.sort();
+    Ok(Json(serde_json::json!({ "ready": ready, "old": old })))
+}
+
+#[derive(serde::Deserialize)]
+struct NetTestStart {
+    client: String,
+}
+
+async fn nettest_start(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInfo<SocketAddr>, who: Option<axum::Extension<AuthClient>>, Json(r): Json<NetTestStart>) -> ApiResult<serde_json::Value> {
+    may_manage(&s, &addr, &who)?;
+    if !s.nettests.ready().contains(&r.client) {
+        return err(StatusCode::CONFLICT, lanusb_core::tr!(format!("{} non è acceso", r.client), format!("{} is not on", r.client)));
+    }
+    let id = crate::logpack::new_id();
+    s.nettests.start(&id, &r.client);
+    s.events.push("", "", crate::events::EventKind::NetTest { client: r.client, run: id.clone() });
+    Ok(Json(serde_json::json!({ "id": id })))
+}
+
+async fn nettest_get(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInfo<SocketAddr>, who: Option<axum::Extension<AuthClient>>, Path(id): Path<String>) -> ApiResult<crate::nettest::Run> {
+    may_manage(&s, &addr, &who)?;
+    s.nettests.get(&id).map_or_else(|| err(StatusCode::NOT_FOUND, "id"), |r| Ok(Json(r)))
+}
+
+async fn nettest_put(State(s): State<Arc<Server>>, who: Option<axum::Extension<AuthClient>>, Path(id): Path<String>, Query(q): Query<LogFrom>, Json(step): Json<crate::nettest::Step>) -> ApiResult<serde_json::Value> {
+    let from = requester(&who, q.client.as_deref()).unwrap_or_default();
+    if s.nettests.put(&id, &from, step) {
+        Ok(Json(serde_json::json!({ "ok": true })))
+    } else {
+        err(StatusCode::NOT_FOUND, "id")
     }
 }
 

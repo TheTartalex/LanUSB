@@ -1125,7 +1125,7 @@ impl ApiClient {
 
     /// Avvenimenti dopo `since` (attesa lunga fino a `wait` secondi).
     pub async fn events(&self, since: u64, wait: u64) -> anyhow::Result<crate::events::EventPage> {
-        let req = self.http.get(self.url(&format!("/events?since={since}&wait={wait}&ext=2"))).timeout(Duration::from_secs(wait + 15));
+        let req = self.http.get(self.url(&format!("/events?since={since}&wait={wait}&ext=3"))).timeout(Duration::from_secs(wait + 15));
         Self::decode(self.send(req).await?).await
     }
 
@@ -1393,6 +1393,11 @@ impl ApiClient {
     pub async fn log_pack_put(&self, id: &str, client: &str, logs: &crate::logpack::PcLogs) -> anyhow::Result<()> {
         let req = self.http.post(self.url(&format!("/logs/{id}"))).query(&[("client", client)]).json(logs).timeout(Duration::from_secs(60));
         Self::decode::<serde_json::Value>(self.send(req).await?).await.map(|_| ())
+    }
+
+    /// Un risultato della prova della rete chiesta dal server.
+    pub async fn nettest_put(&self, id: &str, client: &str, step: &crate::nettest::Step) -> anyhow::Result<()> {
+        Self::decode::<serde_json::Value>(self.send(self.http.post(self.url(&format!("/nettest/{id}"))).query(&[("client", client)]).json(step)).await?).await.map(|_| ())
     }
 
     /// Stato del pacchetto più recente e destinazione degli invii.

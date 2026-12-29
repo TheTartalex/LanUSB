@@ -32,7 +32,9 @@ impl InstalledApp {
 
 pub const WINDOWS_SCRIPT: &str = r#"$ErrorActionPreference = 'SilentlyContinue'
 $keys = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
-Get-ItemProperty $keys | Where-Object { $_.DisplayName } | Select-Object DisplayName,DisplayVersion,Publisher,DisplayIcon,InstallLocation | ConvertTo-Json -Compress"#;
+Get-ItemProperty $keys | Where-Object { $_.DisplayName } | Select-Object DisplayName,DisplayVersion,Publisher,DisplayIcon,InstallLocation | ConvertTo-Json -Compress
+# Una chiave che manca (il servizio non ha la sua HKCU) non è un errore.
+exit 0"#;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "PascalCase")]

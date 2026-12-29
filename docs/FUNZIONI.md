@@ -477,6 +477,9 @@ In **Guarda live**:
 
 **Strumenti → Regia** mostra tutte le webcam del server insieme.
 
+Il server ricorda come ha aperto ogni webcam l'ultima volta e la volta dopo
+riparte da lì, senza cercarla di nuovo.
+
 ## Dischi e schede
 
 ![Galleria delle foto di una scheda](img/pc-galleria.png)
@@ -576,8 +579,13 @@ stampa 3D. Per i programmi (Arduino IDE, PrusaSlicer, LightBurn) serve invece
 
 ## Prove e diagnosi
 
+- **Diagnostica**: l'elenco dei controlli si vede subito e gli esiti compaiono
+  uno per uno. Va avanti anche se cambi pagina.
 - **Prova della rete**: ritardo, stabilità e velocità verso il server, con un
-  consiglio su cosa ci si può fare.
+  consiglio su cosa ci si può fare. Dal PC server si sceglie un client acceso,
+  che fa la prova e manda i numeri man mano (serve la 0.4.25 anche lì).
+- **Aggiornamenti**: «Controlla ora» dice subito che cosa c'è di nuovo, poi si
+  vede a che punto è lo scaricamento.
 - **Accensione a distanza** (Wake on LAN) dei PC abbinati e del server.
 - **Riavvia dispositivo**: come staccare e riattaccare il cavo, senza alzarsi.
   Non si può mentre qualcuno lo usa.

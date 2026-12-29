@@ -189,4 +189,8 @@ for (const [k, nk, want] of CASES) {
 }
 for (const n of M3.names) if (!seen.has(n)) { bad += 1; console.log(`KO ${n}: nessun dispositivo lo mostra`); }
 for (const n of seen) if (!M3.names.includes(n)) { bad += 1; console.log(`KO ${n}: modello che non esiste`); }
+// Pagina «Strumenti»: ogni voce ha la sua icona.
+const kit = fs.readFileSync(path.join(__dirname, '../../crates/lanusb/gui/kit.js'), 'utf8'), icons = new Function(`return {${/KIT_IC = \{([\s\S]*?)\n\};/.exec(kit)[1]}}`)(), tools = [...kit.matchAll(/^\s+\['(\w+)', /gm)].map((m) => m[1]);
+if (tools.length < 10) { bad += 1; console.log('KO strumenti non trovati in kit.js'); }
+for (const n of tools) if (!icons[n]) { bad += 1; console.log(`KO strumento ${n}: manca l'icona`); }
 console.log(bad ? `Modellini: ${bad} problemi.` : `Modellini: OK (${M3.names.length} modelli, ${CASES.length} dispositivi).`); process.exit(bad ? 1 : 0);

@@ -35,6 +35,8 @@ const IDLE_STOP: Duration = Duration::from_secs(10);
 const RENDITION_IDLE_STOP: Duration = Duration::from_secs(3);
 /// Tempo massimo per la prima immagine dopo l'avvio di ffmpeg.
 const FIRST_FRAME: Duration = Duration::from_secs(15);
+/// Lo stesso, quando c'è un altro modo di aprire la webcam da provare.
+const FIRST_TRY: Duration = Duration::from_secs(7);
 
 /// Divide un flusso MJPEG nelle singole immagini JPEG (da FFD8 a FFD9).
 /// I byte 0xFF dentro i dati compressi sono sempre seguiti da 0x00, quindi
@@ -407,6 +409,8 @@ pub struct Capture {
     pub modes: Vec<CaptureMode>,
     /// Quella scelta.
     pub chosen: Option<CaptureMode>,
+    /// Altri modi di aprirla, dal più probabile (il primo è `source`).
+    pub tries: Vec<(Source, Note)>,
 }
 
 /// ffmpeg con un tempo massimo: un driver bloccato non deve fermare tutto.
@@ -421,9 +425,46 @@ pub(crate) fn ffmpeg_stderr(exe: &Path, args: &[&str]) -> String {
     }
 }
 
+/// Come una webcam ha funzionato l'ultima volta: la prossima si apre subito,
+/// senza cercarla di nuovo.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Note {
+    /// Videocamera scelta a mano nelle impostazioni, allora.
+    pub camera_id: Option<String>,
+    pub name: String,
+    pub modes: Vec<CaptureMode>,
+    /// Aperta dalla sessione dell'utente e non dal servizio.
+    pub user: bool,
+}
+
+/// Esito di una ricerca con DirectShow.
+struct Found {
+    user: bool,
+    cams: Vec<String>,
+    name: Option<String>,
+    modes: Vec<CaptureMode>,
+    said: String,
+}
+
+fn find_dshow(exe: &Path, user: bool, camera_id: Option<&str>, description: &str) -> Found {
+    let ask = |a: &[&str]| {
+        let a: Vec<String> = a.iter().map(|x| x.to_string()).collect();
+        let (e, a) = if user { crate::usersession::wrap(exe, &a).unwrap_or_default() } else { (exe.to_path_buf(), a) };
+        ffmpeg_stderr(&e, &a.iter().map(String::as_str).collect::<Vec<_>>())
+    };
+    let said = ask(&["-hide_banner", "-list_devices", "true", "-f", "dshow", "-i", "dummy"]);
+    let cams = parse_camera_list(&said);
+    let name = match camera_id {
+        Some(c) => (c.starts_with('@') || cams.iter().any(|x| x == c)).then(|| c.to_string()),
+        None => pick_camera(&cams, description),
+    };
+    let modes = name.as_ref().map(|n| abr::parse_dshow_options(&ask(&["-hide_banner", "-list_options", "true", "-f", "dshow", "-i", &format!("video={n}")]))).unwrap_or_default();
+    Found { user, cams, name, modes, said }
+}
+
 /// Come catturare la webcam `description` sulla porta `busid`
 /// (`video_mode`: impostazione del dispositivo, vedi [`ModePref`]).
-pub fn camera_source(description: &str, busid: &str, camera_id: Option<&str>, mock: bool, video_mode: Option<&str>) -> Result<Capture, String> {
+pub fn camera_source(description: &str, busid: &str, camera_id: Option<&str>, mock: bool, video_mode: Option<&str>, noted: Option<Note>) -> Result<Capture, String> {
     let ffmpeg = find_ffmpeg();
     let pref = ModePref::parse(video_mode);
     if mock {
@@ -434,6 +475,7 @@ pub fn camera_source(description: &str, busid: &str, camera_id: Option<&str>, mo
             },
             modes: Vec::new(),
             chosen: None,
+            tries: Vec::new(),
         });
     }
     let exe = ffmpeg.ok_or(lanusb_core::tr!("ffmpeg non trovato sul server (si installa con LanUSB; su Debian: apt install ffmpeg)", "ffmpeg not found on the server (installed with LanUSB; on Debian: apt install ffmpeg)"))?;
@@ -462,61 +504,82 @@ pub fn camera_source(description: &str, busid: &str, camera_id: Option<&str>, mo
             tracing::info!("webcam «{description}»: modalità {} {:?} (su {} offerte)", m.label(), m.codec, modes.len());
         }
         let passthrough = chosen.as_ref().is_none_or(|m| m.codec == abr::CaptureCodec::Mjpeg);
-        Capture { source: Source::Ffmpeg { exe: exe.clone(), args: capture_args(format, input, passthrough, chosen.as_ref()) }, modes, chosen }
+        Capture { source: Source::Ffmpeg { exe: exe.clone(), args: capture_args(format, input, passthrough, chosen.as_ref()) }, modes, chosen, tries: Vec::new() }
     };
     if cfg!(windows) {
-        let me = |cams: &[String]| match camera_id {
-            Some(c) => (c.starts_with('@') || cams.iter().any(|x| x == c)).then(|| c.to_string()),
-            None => pick_camera(cams, description),
+        // Da qui o dalla sessione dell'utente, che a volte è l'unica a vedere
+        // la webcam o a poterla leggere (vedi `usersession`).
+        let from = |user: bool, args: Vec<String>| if user { crate::usersession::wrap(&exe, &args) } else { Some((exe.clone(), args)) };
+        let build = |n: Note| -> Option<Capture> {
+            let mut c = capture("dshow", &format!("video={}", n.name), n.modes.clone());
+            let mut tries = Vec::new();
+            for user in [n.user, !n.user] {
+                let Source::Ffmpeg { args, .. } = &c.source else { continue };
+                let Some((exe, args)) = from(user, args.clone()) else { continue };
+                tries.push((Source::Ffmpeg { exe, args }, Note { user, ..n.clone() }));
+            }
+            if tries.first().is_none_or(|t| t.1.user != n.user) {
+                return None;
+            }
+            c.source = tries[0].0.clone();
+            c.tries = tries;
+            Some(c)
         };
-        let options = |name: &str, run: &dyn Fn(&[&str]) -> String| abr::parse_dshow_options(&run(&["-hide_banner", "-list_options", "true", "-f", "dshow", "-i", &format!("video={name}")]));
-        let direct = |a: &[&str]| ffmpeg_stderr(&exe, a);
-        const LIST: [&str; 6] = ["-hide_banner", "-list_devices", "true", "-f", "dshow", "-i"];
-        let args = [&LIST[..], &["dummy"]].concat();
-        let said = direct(&args);
-        let cams = parse_camera_list(&said);
-        tracing::info!("videocamere viste da ffmpeg (dshow): {cams:?}");
-        let found = me(&cams).map(|n| (options(&n, &direct), n));
-        // Il servizio non la vede, o la vede ma non la può leggere: si passa
-        // dalla sessione dell'utente collegato (vedi `usersession`).
-        if found.as_ref().is_none_or(|(modes, _)| modes.is_empty()) {
-            let user = |a: &[&str]| crate::usersession::wrap(&exe, &a.iter().map(|x| x.to_string()).collect::<Vec<_>>()).map(|(e, a)| ffmpeg_stderr(&e, &a.iter().map(String::as_str).collect::<Vec<_>>()));
-            if let Some(theirs) = user(&args) {
-                let cams = parse_camera_list(&theirs);
-                tracing::info!("videocamere viste dalla sessione dell'utente: {cams:?}");
-                if let Some(name) = me(&cams) {
-                    let modes = options(&name, &|a| user(a).unwrap_or_default());
-                    if found.is_none() || !modes.is_empty() {
-                        tracing::info!("webcam «{description}»: videocamera DirectShow «{name}», dalla sessione dell'utente");
-                        let mut c = capture("dshow", &format!("video={name}"), modes);
-                        if let Source::Ffmpeg { exe: e, args: a } = &mut c.source {
-                            if let Some((we, wa)) = crate::usersession::wrap(e, a) {
-                                (*e, *a) = (we, wa);
-                            }
-                        }
-                        return Ok(c);
+        // L'ultima volta ha funzionato così: niente ricerca.
+        if let Some(c) = noted.filter(|n| n.camera_id.as_deref() == camera_id).and_then(build) {
+            tracing::info!("webcam «{description}»: come l'ultima volta che ha funzionato");
+            return Ok(c);
+        }
+        // Le due ricerche insieme: in fila, con un driver lento, passavano minuti.
+        let t0 = Instant::now();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let mut running = 0;
+        for user in [false, true] {
+            if from(user, Vec::new()).is_none() {
+                continue;
+            }
+            running += 1;
+            let (tx, exe, want, desc) = (tx.clone(), exe.clone(), camera_id.map(str::to_string), description.to_string());
+            std::thread::spawn(move || {
+                let _ = tx.send(find_dshow(&exe, user, want.as_deref(), &desc));
+            });
+        }
+        drop(tx);
+        let mut seen: Vec<Found> = Vec::new();
+        while let Ok(f) = rx.recv() {
+            let good = f.name.is_some() && !f.modes.is_empty();
+            seen.push(f);
+            if good {
+                // L'altra ricerca non deve tenere occupata la webcam.
+                if seen.len() < running {
+                    if let Ok(f) = rx.recv_timeout(Duration::from_millis(300)) {
+                        seen.push(f);
                     }
-                } else if found.is_none() {
-                    tracing::warn!("nessuna webcam nemmeno dalla sessione dell'utente; ffmpeg dice: {}", theirs.trim());
                 }
-            } else if found.is_none() {
-                tracing::warn!("webcam: nessun utente collegato a questo PC da cui provare");
+                break;
             }
         }
-        let (modes, name) = match found {
-            Some(f) => f,
-            None => {
-                tracing::warn!("webcam «{description}» non trovata; ffmpeg dice: {}", said.trim());
-                // Il nome c'è ma non si sa cos'è: tanto vale provarla.
-                match pick_camera(&parse_unknown_list(&said), description).filter(|n| camera_id.is_none_or(|c| c == n)) {
-                    Some(n) => (Vec::new(), n),
-                    None if camera_id.is_some() && !cams.is_empty() => return Err(no_match(&cams)),
-                    None => return Err(no_match(&cams) + &windows_cameras()),
-                }
+        for f in &seen {
+            tracing::info!("videocamere viste {}: {:?} ({} modalità, {:.1} s)", if f.user { "dalla sessione dell'utente" } else { "dal servizio" }, f.cams, f.modes.len(), t0.elapsed().as_secs_f32());
+        }
+        // Prima chi la sa leggere, poi chi almeno la vede.
+        seen.sort_by_key(|f| (f.name.is_none(), f.modes.is_empty(), f.user));
+        let cams: Vec<String> = seen.iter().max_by_key(|f| f.cams.len()).map(|f| f.cams.clone()).unwrap_or_default();
+        if let Some(f) = seen.iter().find(|f| f.name.is_some()) {
+            let name = f.name.clone().unwrap_or_default();
+            tracing::info!("webcam «{description}»: videocamera DirectShow «{name}»");
+            if let Some(c) = build(Note { camera_id: camera_id.map(str::to_string), name, modes: f.modes.clone(), user: f.user }) {
+                return Ok(c);
             }
-        };
-        tracing::info!("webcam «{description}»: videocamera DirectShow «{name}»");
-        Ok(capture("dshow", &format!("video={name}"), modes))
+        }
+        let said = seen.iter().map(|f| f.said.trim()).collect::<Vec<_>>().join("\n");
+        tracing::warn!("webcam «{description}» non trovata; ffmpeg dice: {said}");
+        // Il nome c'è ma non si sa cos'è: tanto vale provarla.
+        match pick_camera(&parse_unknown_list(&said), description).filter(|n| camera_id.is_none_or(|c| c == n)) {
+            Some(n) => Ok(capture("dshow", &format!("video={n}"), Vec::new())),
+            None if camera_id.is_some() && !cams.is_empty() => Err(no_match(&cams)),
+            None => Err(no_match(&cams) + &windows_cameras()),
+        }
     } else if cfg!(target_os = "macos") {
         let cams = list("avfoundation", "");
         let name = match camera_id {
@@ -524,7 +587,7 @@ pub fn camera_source(description: &str, busid: &str, camera_id: Option<&str>, mo
             None => pick_camera(&cams, description).ok_or_else(|| no_match(&cams))?,
         };
         let idx = cams.iter().position(|c| *c == name).map(|i| i.to_string()).unwrap_or(name);
-        Ok(Capture { source: Source::Ffmpeg { exe: exe.clone(), args: ffmpeg_args("avfoundation", &idx, false) }, modes: Vec::new(), chosen: None })
+        Ok(Capture { source: Source::Ffmpeg { exe: exe.clone(), args: ffmpeg_args("avfoundation", &idx, false) }, modes: Vec::new(), chosen: None, tries: Vec::new() })
     } else {
         let node = match camera_id {
             Some(c) => PathBuf::from(c),
@@ -812,18 +875,64 @@ pub struct VideoHubs {
     /// Modalità della webcam, per dispositivo.
     modes: Mutex<HashMap<String, ModeList>>,
     feedback: Mutex<HashMap<String, (Instant, Feedback)>>,
+    /// Un'apertura alla volta per ogni flusso.
+    opening: Mutex<HashMap<String, Arc<Mutex<()>>>>,
+    notes: Mutex<HashMap<String, Note>>,
+    notes_file: Mutex<Option<PathBuf>>,
+    tries: Mutex<HashMap<String, Vec<(Source, Note)>>>,
 }
 
 impl VideoHubs {
+    /// Si aggancia a un flusso già acceso.
+    fn join(&self, key: &str) -> Option<Viewer> {
+        let g = lock(&self.hubs);
+        let h = g.get(key)?;
+        let rx = lock(&h.tx).as_ref()?.subscribe();
+        h.viewers.fetch_add(1, Ordering::SeqCst);
+        let first = lock(&h.recent).clone();
+        Some(Viewer { rx, first, resync: false, counted: true, hub: h.clone() })
+    }
+
+    /// Dove ricordare come si aprono le webcam (resta dopo un riavvio).
+    pub fn keep_notes(&self, file: PathBuf) {
+        *lock(&self.notes) = std::fs::read(&file).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        *lock(&self.notes_file) = Some(file);
+    }
+
+    pub fn note(&self, key: &str) -> Option<Note> {
+        lock(&self.notes).get(key).cloned()
+    }
+
+    fn set_note(&self, key: &str, n: Option<Note>) {
+        let mut g = lock(&self.notes);
+        if g.get(key) == n.as_ref() {
+            return;
+        }
+        match n {
+            Some(n) => g.insert(key.to_string(), n),
+            None => g.remove(key),
+        };
+        if let (Some(f), Ok(b)) = (lock(&self.notes_file).as_ref(), serde_json::to_vec_pretty(&*g)) {
+            let _ = std::fs::write(f, b);
+        }
+    }
+
+    /// I modi in cui si può aprire la webcam, dal più probabile.
+    pub fn set_tries(&self, key: &str, tries: Vec<(Source, Note)>) {
+        lock(&self.tries).insert(key.to_string(), tries);
+    }
+
     /// Si aggancia al flusso `key`, avviandolo se serve.
     pub fn watch(self: &Arc<Self>, key: &str, source: impl FnOnce() -> Result<Source, String>) -> Result<Viewer, String> {
-        let mut g = lock(&self.hubs);
-        if let Some(h) = g.get(key) {
-            if let Some(rx) = lock(&h.tx).as_ref().map(|t| t.subscribe()) {
-                h.viewers.fetch_add(1, Ordering::SeqCst);
-                let first = lock(&h.recent).clone();
-                return Ok(Viewer { rx, first, resync: false, counted: true, hub: h.clone() });
-            }
+        if let Some(v) = self.join(key) {
+            return Ok(v);
+        }
+        // Trovare la webcam può durare secondi: aspetta chi vuole la stessa,
+        // non gli altri flussi (né l'elenco dei dispositivi).
+        let gate = lock(&self.opening).entry(key.to_string()).or_default().clone();
+        let _one = lock(&gate);
+        if let Some(v) = self.join(key) {
+            return Ok(v);
         }
         let src = source()?;
         let codec = match &src {
@@ -845,13 +954,12 @@ impl VideoHubs {
             stop_now: Default::default(),
             idle_stop,
         });
-        g.insert(key.to_string(), hub.clone());
-        drop(g);
+        lock(&self.hubs).insert(key.to_string(), hub.clone());
         let me = self.clone();
         let k = key.to_string();
         let h2 = hub.clone();
         tokio::spawn(async move {
-            produce(&me, &h2, src).await;
+            produce(&me, &k, &h2, src).await;
             // Fine del flusso per chi guarda ancora (cattura non riuscita).
             lock(&h2.tx).take();
             let mut hubs = lock(&me.hubs);
@@ -975,13 +1083,16 @@ impl VideoHubs {
 }
 
 /// Produce immagini finché qualcuno guarda.
-async fn produce(me: &Arc<VideoHubs>, hub: &Hub, src: Source) {
+async fn produce(me: &Arc<VideoHubs>, key: &str, hub: &Hub, src: Source) {
     let mut idle_since: Option<Instant> = None;
     let mut failures = 0u32;
     let mut current = src;
     let mut tried_fallback = false;
+    let mut tries: VecDeque<(Source, Note)> = lock(&me.tries).remove(key).unwrap_or_default().into();
+    let mut note = tries.pop_front().map(|t| t.1);
     loop {
         let started = Instant::now();
+        let before = hub.frames.load(Ordering::Relaxed);
         let r = match &current {
             Source::Synthetic { fps } => synthetic(hub, *fps, &mut idle_since).await,
             Source::External(feed) => {
@@ -990,14 +1101,14 @@ async fn produce(me: &Arc<VideoHubs>, hub: &Hub, src: Source) {
                 }
                 return;
             }
-            Source::Ffmpeg { exe, args } => run_ffmpeg(hub, exe, args, &mut idle_since, None).await,
+            Source::Ffmpeg { exe, args } => run_ffmpeg(hub, exe, args, &mut idle_since, None, if tries.is_empty() { FIRST_FRAME } else { FIRST_TRY }).await,
             Source::Transcode { base, exe, args, max_fps, encoder, .. } => {
                 // Il flusso di partenza deve esserci già (lo tiene chi guarda).
                 let input = match me.watch(base, || Err(lanusb_core::tr!("flusso di partenza fermo", "source stream stopped").to_string())) {
                     Ok(v) => v,
                     Err(_) => return,
                 };
-                let r = run_ffmpeg(hub, exe, args, &mut idle_since, Some((input, *max_fps))).await;
+                let r = run_ffmpeg(hub, exe, args, &mut idle_since, Some((input, *max_fps)), FIRST_FRAME).await;
                 if r.is_err() && hub.frames.load(Ordering::Relaxed) == 0 {
                     if let Some(name) = encoder {
                         me.drop_encoder(name);
@@ -1007,6 +1118,10 @@ async fn produce(me: &Arc<VideoHubs>, hub: &Hub, src: Source) {
                 r
             }
         };
+        let works = hub.frames.load(Ordering::Relaxed) > before;
+        if works && note.is_some() {
+            me.set_note(key, note.clone());
+        }
         match r {
             Ok(()) => return, // nessuno guarda più
             Err(e) => {
@@ -1020,8 +1135,18 @@ async fn produce(me: &Arc<VideoHubs>, hub: &Hub, src: Source) {
                         continue;
                     }
                 }
+                // Nessuna immagine: la prossima volta si cerca di nuovo, e intanto
+                // si prova nell'altro modo invece di insistere con questo.
+                if !works && note.is_some() {
+                    me.set_note(key, None);
+                    if let Some((s, n)) = tries.pop_front() {
+                        tracing::info!("webcam: provo {}", if n.user { "dalla sessione dell'utente" } else { "dal servizio" });
+                        (current, note, tried_fallback) = (s, Some(n), false);
+                        continue;
+                    }
+                }
                 failures += 1;
-                if failures >= 5 || hub.viewers.load(Ordering::SeqCst) == 0 {
+                if failures >= if works { 5 } else { 2 } || hub.viewers.load(Ordering::SeqCst) == 0 {
                     return;
                 }
                 tokio::time::sleep(Duration::from_secs(1)).await;
@@ -1093,7 +1218,7 @@ impl Split {
 /// `input` (gradini ridotti o compressi) gli si passano le immagini del
 /// flusso di partenza, al massimo `fps` al secondo e sempre le più recenti:
 /// se il codificatore resta indietro si saltano, non si accumula ritardo.
-async fn run_ffmpeg(hub: &Hub, exe: &Path, args: &[String], idle_since: &mut Option<Instant>, input: Option<(Viewer, f64)>) -> Result<(), String> {
+async fn run_ffmpeg(hub: &Hub, exe: &Path, args: &[String], idle_since: &mut Option<Instant>, input: Option<(Viewer, f64)>, patience: Duration) -> Result<(), String> {
     let mut cmd = tokio::process::Command::new(exe);
     cmd.args(args).stdin(if input.is_some() { Stdio::piped() } else { Stdio::null() }).stdout(Stdio::piped()).stderr(Stdio::piped()).kill_on_drop(true);
     #[cfg(windows)]
@@ -1153,10 +1278,10 @@ async fn run_ffmpeg(hub: &Hub, exe: &Path, args: &[String], idle_since: &mut Opt
                     publish_coded(hub, &split, f);
                 }
             }
-            Err(_) if frames == 0 && started.elapsed() > FIRST_FRAME => {
+            Err(_) if frames == 0 && started.elapsed() > patience => {
                 let _ = child.kill().await;
                 let msg = err_task.await.unwrap_or_default();
-                tracing::warn!("video: nessuna immagine in {} s; ffmpeg dice: {}", FIRST_FRAME.as_secs(), msg.trim());
+                tracing::warn!("video: nessuna immagine in {} s; ffmpeg dice: {}", patience.as_secs(), msg.trim());
                 let msg = msg.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("").trim().to_string();
                 return Err(lanusb_core::tr!(format!("il dispositivo non manda immagini (forse è usato da un altro programma) {msg}"), format!("the device sends no images (maybe another program uses it) {msg}")));
             }
@@ -1998,6 +2123,63 @@ mod tests {
         let parts = old.push(&[b"--x\r\nContent-Type: image/jpeg\r\n\r\n".as_slice(), &test_jpeg(1), b"\r\n"].concat());
         assert_eq!(parts.len(), 1);
         assert_eq!(parts[0].data, test_jpeg(1));
+    }
+
+    /// Il primo modo di aprire la webcam non dà niente: si passa all'altro,
+    /// e la volta dopo si parte da quello.
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn the_way_that_works_is_remembered() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("webcam.json");
+        let jpg = dir.path().join("a.jpg");
+        std::fs::write(&jpg, [&[0xFF, 0xD8, 0xFF, 0xE0][..], &[7; 64], &[0xFF, 0xD9]].concat()).unwrap();
+        let sh = |t: String| Source::Ffmpeg { exe: "/bin/sh".into(), args: vec!["-c".into(), t] };
+        let note = |user| Note { camera_id: None, name: "Cam".into(), modes: vec![], user };
+        let hubs = VideoHubs::default();
+        hubs.keep_notes(file.clone());
+        let hubs = Arc::new(hubs);
+        let (bad, good) = (sh("exit 1".into()), sh(format!("while cat {}; do sleep 0.05; done", jpg.display())));
+        let first = bad.clone();
+        let mut v = hubs
+            .watch("cam:x", || {
+                hubs.set_tries("cam:x", vec![(bad, note(false)), (good, note(true))]);
+                Ok(first)
+            })
+            .unwrap();
+        let t = Instant::now();
+        assert!(tokio::time::timeout(Duration::from_secs(5), v.next()).await.unwrap().is_some());
+        assert!(t.elapsed() < Duration::from_secs(3), "non insiste con quello che non va");
+        hubs.restart("cam:x");
+        for _ in 0..100 {
+            if hubs.note("cam:x").is_some() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        assert_eq!(hubs.note("cam:x"), Some(note(true)));
+        let again = VideoHubs::default();
+        again.keep_notes(file);
+        assert_eq!(again.note("cam:x"), Some(note(true)), "anche dopo un riavvio");
+    }
+
+    /// Una webcam lenta ad aprirsi non ferma gli altri flussi.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn opening_one_camera_does_not_block_the_others() {
+        let hubs = Arc::new(VideoHubs::default());
+        let h = hubs.clone();
+        let slow = std::thread::spawn(move || {
+            h.watch("cam:lenta", || {
+                std::thread::sleep(Duration::from_millis(1500));
+                Err("no".into())
+            })
+            .err()
+        });
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        let t = Instant::now();
+        let v = hubs.watch("cam:svelta", || Ok(Source::Synthetic { fps: 10 }));
+        assert!(v.is_ok() && hubs.viewers().len() == 1 && t.elapsed() < Duration::from_millis(500));
+        assert_eq!(slow.join().unwrap().as_deref(), Some("no"));
     }
 
     #[test]

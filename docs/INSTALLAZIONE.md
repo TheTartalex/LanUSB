@@ -133,8 +133,8 @@ sudo apt install ./lanusb_<versione>_amd64.deb      # o _arm64 / _armhf; chiede 
 sudo sh /usr/share/lanusb/disinstalla.sh            # rimozione completa
 ```
 
-In una riga, con verifica dell'impronta (anche Ubuntu e Raspberry Pi OS),
-oppure con Docker: vedi [HOMELAB](HOMELAB.md).
+In una riga, con verifica dell'impronta (anche Ubuntu e Raspberry Pi OS):
+vedi [HOMELAB](HOMELAB.md).
 
 **Senza Internet**: lo stesso `.deb` (amd64, arm64 o armhf) basta da solo.
 ffmpeg, usbip, xdotool, Xvfb, scanimage, gphoto2 e i comandi di stampa sono

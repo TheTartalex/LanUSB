@@ -63,6 +63,9 @@ pub enum EventKind {
     /// Il server raccoglie i log di tutti i PC (dalla 0.4.3): l'agente
     /// risponde con i suoi (vedi [`crate::logpack`]).
     LogRequest { pack: String },
+    /// Il PC server chiede a un client la prova della rete (dalla 0.4.25,
+    /// vedi [`crate::nettest`]).
+    NetTest { client: String, run: String },
     /// Avvenimento di un principale più nuovo: si ignora (le postazioni non
     /// smettono di leggere gli altri).
     #[serde(other)]
@@ -80,6 +83,7 @@ impl EventKind {
             | EventKind::JobDone { client, .. }
             | EventKind::JobFailed { client, .. }
             | EventKind::Motion { client }
+            | EventKind::NetTest { client, .. }
             | EventKind::Guest { client, .. }
             | EventKind::PrinterAlert { client, .. } => client,
             EventKind::Plugged | EventKind::Unplugged | EventKind::LogRequest { .. } | EventKind::Other => "",
@@ -194,6 +198,7 @@ pub fn describe(e: &Event) -> String {
         EventKind::Motion { .. } => tr!(format!("{d}: qualcosa si è mosso"), format!("{d}: something moved")),
         EventKind::Guest { name, count, chosen, .. } => guest_text(name, *count, *chosen),
         EventKind::LogRequest { .. } => tr!("raccolta dei log", "log collection").into(),
+        EventKind::NetTest { client, .. } => tr!(format!("prova della rete con {client}"), format!("network test with {client}")),
         EventKind::Other => d.clone(),
     }
 }
@@ -277,6 +282,19 @@ pub fn notification(e: &Event, server: &str) -> Option<crate::notify::Note> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Un campo con lo stesso nome di uno dell'avvenimento («id», «at»…)
+    /// renderebbe illeggibile tutta la pagina ai client.
+    #[tokio::test]
+    async fn requests_to_clients_can_be_read_back() {
+        let log = EventLog::default();
+        log.push("", "", EventKind::NetTest { client: "BANCO-1".into(), run: "a1".into() });
+        log.push("", "", EventKind::LogRequest { pack: "b2".into() });
+        let page = log.since(0, Duration::ZERO, Some("BANCO-1")).await;
+        let back: EventPage = serde_json::from_str(&serde_json::to_string(&page).unwrap()).unwrap();
+        assert_eq!(back, page);
+        assert!(back.events[0].mine);
+    }
 
     #[tokio::test]
     async fn alerts_go_to_whom_the_device_says() {

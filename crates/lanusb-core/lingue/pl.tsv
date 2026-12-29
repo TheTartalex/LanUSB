@@ -410,9 +410,11 @@ module {} loaded	moduł {} załadowany
 {} installed	zainstalowano {}
 repair “{}” not available	naprawa „{}” niedostępna
 missing: needed for	brakuje: potrzebne do
+no result within {} seconds	brak wyniku w ciągu {} sekund
 This PC	Ten komputer
 Server	Serwer
 Client	Stanowisko
+Installation	Instalacja
 server and client	serwer i stanowisko
 server	serwer
 client	stanowisko
@@ -420,7 +422,6 @@ automatic start: client and server	uruchamianie automatyczne: stanowisko i serwe
 automatic start: client	uruchamianie automatyczne: stanowisko
 automatic start: server	uruchamianie automatyczne: serwer
 automatic start: none	uruchamianie automatyczne: brak
-Installation	Instalacja
 not installed: LanUSB was started from the command line	niezainstalowany: LanUSB uruchomiono z wiersza poleceń
 install LanUSB to get the service, icons and automatic start	zainstaluj LanUSB, aby mieć usługę, ikony i uruchamianie automatyczne
 Identity	Tożsamość
@@ -473,11 +474,11 @@ needed to use the server's webcams in Zoom, Teams and capture programs	potrzebne
 Paired servers	Sparowane serwery
 none	brak
 Servers → Search the network → Pair	Serwery → Szukaj w sieci → Sparuj
+Server “{}”	Serwer „{}”
 Clock	Zegar
 in step with the server ({} s)	zgodny z serwerem ({} s)
 {} s off compared to the server	różnica {} s względem serwera
 it can delay automatic hand-overs by a few seconds	może opóźniać automatyczne przekazywanie o kilka sekund
-Server “{}”	Serwer „{}”
 reachable at	osiągalny pod
 slow network: cable is better than Wi-Fi	wolna sieć: kabel jest lepszy niż Wi‑Fi
 is it on, with LanUSB running, on the same network?	czy jest włączony, z działającym LanUSB, w tej samej sieci?
@@ -514,6 +515,7 @@ The file manager did not connect the drive (GVfs): connect it by hand with the a
 {} unplugged from the server	{} – odłączono od serwera
 {}: something moved	{}: wykryto ruch
 log collection	zbieranie dzienników
+network test with {}	test sieci z {}
 A customer	Klient
 {} chose one photo	{}: wybrano jedno zdjęcie
 {} chose {} photos	{}: wybrane zdjęcia: {}
@@ -984,6 +986,7 @@ challenge expired: try again	wyzwanie wygasło: spróbuj ponownie
 unknown client: it must first be paired with the server	nieznane stanowisko: najpierw trzeba je sparować z serwerem
 waiting for approval on the server (code {})	oczekuje na zatwierdzenie na serwerze (kod {})
 this client was refused by the server	serwer odrzucił to stanowisko
+{} is not on	{} nie jest włączony
 log collection already finished	zbieranie dzienników już zakończone
 package no longer available	pakiet nie jest już dostępny
 no client “{}”	brak stanowiska „{}”
@@ -1096,6 +1099,7 @@ USB/IP daemon {} unreachable	demon USB/IP {} nieosiągalny
 USB/IP tunnel to {}	tunel USB/IP do {}
 USB/IP tunnel: the PC answering is not the paired server	tunel USB/IP: odpowiadający komputer nie jest sparowanym serwerem
 the server refuses the tunnel: {}	serwer odrzuca tunel: {}
+GitHub cannot be reached: the connection is closed or no answer comes. It may be an antivirus, the firewall or the network. LanUSB tries again on its own within an hour.	Nie można połączyć się z GitHubem: połączenie jest zrywane albo nie ma odpowiedzi. Przyczyną może być antywirus, zapora lub sieć. LanUSB spróbuje ponownie sam w ciągu godziny.
 GitHub does not show the repository {}: the read-only token is missing or expired	GitHub nie pokazuje repozytorium {}: brak tokenu tylko do odczytu lub wygasł
 version {} has no SHA256SUMS.txt	wersja {} nie ma pliku SHA256SUMS.txt
 {} without a checksum in SHA256SUMS.txt	{} bez sumy kontrolnej w SHA256SUMS.txt
@@ -1832,6 +1836,7 @@ Only writes when something moves, and tells you: to watch over a room or see who
 Original {}p (highest, even with fewer fps)	Oryginalna {}p (najwyższa, nawet przy mniejszej liczbie kl./s)
 Live from the server, adaptive streaming	Na żywo z serwera, transmisja adaptacyjna
 No video yet: is the webcam plugged in and free on the server?	Jeszcze nie ma obrazu: czy kamera jest podłączona i wolna na serwerze?
+Turning the webcam on… {} s	Włączanie kamery… {} s
 Automatic quality: the highest network, server and PC can handle	Jakość automatyczna: najwyższa, na jaką pozwalają sieć, serwer i komputer
 Fixed quality: it stays even if fps drop	Stała jakość: zostaje nawet przy spadku liczby kl./s
 Recording	Nagrywanie
@@ -2193,12 +2198,15 @@ Ready	Gotowe
 Do not switch the PC off.	Nie wyłączaj komputera.
 LanUSB closed to update itself: open it again from its icon in a minute.	LanUSB zamknął się, aby się zaktualizować: za minutę otwórz go ponownie z ikony.
 Updates	Aktualizacje
-New versions come from GitHub to the server; clients follow on their own.	Nowe wersje trafiają z GitHub na serwer; stanowiska aktualizują się same.
-Last check: 	Ostatnie sprawdzenie: 
-Never checked	Nigdy nie sprawdzano
+Checking…	Sprawdzanie…
 Available 	Dostępna 
 Test version	Wersja testowa
 Up to date	Aktualna
+Not checked yet	Jeszcze nie sprawdzono
+New versions come from GitHub to the server; clients follow on their own.	Nowe wersje trafiają z GitHub na serwer; stanowiska aktualizują się same.
+Last check: 	Ostatnie sprawdzenie: 
+Never checked	Nigdy nie sprawdzano
+Downloading the new version	Pobieranie nowej wersji
 You have <b>{}</b>, a test version ahead of the latest official one, <b>{}</b>. When a newer official one comes out LanUSB finds it by itself.	Masz <b>{}</b>, wersję testową nowszą od ostatniej oficjalnej, <b>{}</b>. Gdy ukaże się nowsza oficjalna, LanUSB sam ją znajdzie.
 Installing…	Instalowanie…
 Go back to {}…	Wróć do {}…
@@ -2268,12 +2276,17 @@ Test notification	Powiadomienie próbne
 Latency and speed to the server, and what they are enough for	Opóźnienie i prędkość połączenia z serwerem oraz do czego wystarczą
 Test the network	Sprawdź sieć
 Run checks again	Powtórz sprawdzanie
-Checking (a few seconds)…	Sprawdzanie (kilka sekund)…
 No server connected.	Brak połączonego serwera.
 Notification not shown: {}	Powiadomienie nie zostało pokazane: {}
 Notification sent. If it does not appear, check "Do not disturb" in the Windows settings.	Powiadomienie wysłane. Jeśli się nie pojawi, sprawdź „Nie przeszkadzać” w ustawieniach Windows.
 The agent (notification area icon, notifications, client requests) was not running: started now.	Agent (ikona, powiadomienia, prośby stanowisk) nie działał: został teraz uruchomiony.
+checking…	sprawdzanie…
+Asks for administrator rights	Wymaga uprawnień administratora
 Last check: today {}{} · {}	Ostatnie sprawdzenie: dziś {}{} · {}
+Checking	Trwa sprawdzanie
+{} of {}	{} z {}
+so far {} errors, {} warnings	na razie błędy: {}, ostrzeżenia: {}
+all good so far	na razie wszystko w porządku
 Overall status	Stan ogólny
 {} problems	problemy: {}
 {} warnings	ostrzeżenia: {}
@@ -2281,10 +2294,9 @@ All good	Wszystko w porządku
 {} checks ok, {} errors, {} warnings	poprawne: {}, błędy: {}, ostrzeżenia: {}
 Network to the server	Sieć do serwera
 LanUSB version	Wersja LanUSB
-Repair all ({})	Napraw wszystko ({})
 to check	do sprawdzenia
 fine	w porządku
-Asks for administrator rights	Wymaga uprawnień administratora
+Repair all ({})	Napraw wszystko ({})
 Last 24 hours	Ostatnie 24 godziny
 uses	użyć
 jobs	zadań
@@ -2292,7 +2304,7 @@ jobs	zadań
 No failed jobs	Brak nieudanych zadań
 Repairing: confirm the administrator request…	Naprawianie: potwierdź prośbę administratora…
 Repairing…	Naprawianie…
-Repaired. Checks run again.	Naprawiono. Sprawdzono ponownie.
+Repaired: running the checks again.	Naprawiono: sprawdzanie jest powtarzane.
 Repair failed	Naprawa nie powiodła się
 Collecting the logs of the PCs that are on… (half a minute at most)	Zbieranie dzienników z włączonych komputerów… (najwyżej pół minuty)
 It also contains the logs of the Epson and Fujifilm printer drivers and the status of DNP and Citizen printers. It has PC names, local network addresses and print job names: do not publish it. User names in paths, e-mails and tokens are removed.	Zawiera także dzienniki sterowników drukarek Epson i Fujifilm oraz stan drukarek DNP i Citizen. Są w nim nazwy komputerów, adresy sieci lokalnej i nazwy zadań drukowania: nie publikuj go. Nazwy użytkowników w ścieżkach, adresy e-mail i tokeny są usuwane.
@@ -2654,16 +2666,21 @@ about {} MB/s: like a USB disk	około {} MB/s: jak dysk USB
 Printing and scanning	Drukowanie i skanowanie
 long waits with photos	długie oczekiwanie przy zdjęciach
 immediate	natychmiast
+{} is on Wi‑Fi{}: with a cable the latency drops and stays steady.	{} korzysta z Wi‑Fi{}: przez kabel opóźnienie spada i jest stałe.
 This PC is on Wi‑Fi{}: with a cable the latency drops and stays steady.	Ten komputer korzysta z Wi‑Fi{}: po podłączeniu kabla opóźnienie spadnie i będzie stałe.
 The network port runs at 100 Mbit/s: a Cat 5e cable and a gigabit switch bring it to 1000.	Port sieciowy działa z prędkością 100 Mbit/s: kabel Cat 5e i przełącznik gigabitowy zwiększą ją do 1000.
 The card is fast but data arrives slower: the limit may be the server (processor) or an old switch.	Karta jest szybka, ale dane docierają wolniej: ograniczeniem może być serwer (procesor) lub stary przełącznik.
 {} of {} packets lost: check cable and sockets, or move closer to the router.	Utracono {} z {} pakietów: sprawdź kabel i gniazda albo podejdź bliżej routera.
 Latency varies a lot: usually crowded Wi‑Fi (try the 5 GHz band) or a network busy with other downloads.	Opóźnienie mocno się zmienia: zwykle to zatłoczone Wi‑Fi (spróbuj pasma 5 GHz) lub sieć zajęta innym pobieraniem.
 Network test	Test sieci
+This is the server PC: the test measures the network between it and a client, and no client can run it right now.	To jest komputer serwera: test mierzy sieć między nim a klientem, a teraz żaden klient nie może go wykonać.
+On, but to be updated for this test: {}.	Włączone, ale wymagają aktualizacji do tego testu: {}.
+Turn on a client with LanUSB and try again.	Włącz klienta z LanUSB i spróbuj ponownie.
 Latency	Opóźnienie
 From the server	Z serwera
 To the server	Do serwera
 Run again	Powtórz
+{} does not answer: check that it is on.	{} nie odpowiada: sprawdź, czy jest włączony.
 The server needs LanUSB 0.4.4 for this test.	Serwer potrzebuje LanUSB 0.4.4 do tego testu.
 The server does not answer.	Serwer nie odpowiada.
 Network cable	Kabel sieciowy
@@ -3143,7 +3160,7 @@ Control room	Reżyserka
 All the webcams together on one screen	Wszystkie kamery razem na jednym ekranie
 Tests and tools	Testy i narzędzia
 The server’s connection shared with the clients, and its Wi‑Fi	Połączenie serwera udostępnione stanowiskom i jego Wi‑Fi
-The printer rates itself with the scanner: greys, blacks, colours and comparison with a reference	Drukarka ocenia się sama skanerem: szarości, czerń, kolory i porównanie ze wzorcem
+The printer rates itself with the scanner: greys, colours and sizes, and corrects itself automatically	Drukarka ocenia się sama za pomocą skanera: szarości, kolory i wymiary, i koryguje się automatycznie
 Speed, latency and stability to the server	Prędkość, opóźnienie i stabilność połączenia z serwerem
 Buttons, sticks, rumble and drift	Przyciski, drążki, wibracje i dryf
 Keys, rate in Hz, faulty double clicks, bar codes	Klawisze, częstotliwość w Hz, wadliwe dwukliki, kody kreskowe
@@ -3169,7 +3186,6 @@ to trim	do przycięcia
 to suit the photo	według zdjęcia
 different sizes	różne formaty
 All: they fill the paper	Wszystkie: wypełniają papier
-{} of {}	{} z {}
 No: whole photos	Nie: całe zdjęcia
 As the printer is set	Jak w drukarce
 The printer decides	Decyduje drukarka

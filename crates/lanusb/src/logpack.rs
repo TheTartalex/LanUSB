@@ -285,7 +285,7 @@ fn local_name(s: &str) -> String {
     if n.is_empty() { "pc".into() } else { n }
 }
 
-fn new_id() -> String {
+pub(crate) fn new_id() -> String {
     uuid::Uuid::new_v4().simple().to_string()
 }
 
@@ -321,6 +321,11 @@ impl LogPacks {
         let mut g = lock(&self.agents);
         g.retain(|_, t| t.elapsed() < LISTENING);
         g.insert(client.to_string(), Instant::now());
+    }
+
+    /// I client accesi con un agente che risponde al server.
+    pub fn agents_on(&self) -> Vec<String> {
+        lock(&self.agents).iter().filter(|(_, t)| t.elapsed() < LISTENING).map(|(n, _)| n.clone()).collect()
     }
 
     fn save_dest(&self, d: &Dest) -> std::io::Result<()> {

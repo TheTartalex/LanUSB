@@ -59,6 +59,8 @@ pub mod photos;
 pub mod listen;
 pub mod logfile;
 pub mod logpack;
+pub mod nettest;
+pub mod winicon;
 pub mod record;
 pub mod camctl;
 pub mod remote;

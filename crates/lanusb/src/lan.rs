@@ -288,6 +288,16 @@ async fn measure(count: &std::sync::atomic::AtomicU64, secs: f64) -> f64 {
     (get() - a) as f64 * 8.0 / 1e6 / t.elapsed().as_secs_f64()
 }
 
+/// Come [`link_to`], dal nome o dall'indirizzo del server.
+pub async fn link_with(host: String) -> Link {
+    tokio::task::spawn_blocking(move || {
+        let ip = host.trim_matches(['[', ']']).parse().ok().or_else(|| std::net::ToSocketAddrs::to_socket_addrs(&(host.as_str(), 9)).ok()?.next().map(|a| a.ip()));
+        ip.map(link_to).unwrap_or_default()
+    })
+    .await
+    .unwrap_or_default()
+}
+
 /// Con che scheda si arriva a `host` e a che velocità è collegata.
 pub fn link_to(host: IpAddr) -> Link {
     let Some(local) = UdpSocket::bind((if host.is_ipv4() { IpAddr::V4(Ipv4Addr::UNSPECIFIED) } else { IpAddr::V6(std::net::Ipv6Addr::UNSPECIFIED) }, 0)).and_then(|s| s.connect((host, 9)).and_then(|()| s.local_addr())).ok().map(|a| a.ip()) else { return Link::default() };

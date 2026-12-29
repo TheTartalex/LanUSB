@@ -47,7 +47,7 @@ consente.
 - [Rete: ricerca dei server, identità dei PC, abbinamento e approvazione](docs/RETE.md)
 - [Gaming: controller, volanti, VR e streaming di giochi](docs/GAMING.md)
 - [Stampanti 3D, laser e CNC](docs/STAMPANTI_3D_LASER.md)
-- [Homelab: installazione in una riga, Docker, API di automazione e MCP](docs/HOMELAB.md)
+- [Homelab: installazione in una riga, API di automazione e MCP](docs/HOMELAB.md)
 - [Telefoni e tablet: pagina web con file condivisi, webcam e microfono del telefono](docs/TELEFONI.md)
 - [Pacchetto dei log di tutti i PC e invio automatico](docs/LOG.md)
 - [Licenze dei componenti e permessi](docs/LICENZE.md)

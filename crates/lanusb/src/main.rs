@@ -2926,6 +2926,13 @@ async fn watch_events() {
                                                     }
                                                 });
                                             }
+                                            if let lanusb::events::EventKind::NetTest { client: to, run } = &e.kind {
+                                                // «Mio» lo dice il server, dal nome con cui è abbinato questo PC.
+                                                if e.mine {
+                                                    let (api, id, to) = (api.clone(), run.clone(), to.clone());
+                                                    tokio::spawn(async move { lanusb::nettest::run_here(&api, &id, &to).await });
+                                                }
+                                            }
                                             lanusb::tellfree::seen(e, &api, &host);
                                             if let Some(n) = lanusb::events::notification(e, &host) {
                                                 lanusb::notify::show(n);

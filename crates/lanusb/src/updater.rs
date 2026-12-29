@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+const LAST_CHECK_FILE: &str = "update-last-check.txt";
 const SETTINGS_FILE: &str = "update.json";
 
 type Packages = std::collections::BTreeMap<PackageTarget, (String, String)>;
@@ -22,22 +23,26 @@ pub struct Updater {
     /// API di GitHub (sostituibile nei test).
     api_base: String,
     check_now: tokio::sync::Notify,
+    /// Un controllo alla volta.
+    one: tokio::sync::Mutex<()>,
 }
 
 impl Updater {
     pub fn new(data_dir: &Path, api_base: Option<String>) -> anyhow::Result<Arc<Self>> {
         let dir = data_dir.to_path_buf();
         let settings: UpdateSettings = std::fs::read(dir.join(SETTINGS_FILE)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-        let status = UpdateStatus { current: Some(Version::current()), ..Default::default() };
+        let last_check = std::fs::read_to_string(dir.join(LAST_CHECK_FILE)).ok().map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
+        let status = UpdateStatus { current: Some(Version::current()), last_check, ..Default::default() };
         // `packages` si riempie sotto, dai file già scaricati.
         Ok(Arc::new(Self {
             dir,
             settings: Mutex::new(settings),
             status: Mutex::new(status),
             next: Mutex::new(None),
-            http: reqwest::Client::builder().user_agent("LanUSB-updater").timeout(Duration::from_secs(600)).build()?,
+            http: reqwest::Client::builder().user_agent("LanUSB-updater").connect_timeout(Duration::from_secs(10)).timeout(Duration::from_secs(600)).build()?,
             api_base: api_base.unwrap_or_else(|| "https://api.github.com".into()),
             check_now: tokio::sync::Notify::new(),
+            one: tokio::sync::Mutex::new(()),
         }))
         .inspect(|me: &Arc<Self>| {
             let own = me.packages_on_disk(Version::current());
@@ -105,41 +110,103 @@ impl Updater {
         r
     }
 
-    /// Controlla GitHub e scarica i pacchetti della nuova versione.
+    /// Come `github`, ma riprova: certe reti e certi antivirus chiudono la
+    /// connessione a metà. Dalla seconda volta con una connessione nuova e HTTP/1.1.
+    async fn ask(&self, url: &str, accept: &str, limit: Duration) -> anyhow::Result<reqwest::Response> {
+        let mut n = 0;
+        loop {
+            let mut r = self.github(url, accept).timeout(limit).build()?;
+            let sent = if n == 0 {
+                self.http.execute(r).await
+            } else {
+                *r.version_mut() = reqwest::Version::HTTP_11;
+                reqwest::Client::builder().user_agent("LanUSB-updater").connect_timeout(Duration::from_secs(10)).http1_only().build()?.execute(r).await
+            };
+            match sent {
+                Ok(r) => return Ok(r),
+                Err(e) if n < 2 => {
+                    n += 1;
+                    tracing::warn!("GitHub, tentativo {n}: {:#}", anyhow::Error::from(e));
+                    tokio::time::sleep(Duration::from_millis(500 * n)).await;
+                }
+                Err(e) => {
+                    tracing::warn!("GitHub non raggiunto: {:#}", anyhow::Error::from(e));
+                    anyhow::bail!("{}", lanusb_core::tr!("GitHub non si raggiunge: la connessione viene chiusa o non arriva risposta. Può essere un antivirus, il firewall o la rete. LanUSB riprova da solo entro un'ora.", "GitHub cannot be reached: the connection is closed or no answer comes. It may be an antivirus, the firewall or the network. LanUSB tries again on its own within an hour."));
+                }
+            }
+        }
+    }
+
+    /// Controlla GitHub e scarica i pacchetti della nuova versione. Che cosa
+    /// c'è di nuovo si sa subito; lo scaricamento va avanti dopo.
     pub async fn check(&self) -> anyhow::Result<ServerDecision> {
+        let _one = self.one.lock().await;
+        self.status.lock().unwrap_or_else(std::sync::PoisonError::into_inner).checking = true;
+        let r = self.check_once().await;
+        let mut st = self.status.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        st.checking = false;
+        st.downloading = false;
+        st.last_error = r.as_ref().err().map(|e| format!("{e:#}"));
+        r
+    }
+
+    async fn check_once(&self) -> anyhow::Result<ServerDecision> {
         let settings = self.settings.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
         let current = Version::current();
         let url = format!("{}/repos/{}/releases?per_page=20", self.api_base, settings.repo);
-        let resp = self.github(&url, "application/vnd.github+json").send().await?;
+        let resp = self.ask(&url, "application/vnd.github+json", Duration::from_secs(20)).await?;
         if resp.status() == reqwest::StatusCode::NOT_FOUND || resp.status() == reqwest::StatusCode::UNAUTHORIZED {
             anyhow::bail!("{}", lanusb_core::tr!(format!("GitHub non mostra il repository {}: il token di sola lettura manca o è scaduto", settings.repo), format!("GitHub does not show the repository {}: the read-only token is missing or expired", settings.repo)));
         }
         let body = resp.error_for_status()?.text().await?;
         let latest = update::latest_release(&body, settings.prereleases);
+        // Una versione di prova può essere più avanti dell'ultima ufficiale.
+        let official = update::latest_release(&body, false).map(|r| r.version).filter(|v| *v < current);
+        let decision = update::server_decision(&settings, current, latest);
+        {
+            let mut st = self.status.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            st.official = official;
+            let now = lanusb_core::time::now_rfc3339();
+            let _ = std::fs::write(self.dir.join(LAST_CHECK_FILE), &now);
+            st.last_check = Some(now);
+            st.checking = false;
+            if let ServerDecision::Download(rel) = &decision {
+                st.latest = Some(rel.version);
+                st.notes = rel.notes.clone();
+            }
+        }
+        if let ServerDecision::Download(rel) = &decision {
+            let already = self.next.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref().is_some_and(|(v, _)| *v == rel.version);
+            if !already {
+                {
+                    let mut st = self.status.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+                    st.downloading = true;
+                    st.progress = 0;
+                }
+                // Prima quello di questo PC: si può installare senza aspettare
+                // quelli degli altri sistemi.
+                if let Some(own) = PackageTarget::current() {
+                    let p = self.download(rel, Some(own)).await?;
+                    if !p.is_empty() {
+                        *self.next.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some((rel.version, p));
+                        self.status.lock().unwrap_or_else(std::sync::PoisonError::into_inner).downloading = false;
+                    }
+                }
+                let p = self.download(rel, None).await?;
+                *self.next.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some((rel.version, p));
+            }
+            self.status.lock().unwrap_or_else(std::sync::PoisonError::into_inner).downloading = false;
+        }
         // Pacchetti della versione attuale per le postazioni (ad esempio dopo
-        // la prima installazione), se mancano per qualche sistema.
-        let all = update::all_releases(&body, true);
+        // la prima installazione), se mancano per qualche sistema. Con una
+        // versione nuova pronta non servono: le postazioni passano a quella.
         let have = self.status.lock().unwrap_or_else(std::sync::PoisonError::into_inner).packages.len();
-        if have < PackageTarget::ALL.len() {
-            if let Some(own) = all.iter().find(|r| r.version == current) {
+        if have < PackageTarget::ALL.len() && !matches!(decision, ServerDecision::Download(_)) {
+            if let Some(own) = update::all_releases(&body, true).iter().find(|r| r.version == current) {
                 if let Ok(p) = self.download(own, None).await {
                     self.status.lock().unwrap_or_else(std::sync::PoisonError::into_inner).packages = p;
                 }
             }
-        }
-        // Una versione di prova può essere più avanti dell'ultima ufficiale.
-        let official = update::latest_release(&body, false).map(|r| r.version).filter(|v| *v < current);
-        self.status.lock().unwrap_or_else(std::sync::PoisonError::into_inner).official = official;
-        let decision = update::server_decision(&settings, current, latest);
-        if let ServerDecision::Download(rel) = &decision {
-            let already = self.next.lock().unwrap_or_else(std::sync::PoisonError::into_inner).as_ref().is_some_and(|(v, _)| *v == rel.version);
-            if !already {
-                let p = self.download(rel, None).await?;
-                *self.next.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some((rel.version, p));
-            }
-            let mut st = self.status.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-            st.latest = Some(rel.version);
-            st.notes = rel.notes.clone();
         }
         Ok(decision)
     }
@@ -147,7 +214,7 @@ impl Updater {
     /// I pacchetti di una release (con `only`, quello di un solo sistema).
     async fn download(&self, rel: &update::ReleaseInfo, only: Option<PackageTarget>) -> anyhow::Result<std::collections::BTreeMap<PackageTarget, (String, String)>> {
         let sums_asset = rel.assets.iter().find(|a| a.name == "SHA256SUMS.txt").ok_or_else(|| anyhow::anyhow!("{}", lanusb_core::tr!(format!("la versione {} non ha SHA256SUMS.txt", rel.version), format!("version {} has no SHA256SUMS.txt", rel.version))))?;
-        let sums = update::parse_sha256sums(&self.github(&sums_asset.api_url, "application/octet-stream").send().await?.error_for_status()?.text().await?);
+        let sums = update::parse_sha256sums(&self.ask(&sums_asset.api_url, "application/octet-stream", Duration::from_secs(30)).await?.error_for_status()?.text().await?);
         let dir = self.version_dir(rel.version);
         std::fs::create_dir_all(&dir)?;
         let mut packages = std::collections::BTreeMap::new();
@@ -158,7 +225,13 @@ impl Updater {
             let path = dir.join(&name);
             let ok = std::fs::read(&path).map(|b| &update::sha256_hex(&b) == want).unwrap_or(false);
             if !ok {
-                let bytes = self.github(&asset.api_url, "application/octet-stream").send().await?.error_for_status()?.bytes().await?;
+                let mut resp = self.ask(&asset.api_url, "application/octet-stream", Duration::from_secs(3600)).await?.error_for_status()?;
+                let size = resp.content_length().filter(|n| *n > 0).unwrap_or(asset.size).max(1);
+                let mut bytes = Vec::new();
+                while let Some(c) = resp.chunk().await? {
+                    bytes.extend_from_slice(&c);
+                    self.status.lock().unwrap_or_else(std::sync::PoisonError::into_inner).progress = (bytes.len() as u64 * 100 / size).min(100) as u8;
+                }
                 let got = update::sha256_hex(&bytes);
                 if &got != want {
                     anyhow::bail!("{}", lanusb_core::tr!(format!("{name}: impronta diversa da quella pubblicata (scaricamento rovinato o manomesso), non lo uso"), format!("{name}: checksum differs from the published one (broken or tampered download), not using it")));
@@ -257,7 +330,6 @@ impl Updater {
                 if settings.enabled {
                     let r = me.check().await;
                     let mut st = me.status.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-                    st.last_check = Some(lanusb_core::time::now_rfc3339());
                     match r {
                         Ok(ServerDecision::Download(rel)) => {
                             st.last_error = None;

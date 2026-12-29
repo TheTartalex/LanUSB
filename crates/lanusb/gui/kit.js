@@ -2,6 +2,7 @@
 'use strict';
 
 const KIT_IC = {
+  colors: '<path d="M12 3a9 9 0 1 0 0 18c1.3 0 2-.9 2-1.9 0-1.3-1-1.6-1-2.7 0-.9.8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6.3 17 3 12 3z"/><circle cx="7.6" cy="11.6" r="1.1"/><circle cx="10.2" cy="7.4" r="1.1"/><circle cx="15" cy="7.6" r="1.1"/><circle cx="8.7" cy="15.8" r="1.1"/>',
   web: '<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/>',
   booth: '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="9" r="3"/><path d="M7 17.5c.8-2.3 2.7-3.5 5-3.5s4.2 1.2 5 3.5"/>', studio: '<path d="M3 8.5A1.5 1.5 0 0 1 4.5 7H7l1.5-2.5h7L17 7h2.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><circle cx="12" cy="12.7" r="3.7"/>',
   choice: '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M12 15.6l-2.9-2.8a1.9 1.9 0 0 1 2.9-2.4 1.9 1.9 0 0 1 2.9 2.4z"/>',
@@ -53,7 +54,7 @@ async function pageKit(main, _arg, alive) {
       ['regia', L('Regia', 'Control room'), L('Tutte le webcam insieme sullo stesso schermo', 'All the webcams together on one screen'), '#/regia', n('video') ? '' : cam]]],
     [L('Prove e strumenti', 'Tests and tools'), 'c', [
       ['web', 'Internet', L('La connessione del server condivisa con i client, e il suo Wi‑Fi', 'The server’s connection shared with the clients, and its Wi‑Fi'), '#/rete', ''],
-      ['colors', L('Controllo dei colori', 'Colour check'), L('La stampante si valuta da sola con lo scanner: grigi, neri, colori e confronto con un campione', 'The printer rates itself with the scanner: greys, blacks, colours and comparison with a reference'), () => colorDialog(), n('print') ? '' : prn],
+      ['colors', L('Controllo dei colori', 'Colour check'), L('La stampante si valuta da sola con lo scanner: grigi, colori e misure, e si corregge in automatico', 'The printer rates itself with the scanner: greys, colours and sizes, and corrects itself automatically'), () => colorDialog(), n('print') ? '' : prn],
       ['net', L('Prova la rete', 'Test the network'), L('Velocità, ritardo e stabilità verso il server', 'Speed, latency and stability to the server'), netTestDialog, has('probe') ? '' : old],
       ['pad', L('Prova un controller', 'Test a controller'), L('Pulsanti, levette, vibrazione e deriva', 'Buttons, sticks, rumble and drift'), padDialog, ''],
       ['keys', L('Prova tastiera, mouse e lettore', 'Test keyboard, mouse and reader'), L('Tasti, frequenza in Hz, doppi clic difettosi, codici a barre', 'Keys, rate in Hz, faulty double clicks, bar codes'), inputDialog, ''],

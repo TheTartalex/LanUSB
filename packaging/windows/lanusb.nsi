@@ -167,6 +167,14 @@ LangString RoleBothD ${LANG_ENGLISH} "Shares its own devices and uses those of o
 LangString RoleBothD ${LANG_ITALIAN} "Condivide i suoi dispositivi e usa quelli degli altri."
 LangString AwakeLabel ${LANG_ENGLISH} "Server: do not go to sleep while on mains power"
 LangString AwakeLabel ${LANG_ITALIAN} "Server: non andare in sospensione quando è collegato alla corrente"
+LangString StepClose ${LANG_ENGLISH} "Closing the LanUSB that is running…"
+LangString StepCopy ${LANG_ENGLISH} "Copying the programs…"
+LangString StepMore ${LANG_ENGLISH} "Copying the drivers and components that work without Internet…"
+LangString StepRegister ${LANG_ENGLISH} "Registering LanUSB in Windows…"
+LangString StepClose ${LANG_ITALIAN} "Chiusura di LanUSB in funzione…"
+LangString StepCopy ${LANG_ITALIAN} "Copia dei programmi…"
+LangString StepMore ${LANG_ITALIAN} "Copia dei driver e dei componenti che servono senza Internet…"
+LangString StepRegister ${LANG_ITALIAN} "Registrazione di LanUSB in Windows…"
 LangString UpdateKeeps ${LANG_ENGLISH} "Update: role and settings stay as they were."
 LangString UpdateKeeps ${LANG_ITALIAN} "Aggiornamento: ruolo e impostazioni restano quelli di prima."
 LangString Configuring ${LANG_ENGLISH} "Configuring the system (every change is recorded)…"
@@ -448,7 +456,10 @@ FunctionEnd
 
 ; Ferma LanUSB prima di sostituire i file.
 !macro StopLanUSB
-  nsExec::Exec `powershell.exe -NoProfile -NonInteractive -Command "Get-ScheduledTask -TaskPath '\LanUSB\' -ErrorAction SilentlyContinue | Stop-ScheduledTask"`
+  ; Con schtasks: PowerShell ci mette anche dieci secondi solo ad aprirsi.
+  nsExec::Exec 'schtasks.exe /End /TN "\LanUSB\Servizio"'
+  Pop $0
+  nsExec::Exec 'schtasks.exe /End /TN "\LanUSB\Agente"'
   Pop $0
   ; Prima il servizio (lanusb.exe), che altrimenti rilancia l'agente
   ; (lanusbw.exe), poi di nuovo tutti e due.
@@ -545,6 +556,8 @@ FunctionEnd
 Section "LanUSB" SecMain
   SetShellVarContext all
   SetRegView 64
+  ; Ogni passaggio si annuncia prima di farlo: il riquadro non parte vuoto.
+  DetailPrint "$(StepClose)"
   !insertmacro StopLanUSB
 
   ; Residui di un installer per l'altro processore: programmi, driver dello
@@ -564,6 +577,7 @@ Section "LanUSB" SecMain
   nsExec::ExecToLog `powershell.exe -NoProfile -NonInteractive -Command "Get-AppxPackage -AllUsers -Name 'LanUSB.Menu' -ErrorAction SilentlyContinue | Where-Object { $$_.Architecture -ne '${APPX_ARCH}' } | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue"`
   Pop $0
 
+  DetailPrint "$(StepCopy)"
   SetOutPath "$INSTDIR"
   !insertmacro MoveAside "$INSTDIR\lanusb.exe"
   !insertmacro MoveAside "$INSTDIR\lanusbw.exe"
@@ -607,6 +621,7 @@ Section "LanUSB" SecMain
   ; scarica fetch-deps.ps1 quando si crea la versione. Si installano solo
   ; se mancano e la disinstallazione toglie quelli installati da LanUSB.
   !if /FileExists "deps\usbipd-win.msi"
+    DetailPrint "$(StepMore)"
     SetOutPath "$INSTDIR\deps"
     File "deps\usbipd-win.msi"
     File "deps\usbip-win2.exe"
@@ -624,6 +639,7 @@ Section "LanUSB" SecMain
     File /r "deps\vdd\*.*"
   !endif
   SetOutPath "$INSTDIR"
+  DetailPrint "$(StepRegister)"
   WriteUninstaller "$INSTDIR\${UNINSTALLER}"
 
   ; Dalla 0.3.11 nessuna scorciatoia di default: icona di LanUSB nel menu

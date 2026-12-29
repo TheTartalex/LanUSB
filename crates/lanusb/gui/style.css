@@ -183,7 +183,7 @@ dialog h3 { margin: 0; font-size: 20px; font-weight: 600; }
 .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
 .toasts { position: fixed; right: 16px; bottom: 56px; display: flex; flex-direction: column; gap: 8px; z-index: 10; max-width: min(420px, 90vw); }
-.toast { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 6px; padding: 10px 14px; font-size: 13px; box-shadow: 0 6px 18px rgba(0,0,0,.15); }
+.toast { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 6px; padding: 10px 14px; font-size: 13px; box-shadow: 0 6px 18px rgba(0,0,0,.15); overflow-wrap: anywhere; }
 .toast.bad { border-left-color: #C42B1C; }
 
 @media (max-width: 900px) {
@@ -939,3 +939,9 @@ dialog.dlg-lab { width: min(1240px, 97vw); max-width: none; height: min(880px, 9
 .lab-sec { border-bottom: 1px solid var(--line); padding: 4px 0; } .lab-sec summary { cursor: pointer; font-weight: 600; padding: 9px 0; } .lab-sec[open] { padding-bottom: 14px; } .lab-sec > * + * { margin-top: 10px; } .lab-sec > summary + * { margin-top: 2px; } .lab-sec p { margin-bottom: 0; } .lab-sec > input[type=text] { width: 100%; } .lab-r { display: grid; grid-template-columns: 1fr auto; font-size: 13px; } .lab-r input { grid-column: 1 / -1; width: 100%; } .lab-r output { color: var(--muted); } .lab-comps { display: flex; flex-wrap: wrap; gap: 6px; } .lab-side > .btn { margin-top: 12px; }
 .lab-f { display: flex; align-items: center; gap: 10px; padding: 12px 22px 16px; border-top: 1px solid var(--line); } .lab-f p { margin: 0; } .lab-f > div { min-width: 0; } .lab-go { justify-content: center; text-align: center; min-width: 160px; min-height: 42px; font-size: 15px; }
 @media (max-width: 760px) { .lab-four { grid-template-columns: 1fr 1fr; } .lab-main.adv { flex-direction: column; overflow-y: auto; } .adv .lab-left { flex: none; height: 46vh; } .lab-side { width: auto; border-left: 0; border-top: 1px solid var(--line); overflow: visible; } .lab-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } .lab-x { opacity: 1; } .lab-f { flex-wrap: wrap; } }
+/* Diagnostica dal vivo e avanzamento degli aggiornamenti. */
+#doc-tiles { display: contents; } .doc-tab td:first-child { width: 2.4em; }
+.spin { display: inline-block; width: 10px; height: 10px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: doc-spin .8s linear infinite; vertical-align: -1px; }
+.doc-wait b { color: var(--muted); font-weight: 500; } .doc-in { animation: doc-in .3s ease-out; } .up-go { margin: 12px 0 0; }
+@keyframes doc-spin { to { transform: rotate(360deg); } } @keyframes doc-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } .doc-in { animation: none; } }
