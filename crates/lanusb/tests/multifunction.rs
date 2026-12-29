@@ -146,14 +146,14 @@ async fn multifunction_scans_like_a_scanner() {
     let r: serde_json::Value = http.get(format!("http://{addr}/api/v1/presence")).send().await.unwrap().json().await.unwrap();
     assert_eq!(r["nobody"], false);
 
-    // Colori: si salva per stampante e carta; carte e curve sbagliate no.
+    // Colori: si salva per stampante e carta; carte e tabelle sbagliate no.
     let put = |k: &str, paper: &str, v: serde_json::Value| http.put(format!("http://{addr}/api/v1/devices/{k}/colors?paper={paper}")).json(&v).send();
-    let line: Vec<f64> = (0..24).map(|i| i as f64 * 255.0 / 23.0).collect();
-    let good = serde_json::json!({ "curves": [line, line, line], "log": [{ "score": 91 }] });
+    let lut = "AAAA".repeat(17 * 17 * 17);
+    let good = serde_json::json!({ "lut": lut, "log": [{ "score": 91 }] });
     assert_eq!(put(&dnp.key.0, "gloss", good.clone()).await.unwrap().status(), 200);
     assert_eq!(put(&dnp.key.0, "../x", good.clone()).await.unwrap().status(), 400);
     assert_eq!(put("9-9", "gloss", good.clone()).await.unwrap().status(), 400);
-    assert_eq!(put(&dnp.key.0, "matte", serde_json::json!({ "curves": [[0, 999], [0, 1], [0, 1]] })).await.unwrap().status(), 400);
+    assert_eq!(put(&dnp.key.0, "matte", serde_json::json!({ "lut": "AAAA" })).await.unwrap().status(), 400);
     let all: serde_json::Value = http.get(format!("http://{addr}/api/v1/colors")).send().await.unwrap().json().await.unwrap();
     assert_eq!(all[&dnp.key.0]["gloss"]["log"][0]["score"], 91);
     assert!(all[&dnp.key.0]["matte"].is_null());
