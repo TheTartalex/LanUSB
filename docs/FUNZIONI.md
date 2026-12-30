@@ -635,6 +635,10 @@ stampa 3D. Per i programmi (Arduino IDE, PrusaSlicer, LightBurn) serve invece
     sezione (e va cambiato insieme al rotolo). Finché non si sa, a lei arrivano solo le
     stampe chieste proprio a lei.
   - Il foglio di prova dei colori resta sempre sulla stampante scelta.
+
+  ![Una foto in due formati, su due stampanti uguali](img/pc-stampa-smistamento.png)
+  ![Smistamento della coda e finestrella all'avvio nelle Impostazioni](img/pc-imp-smistamento.png)
+
 - **Finestrella della stampante**: «Tieni in vista» nella finestra della carta apre un
   riquadro sempre in primo piano con stato, chi la usa, carta, nastro e inchiostri. Si
   apre da sola quando si prende una stampante in USB fisico, e si chiude quando la si
