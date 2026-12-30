@@ -93,6 +93,10 @@ di Windows 11, con l'icona di LanUSB; le finestre dei programmi remoti e di
 «Stampa immagini» non restano più ferme su «Collegamento al server…»: se il
 server non si raggiunge mostrano il motivo e riprovano da sole.
 
+**0.4.30**: in «Stampa foto» il taglio si sceglie con un doppio clic e la rotellina, e si
+mette da solo sui **volti**; Avanzata rifatta a schede, senza voci nascoste; tutti i menu a
+tendina con la grafica di LanUSB.
+
 **0.4.29**: la finestrella della stampante è una finestra a sé (niente indirizzo in alto,
 resta aperta chiudendo LanUSB, misura giusta, menu delle stampanti rifatto); in «Stampa
 foto» il **tipo di carta** ha il suo pulsante, già su quella montata, e sui rotoli il primo

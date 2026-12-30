@@ -33,6 +33,13 @@ Rapida all'Avanzata con un clic, le foto restano dove sono.
 - **Adatta**: come in Windows, la foto riempie la carta e quello che avanza si taglia.
   Un clic vale per tutte; l'interruttore sotto ogni foto (o un clic sulla foto) vale
   solo per quella. Spento, la foto esce intera con i bordi bianchi;
+- **Taglio e zoom** (dalla 0.4.30): doppio clic sulla foto, o la lente, e si vede anche
+  la parte che si taglia. Si trascina per scegliere la zona, la rotellina (o il cursore)
+  ingrandisce, Invio conferma, Esc annulla;
+- **Centra sui volti** (dalla 0.4.30): con «Adatta» il taglio si mette da solo sui volti,
+  senza prendere teste e capelli. Fino a 30 foto lo fa senza chiedere, sopra lo propone.
+  Lo calcola il PC, in meno di un decimo di secondo a foto: le foto non escono. Quelle
+  spostate a mano restano dove sono;
 - **Velocità**: le qualità o le risoluzioni che ha il driver, dalla più svelta;
 - **Tipo carta**: tutti i tipi che dichiara il driver, due o dieci che siano; se non ce
   n'è da scegliere il pulsante non compare. È già scelto quello che la stampante dice di
@@ -42,7 +49,8 @@ Rapida all'Avanzata con un clic, le foto restano dove sono.
 ![Stampa foto, Avanzata](img/pc-stampa-avanzata.png)
 
 **Avanzata**: la foto grande, da spostare e ingrandire, e tutte le impostazioni, per
-tutte le foto o solo per quella che si vede:
+tutte le foto o solo per quella che si vede. Stanno in sei schede con il loro nome
+(Carta, Foto, Colore, Bordi e testo, Stampante, Altro); un pallino segna quelle cambiate:
 
 - carta, lunghezza a scelta sul rotolo, verso automatico, verticale o orizzontale;
 - **impostazioni del driver**: tutte le voci che il driver della stampante dichiara

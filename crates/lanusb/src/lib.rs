@@ -43,6 +43,7 @@ pub mod lan;
 pub mod language;
 pub mod follow;
 pub mod format;
+pub mod faces;
 pub mod gui;
 pub mod backup;
 pub mod bluetooth;

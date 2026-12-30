@@ -3183,6 +3183,16 @@ The server is not connected to the internet	Le serveur n’est pas connecté à 
 Fast	Rapide
 Best quality	Qualité maximale
 High quality	Haute qualité
+Zoom out	Réduire
+Zoom in	Agrandir
+Put the crop on the faces	Placer le recadrage sur les visages
+On the faces	Sur les visages
+Crop in the centre, no zoom	Recadrage au centre, sans zoom
+Centred	Centré
+Rotate left	Tourner à gauche
+Rotate right	Tourner à droite
+See also what is cut off (double click on the photo)	Voir aussi ce qui est coupé (double clic sur la photo)
+Choose the area	Choisir la zone
 Quick	Rapide
 Paper and size	Papier et format
 Fit	Ajuster
@@ -3192,6 +3202,8 @@ Improve	Améliorer
 Print preview	Aperçu avant impression
 Drop photos, folders or PDFs here	Dépose ici des photos, dossiers ou PDF
 or click to choose them, or paste with Ctrl+V	ou cliquez pour les choisir, ou collez avec Ctrl+V
+Crop	Recadrage
+Drag to choose the area, wheel to zoom	Glissez pour choisir la zone, molette pour zoomer
 {} roll	rouleau {}
 to trim	à rogner
 {} left	reste {}
@@ -3209,8 +3221,17 @@ loaded now	chargé maintenant
 One less	Une de moins
 One more	Une de plus
 On: the photo fills the paper and what is left over is cut. Off: whole photo, with white borders.	Activé : la photo remplit le papier et ce qui dépasse est coupé. Désactivé : photo entière, avec des bords blancs.
+Zoom and area to print (double click on the photo)	Zoom et zone à imprimer (double clic sur la photo)
+Zoom and area to print	Zoom et zone à imprimer
 Few pixels for this size: it may look soft. A smaller size is better.	Peu de pixels pour ce format : elle peut paraître floue. Mieux vaut un format plus petit.
 low resolution	basse résolution
+Looking for faces… {} to go	Recherche des visages… encore {}
+<b>{} photos.</b> Should the “Fit” crop follow the faces?	<b>{} photos.</b> Le recadrage « Ajuster » doit-il suivre les visages ?
+Centre on the faces	Centrer sur les visages
+Leave it centred	Laisser au centre
+No faces can be seen in this photo	Aucun visage visible sur cette photo
+low resolution: it may look soft	basse résolution : peut paraître floue
+drag to choose the area, wheel to zoom	glissez pour choisir la zone, molette pour zoomer
 Print 1 photo	Imprimer 1 photo
 Print {} photos	Imprimer {} photos
 Another roll is loaded right now: load the {} cm one.	Un autre rouleau est chargé en ce moment : mettez celui de {} cm.
@@ -3221,20 +3242,25 @@ Not enough ribbon: {} prints needed, {} left.	Ruban insuffisant : il faut {} tir
 They come out two at a time: one more avoids wasting half a panel.	Elles sortent par deux : une de plus évite de gaspiller un demi-ruban.
 They come out two at a time, already cut.	Elles sortent par deux, déjà coupées.
 Some have to be trimmed along the marks.	Certaines sont à rogner le long des repères.
-All photos	Toutes les photos
-Only this one	Celle-ci seulement
+Colour	Couleur
+Borders and text	Bords et texte
+More	Plus
 Length mm	Longueur mm
 Portrait	Vertical
 Landscape	Horizontal
-Driver settings	Réglages du pilote
-They apply to all the photos of this print. The printer keeps its own settings.	Ils valent pour toutes les photos de cette impression. L’imprimante garde ses propres réglages.
 On the paper	Sur le papier
 Whole	Entière
+It fills the paper and what is left over is cut. Drag the photo to choose the area, use the wheel to zoom, double click to see also what is cut off.	Elle remplit le papier et ce qui dépasse est coupé. Glissez la photo pour choisir la zone, molette pour zoomer, double clic pour voir aussi ce qui est coupé.
+All of it is visible, with white borders where the paper is left over.	Elle est visible en entier, avec des bords blancs là où le papier dépasse.
+Faces	Visages
+Centre the crop on the faces	Centrer le recadrage sur les visages
+This PC finds them, the photos never leave it. Photos you move by hand stay where you put them.	Ce PC les trouve, les photos n’en sortent pas. Celles que vous déplacez à la main restent où vous les mettez.
 Rotate	Pivoter
-Rotate left	Tourner à gauche
-Rotate right	Tourner à droite
+Left	Gauche
+Right	Droite
 Leave this photo as it is	Laisser cette photo telle quelle
 See how it was	Voir l’avant
+By hand	À la main
 See on {} paper	Voir sur papier {}
 See on paper	Voir sur papier
 Colour correction of this printer	Correction des couleurs de cette imprimante
@@ -3251,13 +3277,17 @@ Bottom right	En bas à droite
 Bottom centre	En bas au centre
 Bottom left	En bas à gauche
 Below the photo, on the border	Sous la photo, sur le bord
-Colour	Couleur
 Logo or signature	Logo ou signature
 Choose a picture…	Choisir une image…
+They apply to all the photos of this print. The printer keeps its own settings.	Ils valent pour toutes les photos de cette impression. L’imprimante garde ses propres réglages.
+The driver of this printer offers no other choices.	Le pilote de cette imprimante n’offre pas d’autres choix.
 Several photos on a sheet	Plusieurs photos sur une feuille
 Test sheet and sizes	Feuille de test et mesures
 Saved settings	Réglages enregistrés
 Put everything back	Tout remettre comme avant
+Changed	Modifié
+All photos	Toutes les photos
+Only this one	Celle-ci seulement
 “{}” saved	« {} » enregistré
 This printer does not have the paper “{}”: check the chosen one	Cette imprimante n’a pas le papier « {} » : vérifiez celui choisi
 Logo too big to be remembered: it only counts now	Logo trop lourd pour être mémorisé : il ne compte que maintenant
@@ -3296,7 +3326,6 @@ Text (the first line is bigger)	Texte (la première ligne est plus grande)
 Code 128 (letters and digits)	Code 128 (lettres et chiffres)
 Code content	Contenu du code
 Alignment	Alignement
-Left	Gauche
 Also write the code in plain text	Écrire aussi le code en clair
 Thin border	Bordure fine
 How many	Combien
@@ -3431,7 +3460,6 @@ Remove “{}” from the customer’s photos?	Retirer « {} » des photos du cli
 Which photos?	Quelles photos ?
 the ones shared by everyone	celles communes à tous
 The page for phones and tablets is off on this server.	La page pour téléphones et tablettes est désactivée sur ce serveur.
-Zoom out	Réduire
 Zoom in (also with the wheel)	Agrandir (aussi avec la molette)
 Fill the frame	Remplir le cadre
 Rotate by 90°	Pivoter de 90°
@@ -4227,7 +4255,7 @@ This photo	Cette photo
 A note for us about this photo	Une note pour nous sur cette photo
 What would you like?	Que souhaitez-vous ?
 E.g. remove the reflection on the glasses, brighter	Ex. enlever le reflet sur les lunettes, plus claire
-Crop	Recadrer
+Crop	Recadrage
 Move the frame, pull the corners	Déplacez le cadre, tirez les coins
 Landscape	Horizontal
 Portrait	Vertical

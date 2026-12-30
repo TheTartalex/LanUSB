@@ -3235,6 +3235,16 @@ The server is not connected to the internet	El servidor no está conectado a int
 Fast	Rápida
 Best quality	Máxima calidad
 High quality	Alta calidad
+Zoom out	Reducir
+Zoom in	Ampliar
+Put the crop on the faces	Poner el recorte en las caras
+On the faces	En las caras
+Crop in the centre, no zoom	Recorte en el centro, sin zoom
+Centred	Centrado
+Rotate left	Girar a la izquierda
+Rotate right	Girar a la derecha
+See also what is cut off (double click on the photo)	Ver también lo que se corta (doble clic en la foto)
+Choose the area	Elegir la zona
 Mode	Modo
 Quick	Rápido
 Paper and size	Papel y tamaño
@@ -3245,6 +3255,8 @@ Improve	Mejorar
 Print preview	Vista previa de impresión
 Drop photos, folders or PDFs here	Arrastra aquí fotos, carpetas o PDF
 or click to choose them, or paste with Ctrl+V	o haz clic para elegirlas, o pega con Ctrl+V
+Crop	Recorte
+Drag to choose the area, wheel to zoom	Arrastra para elegir la zona, rueda para el zoom
 {} roll	rollo {}
 to trim	para recortar
 {} left	quedan {}
@@ -3262,8 +3274,17 @@ loaded now	cargado ahora
 One less	Una menos
 One more	Una más
 On: the photo fills the paper and what is left over is cut. Off: whole photo, with white borders.	Activado: la foto llena el papel y se corta lo que sobra. Desactivado: foto entera, con bordes blancos.
+Zoom and area to print (double click on the photo)	Zoom y zona que se imprime (doble clic en la foto)
+Zoom and area to print	Zoom y zona que se imprime
 Few pixels for this size: it may look soft. A smaller size is better.	Pocos píxeles para este tamaño: puede verse borrosa. Mejor un tamaño más pequeño.
 low resolution	baja resolución
+Looking for faces… {} to go	Buscando caras… faltan {}
+<b>{} photos.</b> Should the “Fit” crop follow the faces?	<b>{} fotos.</b> ¿El recorte de «Ajustar» debe seguir las caras?
+Centre on the faces	Centrar en las caras
+Leave it centred	Dejarlo en el centro
+No faces can be seen in this photo	En esta foto no se ven caras
+low resolution: it may look soft	baja resolución: puede verse borrosa
+drag to choose the area, wheel to zoom	arrastra para elegir la zona, rueda para el zoom
 Print 1 photo	Imprimir 1 foto
 Print {} photos	Imprimir {} fotos
 Another roll is loaded right now: load the {} cm one.	Ahora hay otro rollo puesto: monta el de {} cm.
@@ -3274,22 +3295,27 @@ Not enough ribbon: {} prints needed, {} left.	No basta la cinta: hacen falta {} 
 They come out two at a time: one more avoids wasting half a panel.	Salen de dos en dos: con una más no se desperdicia media cinta.
 They come out two at a time, already cut.	Salen de dos en dos, ya cortadas.
 Some have to be trimmed along the marks.	Algunas hay que recortarlas por las marcas.
-All photos	Todas las fotos
-Only this one	Solo esta
+Photo	Foto
+Colour	Color
+Borders and text	Bordes y texto
+More	Más
 Length mm	Longitud mm
 Orientation	Orientación
 Portrait	Vertical
 Landscape	Horizontal
-Driver settings	Ajustes del controlador
-They apply to all the photos of this print. The printer keeps its own settings.	Valen para todas las fotos de esta impresión. La impresora conserva sus ajustes.
-Photo	Foto
 On the paper	En el papel
 Whole	Entera
+It fills the paper and what is left over is cut. Drag the photo to choose the area, use the wheel to zoom, double click to see also what is cut off.	Llena el papel y lo que sobra se corta. Arrastra la foto para elegir la zona, rueda para el zoom, doble clic para ver también lo que se corta.
+All of it is visible, with white borders where the paper is left over.	Se ve entera, con bordes blancos donde sobra papel.
+Faces	Caras
+Centre the crop on the faces	Centrar el recorte en las caras
+This PC finds them, the photos never leave it. Photos you move by hand stay where you put them.	Las encuentra este PC, las fotos no salen de él. Las que muevas a mano se quedan donde las pongas.
 Rotate	Girar
-Rotate left	Girar a la izquierda
-Rotate right	Girar a la derecha
+Left	Izquierda
+Right	Derecha
 Leave this photo as it is	Dejar esta foto como está
 See how it was	Ver cómo era
+By hand	A mano
 See on {} paper	Ver en papel {}
 See on paper	Ver en papel
 Colour correction of this printer	Corrección de color de esta impresora
@@ -3306,13 +3332,17 @@ Bottom right	Abajo a la derecha
 Bottom centre	Abajo en el centro
 Bottom left	Abajo a la izquierda
 Below the photo, on the border	Debajo de la foto, en el borde
-Colour	Color
 Logo or signature	Logotipo o firma
 Choose a picture…	Elegir una imagen…
+They apply to all the photos of this print. The printer keeps its own settings.	Valen para todas las fotos de esta impresión. La impresora conserva sus ajustes.
+The driver of this printer offers no other choices.	El controlador de esta impresora no ofrece más opciones.
 Several photos on a sheet	Varias fotos en una hoja
 Test sheet and sizes	Hoja de prueba y medidas
 Saved settings	Ajustes guardados
 Put everything back	Dejar todo como estaba
+Changed	Cambiado
+All photos	Todas las fotos
+Only this one	Solo esta
 “{}” saved	«{}» guardado
 This printer does not have the paper “{}”: check the chosen one	Esta impresora no tiene el papel «{}»: revisa el elegido
 Logo too big to be remembered: it only counts now	Logotipo demasiado grande para recordarlo: solo vale ahora
@@ -3352,7 +3382,6 @@ Text (the first line is bigger)	Texto (la primera línea es más grande)
 Code 128 (letters and digits)	Code 128 (letras y números)
 Code content	Contenido del código
 Alignment	Alineación
-Left	Izquierda
 Centre	Centro
 Also write the code in plain text	Escribir también el código en texto
 Thin border	Borde fino
@@ -3489,7 +3518,6 @@ Remove “{}” from the customer’s photos?	¿Quitar «{}» de las fotos del c
 Which photos?	¿Qué fotos?
 the ones shared by everyone	las iguales para todos
 The page for phones and tablets is off on this server.	La página para teléfonos y tabletas está apagada en este servidor.
-Zoom out	Reducir
 Zoom in (also with the wheel)	Ampliar (también con la rueda)
 Fill the frame	Llenar el recuadro
 Rotate by 90°	Girar 90°
@@ -4298,7 +4326,7 @@ This photo	Esta foto
 A note for us about this photo	Una nota para nosotros sobre esta foto
 What would you like?	¿Qué te gustaría?
 E.g. remove the reflection on the glasses, brighter	Ej. quitar el reflejo de las gafas, más clara
-Crop	Recortar
+Crop	Recorte
 Move the frame, pull the corners	Mueve el marco, tira de las esquinas
 Landscape	Horizontal
 Portrait	Vertical

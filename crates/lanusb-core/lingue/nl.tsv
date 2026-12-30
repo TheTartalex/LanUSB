@@ -3196,6 +3196,16 @@ The server is not connected to the internet	De server is niet verbonden met inte
 Fast	Snel
 Best quality	Beste kwaliteit
 High quality	Hoge kwaliteit
+Zoom out	Uitzoomen
+Zoom in	Inzoomen
+Put the crop on the faces	Uitsnede op de gezichten zetten
+On the faces	Op gezichten
+Crop in the centre, no zoom	Uitsnede in het midden, zonder zoom
+Centred	Midden
+Rotate left	Linksom draaien
+Rotate right	Rechtsom draaien
+See also what is cut off (double click on the photo)	Ook zien wat wordt afgesneden (dubbelklik op de foto)
+Choose the area	Gebied kiezen
 Mode	Modus
 Quick	Snel
 Paper and size	Papier en formaat
@@ -3206,6 +3216,8 @@ Improve	Verbeteren
 Print preview	Afdrukvoorbeeld
 Drop photos, folders or PDFs here	Sleep foto’s, mappen of pdf’s hierheen
 or click to choose them, or paste with Ctrl+V	of klik om ze te kiezen, of plak met Ctrl+V
+Crop	Uitsnede
+Drag to choose the area, wheel to zoom	Sleep om het gebied te kiezen, wiel om te zoomen
 {} roll	rol {}
 to trim	bij te snijden
 {} left	nog {}
@@ -3223,8 +3235,17 @@ loaded now	nu geplaatst
 One less	Eén minder
 One more	Eén meer
 On: the photo fills the paper and what is left over is cut. Off: whole photo, with white borders.	Aan: de foto vult het papier en wat uitsteekt wordt afgesneden. Uit: hele foto, met witte randen.
+Zoom and area to print (double click on the photo)	Zoom en afdrukgebied (dubbelklik op de foto)
+Zoom and area to print	Zoom en afdrukgebied
 Few pixels for this size: it may look soft. A smaller size is better.	Weinig pixels voor dit formaat: het kan onscherp worden. Beter een kleiner formaat.
 low resolution	lage resolutie
+Looking for faces… {} to go	Gezichten zoeken… nog {}
+<b>{} photos.</b> Should the “Fit” crop follow the faces?	<b>{} foto’s.</b> Moet de uitsnede van ‘Aanpassen’ de gezichten volgen?
+Centre on the faces	Op gezichten centreren
+Leave it centred	In het midden laten
+No faces can be seen in this photo	Op deze foto zijn geen gezichten te zien
+low resolution: it may look soft	lage resolutie: kan onscherp ogen
+drag to choose the area, wheel to zoom	sleep om het gebied te kiezen, wiel om te zoomen
 Print 1 photo	1 foto afdrukken
 Print {} photos	{} foto’s afdrukken
 Another roll is loaded right now: load the {} cm one.	Er zit nu een andere rol in: plaats die van {} cm.
@@ -3235,22 +3256,27 @@ Not enough ribbon: {} prints needed, {} left.	Te weinig lint: {} afdrukken nodig
 They come out two at a time: one more avoids wasting half a panel.	Ze komen per twee uit: met één extra verspilt u geen half lint.
 They come out two at a time, already cut.	Ze komen per twee uit, al gesneden.
 Some have to be trimmed along the marks.	Sommige moeten langs de tekens worden bijgesneden.
-All photos	Alle foto’s
-Only this one	Alleen deze
+Photo	Foto
+Colour	Kleur
+Borders and text	Randen en tekst
+More	Meer
 Length mm	Lengte mm
 Orientation	Stand
 Portrait	Staand
 Landscape	Liggend
-Driver settings	Driverinstellingen
-They apply to all the photos of this print. The printer keeps its own settings.	Ze gelden voor alle foto’s van deze afdruk. De printer houdt zijn eigen instellingen.
-Photo	Foto
 On the paper	Op het papier
 Whole	Heel
+It fills the paper and what is left over is cut. Drag the photo to choose the area, use the wheel to zoom, double click to see also what is cut off.	Vult het papier en wat over is wordt afgesneden. Sleep de foto om het gebied te kiezen, wiel om te zoomen, dubbelklik om ook te zien wat wordt afgesneden.
+All of it is visible, with white borders where the paper is left over.	Helemaal zichtbaar, met witte randen waar papier overblijft.
+Faces	Gezichten
+Centre the crop on the faces	Uitsnede op gezichten centreren
+This PC finds them, the photos never leave it. Photos you move by hand stay where you put them.	Deze pc vindt ze, de foto’s blijven hier. Foto’s die je zelf verschuift blijven staan waar je ze zet.
 Rotate	Draaien
-Rotate left	Linksom draaien
-Rotate right	Rechtsom draaien
+Left	Links
+Right	Rechts
 Leave this photo as it is	Deze foto laten zoals ze is
 See how it was	Bekijk hoe het was
+By hand	Handmatig
 See on {} paper	Bekijken op papier: {}
 See on paper	Bekijken op papier
 Colour correction of this printer	Kleurcorrectie van deze printer
@@ -3267,13 +3293,17 @@ Bottom right	Rechtsonder
 Bottom centre	Middenonder
 Bottom left	Linksonder
 Below the photo, on the border	Onder de foto, op de rand
-Colour	Kleur
 Logo or signature	Logo of handtekening
 Choose a picture…	Afbeelding kiezen…
+They apply to all the photos of this print. The printer keeps its own settings.	Ze gelden voor alle foto’s van deze afdruk. De printer houdt zijn eigen instellingen.
+The driver of this printer offers no other choices.	De driver van deze printer biedt geen andere keuzes.
 Several photos on a sheet	Meerdere foto’s op een vel
 Test sheet and sizes	Testvel en maten
 Saved settings	Bewaarde instellingen
 Put everything back	Alles terugzetten
+Changed	Gewijzigd
+All photos	Alle foto’s
+Only this one	Alleen deze
 “{}” saved	‘{}’ bewaard
 This printer does not have the paper “{}”: check the chosen one	Deze printer heeft het papier ‘{}’ niet: controleer het gekozen papier
 Logo too big to be remembered: it only counts now	Logo te groot om te onthouden: geldt alleen nu
@@ -3312,7 +3342,6 @@ Text (the first line is bigger)	Tekst (de eerste regel is groter)
 Code 128 (letters and digits)	Code 128 (letters en cijfers)
 Code content	Inhoud van de code
 Alignment	Uitlijning
-Left	Links
 Centre	Midden
 Also write the code in plain text	De code ook als tekst tonen
 Thin border	Dunne rand
@@ -3449,7 +3478,6 @@ Remove “{}” from the customer’s photos?	‘{}’ uit de foto’s van de kl
 Which photos?	Welke foto’s?
 the ones shared by everyone	die voor iedereen
 The page for phones and tablets is off on this server.	De pagina voor telefoons en tablets staat uit op deze server.
-Zoom out	Uitzoomen
 Zoom in (also with the wheel)	Inzoomen (ook met het muiswiel)
 Fill the frame	Kader vullen
 Rotate by 90°	90° draaien
@@ -4244,7 +4272,7 @@ This photo	Deze foto
 A note for us about this photo	Een opmerking voor ons over deze foto
 What would you like?	Wat wil je graag?
 E.g. remove the reflection on the glasses, brighter	Bijv. de weerspiegeling in de bril weghalen, lichter
-Crop	Bijsnijden
+Crop	Uitsnede
 Move the frame, pull the corners	Verplaats het kader, trek aan de hoeken
 Landscape	Liggend
 Portrait	Staand

@@ -35,7 +35,7 @@ async function deskBox(box, alive) {
       return `<label class="mon m-${k} ${n ? 'set' : ''} ${ready ? 'ready' : ''} ${live ? 'live' : ''}"><small>${n ? (live ? L('ci sei adesso', 'you are here now') : ready ? L('pronto', 'ready') : L('non pronto', 'not ready')) : label}</small><select data-side="${k}" aria-label="${L('PC', 'PC')} ${label}"><option value="">${L('nessuno', 'none')}</option>${names.map((x) => `<option ${eq(x, n) ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>`;
     };
     const map = $('#dk2-map');
-    if (!map.contains(document.activeElement) || document.activeElement.tagName !== 'SELECT') {
+    if (!menuOpen() && (!map.contains(document.activeElement) || document.activeElement.tagName !== 'SELECT')) {
       map.innerHTML = SIDES.map(mon).join('') + `<div class="mon me ${state.driving ? '' : 'live'}"><small>${L('questo PC', 'this PC')}</small><b>${esc(S.me.name)}</b></div>`;
       map.querySelectorAll('select').forEach((s) => (s.onchange = () => {
         // Un PC sta da una parte sola: si sposta.

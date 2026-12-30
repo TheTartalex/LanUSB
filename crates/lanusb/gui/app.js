@@ -342,9 +342,12 @@ async function route(how = {}) {
   }
 }
 
+/** Un menu a tendina aperto: ridisegnare la pagina lo chiuderebbe in faccia a chi sceglie. */
+const OPENS = CSS.supports('selector(:open)');
+const menuOpen = () => OPENS && !!document.querySelector('select:open');
 function every(msecs, fn) {
   clearInterval(S.timer);
-  S.timer = setInterval(fn, msecs);
+  S.timer = setInterval(() => { if (!menuOpen()) fn(); }, msecs);
 }
 
 // ------------------------------------------------------------ dispositivi
@@ -986,6 +989,30 @@ document.addEventListener('keydown', (e) => { const a = linkOf(e); if (a) showHr
 // «Visualizza origine», «Salva con nome»…) e i suoi tasti non servono. Resta
 // dove si scrive o c'è testo selezionato, per copia e incolla. Non è una
 // protezione: i permessi li controlla sempre il server.
+/** I suggerimenti di un campo (`list`), con la grafica dei nostri menu: quelli
+ * del browser non si possono vestire. Si scrive comunque quello che si vuole. */
+const SUGG = { box: null, at: null };
+function suggest(at, all) {
+  const l = at && document.getElementById(at.dataset.list), t = all || !at ? '' : at.value.trim().toLowerCase();
+  const list = l ? [...l.options].filter((o) => o.value && o.value !== at.value && `${o.value} ${o.textContent}`.toLowerCase().includes(t)).slice(0, 40) : [];
+  if (SUGG.box) SUGG.box.remove(); SUGG.box = null; SUGG.at = at; if (at) at.setAttribute('aria-expanded', list.length > 0); if (!list.length) return;
+  const b = document.createElement('div'), r = at.getBoundingClientRect(); b.className = 'sugg'; b.setAttribute('role', 'listbox');
+  for (const o of list) { const x = document.createElement('div'); x.setAttribute('role', 'option'); x.dataset.v = o.value; x.textContent = o.textContent.trim() || o.value; b.append(x); }
+  b.onpointerdown = (e) => { const o = e.target.closest('[data-v]'); e.preventDefault(); if (o) pickSugg(o); };
+  (at.closest('dialog') || document.body).append(b); if (b.showPopover) { b.popover = 'manual'; b.showPopover(); }
+  const low = innerHeight - r.bottom, h = Math.min(b.scrollHeight + 2, 320), up = low < h + 12 && r.top > low; b.style.cssText = `left:${r.left}px;min-width:${r.width}px;max-height:${Math.min(320, (up ? r.top : low) - 12)}px;${up ? `bottom:${innerHeight - r.top + 4}px` : `top:${r.bottom + 4}px`}`; SUGG.box = b;
+}
+function pickSugg(o) { const at = SUGG.at; at.value = o.dataset.v; suggest(null); at.dispatchEvent(new Event('input', { bubbles: true })); at.dispatchEvent(new Event('change', { bubbles: true })); suggest(null); }
+document.addEventListener('focusin', (e) => { const i = e.target; if (i.matches && i.matches('input[list]')) { i.dataset.list = i.getAttribute('list'); i.removeAttribute('list'); i.setAttribute('role', 'combobox'); i.autocomplete = 'off'; } if (i.dataset && i.dataset.list) suggest(i, true); });
+document.addEventListener('focusout', () => { if (SUGG.at) suggest(null); });
+document.addEventListener('input', (e) => { if (e.isTrusted && e.target.dataset && e.target.dataset.list) suggest(e.target); });
+addEventListener('scroll', (e) => { if (SUGG.box && !SUGG.box.contains(e.target)) suggest(null); }, true);
+document.addEventListener('keydown', (e) => {
+  if (!SUGG.box) { if (e.key === 'ArrowDown' && e.target.dataset && e.target.dataset.list) { e.preventDefault(); suggest(e.target, true); } return; }
+  const l = [...SUGG.box.children], i = l.findIndex((x) => x.classList.contains('on')), stop = () => { e.preventDefault(); e.stopPropagation(); };
+  if (e.key === 'Escape') { stop(); suggest(null); } else if (e.key === 'Enter' && i >= 0) { stop(); pickSugg(l[i]); }
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { stop(); const n = (i + (e.key === 'ArrowDown' ? 1 : i < 0 ? 0 : -1) + l.length) % l.length; l.forEach((x, k) => x.classList.toggle('on', k === n)); l[n].scrollIntoView({ block: 'nearest' }); }
+}, true);
 document.addEventListener('contextmenu', (e) => {
   const t = e.target;
   const text = t.closest && t.closest('input:not([type=button]):not([type=checkbox]):not([type=radio]):not([type=range]), textarea, [contenteditable]');

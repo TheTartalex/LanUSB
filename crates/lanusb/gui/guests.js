@@ -299,7 +299,7 @@ async function numberBoard(urlOf) {
     if (ready && up.some((v) => !ready.has(v.k))) chime(); ready = new Set(up.map((v) => v.k));
     const l = (r.links.find((x) => x.link.kind === 'take' && !x.link.booth && (!x.link.expires || x.link.expires * 1000 > Date.now())) || {}).link, u = l ? urlOf(l) : ''; if (u === qrOf) return; qrOf = u; const q = root.querySelector('.nb-q'); q.hidden = !l; if (l) { q.querySelector('.nb-c').innerHTML = qrSvg((await call('/api/qr', { method: 'POST', json: [u] }))[0]); q.querySelector('b').textContent = l.title; }
   };
-  const t = setInterval(() => draw().catch(() => {}), 3000); await draw();
+  const t = setInterval(() => { if (!menuOpen()) draw().catch(() => {}); }, 3000); await draw();
 }
 
 /** Le schede dei clienti, uguali per le foto ricevute e per gli eventi di

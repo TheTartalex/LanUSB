@@ -3219,6 +3219,16 @@ The server is not connected to the internet	Der Server ist nicht mit dem Interne
 Fast	Schnell
 Best quality	Höchste Qualität
 High quality	Hohe Qualität
+Zoom out	Verkleinern
+Zoom in	Vergrößern
+Put the crop on the faces	Ausschnitt auf die Gesichter legen
+On the faces	Auf Gesichter
+Crop in the centre, no zoom	Ausschnitt in der Mitte, ohne Zoom
+Centred	Mittig
+Rotate left	Nach links drehen
+Rotate right	Nach rechts drehen
+See also what is cut off (double click on the photo)	Auch das Abgeschnittene ansehen (Doppelklick auf das Foto)
+Choose the area	Bereich wählen
 Mode	Modus
 Quick	Schnell
 Paper and size	Papier und Format
@@ -3229,6 +3239,8 @@ Improve	Verbessern
 Print preview	Druckvorschau
 Drop photos, folders or PDFs here	Fotos, Ordner oder PDFs hier ablegen
 or click to choose them, or paste with Ctrl+V	oder klicken zum Auswählen, oder mit Strg+V einfügen
+Crop	Ausschnitt
+Drag to choose the area, wheel to zoom	Ziehen, um den Bereich zu wählen, Mausrad zum Zoomen
 {} roll	Rolle {}
 to trim	zuzuschneiden
 {} left	noch {}
@@ -3246,8 +3258,17 @@ loaded now	jetzt eingelegt
 One less	Eins weniger
 One more	Eins mehr
 On: the photo fills the paper and what is left over is cut. Off: whole photo, with white borders.	Ein: Das Foto füllt das Papier, der Überstand wird abgeschnitten. Aus: ganzes Foto mit weißen Rändern.
+Zoom and area to print (double click on the photo)	Zoom und Druckbereich (Doppelklick auf das Foto)
+Zoom and area to print	Zoom und Druckbereich
 Few pixels for this size: it may look soft. A smaller size is better.	Wenige Pixel für dieses Format: Es kann unscharf wirken. Besser ein kleineres Format.
 low resolution	niedrige Auflösung
+Looking for faces… {} to go	Gesichter werden gesucht… noch {}
+<b>{} photos.</b> Should the “Fit” crop follow the faces?	<b>{} Fotos.</b> Soll sich der Ausschnitt von „Anpassen“ nach den Gesichtern richten?
+Centre on the faces	Auf Gesichter zentrieren
+Leave it centred	In der Mitte lassen
+No faces can be seen in this photo	Auf diesem Foto sind keine Gesichter zu sehen
+low resolution: it may look soft	niedrige Auflösung: kann unscharf wirken
+drag to choose the area, wheel to zoom	ziehen, um den Bereich zu wählen, Mausrad zum Zoomen
 Print 1 photo	1 Foto drucken
 Print {} photos	{} Fotos drucken
 Another roll is loaded right now: load the {} cm one.	Gerade ist eine andere Rolle eingelegt: die mit {} cm einlegen.
@@ -3258,22 +3279,27 @@ Not enough ribbon: {} prints needed, {} left.	Zu wenig Farbband: {} Drucke nöti
 They come out two at a time: one more avoids wasting half a panel.	Sie kommen paarweise heraus: Mit einem mehr wird kein halbes Farbband verschwendet.
 They come out two at a time, already cut.	Sie kommen paarweise heraus, schon geschnitten.
 Some have to be trimmed along the marks.	Einige müssen an den Marken zugeschnitten werden.
-All photos	Alle Fotos
-Only this one	Nur dieses
+Photo	Foto
+Colour	Farbe
+Borders and text	Ränder und Text
+More	Mehr
 Length mm	Länge mm
 Orientation	Ausrichtung
 Portrait	Hochformat
 Landscape	Querformat
-Driver settings	Treibereinstellungen
-They apply to all the photos of this print. The printer keeps its own settings.	Sie gelten für alle Fotos dieses Drucks. Der Drucker behält seine eigenen Einstellungen.
-Photo	Foto
 On the paper	Auf dem Papier
 Whole	Ganz
+It fills the paper and what is left over is cut. Drag the photo to choose the area, use the wheel to zoom, double click to see also what is cut off.	Es füllt das Papier, der Überstand wird abgeschnitten. Foto ziehen, um den Bereich zu wählen, Mausrad zum Zoomen, Doppelklick zeigt auch das Abgeschnittene.
+All of it is visible, with white borders where the paper is left over.	Es ist ganz zu sehen, mit weißen Rändern, wo Papier übrig bleibt.
+Faces	Gesichter
+Centre the crop on the faces	Ausschnitt auf Gesichter zentrieren
+This PC finds them, the photos never leave it. Photos you move by hand stay where you put them.	Dieser PC findet sie, die Fotos verlassen ihn nicht. Von Hand verschobene Fotos bleiben, wo sie sind.
 Rotate	Drehen
-Rotate left	Nach links drehen
-Rotate right	Nach rechts drehen
+Left	Links
+Right	Rechts
 Leave this photo as it is	Dieses Foto unverändert lassen
 See how it was	Vorher ansehen
+By hand	Von Hand
 See on {} paper	Auf Papier ansehen: {}
 See on paper	Auf Papier ansehen
 Colour correction of this printer	Farbkorrektur dieses Druckers
@@ -3290,13 +3316,17 @@ Bottom right	Unten rechts
 Bottom centre	Unten Mitte
 Bottom left	Unten links
 Below the photo, on the border	Unter dem Foto, auf dem Rand
-Colour	Farbe
 Logo or signature	Logo oder Signatur
 Choose a picture…	Bild auswählen…
+They apply to all the photos of this print. The printer keeps its own settings.	Sie gelten für alle Fotos dieses Drucks. Der Drucker behält seine eigenen Einstellungen.
+The driver of this printer offers no other choices.	Der Treiber dieses Druckers bietet keine weiteren Optionen.
 Several photos on a sheet	Mehrere Fotos auf einem Blatt
 Test sheet and sizes	Testblatt und Maße
 Saved settings	Gespeicherte Einstellungen
 Put everything back	Alles zurücksetzen
+Changed	Geändert
+All photos	Alle Fotos
+Only this one	Nur dieses
 “{}” saved	„{}“ gespeichert
 This printer does not have the paper “{}”: check the chosen one	Dieser Drucker hat das Papier „{}“ nicht: gewähltes Papier prüfen
 Logo too big to be remembered: it only counts now	Logo zu groß zum Merken: gilt nur jetzt
@@ -3336,7 +3366,6 @@ Text (the first line is bigger)	Text (die erste Zeile ist größer)
 Code 128 (letters and digits)	Code 128 (Buchstaben und Ziffern)
 Code content	Inhalt des Codes
 Alignment	Ausrichtung
-Left	Links
 Centre	Mitte
 Also write the code in plain text	Code auch als Klartext schreiben
 Thin border	Dünner Rahmen
@@ -3473,7 +3502,6 @@ Remove “{}” from the customer’s photos?	„{}“ aus den Fotos des Kunden 
 Which photos?	Welche Fotos?
 the ones shared by everyone	die für alle gleichen
 The page for phones and tablets is off on this server.	Die Seite für Telefone und Tablets ist auf diesem Server aus.
-Zoom out	Verkleinern
 Zoom in (also with the wheel)	Vergrößern (auch mit dem Mausrad)
 Fill the frame	Rahmen füllen
 Rotate by 90°	Um 90° drehen
@@ -4276,7 +4304,7 @@ This photo	Dieses Foto
 A note for us about this photo	Eine Notiz für uns zu diesem Foto
 What would you like?	Was wünschen Sie?
 E.g. remove the reflection on the glasses, brighter	Z. B. Spiegelung auf der Brille entfernen, heller
-Crop	Zuschneiden
+Crop	Ausschnitt
 Move the frame, pull the corners	Rahmen verschieben, an den Ecken ziehen
 Landscape	Querformat
 Portrait	Hochformat

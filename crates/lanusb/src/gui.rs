@@ -486,6 +486,7 @@ pub fn router(gui: Arc<Gui>) -> Router {
         .route("/api/align/offer", post(align_offer))
         .route("/api/nettest", post(nettest))
         .route("/api/wake", get(wake_known).post(wake_server))
+        .route("/api/faces", post(find_faces).layer(axum::extract::DefaultBodyLimit::max(crate::faces::SIDE.pow(2) * 4)))
         .route("/api/improve", post(improve_photo).layer(axum::extract::DefaultBodyLimit::max(IMPROVE_MOST * 4 + 16384)))
         .route("/api/stage", post(stage_file))
         .route("/api/stage/{id}", get(staged_info))
@@ -2436,6 +2437,23 @@ struct ImproveReq {
     black: Option<f32>,
     #[serde(default)]
     table: u8,
+}
+
+#[derive(Deserialize)]
+struct Size {
+    w: usize,
+    h: usize,
+}
+
+/// I volti di una foto rimpicciolita (punti RGBA): «Adatta» non li taglia.
+async fn find_faces(Query(q): Query<Size>, body: axum::body::Bytes) -> Response {
+    if q.w > crate::faces::SIDE || q.h > crate::faces::SIDE || body.len() != q.w * q.h * 4 {
+        return fail(StatusCode::BAD_REQUEST, lanusb_core::tr!("foto non leggibile", "unreadable photo"));
+    }
+    match tokio::task::spawn_blocking(move || crate::faces::find(&body, q.w, q.h)).await {
+        Ok(l) => Json(l).into_response(),
+        Err(e) => fail(StatusCode::INTERNAL_SERVER_ERROR, e),
+    }
 }
 
 /// «Migliora»: riceve i punti di una foto (RGBA) e li restituisce corretti,

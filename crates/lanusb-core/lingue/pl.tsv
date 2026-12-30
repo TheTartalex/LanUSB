@@ -3241,6 +3241,17 @@ The server is not connected to the internet	Serwer nie jest połączony z intern
 Fast	Szybko
 Best quality	Najwyższa jakość
 High quality	Wysoka jakość
+Zoom out	Pomniejsz
+Zoom	Powiększenie
+Zoom in	Powiększ
+Put the crop on the faces	Ustaw kadr na twarze
+On the faces	Na twarze
+Crop in the centre, no zoom	Kadr pośrodku, bez powiększenia
+Centred	Pośrodku
+Rotate left	Obróć w lewo
+Rotate right	Obróć w prawo
+See also what is cut off (double click on the photo)	Zobacz też to, co zostanie obcięte (dwukrotne kliknięcie zdjęcia)
+Choose the area	Wybierz obszar
 Mode	Tryb
 Quick	Szybki
 Paper and size	Papier i format
@@ -3251,6 +3262,8 @@ Improve	Popraw
 Print preview	Podgląd wydruku
 Drop photos, folders or PDFs here	Przeciągnij tu zdjęcia, foldery lub pliki PDF
 or click to choose them, or paste with Ctrl+V	lub kliknij, aby wybrać, albo wklej przez Ctrl+V
+Crop	Kadr
+Drag to choose the area, wheel to zoom	Przeciągnij, aby wybrać obszar, kółko powiększa
 {} roll	rolka {}
 to trim	do przycięcia
 {} left	zostało {}
@@ -3268,8 +3281,17 @@ loaded now	teraz założony
 One less	Jedno mniej
 One more	Jedno więcej
 On: the photo fills the paper and what is left over is cut. Off: whole photo, with white borders.	Włączone: zdjęcie wypełnia papier, nadmiar zostaje obcięty. Wyłączone: całe zdjęcie z białymi marginesami.
+Zoom and area to print (double click on the photo)	Powiększenie i obszar wydruku (dwukrotne kliknięcie zdjęcia)
+Zoom and area to print	Powiększenie i obszar wydruku
 Few pixels for this size: it may look soft. A smaller size is better.	Mało pikseli na ten format: może wyjść nieostre. Lepszy mniejszy format.
 low resolution	niska rozdzielczość
+Looking for faces… {} to go	Szukanie twarzy… zostało {}
+<b>{} photos.</b> Should the “Fit” crop follow the faces?	<b>Zdjęcia: {}.</b> Czy kadr „Dopasuj” ma podążać za twarzami?
+Centre on the faces	Wyśrodkuj na twarzach
+Leave it centred	Zostaw pośrodku
+No faces can be seen in this photo	Na tym zdjęciu nie widać twarzy
+low resolution: it may look soft	niska rozdzielczość: może być nieostre
+drag to choose the area, wheel to zoom	przeciągnij, aby wybrać obszar, kółko powiększa
 Print 1 photo	Drukuj 1 zdjęcie
 Print {} photos	Drukuj zdjęcia: {}
 Another roll is loaded right now: load the {} cm one.	Teraz założona jest inna rolka: załóż tę {} cm.
@@ -3280,23 +3302,27 @@ Not enough ribbon: {} prints needed, {} left.	Za mało taśmy: potrzeba {} wydru
 They come out two at a time: one more avoids wasting half a panel.	Wychodzą po dwa: jedno więcej i nie zmarnuje się pół taśmy.
 They come out two at a time, already cut.	Wychodzą po dwa, już przycięte.
 Some have to be trimmed along the marks.	Niektóre trzeba przyciąć wzdłuż znaczników.
-All photos	Wszystkie zdjęcia
-Only this one	Tylko to
+Photo	Zdjęcie
+Colour	Kolor
+Borders and text	Ramki i tekst
+More	Więcej
 Length mm	Długość mm
 Orientation	Orientacja
 Portrait	Pionowo
 Landscape	Poziomo
-Driver settings	Ustawienia sterownika
-They apply to all the photos of this print. The printer keeps its own settings.	Dotyczą wszystkich zdjęć tego wydruku. Drukarka zachowuje własne ustawienia.
-Photo	Zdjęcie
 On the paper	Na papierze
 Whole	Całe
+It fills the paper and what is left over is cut. Drag the photo to choose the area, use the wheel to zoom, double click to see also what is cut off.	Wypełnia papier, a nadmiar jest obcinany. Przeciągnij zdjęcie, aby wybrać obszar, kółko powiększa, dwukrotne kliknięcie pokazuje też to, co zostanie obcięte.
+All of it is visible, with white borders where the paper is left over.	Widać je w całości, z białymi brzegami tam, gdzie zostaje papier.
+Faces	Twarze
+Centre the crop on the faces	Wyśrodkuj kadr na twarzach
+This PC finds them, the photos never leave it. Photos you move by hand stay where you put them.	Znajduje je ten komputer, zdjęcia go nie opuszczają. Zdjęcia przesunięte ręcznie zostają na swoim miejscu.
 Rotate	Obróć
-Rotate left	Obróć w lewo
-Rotate right	Obróć w prawo
-Zoom	Powiększenie
+Left	Lewa
+Right	Prawa
 Leave this photo as it is	Zostaw to zdjęcie bez zmian
 See how it was	Zobacz, jak było
+By hand	Ręcznie
 See on {} paper	Zobacz na papierze: {}
 See on paper	Zobacz na papierze
 Colour correction of this printer	Korekcja kolorów tej drukarki
@@ -3313,13 +3339,17 @@ Bottom right	W prawym dolnym rogu
 Bottom centre	Na dole pośrodku
 Bottom left	W lewym dolnym rogu
 Below the photo, on the border	Pod zdjęciem, na marginesie
-Colour	Kolor
 Logo or signature	Logo lub podpis
 Choose a picture…	Wybierz obraz…
+They apply to all the photos of this print. The printer keeps its own settings.	Dotyczą wszystkich zdjęć tego wydruku. Drukarka zachowuje własne ustawienia.
+The driver of this printer offers no other choices.	Sterownik tej drukarki nie oferuje innych opcji.
 Several photos on a sheet	Kilka zdjęć na arkuszu
 Test sheet and sizes	Arkusz próbny i wymiary
 Saved settings	Zapisane ustawienia
 Put everything back	Przywróć wszystko
+Changed	Zmieniono
+All photos	Wszystkie zdjęcia
+Only this one	Tylko to
 “{}” saved	Zapisano „{}”
 This printer does not have the paper “{}”: check the chosen one	Ta drukarka nie ma papieru „{}”: sprawdź wybrany
 Logo too big to be remembered: it only counts now	Logo za duże, by je zapamiętać: działa tylko teraz
@@ -3359,7 +3389,6 @@ Text (the first line is bigger)	Tekst (pierwszy wiersz jest większy)
 Code 128 (letters and digits)	Code 128 (litery i cyfry)
 Code content	Zawartość kodu
 Alignment	Wyrównanie
-Left	Lewa
 Centre	Środek
 Also write the code in plain text	Wypisz też kod zwykłym tekstem
 Thin border	Cienka ramka
@@ -3495,7 +3524,6 @@ Remove “{}” from the customer’s photos?	Usunąć „{}” ze zdjęć klien
 Which photos?	Które zdjęcia?
 the ones shared by everyone	wspólne dla wszystkich
 The page for phones and tablets is off on this server.	Strona dla telefonów i tabletów jest wyłączona na tym serwerze.
-Zoom out	Pomniejsz
 Zoom in (also with the wheel)	Powiększ (także kółkiem)
 Fill the frame	Wypełnij ramkę
 Rotate by 90°	Obróć o 90°
@@ -4304,7 +4332,7 @@ This photo	To zdjęcie
 A note for us about this photo	Uwaga dla nas do tego zdjęcia
 What would you like?	Czego sobie życzysz?
 E.g. remove the reflection on the glasses, brighter	Np. usunąć odbicie w okularach, jaśniejsze
-Crop	Przytnij
+Crop	Kadr
 Move the frame, pull the corners	Przesuń ramkę, pociągnij za rogi
 Landscape	Poziomo
 Portrait	Pionowo

@@ -48,8 +48,47 @@ const dec = (v) => String(v).replace('.', DOT);
 const LAB_ICON = {
   paper: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>', fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="8" y="8" width="8" height="8" rx="1"/>',
   media: '<rect x="4" y="8" width="13" height="13" rx="1.5"/><path d="M8 8V4.5A1.5 1.5 0 0 1 9.5 3H19a1.5 1.5 0 0 1 1.5 1.5V15a1.5 1.5 0 0 1-1.5 1.5h-2M7.5 17.5l6-6"/>',
-  speed: '<path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 16 4-6"/>', better: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16v4M17 18h4"/>',
+  speed: '<path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 16 4-6"/>',  zone: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5M10.5 8v5M8 10.5h5"/>',
+  foto: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 5-4 3 2.5 3-3.5 4 4"/>', colore: '<path d="M12 3.500a8.5 8.5 0 1 0 0 17c1.5 0 2-1 1.5-2.2-.6-1.5.3-2.8 2-2.8h2a3 3 0 0 0 3-3c0-5-3.8-9-8.5-9z"/><path d="M8 11h.01M11 7.500h.01M15.5 8.500h.01"/>',
+  bordi: '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M8.5 9h7M12 9v7"/>', driver: '<path d="M7 9V4h10v5M7 17H4.500A1.5 1.5 0 0 1 3 15.500v-5A1.5 1.5 0 0 1 4.5 9h15a1.5 1.5 0 0 1 1.5 1.500v5a1.5 1.5 0 0 1-1.5 1.500H17M7 14h10v6H7z"/>', altro: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  better: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16v4M17 18h4"/>',
 };
+/** Ingrandimento massimo e, sopra questo numero di foto, i volti si cercano solo se lo si chiede. */
+const LAB_ZOOM = 4, LAB_FACES = 30;
+/** Quanto è grande la foto adattata a un riquadro, in mm, e quanto ne avanza per parte. */
+function labCut(p, q) {
+  const pr = ratio(p), z = (pr > q.w / q.h ? q.h : q.w / pr) * p.zoom, w = z * pr, h = z;
+  return { w, h, ox: Math.max(0, (w - q.w) / 2), oy: Math.max(0, (h - q.h) / 2) };
+}
+/** Il punto della foto (in frazioni, già girata) che sta al centro della carta. */
+const labCentre = (p, q) => { const c = labCut(p, q); return [.5 - c.ox * p.dx / c.w, .5 - c.oy * p.dy / c.h]; };
+function labAim(p, q, u, v) {
+  const c = labCut(p, q), lim = (n, o) => (o > .01 ? Math.max(-1, Math.min(1, n / o)) : 0);
+  p.dx = lim((.5 - u) * c.w, c.ox); p.dy = lim((.5 - v) * c.h, c.oy);
+}
+/** Zoom tenendo fermo il punto a (mx, my) mm dal centro della carta. */
+function labZoom(p, q, z, mx = 0, my = 0) {
+  const a = labCut(p, q), [u, v] = labCentre(p, q); p.zoom = Math.max(1, Math.min(LAB_ZOOM, z));
+  const b = labCut(p, q); labAim(p, q, u + mx / a.w - mx / b.w, v + my / a.h - my / b.h); p.mine = true;
+}
+/** Il taglio messo sui volti: tutti dentro con i capelli e le spalle, e un poco
+ * più in alto del centro, come si inquadra un ritratto. */
+function labFaces(p, q) {
+  const turn = { 0: (f) => f, 90: (f) => ({ x: 1 - f.y - f.h, y: f.x, w: f.h, h: f.w }), 180: (f) => ({ x: 1 - f.x - f.w, y: 1 - f.y - f.h, w: f.w, h: f.h }), 270: (f) => ({ x: f.y, y: 1 - f.x - f.w, w: f.h, h: f.w }) }[p.rot % 360];
+  // Le facce piccolissime sullo sfondo non contano, né quelle dubbie se ce n'è una sicura.
+  const best = Math.max(...p.faces.map((f) => f.score)), all = p.faces.filter((f) => f.score > best - .2).map(turn), top = Math.max(...all.map((f) => f.w * f.h)), l = all.filter((f) => f.w * f.h >= top * .15), c = labCut(p, q), vw = q.w / c.w, vh = q.h / c.h;
+  const x0 = Math.min(...l.map((f) => f.x - f.w * .25)), x1 = Math.max(...l.map((f) => f.x + f.w * 1.25)), y0 = Math.min(...l.map((f) => f.y - f.h * .5)), y1 = Math.max(...l.map((f) => f.y + f.h * 1.4));
+  const mean = (k) => { const w = l.reduce((a, f) => a + f.w * f.h, 0); return l.reduce((a, f) => a + k(f) * f.w * f.h, 0) / w; }, keep = (v, a, b, size) => Math.min(a + size / 2, Math.max(b - size / 2, v));
+  const u = x1 - x0 <= vw ? (x0 + x1) / 2 : mean((f) => f.x + f.w / 2), m = mean((f) => f.y + f.h / 2);
+  labAim(p, q, u, y1 - y0 <= vh ? keep(m + vh * .08, y0, y1, vh) : m);
+}
+/** I volti di una foto, trovati dal programma su questo PC. */
+async function labLook(p) {
+  const k = Math.min(1, 640 / Math.max(p.small.width, p.small.height)), c = document.createElement('canvas'); c.width = Math.max(16, Math.round(p.small.width * k)); c.height = Math.max(16, Math.round(p.small.height * k));
+  const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(p.small, 0, 0, c.width, c.height);
+  const f = await fetch(`/api/faces?w=${c.width}&h=${c.height}`, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/octet-stream' }, body: g.getImageData(0, 0, c.width, c.height).data });
+  return f.ok ? f.json() : [];
+}
 const LAB_SET = ['paper', 'len', 'fit', 'orient', 'border', 'bg', 'frame', 'frameColor', 'caption', 'names', 'capAt', 'capSize', 'capColor', 'bri', 'con', 'sat', 'bw'];
 const LAB_ZERO = { orient: '', border: 0, bg: '#ffffff', frame: 0, frameColor: '#000000', caption: '', names: false, capAt: 'br', capSize: 4, capColor: '#ffffff', bri: 100, con: 100, sat: 100, bw: false, len: 0 };
 
@@ -61,14 +100,17 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   const o = { layout: 'one', fit: mem.fit || 'fill', ...LAB_ZERO, cut: true, logo: null, logoAt: 'br', logoSize: 22, gap: 0, auto: levelOf(mem[autoKey], from === 'phone' ? 'normal' : '') }, drv = {};
   let papers = PAPERS_STD().map(([name, label, w, h]) => ({ name, label, w, h, id: label })), caps = null, speed = null, roll = null, rib = null, paperIs = null, correct = null;
   o.paper = papers[0];
-  const photos = [], direct = []; let sending = false, closed = false, result = false, next = null, adv = false, cur = 0, one = false, proof = false, was = false, pop = '';
+  const photos = [], direct = []; let sending = false, closed = false, result = false, next = null, adv = false, cur = 0, one = false, proof = false, was = false, pop = '', centre = null, tab = localStorage.getItem('lanusb-lab-tab') || 'carta', cutting = null;
   const four = (k, t) => `<button type="button" class="lab-b" data-four="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${LAB_ICON[k]}</svg><span><b>${t}</b><small data-v="${k}"></small></span></button>`;
+  /** Zoom e zona: gli stessi comandi sotto la foto grande e nella finestra del taglio. */
+  const zoomBar = (full) => `<div class="lab-zoom"><button type="button" data-z="out" title="${L('Rimpicciolisci', 'Zoom out')}" aria-label="${L('Rimpicciolisci', 'Zoom out')}">−</button><input type="range" data-z="at" min="100" max="${LAB_ZOOM * 100}" value="100" aria-label="${L('Ingrandimento', 'Zoom')}"><button type="button" data-z="in" title="${L('Ingrandisci', 'Zoom in')}" aria-label="${L('Ingrandisci', 'Zoom in')}">+</button><output>100%</output><i></i><button type="button" data-z="faces" title="${L('Metti il taglio sui volti', 'Put the crop on the faces')}">${L('Sui volti', 'On the faces')}</button><button type="button" data-z="mid" title="${L('Taglio al centro, senza ingrandimento', 'Crop in the centre, no zoom')}">${L('Al centro', 'Centred')}</button>${full ? `<button type="button" data-z="l" title="${L('Gira a sinistra', 'Rotate left')}" aria-label="${L('Gira a sinistra', 'Rotate left')}">↺</button><button type="button" data-z="r" title="${L('Gira a destra', 'Rotate right')}" aria-label="${L('Gira a destra', 'Rotate right')}">↻</button>` : `<button type="button" data-z="zone" title="${L('Vedi anche quello che si taglia (doppio clic sulla foto)', 'See also what is cut off (double click on the photo)')}">${L('Scegli la zona', 'Choose the area')}</button>`}</div>`;
   const here = { key: d.key, add: (l) => { if (closed || sending) return false; add(l); return true; } }; PRINT_NOW = here;
   const done = dialog(`<header class="lab-h"><div><h3>${L('Stampa foto', 'Print photos')}</h3><p class="meta" id="lab-m">${esc(d.name)}</p></div><span class="grow"></span><span class="lab-seg" role="group" aria-label="${L('Modalità', 'Mode')}"><button type="button" data-mode="">${L('Rapida', 'Quick')}</button><button type="button" data-mode="1">${L('Avanzata', 'Advanced')}</button></span></header>
     <section class="lab-four" id="lab-four">${four('paper', L('Carta e formato', 'Paper and size'))}${four('fit', L('Adatta', 'Fit'))}${four('speed', L('Velocità', 'Speed'))}${four('media', L('Tipo carta', 'Paper type'))}${four('better', L('Migliora', 'Improve'))}<div class="lab-pop" id="lab-pop" hidden></div></section>
-    <div class="lab-main" id="lab-main"><div class="lab-left"><div class="lab-stage" id="lab-stage" hidden><canvas aria-label="${L('Anteprima della stampa', 'Print preview')}"></canvas></div><div class="lab-grid" id="lab-grid"></div>
+    <div class="lab-main" id="lab-main"><div class="lab-left"><div class="lab-ask" id="lab-ask" hidden></div><div class="lab-stage" id="lab-stage" hidden><canvas aria-label="${L('Anteprima della stampa', 'Print preview')}"></canvas>${zoomBar('')}</div><div class="lab-grid" id="lab-grid"></div>
       <label class="drop lab-drop" id="lab-drop"><b>${L('Trascina qui foto, cartelle o PDF', 'Drop photos, folders or PDFs here')}</b><span class="meta">${L('oppure clic per sceglierle, o incolla con Ctrl+V', 'or click to choose them, or paste with Ctrl+V')}</span><input type="file" id="lab-files" accept="image/*,application/pdf" multiple></label></div><aside class="lab-side" id="lab-side" hidden></aside></div>
-    <footer class="lab-f"><div><b id="lab-sum"></b><p class="meta" id="lab-msg" role="status"></p></div><span class="grow"></span><button class="btn" value="" formnovalidate>${L('Annulla', 'Cancel')}</button><button class="btn p lab-go" type="button" id="lab-go" disabled>${L('Stampa', 'Print')}</button></footer>`, { wide: true, cls: 'dlg-lab' });
+    <footer class="lab-f"><div><b id="lab-sum"></b><p class="meta" id="lab-msg" role="status"></p></div><span class="grow"></span><button class="btn" value="" formnovalidate>${L('Annulla', 'Cancel')}</button><button class="btn p lab-go" type="button" id="lab-go" disabled>${L('Stampa', 'Print')}</button></footer>
+    <section class="lab-cut" id="lab-cut" role="group" aria-label="${L('Taglio', 'Crop')}" hidden><header><b></b><span class="meta"></span></header><canvas tabindex="0" aria-label="${L('Trascina per scegliere la zona, rotellina per lo zoom', 'Drag to choose the area, wheel to zoom')}"></canvas><footer>${zoomBar(1)}<span class="lab-cut-b"><button type="button" class="btn" data-cut="no">${L('Annulla', 'Cancel')}</button><button type="button" class="btn p" data-cut="ok">${L('Fatto', 'Done')}</button></span></footer></section>`, { wide: true, cls: 'dlg-lab' });
   const grid = $('#lab-grid'), stage = $('#lab-stage'), view = stage.querySelector('canvas'), side = $('#lab-side'), alive = () => !closed && document.contains(grid), msg = (t) => { if (alive()) $('#lab-msg').textContent = t; };
   const idOf = (p) => p.id || p.name || p.label;
   /** Bianco e nero chiesto al driver: si vede anche qui. */
@@ -154,25 +196,117 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
     c.style.width = `${s.w * k}px`; c.style.height = `${s.h * k}px`; c.width = Math.round(s.w * k * r); c.height = Math.round(s.h * k * r); drawSheet(c.getContext('2d'), s, opts(p), k * r, shown, {});
     f.classList.toggle('no', !p.count); f.querySelector('.lab-n b').textContent = p.count; if (adv) return;
     const on = opts(p).fit === 'fill', b = f.querySelector('.lab-fit'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
-    f.querySelector('.lab-low').hidden = sharp(p) >= 150;
+    f.querySelector('.lab-low').hidden = sharp(p) >= 150; const z = f.querySelector('.lab-zo'); z.classList.toggle('on', on && (p.zoom > 1.005 || !!p.mine)); z.querySelector('b').textContent = on && p.zoom > 1.005 ? `${Math.round(p.zoom * 100)}%` : '';
   }
   function cards() {
     const copies = `<span class="lab-n" title="${L('Copie', 'Copies')}"><button type="button" data-m aria-label="${L('Una in meno', 'One less')}">−</button><b></b><button type="button" data-p aria-label="${L('Una in più', 'One more')}">+</button></span>`, fitTip = L('Acceso: la foto riempie la carta e quello che avanza si taglia. Spento: foto intera, con i bordi bianchi.', 'On: the photo fills the paper and what is left over is cut. Off: whole photo, with white borders.');
     $(`#lab-four [data-four="fit"]`).title = fitTip;
-    grid.innerHTML = photos.map((p, i) => `<figure class="lab-c${adv && i === cur ? ' on' : ''}" data-i="${i}"><button type="button" class="lab-pic" data-pick title="${adv ? esc(p.name) : fitTip}" aria-label="${esc(p.name)}"><canvas></canvas></button><button type="button" class="lab-x" data-x title="${L('Togli', 'Remove')}" aria-label="${L('Togli', 'Remove')} ${esc(p.name)}">×</button>
+    grid.innerHTML = photos.map((p, i) => `<figure class="lab-c${adv && i === cur ? ' on' : ''}" data-i="${i}"><button type="button" class="lab-pic" data-pick title="${adv ? esc(p.name) : fitTip}" aria-label="${esc(p.name)}"><canvas></canvas></button>${adv ? '' : `<button type="button" class="lab-zo" data-zo title="${L('Zoom e zona da stampare (doppio clic sulla foto)', 'Zoom and area to print (double click on the photo)')}" aria-label="${L('Zoom e zona da stampare', 'Zoom and area to print')}"><svg viewBox="0 0 24 24" aria-hidden="true">${LAB_ICON.zone}</svg><b></b></button>`}<button type="button" class="lab-x" data-x title="${L('Togli', 'Remove')}" aria-label="${L('Togli', 'Remove')} ${esc(p.name)}">×</button>
       <figcaption>${adv ? '' : `<button type="button" class="lab-fit" data-fit><i></i>${L('Adatta', 'Fit')}</button>`}${copies}</figcaption>${adv ? '' : `<em class="lab-low" hidden title="${L('Pochi punti per questo formato: può uscire sgranata. Meglio un formato più piccolo.', 'Few pixels for this size: it may look soft. A smaller size is better.')}">${L('risoluzione bassa', 'low resolution')}</em>`}</figure>`).join('')
       + direct.map((f, i) => `<figure class="lab-c"><div class="lab-pic" title="${esc(f.name)}"><div class="st-raw">TIFF</div></div><button type="button" class="lab-x" data-dx="${i}" aria-label="${L('Togli', 'Remove')}">×</button></figure>`).join('');
     photos.forEach((_, i) => paintCard(i)); $('#lab-drop').classList.toggle('small', photos.length + direct.length > 0);
   }
+  let tap = 0;
   grid.onclick = (e) => {
     const dx = e.target.closest('[data-dx]'); if (dx) { direct.splice(dx.dataset.dx, 1); return refresh(); }
     const f = e.target.closest('[data-i]'), b = e.target.closest('button'); if (!f || !b) return; const i = +f.dataset.i, p = photos[i];
     if (b.hasAttribute('data-x')) { gone(p); photos.splice(i, 1); cur = Math.max(0, Math.min(cur, photos.length - 1)); return refresh(); }
+    clearTimeout(tap);
+    if (b.hasAttribute('data-zo') || b.hasAttribute('data-pick') && e.detail > 1) return openCut(i);
     if (adv && b.hasAttribute('data-pick')) { cur = i; return refresh(); }
-    if (b.hasAttribute('data-pick') || b.hasAttribute('data-fit')) { p.set.fit = opts(p).fit === 'fill' ? 'fit' : 'fill'; paintCard(i); return buttons(); }
+    const flip = () => { if (!alive()) return; p.set.fit = opts(p).fit === 'fill' ? 'fit' : 'fill'; aim(p); paintCard(photos.indexOf(p)); buttons(); look(); };
+    // Il primo clic aspetta un attimo: con il secondo si apre il taglio.
+    if (b.hasAttribute('data-pick')) { if (e.detail) tap = setTimeout(flip, 260); else flip(); return; }
+    if (b.hasAttribute('data-fit')) return flip();
     p.count = Math.max(0, Math.min(200, p.count + (b.hasAttribute('data-p') ? 1 : -1))); paintCard(i); sum();
   };
-  function refresh() { if (!alive()) return; if (adv) panel(); mode(); buttons(); cards(); big(); sum(); }
+  function refresh() { if (!alive()) return; photos.forEach(aim); if (adv) panel(); mode(); buttons(); cards(); big(); sum(); ask(); look(); }
+
+  // ---- «Adatta» sui volti: il taglio non prende le teste
+  const slotOf = (p) => sheetOf(p).items[0].slot, fills = (p) => opts(p).fit === 'fill';
+  /** Dove cade il taglio di una foto che nessuno ha spostato a mano. */
+  function aim(p) {
+    if (p.mine || !fills(p)) return;
+    if (centre !== false && p.faces && p.faces.length) labFaces(p, slotOf(p)); else p.dx = p.dy = 0;
+  }
+  const wanted = () => (centre === null ? photos.length <= LAB_FACES : centre), unseen = () => photos.filter((p) => !p.faces && !p.gone && fills(p));
+  async function see(p) { if (!p.faces) { const f = await labLook(p).catch(() => []); if (!p.gone) p.faces = f; } if (!p.gone) aim(p); }
+  let looking = false;
+  async function look() {
+    if (looking || !wanted()) return; looking = true;
+    for (let l; alive() && wanted() && (l = unseen()).length;) {
+      if (!sending && !busy && l.length > 3) msg(L(`Cerco i volti… ne mancano ${l.length}`, `Looking for faces… ${l.length} to go`));
+      const p = adv && l.includes(now()) ? now() : l[0]; await see(p); if (!alive()) break;
+      paintCard(photos.indexOf(p)); if (p === now()) big();
+    }
+    looking = false; if (alive()) sum();
+  }
+  /** Con tante foto lo decide chi stampa. */
+  function ask() {
+    const b = $('#lab-ask'), on = centre === null && photos.length > LAB_FACES && unseen().length > 0; if (b.hidden === !on) return; b.hidden = !on;
+    b.innerHTML = on ? `<span>${L(`<b>${photos.length} foto.</b> Vuoi che il taglio di «Adatta» segua i volti?`, `<b>${photos.length} photos.</b> Should the “Fit” crop follow the faces?`)}</span><button type="button" class="btn p" data-c="1">${L('Centra sui volti', 'Centre on the faces')}</button><button type="button" class="btn" data-c="">${L('Lascia al centro', 'Leave it centred')}</button>` : '';
+  }
+  $('#lab-ask').onclick = (e) => { const b = e.target.closest('[data-c]'); if (b) { centre = !!b.dataset.c; refresh(); } };
+
+  // ---- il taglio: la foto intera, con la parte che si stampa in evidenza
+  const cutBox = $('#lab-cut'), cutView = cutBox.querySelector('canvas'); let cutK = 1, hold = null;
+  function openCut(i) {
+    const p = photos[i]; if (!p || sending) return; openPop(''); cur = i;
+    cutting = { p, was: { zoom: p.zoom, dx: p.dx, dy: p.dy, rot: p.rot, mine: p.mine, fit: p.set.fit } };
+    if (!fills(p)) p.set.fit = 'fill'; aim(p); see(p).then(() => { if (cutting && cutting.p === p) paintCut(); });
+    cutBox.hidden = false; cutBox.querySelector('header b').textContent = p.name; paintCut(); cutView.focus({ preventScroll: true });
+  }
+  function closeCut(ok) {
+    if (!cutting) return; const { p, was: w } = cutting; cutting = null; hold = null; cutBox.hidden = true;
+    if (!ok) { const { fit, ...x } = w; Object.assign(p, x); if (fit) p.set.fit = fit; else delete p.set.fit; } refresh();
+    const f = grid.querySelector(`[data-i="${photos.indexOf(p)}"] .lab-pic`); if (f) f.focus({ preventScroll: true });
+  }
+  function bars() {
+    const p = cutting ? cutting.p : now(); if (!p) return;
+    for (const b of [stage, cutBox]) { const z = Math.round(p.zoom * 100), r = b.querySelector('.lab-zoom input'), f = b.querySelector('[data-z=faces]'); r.value = z; b.querySelector('.lab-zoom output').textContent = `${z}%`; f.disabled = !!p.faces && !p.faces.length; f.title = f.disabled ? L('In questa foto non si vedono volti', 'No faces can be seen in this photo') : L('Metti il taglio sui volti', 'Put the crop on the faces'); b.querySelector('[data-z=mid]').disabled = !p.dx && !p.dy && z === 100; }
+  }
+  function paintCut() {
+    if (!cutting || !alive()) return; const p = cutting.p, q = slotOf(p), W = cutView.clientWidth, H = cutView.clientHeight, r = Math.min(2, devicePixelRatio || 1), full = { ...p, zoom: 1 }, f = labCut(full, q);
+    // La foto non ingrandita ci sta sempre tutta, dovunque sia il taglio.
+    const k = cutK = Math.max(.1, Math.min((W - 32) / Math.max(f.w + 2 * f.ox, q.w), (H - 32) / Math.max(f.h + 2 * f.oy, q.h))), c = labCut(p, q), im = shown(p), side = p.rot % 180 !== 0;
+    cutView.width = Math.round(W * r); cutView.height = Math.round(H * r); const g = cutView.getContext('2d'); g.scale(r, r); g.translate(W / 2, H / 2); g.imageSmoothingQuality = 'high';
+    const pic = () => { g.save(); g.translate(c.ox * p.dx * k, c.oy * p.dy * k); g.rotate(p.rot * Math.PI / 180); const w = (side ? c.h : c.w) * k, h = (side ? c.w : c.h) * k; g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); };
+    pic(); g.fillStyle = 'rgba(12,16,26,.66)'; g.fillRect(-W / 2, -H / 2, W, H); const x = -q.w * k / 2, y = -q.h * k / 2, w = q.w * k, h = q.h * k; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); pic();
+    if (hold) { g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1; g.beginPath(); for (const t of [1 / 3, 2 / 3]) { g.moveTo(x + w * t, y); g.lineTo(x + w * t, y + h); g.moveTo(x, y + h * t); g.lineTo(x + w, y + h * t); } g.stroke(); }
+    g.restore(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.strokeRect(x, y, w, h);
+    const low = sharp(p) < 150; cutBox.querySelector('header .meta').textContent = [labName(opts(p).paper), low ? L('risoluzione bassa: può uscire sgranata', 'low resolution: it may look soft') : L('trascina per scegliere la zona, rotellina per lo zoom', 'drag to choose the area, wheel to zoom')].join(' · '); cutBox.classList.toggle('low', low); bars();
+  }
+  const after = () => { if (cutting) paintCut(); else { bars(); paint(); } };
+  /** I comandi di zoom e zona, uguali nei due posti. */
+  function zoomDo(e) {
+    const t = e.target.closest('[data-z]'), p = cutting ? cutting.p : now(); if (!t || !p) return; const q = slotOf(p), z = t.dataset.z;
+    if (e.type === 'input') { if (z === 'at') { labZoom(p, q, t.value / 100); after(); } return; } if (z === 'at') return;
+    if (z === 'zone') return openCut(cur); if (!cutting && !fills(p)) set('fit', 'fill');
+    if (z === 'in' || z === 'out') labZoom(p, q, p.zoom * (z === 'in' ? 1.1 : 1 / 1.1));
+    if (z === 'l' || z === 'r') { p.rot = (p.rot + (z === 'l' ? 270 : 90)) % 360; p.mine = false; p.dx = p.dy = 0; aim(p); }
+    if (z === 'mid') { p.zoom = 1; p.dx = p.dy = 0; p.mine = true; }
+    if (z === 'faces') return void see(p).then(() => { if (!alive()) return; if (p.faces.length) { labFaces(p, slotOf(p)); p.mine = false; if (centre === false) p.mine = true; } else toast(L('In questa foto non si vedono volti', 'No faces can be seen in this photo')); after(); });
+    after();
+  }
+  for (const b of [stage.querySelector('.lab-zoom'), cutBox.querySelector('.lab-zoom')]) b.onclick = b.oninput = zoomDo;
+  cutBox.querySelector('.lab-cut-b').onclick = (e) => { const b = e.target.closest('[data-cut]'); if (b) closeCut(b.dataset.cut === 'ok'); };
+  cutView.onpointerdown = (e) => { const p = cutting.p; hold = { x: e.clientX, y: e.clientY, dx: p.dx, dy: p.dy }; cutView.setPointerCapture(e.pointerId); paintCut(); };
+  cutView.onpointermove = (e) => { if (hold && cutting) { slide(cutting.p, hold, e, cutK); paintCut(); } };
+  cutView.onpointerup = cutView.onpointercancel = () => { hold = null; paintCut(); };
+  cutView.ondblclick = () => closeCut(true);
+  cutBox.onwheel = (e) => { if (!cutting) return; e.preventDefault(); const b = cutView.getBoundingClientRect(), p = cutting.p; labZoom(p, slotOf(p), p.zoom * Math.exp(-e.deltaY * .0015), (e.clientX - b.left - b.width / 2) / cutK, (e.clientY - b.top - b.height / 2) / cutK); paintCut(); };
+  function slide(p, from, e, k) {
+    const c = labCut(p, slotOf(p)), lim = (n) => Math.max(-1, Math.min(1, n)); p.mine = true;
+    if (c.ox > .01) p.dx = lim(from.dx + (e.clientX - from.x) / k / c.ox); if (c.oy > .01) p.dy = lim(from.dy + (e.clientY - from.y) / k / c.oy);
+  }
+  /** Esc annulla, Invio va bene, le frecce spostano, + e − ingrandiscono. */
+  function cutKey(e) {
+    if (!cutting) return false; const p = cutting.p, step = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key], stop = () => { e.preventDefault(); e.stopPropagation(); };
+    if (e.key === 'Escape') { stop(); closeCut(false); } else if (e.key === 'Enter' && !e.target.closest('button')) { stop(); closeCut(true); }
+    else if (step && !e.target.matches('input')) { stop(); slide(p, { x: 0, y: 0, dx: p.dx, dy: p.dy }, { clientX: step[0] * 8, clientY: step[1] * 8 }, cutK); paintCut(); }
+    else if (e.key === '+' || e.key === '-') { stop(); labZoom(p, slotOf(p), p.zoom * (e.key === '+' ? 1.1 : 1 / 1.1)); paintCut(); }
+    return true;
+  }
 
   // ---- il conto: stampe, carta, nastro
   function sum() {
@@ -197,47 +331,57 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   }
   function big() {
     const p = now(); if (!adv || !p || stage.hidden) return;
-    const s = sheetOf(p), r = Math.min(2, devicePixelRatio || 1), k = kpx = Math.max(.1, Math.min((stage.clientWidth - 40) / s.w, (stage.clientHeight - 40) / s.h)); view.style.width = `${s.w * k}px`; view.style.height = `${s.h * k}px`; view.width = Math.round(s.w * k * r); view.height = Math.round(s.h * k * r);
-    const g = view.getContext('2d', { willReadFrequently: true }); drawSheet(g, s, opts(p), k * r, shown, {}); if (proof && paperIs && paperIs.table) g.putImageData(applyTable(g.getImageData(0, 0, view.width, view.height), paperIs.table), 0, 0);
+    const s = sheetOf(p), r = Math.min(2, devicePixelRatio || 1), k = kpx = Math.max(.1, Math.min((stage.clientWidth - 40) / s.w, (stage.clientHeight - 104) / s.h)); view.style.width = `${s.w * k}px`; view.style.height = `${s.h * k}px`; view.width = Math.round(s.w * k * r); view.height = Math.round(s.h * k * r);
+    const g = view.getContext('2d', { willReadFrequently: true }); drawSheet(g, s, opts(p), k * r, shown, {}); if (proof && paperIs && paperIs.table) g.putImageData(applyTable(g.getImageData(0, 0, view.width, view.height), paperIs.table), 0, 0); bars();
   }
   const paint = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (!alive()) return; big(); if (adv && one) paintCard(cur); else photos.forEach((_, i) => paintCard(i)); sum(); }); };
   view.onpointerdown = (e) => { const p = now(); drag = { x: e.clientX, y: e.clientY, dx: p.dx, dy: p.dy }; view.setPointerCapture(e.pointerId); };
-  view.onpointermove = (e) => { const p = now(); if (!drag || opts(p).fit === 'fit') return; const q = sheetOf(p).items[0].slot, pr = ratio(p), z = pr > q.w / q.h ? q.h : q.w / pr, ox = Math.max(.01, (z * pr * p.zoom - q.w) / 2), oy = Math.max(.01, (z * p.zoom - q.h) / 2), lim = (n) => Math.max(-1, Math.min(1, n)); p.dx = lim(drag.dx + (e.clientX - drag.x) / kpx / ox); p.dy = lim(drag.dy + (e.clientY - drag.y) / kpx / oy); paint(); };
+  view.onpointermove = (e) => { const p = now(); if (!drag || !fills(p) || (e.clientX === drag.x && e.clientY === drag.y)) return; slide(p, drag, e, kpx); paint(); };
   view.onpointerup = view.onpointercancel = () => { drag = null; };
-  stage.onwheel = (e) => { const p = now(); if (!p) return; e.preventDefault(); p.zoom = Math.max(1, Math.min(4, p.zoom * Math.exp(-e.deltaY * .0015))); const z = side.querySelector('[data-zoom]'); if (z) z.value = p.zoom * 100; paint(); };
-  const shut = new Set(jsonOf('lanusb-lab-shut', []));
+  view.ondblclick = () => openCut(cur);
+  stage.onwheel = (e) => { const p = now(); if (!p || !fills(p)) return; e.preventDefault(); const b = view.getBoundingClientRect(); labZoom(p, slotOf(p), p.zoom * Math.exp(-e.deltaY * .0015), (e.clientX - b.left - b.width / 2) / kpx, (e.clientY - b.top - b.height / 2) / kpx); bars(); paint(); };
   function panel() {
     const p = now(), x = { ...opts(one ? p : null), bw: (one && p && 'bw' in p.set ? p.set.bw : o.bw) }, q = x.paper, seg = (n, list) => `<span class="lab-seg">${list.map(([v, t]) => `<button type="button" data-k="${n}" data-val="${v}" class="${String(x[n]) === String(v) ? 'on' : ''}" aria-pressed="${String(x[n]) === String(v)}">${t}</button>`).join('')}</span>`;
     const row = (t, c) => `<div class="lab-line"><span>${t}</span>${c}</div>`, sld = (n, t, a, b, u = '%', st = 1) => `<label class="lab-r"><span>${t}</span><output>${dec(x[n])}${u}</output><input type="range" data-r="${n}" data-u="${u}" min="${a}" max="${b}" step="${st}" value="${x[n]}"></label>`, col = (n) => `<input type="color" data-c="${n}" value="${x[n]}">`;
-    const sec = (id, t, body) => `<details class="lab-sec" data-sec="${id}" ${shut.has(id) ? '' : 'open'}><summary>${t}</summary>${body}</details>`, list = (caps && caps.options) || [], pres = jsonOf('lanusb-print-presets', []).filter((z) => z.layout === 'one'), top = side.scrollTop;
-    side.innerHTML = `<div class="lab-scope"><span class="lab-seg"><button type="button" data-one="" class="${one ? '' : 'on'}" aria-pressed="${!one}">${L('Tutte le foto', 'All photos')}</button><button type="button" data-one="1" class="${one ? 'on' : ''}" aria-pressed="${one}" ${p ? '' : 'disabled'}>${L('Solo questa', 'Only this one')}</button></span></div>
-      ${sec('carta', L('Carta', 'Paper'), row(L('Formato', 'Size'), `<select data-paper>${choose(papers, (z) => `<option value="${papers.indexOf(z)}" ${z === q ? 'selected' : ''}>${esc(z.label)}</option>`)}</select>`) + (q.free ? row(L('Lunghezza mm', 'Length mm'), `<input type="number" data-num="len" min="${q.min}" max="${q.max}" value="${x.len || ''}" placeholder="${L('secondo la foto', 'to suit the photo')}">`) : '') + row(L('Verso', 'Orientation'), seg('orient', [['', L('Automatico', 'Automatic')], ['v', L('Verticale', 'Portrait')], ['h', L('Orizzontale', 'Landscape')]])))}
-      ${list.length ? sec('driver', L('Impostazioni del driver', 'Driver settings'), list.map(line).join('') + `<p class="meta">${L('Valgono per tutte le foto di questa stampa. La stampante resta impostata com’è.', 'They apply to all the photos of this print. The printer keeps its own settings.')}</p>`) : ''}
-      ${sec('foto', L('Foto', 'Photo'), row(L('Sulla carta', 'On the paper'), seg('fit', [['fill', L('Adatta', 'Fit')], ['fit', L('Intera', 'Whole')]])) + (p ? row(L('Gira', 'Rotate'), `<span class="lab-seg"><button type="button" data-turn="270" aria-label="${L('Gira a sinistra', 'Rotate left')}">↺</button><button type="button" data-turn="90" aria-label="${L('Gira a destra', 'Rotate right')}">↻</button></span>`) + `<label class="lab-r"><span>${L('Ingrandimento', 'Zoom')}</span><output></output><input type="range" data-zoom min="100" max="400" value="${Math.round(p.zoom * 100)}"></label>` : '')
-        + row(L('Migliora', 'Improve'), `<select data-auto>${BETTER().map(([v, t]) => `<option value="${v}" ${v === o.auto ? 'selected' : ''}>${t}</option>`).join('')}</select>`) + (o.auto && p ? `<label class="chk"><input type="checkbox" data-asis ${p.asis ? 'checked' : ''}> ${L('Questa foto lasciala com’è', 'Leave this photo as it is')}</label><label class="chk"><input type="checkbox" data-was ${was ? 'checked' : ''}> ${L('Vedi com’era', 'See how it was')}</label>` : '') + sld('bri', L('Luminosità', 'Brightness'), 50, 150) + sld('con', L('Contrasto', 'Contrast'), 50, 150) + sld('sat', L('Saturazione', 'Saturation'), 0, 200) + `<label class="chk"><input type="checkbox" data-b="bw" ${x.bw ? 'checked' : ''}> ${L('Bianco e nero', 'Black and white')}</label>`
-        + (paperIs && paperIs.table ? `<label class="chk"><input type="checkbox" data-proof ${proof ? 'checked' : ''}> ${paperIs.finish ? L(`Vedi su carta ${finishText(paperIs.finish).toLowerCase()}`, `See on ${finishText(paperIs.finish).toLowerCase()} paper`) : L('Vedi su carta', 'See on paper')}</label>` : '') + (paperIs && paperIs.fix ? `<label class="chk"><input type="checkbox" data-corr ${correct ? 'checked' : ''}> ${L('Correzione dei colori di questa stampante', 'Colour correction of this printer')}</label>` : ''))}
-      ${sec('bordi', L('Bordi e riquadri', 'Borders and frames'), sld('border', L('Bordo', 'Border'), 0, 40, ' mm') + row(L('Colore del bordo', 'Border colour'), col('bg')) + sld('frame', L('Riquadro attorno alla foto', 'Frame around the photo'), 0, 8, ' mm', .5) + row(L('Colore del riquadro', 'Frame colour'), col('frameColor')))}
-      ${sec('scritta', L('Scritta', 'Caption'), `<input type="text" data-t="caption" maxlength="60" value="${esc(x.names ? '' : x.caption)}" ${x.names ? 'disabled' : ''} placeholder="${L('es. data o nome', 'e.g. date or name')}" aria-label="${L('Scritta', 'Caption')}"><label class="chk"><input type="checkbox" data-b="names" ${x.names ? 'checked' : ''}> ${L('Il nome del file', 'The file name')}</label>` + row(L('Dove', 'Where'), `<select data-s="capAt">${[['br', L('In basso a destra', 'Bottom right')], ['bc', L('In basso al centro', 'Bottom centre')], ['bl', L('In basso a sinistra', 'Bottom left')], ['under', L('Sotto la foto, sul bordo', 'Below the photo, on the border')]].map(([v, t]) => `<option value="${v}" ${v === x.capAt ? 'selected' : ''}>${t}</option>`).join('')}</select>`) + sld('capSize', L('Grandezza', 'Size'), 2, 20, ' mm', .5) + row(L('Colore', 'Colour'), col('capColor')))}
-      ${sec('logo', L('Logo o firma', 'Logo or signature'), `<div class="lab-line"><label class="btn">${L('Scegli immagine…', 'Choose a picture…')}<input type="file" data-logo accept="image/png,image/webp,image/jpeg,image/svg+xml" hidden></label>${o.logo ? `<button type="button" class="btn" data-nologo>${L('Togli', 'Remove')}</button>` : ''}</div>` + (o.logo ? row(L('Dove', 'Where'), `<select data-s="logoAt">${LOGO_AT().map(([v, t]) => `<option value="${v}" ${v === o.logoAt ? 'selected' : ''}>${t}</option>`).join('')}</select>`) + sld('logoSize', L('Grandezza', 'Size'), 8, 60) : ''))}
-      ${sec('altro', L('Più foto su un foglio', 'Several photos on a sheet'), `<div class="lab-comps">${LAYOUTS().filter(([v]) => (photoPrinter ? LAB_LAYOUTS.includes(v) : v !== 'one')).map(([v, t]) => `<button type="button" class="btn" data-comp="${v}">${esc(t)}</button>`).join('')}<button type="button" class="btn" data-comp="one">${L('Foglio di prova e misure', 'Test sheet and sizes')}</button></div>`)}
-      ${sec('salva', L('Impostazioni salvate', 'Saved settings'), `<div class="lab-comps">${pres.map((z) => `<span class="chip-b"><button type="button" data-pre="${esc(z.name)}">${esc(z.name)}</button><button type="button" data-prex="${esc(z.name)}" aria-label="${L('Togli', 'Remove')} ${esc(z.name)}">×</button></span>`).join('')}</div><div class="lab-line"><input type="text" data-prename maxlength="30" placeholder="${L('Nome', 'Name')}" aria-label="${L('Nome', 'Name')}"><button type="button" class="btn" data-save>${L('Salva', 'Save')}</button></div>`)}
-      <button type="button" class="btn" data-zero>${L('Rimetti tutto com’era', 'Put everything back')}</button>`;
-    side.scrollTop = top; side.querySelectorAll('details').forEach((s) => { s.ontoggle = () => { if (s.open) shut.delete(s.dataset.sec); else shut.add(s.dataset.sec); localStorage.setItem('lanusb-lab-shut', JSON.stringify([...shut])); }; });
+    const list = (caps && caps.options) || [], m = media(), sp = speed && list.find((z) => z.key === speed.key), rest = list.filter((z) => z !== m && z !== sp), pres = jsonOf('lanusb-print-presets', []).filter((z) => z.layout === 'one');
+    const chk = (a, on, t) => `<label class="chk"><input type="checkbox" ${a} ${on ? 'checked' : ''}> ${t}</label>`, part = (t, body) => `<section class="lab-sec">${t ? `<h4>${t}</h4>` : ''}${body}</section>`, moved = (l) => l.some((z) => drv[z.key] && drv[z.key] !== z.current);
+    const TABS = [['carta', 'paper', L('Carta', 'Paper'), !!(x.orient || x.len)], ['foto', 'foto', L('Foto', 'Photo'), !!p && (p.zoom > 1.005 || !!p.mine || p.rot > 0)], ['colore', 'colore', L('Colore', 'Colour'), !!(o.auto || x.bw || x.bri !== 100 || x.con !== 100 || x.sat !== 100)], ['bordi', 'bordi', L('Bordi e testo', 'Borders and text'), !!(x.border || x.frame || x.caption || x.names || o.logo)], ['driver', 'driver', L('Stampante', 'Printer'), moved(rest)], ['altro', 'altro', L('Altro', 'More'), false]];
+    if (!TABS.some((t) => t[0] === tab)) tab = 'carta'; const same = side.dataset.tab === tab, old = side.querySelector('.lab-body'), top = same && old ? old.scrollTop : 0; side.dataset.tab = tab;
+    const body = {
+      carta: () => part(L('Formato', 'Size'), tiles() + (q.free ? row(L('Lunghezza mm', 'Length mm'), `<input type="number" data-num="len" min="${q.min}" max="${q.max}" value="${x.len || ''}" placeholder="${L('secondo la foto', 'to suit the photo')}">`) : '')) + part('', row(L('Verso', 'Orientation'), seg('orient', [['', L('Automatico', 'Automatic')], ['v', L('Verticale', 'Portrait')], ['h', L('Orizzontale', 'Landscape')]]))) + (m || sp ? part('', (m ? line(m) : '') + (sp ? line(sp) : '')) : ''),
+      foto: () => part('', row(L('Sulla carta', 'On the paper'), seg('fit', [['fill', L('Adatta', 'Fit')], ['fit', L('Intera', 'Whole')]])) + `<p class="meta">${x.fit === 'fill' ? L('Riempie la carta: quello che avanza si taglia. Trascina la foto per scegliere la zona, rotellina per lo zoom, doppio clic per vedere anche quello che si taglia.', 'It fills the paper and what is left over is cut. Drag the photo to choose the area, use the wheel to zoom, double click to see also what is cut off.') : L('Si vede tutta, con i bordi bianchi dove la carta avanza.', 'All of it is visible, with white borders where the paper is left over.')}</p>`)
+        + part(L('Volti', 'Faces'), chk('data-centre', wanted(), L('Centra il taglio sui volti', 'Centre the crop on the faces')) + `<p class="meta">${L('Li trova questo PC, le foto non escono. Le foto che sposti a mano restano dove le metti.', 'This PC finds them, the photos never leave it. Photos you move by hand stay where you put them.')}</p>`)
+        + (p ? part('', row(L('Gira', 'Rotate'), `<span class="lab-seg"><button type="button" data-turn="270" aria-label="${L('Gira a sinistra', 'Rotate left')}">↺ ${L('A sinistra', 'Left')}</button><button type="button" data-turn="90" aria-label="${L('Gira a destra', 'Rotate right')}">↻ ${L('A destra', 'Right')}</button></span>`)) : ''),
+      colore: () => part('', row(L('Migliora', 'Improve'), `<select data-auto>${BETTER().map(([v, t]) => `<option value="${v}" ${v === o.auto ? 'selected' : ''}>${t}</option>`).join('')}</select>`) + (o.auto && p ? chk('data-asis', p.asis, L('Questa foto lasciala com’è', 'Leave this photo as it is')) + chk('data-was', was, L('Vedi com’era', 'See how it was')) : ''))
+        + part(L('A mano', 'By hand'), sld('bri', L('Luminosità', 'Brightness'), 50, 150) + sld('con', L('Contrasto', 'Contrast'), 50, 150) + sld('sat', L('Saturazione', 'Saturation'), 0, 200) + chk('data-b="bw"', x.bw, L('Bianco e nero', 'Black and white')))
+        + (paperIs && (paperIs.table || paperIs.fix) ? part('', (paperIs.table ? chk('data-proof', proof, paperIs.finish ? L(`Vedi su carta ${finishText(paperIs.finish).toLowerCase()}`, `See on ${finishText(paperIs.finish).toLowerCase()} paper`) : L('Vedi su carta', 'See on paper')) : '') + (paperIs.fix ? chk('data-corr', correct, L('Correzione dei colori di questa stampante', 'Colour correction of this printer')) : '')) : ''),
+      bordi: () => part(L('Bordi e riquadri', 'Borders and frames'), sld('border', L('Bordo', 'Border'), 0, 40, ' mm') + row(L('Colore del bordo', 'Border colour'), col('bg')) + sld('frame', L('Riquadro attorno alla foto', 'Frame around the photo'), 0, 8, ' mm', .5) + row(L('Colore del riquadro', 'Frame colour'), col('frameColor')))
+        + part(L('Scritta', 'Caption'), `<input type="text" data-t="caption" maxlength="60" value="${esc(x.names ? '' : x.caption)}" ${x.names ? 'disabled' : ''} placeholder="${L('es. data o nome', 'e.g. date or name')}" aria-label="${L('Scritta', 'Caption')}">` + chk('data-b="names"', x.names, L('Il nome del file', 'The file name')) + row(L('Dove', 'Where'), `<select data-s="capAt">${[['br', L('In basso a destra', 'Bottom right')], ['bc', L('In basso al centro', 'Bottom centre')], ['bl', L('In basso a sinistra', 'Bottom left')], ['under', L('Sotto la foto, sul bordo', 'Below the photo, on the border')]].map(([v, t]) => `<option value="${v}" ${v === x.capAt ? 'selected' : ''}>${t}</option>`).join('')}</select>`) + sld('capSize', L('Grandezza', 'Size'), 2, 20, ' mm', .5) + row(L('Colore', 'Colour'), col('capColor')))
+        + part(L('Logo o firma', 'Logo or signature'), `<div class="lab-comps"><label class="btn">${L('Scegli immagine…', 'Choose a picture…')}<input type="file" data-logo accept="image/png,image/webp,image/jpeg,image/svg+xml" hidden></label>${o.logo ? `<button type="button" class="btn" data-nologo>${L('Togli', 'Remove')}</button>` : ''}</div>` + (o.logo ? row(L('Dove', 'Where'), `<select data-s="logoAt">${LOGO_AT().map(([v, t]) => `<option value="${v}" ${v === o.logoAt ? 'selected' : ''}>${t}</option>`).join('')}</select>`) + sld('logoSize', L('Grandezza', 'Size'), 8, 60) : '')),
+      driver: () => part('', (rest.length ? rest.map(line).join('') : '') + `<p class="meta">${rest.length ? L('Valgono per tutte le foto di questa stampa. La stampante resta impostata com’è.', 'They apply to all the photos of this print. The printer keeps its own settings.') : L('Il driver di questa stampante non offre altre scelte.', 'The driver of this printer offers no other choices.')}</p>`),
+      altro: () => part(L('Più foto su un foglio', 'Several photos on a sheet'), `<div class="lab-comps">${LAYOUTS().filter(([v]) => (photoPrinter ? LAB_LAYOUTS.includes(v) : v !== 'one')).map(([v, t]) => `<button type="button" class="btn" data-comp="${v}">${esc(t)}</button>`).join('')}<button type="button" class="btn" data-comp="one">${L('Foglio di prova e misure', 'Test sheet and sizes')}</button></div>`)
+        + part(L('Impostazioni salvate', 'Saved settings'), `${pres.length ? `<div class="lab-comps">${pres.map((z) => `<span class="chip-b"><button type="button" data-pre="${esc(z.name)}">${esc(z.name)}</button><button type="button" data-prex="${esc(z.name)}" aria-label="${L('Togli', 'Remove')} ${esc(z.name)}">×</button></span>`).join('')}</div>` : ''}<div class="lab-save"><input type="text" data-prename maxlength="30" placeholder="${L('Nome', 'Name')}" aria-label="${L('Nome', 'Name')}"><button type="button" class="btn" data-save>${L('Salva', 'Save')}</button></div>`)
+        + part('', `<button type="button" class="btn" data-zero>${L('Rimetti tutto com’era', 'Put everything back')}</button>`),
+    }[tab]();
+    side.innerHTML = `<nav class="lab-tabs" role="tablist" aria-orientation="vertical">${TABS.map(([k, ic, t, on]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${k === tab}" class="${k === tab ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${LAB_ICON[ic]}</svg><span>${t}</span>${on ? `<i title="${L('Modificato', 'Changed')}"></i>` : ''}</button>`).join('')}</nav>
+      <div class="lab-body" role="tabpanel">${['driver', 'altro'].includes(tab) ? '' : `<div class="lab-scope"><span class="lab-seg"><button type="button" data-one="" class="${one ? '' : 'on'}" aria-pressed="${!one}">${L('Tutte le foto', 'All photos')}</button><button type="button" data-one="1" class="${one ? 'on' : ''}" aria-pressed="${one}" ${p ? '' : 'disabled'}>${L('Solo questa', 'Only this one')}</button></span></div>`}${body}</div>`;
+    side.querySelector('.lab-body').scrollTop = top;
   }
   side.oninput = (e) => {
     const t = e.target, D = t.dataset, p = now();
-    if (D.r) { const v = +t.value; if (D.r === 'logoSize') o.logoSize = v; else set(D.r, v); t.previousElementSibling.textContent = dec(v) + D.u; } else if (D.c) set(D.c, t.value); else if (D.t) set(D.t, t.value); else if ('zoom' in D) p.zoom = t.value / 100; else if (D.num) { const v = +t.value; set(D.num, v >= +t.min && v <= +t.max ? v : 0); } else return;
+    if (D.r) { const v = +t.value; if (D.r === 'logoSize') o.logoSize = v; else set(D.r, v); t.previousElementSibling.textContent = dec(v) + D.u; } else if (D.c) set(D.c, t.value); else if (D.t) set(D.t, t.value); else if (D.num) { const v = +t.value; set(D.num, v >= +t.min && v <= +t.max ? v : 0); } else return;
     paint();
   };
   side.onchange = (e) => {
     const t = e.target, D = t.dataset, p = now(); if (common(e)) return;
-    if ('paper' in D) set('paper', papers[t.value]); else if (D.s) { if (D.s === 'logoAt') o.logoAt = t.value; else set(D.s, t.value); } else if (D.b) set(D.b, t.checked); else if ('auto' in D) { o.auto = t.value; remember(); } else if ('asis' in D) p.asis = t.checked; else if ('proof' in D) proof = t.checked; else if ('was' in D) was = t.checked; else if ('corr' in D) correct = t.checked; else if ('logo' in D) return readLogo(t.files[0]); else return;
+    if ('centre' in D) { centre = t.checked; if (centre) photos.forEach((x) => { if (x.zoom <= 1.005) x.mine = false; }); } else if (D.s) { if (D.s === 'logoAt') o.logoAt = t.value; else set(D.s, t.value); } else if (D.b) set(D.b, t.checked); else if ('auto' in D) { o.auto = t.value; remember(); } else if ('asis' in D) p.asis = t.checked; else if ('proof' in D) proof = t.checked; else if ('was' in D) was = t.checked; else if ('corr' in D) correct = t.checked; else if ('logo' in D) return readLogo(t.files[0]); else return;
     refresh();
   };
   side.onclick = (e) => {
     const b = e.target.closest('button'); if (!b) return; const D = b.dataset, p = now(); if (common(e)) return;
-    if (D.k) set(D.k, D.val); else if ('one' in D) one = !!D.one; else if (D.turn) (one ? [p] : photos).forEach((x) => { x.rot = (x.rot + +D.turn) % 360; });
-    else if ('zero' in D) { Object.assign(o, LAB_ZERO, { fit: 'fill' }); Object.keys(drv).forEach((k) => delete drv[k]); photos.forEach((x) => { x.set = {}; Object.assign(x, { rot: 0, zoom: 1, dx: 0, dy: 0, asis: false }); }); remember(); } else if ('nologo' in D) { localStorage.removeItem('lanusb-print-logo'); o.logo = null; } else if (D.pre) usePreset(D.pre); else if (D.prex) localStorage.setItem('lanusb-print-presets', JSON.stringify(jsonOf('lanusb-print-presets', []).filter((x) => x.name !== D.prex)));
+    if (D.tab) { tab = D.tab; localStorage.setItem('lanusb-lab-tab', tab); panel(); const f = side.querySelector('.lab-tabs .on'); return f && f.focus(); }
+    if (D.k) set(D.k, D.val); else if ('one' in D) one = !!D.one; else if (D.turn) (one ? [p] : photos).forEach((x) => { x.rot = (x.rot + +D.turn) % 360; x.dx = x.dy = 0; x.mine = false; });
+    else if ('zero' in D) { Object.assign(o, LAB_ZERO, { fit: 'fill' }); Object.keys(drv).forEach((k) => delete drv[k]); photos.forEach((x) => { x.set = {}; Object.assign(x, { rot: 0, zoom: 1, dx: 0, dy: 0, mine: false, asis: false }); }); remember(); } else if ('nologo' in D) { localStorage.removeItem('lanusb-print-logo'); o.logo = null; } else if (D.pre) usePreset(D.pre); else if (D.prex) localStorage.setItem('lanusb-print-presets', JSON.stringify(jsonOf('lanusb-print-presets', []).filter((x) => x.name !== D.prex)));
     else if ('save' in D) { const name = side.querySelector('[data-prename]').value.trim(); if (!name) return side.querySelector('[data-prename]').focus(); const x = { name, layout: 'one', paperName: o.paper.name || o.paper.label, fit: o.fit, auto: o.auto, drv: { ...drv } }; for (const k of LAB_SET) if (k !== 'paper') x[k] = o[k]; localStorage.setItem('lanusb-print-presets', JSON.stringify([...jsonOf('lanusb-print-presets', []).filter((q) => q.name !== name), x].slice(-24))); toast(L(`«${name}» salvato`, `“${name}” saved`)); }
     else if (D.comp) { const f = photos.map((x) => Object.assign(x.file, { copies: x.count || 1 })); next = () => printStudio(d, f, { compose: D.comp, from }); return closeDialog(''); } else return;
     refresh();
@@ -253,9 +397,9 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
     const im = new Image(); im.src = src; await im.decode(); o.logo = im; refresh();
   }
   document.querySelectorAll('.dlg-lab [data-mode]').forEach((b) => { b.onclick = () => { adv = !!b.dataset.mode; one = false; refresh(); }; });
-  const esc1 = (e) => { if (e.key === 'Escape' && pop) { e.preventDefault(); e.stopPropagation(); openPop(''); } }, away = (e) => { if (pop && !e.target.closest('#lab-four')) openPop(''); };
+  const esc1 = (e) => { if (cutKey(e)) return; if (e.key === 'Escape' && pop) { e.preventDefault(); e.stopPropagation(); openPop(''); } }, away = (e) => { if (pop && !e.target.closest('#lab-four')) openPop(''); };
   document.addEventListener('keydown', esc1, true); $('#dlg').addEventListener('pointerdown', away);
-  const seen = new ResizeObserver(() => { if (alive()) big(); }); seen.observe(stage);
+  const seen = new ResizeObserver(() => { if (alive()) { big(); paintCut(); } }); seen.observe(stage); seen.observe(cutBox);
 
   // ---- «Migliora», una foto alla volta
   let busy = false; const gone = (p) => { p.gone = true; p.small.close(); if (p.best) p.best.im.close(); };
@@ -279,7 +423,7 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
     const all = [...list]; let n = 0;
     await eachPicture(all, msg, async (f) => {
       if (!alive()) return false; n++; if (!f.whole) msg(L(`Lettura delle foto… ${n} di ${Math.max(n, all.length)}`, `Reading the photos… ${n} of ${Math.max(n, all.length)}`));
-      try { const p = await loadPhoto(f); if (!alive()) { p.small.close(); return false; } p.set = f.whole ? { fit: 'fit' } : {}; photos.push(p); } catch (e) { if (!alive()) return false; if (/tiff?$/i.test(f.name) || /tiff/.test(f.type)) direct.push(f); else toast(L(`${f.name}: immagine non leggibile`, `${f.name}: unreadable image`), true); }
+      try { const p = await loadPhoto(f); if (!alive()) { p.small.close(); return false; } p.set = f.whole ? { fit: 'fit' } : {}; photos.push(p); aim(p); } catch (e) { if (!alive()) return false; if (/tiff?$/i.test(f.name) || /tiff/.test(f.type)) direct.push(f); else toast(L(`${f.name}: immagine non leggibile`, `${f.name}: unreadable image`), true); }
       if (n % 6 === 0) refresh();
       return true;
     });
@@ -296,7 +440,7 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
     if (sending) return; sending = true; openPop(''); $('#lab-go').disabled = true; remember(); o.dpi = dpiNow();
     const cache = new Map(), todo = photos.filter((p) => p.count), total = todo.length + direct.length, options = picks(); let n = 0, sent = 0;
     const send = async (blob, name, media, times, fit = 'fill') => { if (!alive() || !$('#dlg').open) throw new Error(L('invio interrotto', 'sending stopped')); await srv(`/devices/${enc(d.key)}/print?client=${enc(S.me.name)}&name=${enc(name)}&settings=${enc(JSON.stringify({ copies: times, media: media || null, fit, options, ...(paperIs && paperIs.fix ? { color_fix: !!correct } : {}) }))}`, { method: 'POST', body: blob, headers: { 'content-type': 'application/octet-stream' } }); sent += 1; };
-    const paintFull = async (p) => { msg(L(`Preparo la foto ${++n} di ${total}…`, `Preparing photo ${n} of ${total}…`)); return sheetCanvas(sheetOf(p), opts(p), cache, paperIs); };
+    const paintFull = async (p) => { if (wanted() && fills(p)) await see(p); msg(L(`Preparo la foto ${++n} di ${total}…`, `Preparing photo ${n} of ${total}…`)); return sheetCanvas(sheetOf(p), opts(p), cache, paperIs); };
     const name = (p) => fixName(p.name.replace(/\.[^.]+$/, ''));
     try {
       await paperSoon;
