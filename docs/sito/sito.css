@@ -195,9 +195,9 @@ header nav a:hover, header nav a.at { background-size: 100% 3px; }
 .tabs button[aria-selected=true] { background: #fff; color: var(--night); font-weight: 650; }
 html:not(.js) .tabs { display: none; }
 .panels { margin-top: 28px; display: grid; gap: 56px; }
-.js .panels { gap: 0; }
-.js .panel { grid-area: 1 / 1; visibility: hidden; opacity: 0; transform: translateX(var(--d, 24px)); transition: opacity .28s, transform .45s var(--ease), visibility 0s .28s; }
-.js .panel.is { visibility: visible; opacity: 1; transform: none; transition: opacity .35s .06s, transform .5s var(--ease), visibility 0s; }
+.panels.on { gap: 0; }
+.on .panel { grid-area: 1 / 1; visibility: hidden; opacity: 0; transform: translateX(var(--d, 24px)); transition: opacity .28s, transform .45s var(--ease), visibility 0s .28s; }
+.on .panel.is { visibility: visible; opacity: 1; transform: none; transition: opacity .35s .06s, transform .5s var(--ease), visibility 0s; }
 .panel { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 28px 52px; align-items: center; }
 .panel > div { display: grid; gap: 22px; }
 .panel h3 { font-size: clamp(23px, 2.3vw, 30px); }
