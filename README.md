@@ -101,6 +101,10 @@ icona, nome e chiusura, senza quella del browser né il suo menu; ogni stampante
 sua, aperta da sola all'avvio su tutti i PC. **Smistamento della coda**: più stampanti
 lavorano come una, anche di marche diverse (una Fuji con una Epson): ogni foto va a quella
 col rotolo giusto e, a parità di carta, due uguali se le dividono; e la stessa foto si stampa in più formati in un ordine solo.
+Le **stampe in attesa** si ritrovano dopo un riavvio del server, e se la rete cade mentre se
+ne manda una il client riprova senza farla uscire due volte. Gli errori sono detti in parole
+semplici, uguali su Windows, Debian e Mac ([SISTEMI.md](docs/SISTEMI.md)); icone, caselle e
+spaziature uguali in tutte le pagine.
 
 **0.4.29**: la finestrella della stampante è una finestra a sé (niente indirizzo in alto,
 resta aperta chiudendo LanUSB, misura giusta, menu delle stampanti rifatto); in «Stampa

@@ -622,6 +622,10 @@ stampa 3D. Per i programmi (Arduino IDE, PrusaSlicer, LightBurn) serve invece
   - Rotolo nuovo: la stampante riconosce la larghezza, non i metri né il tipo. Vanno
     messi nello Strumento di manutenzione Epson. Se il rotolo è stato tolto e rimesso
     senza farlo, LanUSB lo segnala.
+- **Niente stampe perse o doppie** (dalla 0.4.30): quelle in attesa restano in coda anche se
+  il server si riavvia. Se si ferma mentre una esce, quella non si ripete da sola: resta in
+  elenco come non riuscita, da controllare. Se la rete cade durante l'invio il client riprova
+  e il server riconosce che è la stessa ([tutti i casi](SISTEMI.md#quando-qualcosa-si-interrompe)).
 - **Smistamento della coda** (dalla 0.4.30): più stampanti lavorano come una, uguali o di
   modelli e marche diverse (una D700 con una D800, una Fuji con una Epson). Si accende
   nelle Impostazioni del dispositivo, scegliendo le compagne.
