@@ -147,7 +147,7 @@ pub(crate) fn read_end(path: &Path, max: u64) -> std::io::Result<(Vec<u8>, bool)
 /// di Windows, che per le lettere accentate è come Latin-1.
 pub(crate) fn decode(b: &[u8]) -> String {
     let utf16 = |b: &[u8], big: bool| {
-        let u: Vec<u16> = b.chunks_exact(2).map(|c| if big { u16::from_be_bytes([c[0], c[1]]) } else { u16::from_le_bytes([c[0], c[1]]) }).collect();
+        let u: Vec<u16> = b.as_chunks::<2>().0.iter().map(|c| if big { u16::from_be_bytes([c[0], c[1]]) } else { u16::from_le_bytes([c[0], c[1]]) }).collect();
         String::from_utf16_lossy(&u)
     };
     match b {

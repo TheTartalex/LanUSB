@@ -649,7 +649,7 @@ pub fn look(pids: &[u32], main: &mut isize) -> crate::cast::Shot {
     let mut got = capture(w.hwnd, w.rect, false, false);
     // Qualche programma non si ridisegna a richiesta (immagine nera): lo si
     // copia dallo schermo, ma solo se non ha niente davanti.
-    let black = |g: &Option<(Vec<u8>, u32, u32)>| g.as_ref().is_none_or(|(b, ..)| b.chunks_exact(4).all(|c| c[0] | c[1] | c[2] == 0));
+    let black = |g: &Option<(Vec<u8>, u32, u32)>| g.as_ref().is_none_or(|(b, ..)| b.as_chunks::<4>().0.iter().all(|c| c[0] | c[1] | c[2] == 0));
     if black(&got) {
         let free = uncovered(w.hwnd, &w.rect);
         if free {

@@ -60,7 +60,7 @@ fn fixed(b: &[u8], i: usize) -> Option<f64> {
 fn numbers(b: &[u8], from: usize, n: usize, wide: bool) -> Option<Vec<f64>> {
     let size = if wide { 2 } else { 1 };
     let raw = b.get(from..from.checked_add(n.checked_mul(size)?)?)?;
-    Some(if wide { raw.chunks_exact(2).map(|c| f64::from(u16::from_be_bytes([c[0], c[1]])) / 65535.0).collect() } else { raw.iter().map(|c| f64::from(*c) / 255.0).collect() })
+    Some(if wide { raw.as_chunks::<2>().0.iter().map(|c| f64::from(u16::from_be_bytes([c[0], c[1]])) / 65535.0).collect() } else { raw.iter().map(|c| f64::from(*c) / 255.0).collect() })
 }
 
 /// Le curve di un `mAB `, una dietro l'altra, allineate a 4 byte.

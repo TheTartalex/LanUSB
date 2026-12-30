@@ -449,7 +449,7 @@ impl Sheet {
             _ => (1.0, 0.0),
         };
         let keep = table.filter(|t| t.len() == SIDE.pow(3) * 3).map(|t| {
-            t.chunks_exact(3)
+            t.as_chunks::<3>().0.iter()
                 .enumerate()
                 .map(|(i, p)| {
                     let was = lab([i / SIDE / SIDE, i / SIDE % SIDE, i % SIDE].map(|v| lin(v as f32 / (SIDE - 1) as f32)));
@@ -699,7 +699,7 @@ mod tests {
     fn away(a: &[u8], b: &[u8]) -> f32 {
         let l = |p: &[u8]| lab([p[0], p[1], p[2]].map(|v| lin(f32::from(v) / 255.0)));
         let n = a.len() / 4;
-        a.chunks_exact(4).zip(b.chunks_exact(4)).map(|(a, b)| { let (a, b) = (l(a), l(b)); ((a[0] - b[0]).powi(2) + 4.0 * ((a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2))).sqrt() }).sum::<f32>() / n as f32 * 100.0
+        a.as_chunks::<4>().0.iter().zip(b.as_chunks::<4>().0.iter()).map(|(a, b)| { let (a, b) = (l(a), l(b)); ((a[0] - b[0]).powi(2) + 4.0 * ((a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2))).sqrt() }).sum::<f32>() / n as f32 * 100.0
     }
 
     #[test]
@@ -707,7 +707,7 @@ mod tests {
         let good = scene(|c| c);
         let (p, out) = fixed(&good, 1.0);
         assert!(away(&out, &good) < 4.0, "{} {p:?}", away(&out, &good));
-        assert!(out.chunks_exact(4).all(|q| q[3] == 200), "la trasparenza non si tocca");
+        assert!(out.as_chunks::<4>().0.iter().all(|q| q[3] == 200), "la trasparenza non si tocca");
     }
 
     #[test]
@@ -729,7 +729,7 @@ mod tests {
         let bw = scene(|c| [dot(c, LUMA) * 0.4; 3]);
         let (p, out) = fixed(&bw, 1.35);
         assert!(p.bw && p.gain == [1.0; 3]);
-        assert!(out.chunks_exact(4).all(|q| q[0].abs_diff(q[1]) <= 1 && q[1].abs_diff(q[2]) <= 1));
+        assert!(out.as_chunks::<4>().0.iter().all(|q| q[0].abs_diff(q[1]) <= 1 && q[1].abs_diff(q[2]) <= 1));
         assert!(out != bw);
     }
 

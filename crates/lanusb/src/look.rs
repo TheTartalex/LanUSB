@@ -103,7 +103,7 @@ impl Look {
         // Colonna dell'immagine originale: dalla x (o dalla y, se girata).
         let row = |y: usize, line: &mut [u8]| {
             let Some(ry) = ty[y] else { return };
-            for (x, px) in line.chunks_exact_mut(4).enumerate() {
+            for (x, px) in line.as_chunks_mut::<4>().0.iter_mut().enumerate() {
                 let Some(rx) = tx[x] else {
                     px[3] = 255;
                     continue;

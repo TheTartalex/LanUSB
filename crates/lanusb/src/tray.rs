@@ -377,7 +377,7 @@ mod imp {
         if f.color_type != png::ColorType::Rgba {
             return None;
         }
-        data.chunks_exact_mut(4).for_each(|p| p.rotate_right(1));
+        data.as_chunks_mut::<4>().0.iter_mut().for_each(|p| p.rotate_right(1));
         Some(ksni::Icon { width: f.width as i32, height: f.height as i32, data })
     }
 
