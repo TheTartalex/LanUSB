@@ -52,7 +52,7 @@ async function pageBooth(main, arg, alive) {
   const gbase = canQr ? (g.outside && g.outside.on && g.outside.ok ? g.outside.address : g.bases.includes(localStorage.getItem('lanusb-gbase')) ? localStorage.getItem('lanusb-gbase') : g.bases[0]) : '';
   const opt = (l, v) => l.map(([k, t]) => `<option value="${esc(k)}" ${String(k) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('');
   const chk = (n, t) => `<label class="chk"><input type="checkbox" name="${n}" ${c[n] ? 'checked' : ''}> ${t}</label>`;
-  main.innerHTML = `<div class="head"><div><h1>${L('Cabina foto', 'Photo booth')}</h1><p class="sub">${L('Conto alla rovescia, scatti, striscia e stampa: chi è davanti alla webcam fa tutto con un tocco.', 'Countdown, shots, strip and print: whoever is in front of the webcam does it all with one touch.')}</p></div>
+  main.innerHTML = `<div class="head"><div>${toKit()}<h1>${L('Cabina foto', 'Photo booth')}</h1><p class="sub">${L('Conto alla rovescia, scatti, striscia e stampa: chi è davanti alla webcam fa tutto con un tocco.', 'Countdown, shots, strip and print: whoever is in front of the webcam does it all with one touch.')}</p></div>
     <div class="actions"><button class="btn p" type="button" id="bo-go" ${cams.length ? '' : 'disabled'}>${L('Apri la cabina', 'Open the booth')}</button></div></div>
     ${cams.length ? '' : `<div class="notice">${L('Serve una webcam condivisa in AutoShare.', 'A webcam shared with AutoShare is needed.')}</div>`}
     <form class="booth-f" id="bo-f"><section class="card">
@@ -211,7 +211,7 @@ async function boothRun({ c, cam, printer, shots: N, compose, frame, paper, gbas
   async function print(blob, name, copies) {
     const b = $q('.bo-b'); b.innerHTML = `<p>${L('Invio alla stampante…', 'Sending to the printer…')}</p>`;
     try {
-      await srv(`/devices/${enc(printer.key)}/print?client=${enc(S.me.name)}&name=${enc(name)}&settings=${enc(JSON.stringify({ copies, media: paper().name || null, fit: 'fill' }))}`, { method: 'POST', body: blob, headers: { 'content-type': 'application/octet-stream' } });
+      await sendPrint(printer.key, name, { copies, media: paper().name || null, fit: 'fill' }, blob);
       beep(880, 200); linger(b, L('In stampa! Ritirala tra poco.', 'Printing! Pick it up in a moment.'), 5000);
     } catch (e) { linger(b, esc(L('Non stampata: ', 'Not printed: ') + e.message), 7000); }
   }

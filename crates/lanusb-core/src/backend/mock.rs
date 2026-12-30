@@ -61,6 +61,10 @@ impl MockBackend {
         }
     }
 
+    pub fn plug(&self, d: UsbDeviceInfo) {
+        self.devices.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(d);
+    }
+
     pub fn unplug(&self, busid: &str) {
         self.devices.lock().unwrap_or_else(std::sync::PoisonError::into_inner).retain(|d| d.busid != busid);
     }

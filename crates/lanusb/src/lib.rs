@@ -58,6 +58,7 @@ pub mod supplies;
 pub mod camera;
 pub mod mem;
 pub mod jobs;
+pub mod jobstore;
 pub mod photo_prep;
 pub mod photos;
 pub mod listen;

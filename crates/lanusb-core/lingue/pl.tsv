@@ -73,10 +73,11 @@ repair tried recently	naprawę próbowano niedawno
 installer not included in this copy of LanUSB	instalatora nie ma w tej kopii LanUSB
 connection to {}/{} not found after attach	nie znaleziono połączenia z {}/{} po podłączeniu
 USB device {}	Urządzenie USB {}
-command `{}` not found or cannot be run: {}	nie znaleziono polecenia `{}` lub nie można go uruchomić: {}
-command `{}` failed (code {}): {}	polecenie `{}` nie powiodło się (kod {}): {}
-unexpected answer from `{}`: {}	nieoczekiwana odpowiedź z `{}`: {}
+unexpected answer from “{}”: {}	nieoczekiwana odpowiedź od „{}”: {}
 device {} not found	nie znaleziono urządzenia {}
+the program “{}” is missing on this PC	na tym komputerze brakuje programu „{}”
+“{}” does not start: {}	„{}” nie uruchamia się: {}
+“{}” failed{}{}	„{}” nie powiodło się{}{}
 no answer after {} s	brak odpowiedzi po {} s
 USB keyboard	Klawiatura USB
 Windows Fax and Scan	Faksowanie i skanowanie w Windows
@@ -94,6 +95,7 @@ USB class of the device	klasa USB urządzenia
 no clue: generic type	brak wskazówek: typ ogólny
 chosen by the user	wybrane przez użytkownika
 the print service (CUPS) is not installed or not running	usługa drukowania (CUPS) nie jest zainstalowana lub nie działa
+the print service (CUPS) is off	usługa drukowania (CUPS) jest wyłączona
 invalid key	nieprawidłowy klucz
 waiting for approval	oczekuje na zatwierdzenie
 the key does not match the identifier	klucz nie pasuje do identyfikatora
@@ -122,6 +124,27 @@ Network	Sieć
 Physical USB	Fizyczne USB
 Shared	Udostępnione
 Not shared	Nieudostępnione
+it is in use by another program	jest używane przez inny program
+the device is not connected or not ready	urządzenie nie jest podłączone lub nie jest gotowe
+the device does not respond: try unplugging and replugging it	urządzenie nie odpowiada: odłącz je i podłącz ponownie
+the network folder cannot be reached	folder sieciowy jest nieosiągalny
+wrong user name or password	błędna nazwa użytkownika lub hasło
+the Windows print service is stopped	usługa drukowania systemu Windows jest zatrzymana
+the printer is no longer in Windows	drukarki nie ma już w systemie Windows
+nobody answers: the program or service is off	nikt nie odpowiada: program lub usługa jest wyłączona
+the connection was interrupted	połączenie zostało przerwane
+no answer in time	brak odpowiedzi na czas
+cannot be reached: PC off or network disconnected	nieosiągalny: komputer wyłączony lub brak sieci
+the port is already used by another program	port jest już używany przez inny program
+this address no longer belongs to this PC	ten adres nie należy już do tego komputera
+not there: moved, deleted or disconnected	nie ma: przeniesiono, usunięto lub odłączono
+permission is missing	brak uprawnień
+it already exists	już istnieje
+the disk is full: free up some space	dysk jest pełny: zwolnij trochę miejsca
+the disk is read-only	dysk jest tylko do odczytu
+out of memory	brak pamięci
+ (error {})	 (błąd {})
+ (code {})	 (kod {})
 1 print queued	1 wydruk w kolejce
 {} prints queued	wydruki w kolejce: {}
 in use (marked by hand)	w użyciu (oznaczono ręcznie)
@@ -269,7 +292,6 @@ this folder is already backed up to this disk	ten folder jest już kopiowany na 
 Backups	Kopie zapasowe
 _Versions	_Wersje
 it changed while being copied	zmienił się podczas kopiowania
-the disk is read-only	dysk jest tylko do odczytu
 the disk of this backup is not on the server	dysku tej kopii nie ma na serwerze
 Backup stopped	Kopia zapasowa wstrzymana
 {} has not been backed up for {} days: {}	{}: brak kopii od {} dni: {}
@@ -621,6 +643,7 @@ Wi‑Fi profile refused by Windows (error {}, reason {})	profil Wi‑Fi odrzucon
 connection failed: wrong password or network too far?	połączenie nie powiodło się: błędne hasło lub sieć za daleko?
 Wi‑Fi management not yet available on this system	zarządzanie Wi‑Fi jeszcze niedostępne w tym systemie
 file not saved: {}	plik niezapisany: {}
+the server restarted while it was printing: check whether it came out, and send it again if not	serwer uruchomił się ponownie podczas drukowania: sprawdź, czy wydruk wyszedł, a jeśli nie, wyślij go ponownie
 Preview	Podgląd
 Separate photos {} dpi	Osobne zdjęcia {} dpi
 Scan {} dpi	Skan {} dpi
@@ -907,32 +930,6 @@ nobody is signed in to Windows on the server: a signed-in user is needed to show
 updates not active on this PC	aktualizacje nieaktywne na tym komputerze
 package not available	pakiet niedostępny
 the settings backup failed: not changing version	kopia ustawień nie powiodła się: wersja nie zostanie zmieniona
-the device is not shared by the server	urządzenie nie jest udostępniane przez serwer
-{} is not {}	{} to nie {}
-a scanner	skaner
-a printer	drukarka
-no print queue set for the device	nie ustawiono kolejki wydruku dla urządzenia
-print queue not read: {}	nie odczytano kolejki wydruku: {}
-invalid print settings: {}	nieprawidłowe ustawienia druku: {}
-this print is no longer there	tego wydruku już nie ma
-invalid colour data	nieprawidłowe dane kolorów
-the printer is with another PC	drukarka jest na innym komputerze
-invalid printer data	nieprawidłowe dane drukarki
-the job is no longer in the queue	zadania nie ma już w kolejce
-the job belongs to another workstation: it can only be deleted when it is stuck	zadanie należy do innego stanowiska: można je usunąć tylko, gdy utknęło
-server operator	operator serwera
-the system did not delete the job: {}	system nie usunął zadania: {}
-the printer is lent in physical USB: the queue restarts when it comes back to the server	drukarka jest wypożyczona jako fizyczne USB: kolejka ruszy po jej powrocie na serwer
-the queue is not stuck	kolejka nie jest zablokowana
-queue resumed	kolejka wznowiona
-queue not resumed: {}	kolejka niewznowiona: {}
-removed the document stuck “deleting” (print service restarted)	usunięto dokument, który utknął w „usuwaniu” (usługa druku uruchomiona ponownie)
-removed {} documents stuck “deleting” (print service restarted)	usunięte dokumenty, które utknęły w „usuwaniu”: {} (usługa druku uruchomiona ponownie)
-jobs “deleting” not removed: {}	nie usunięto zadań w trakcie „usuwania”: {}
-“{}” sent to print again	„{}” wysłano ponownie do druku
-“{}” not sent again: {}	„{}” nie wysłano ponownie: {}
-the printer needs attention, or delete it	drukarka wymaga interwencji albo usuń zadanie
-file no longer available	plik nie jest już dostępny
 "Print Pictures" is a Windows feature: the server is not a Windows PC	„Drukowanie obrazów” to funkcja Windows: serwer nie jest komputerem z Windows
 file not found in the exchange folder	nie znaleziono pliku w folderze wymiany
 Print Pictures	Drukowanie obrazów
@@ -949,6 +946,7 @@ path not found	nie znaleziono ścieżki
 another restart is already running	inne ponowne uruchamianie już trwa
 this client cannot use the device	to stanowisko nie może używać urządzenia
 {} is using it: release it first	używa go {}: najpierw trzeba je zwolnić
+server operator	operator serwera
 not a shared serial port	to nie jest udostępniony port szeregowy
 {} is using it as physical USB	używa go {} jako fizycznego USB
 the server does not see the serial port: the board driver is missing, or it was just plugged in	serwer nie widzi portu szeregowego: brakuje sterownika płytki lub właśnie ją podłączono
@@ -1017,11 +1015,37 @@ recipient missing	brak odbiorcy
 this workstation is not allowed for the server's Wi‑Fi adapter	to stanowisko nie ma dostępu do karty Wi‑Fi serwera
 the server does not share its connection: share the Wi‑Fi adapter or turn on “Share internet with clients” on the server, in Tools → Internet	serwer nie udostępnia połączenia: udostępnij kartę Wi‑Fi lub włącz „Udostępnij internet stanowiskom” na serwerze, w Narzędzia → Internet
 can only be changed on the server	można zmienić tylko na serwerze
+less than a minute	mniej niż minuty
 invalid VPN network: {}	nieprawidłowa sieć VPN: {}
 Virtual screen: Windows did not accept the change ({})	Wirtualny ekran: Windows nie przyjął zmiany ({})
 choose what to save	wybierz, co zapisać
 this server cannot be stopped from here	tego serwera nie można stąd zatrzymać
 this server is not the system service: close and restart it by hand	ten serwer nie jest usługą systemową: zamknij go i uruchom ponownie ręcznie
+the device is not shared by the server	urządzenie nie jest udostępniane przez serwer
+{} is not {}	{} to nie {}
+a scanner	skaner
+a printer	drukarka
+no print queue set for the device	nie ustawiono kolejki wydruku dla urządzenia
+print queue not read: {}	nie odczytano kolejki wydruku: {}
+invalid print settings: {}	nieprawidłowe ustawienia druku: {}
+this print is no longer there	tego wydruku już nie ma
+invalid colour data	nieprawidłowe dane kolorów
+the printer is with another PC	drukarka jest na innym komputerze
+invalid printer data	nieprawidłowe dane drukarki
+the job is no longer in the queue	zadania nie ma już w kolejce
+the job belongs to another workstation: it can only be deleted when it is stuck	zadanie należy do innego stanowiska: można je usunąć tylko, gdy utknęło
+the system did not delete the job: {}	system nie usunął zadania: {}
+the printer is lent in physical USB: the queue restarts when it comes back to the server	drukarka jest wypożyczona jako fizyczne USB: kolejka ruszy po jej powrocie na serwer
+the queue is not stuck	kolejka nie jest zablokowana
+queue resumed	kolejka wznowiona
+queue not resumed: {}	kolejka niewznowiona: {}
+removed the document stuck “deleting” (print service restarted)	usunięto dokument, który utknął w „usuwaniu” (usługa druku uruchomiona ponownie)
+removed {} documents stuck “deleting” (print service restarted)	usunięte dokumenty, które utknęły w „usuwaniu”: {} (usługa druku uruchomiona ponownie)
+jobs “deleting” not removed: {}	nie usunięto zadań w trakcie „usuwania”: {}
+“{}” sent to print again	„{}” wysłano ponownie do druku
+“{}” not sent again: {}	„{}” nie wysłano ponownie: {}
+the printer needs attention, or delete it	drukarka wymaga interwencji albo usuń zadanie
+file no longer available	plik nie jest już dostępny
 ports go from 1024 to 65535	porty mają zakres od 1024 do 65535
 each TCP port must differ from the others (and from 3240)	każdy port TCP musi być inny niż pozostałe (i niż 3240)
 7342 is used by search replies: pick another one	7342 służy odpowiedziom wyszukiwania: wybierz inny
@@ -1180,22 +1204,23 @@ serial port	port szeregowy
 network	sieć
 Multifunction	Urządzenie wielofunkcyjne
 Smart card reader	Czytnik kart inteligentnych
-🎹 MIDI	🎹 MIDI
-✏️ Drawing tablet	✏️ Tablet graficzny
-🎛 Macro keypad	🎛 Klawiatura makr
-🏷 Barcode reader	🏷 Czytnik kodów
-🎮 Controller	🎮 Kontroler
-🏎 Wheel/sim gear	🏎 Kierownica/symulator
-🥽 VR	🥽 VR
-🧱 3D printer	🧱 Drukarka 3D
-🛠 CNC	🛠 CNC
-🔌 Serial port	🔌 Port szeregowy
-🔑 License key	🔑 Klucz licencyjny
+Tools	Narzędzia
+MIDI	MIDI
+Drawing tablet	Tablet graficzny
+Macro keypad	Klawiatura makr
+Barcode reader	Czytnik kodów kreskowych
+UPS	Zasilacz awaryjny UPS
+Controller	Kontroler
+Wheel/sim gear	Kierownica/symulator
+VR	VR
+3D printer	Drukarka 3D
+CNC	CNC
+Serial port	Port szeregowy
+License key	Klucz licencyjny
 Automatic	Automatycznie
 Standard	Standardowo
 Always ready (gaming, MIDI, tablets)	Zawsze gotowe (gry, MIDI, tablety)
 Long jobs	Długie zadania
-License key	Klucz licencyjny
 Always ready: not released for inactivity; no USB suspend on a Linux server.	Zawsze gotowe: nie jest zwalniane z powodu bezczynności; bez usypiania USB na serwerze Linux.
 Long jobs: while data flows the job is not interrupted (up to 48 hours).	Długie zadania: dopóki płyną dane, zadanie nie jest przerywane (do 48 godzin).
 License key: one PC at a time over physical USB; it is never released for inactivity, and it is handed over only after at least 5 minutes’ notice.	Klucz licencyjny: jeden komputer naraz przez fizyczne USB; nigdy nie jest zwalniany z powodu bezczynności, a przekazywany dopiero po co najmniej 5 minutach od zapowiedzi.
@@ -1603,7 +1628,7 @@ Long job: while data flows it is not taken from this PC. In your program (LightB
 Scan…	Skanuj…
 Print photo…	Drukuj zdjęcie…
 Photos dropped into a folder on this PC are printed automatically	Zdjęcia wrzucone do folderu na tym komputerze drukują się same
-Automatic printing…	Drukowanie automatyczne…
+From a folder…	Z folderu…
 Automatic printing on	Drukowanie automatyczne włączone
 Watch live	Podgląd na żywo
 Stop virtual webcam	Zatrzymaj wirtualną kamerę
@@ -1645,7 +1670,7 @@ Remove from the list	Usuń z listy
 On the server	Na serwerze
 Settings…	Ustawienia…
 The device settings on the server, valid for everyone	Ustawienia urządzenia na serwerze, wspólne dla wszystkich
-📱 phone or tablet	📱 telefon lub tablet
+phone or tablet	telefon lub tablet
 Blocked: clients cannot use it	Zablokowane: stanowiska nie mogą go używać
 Unblocked and shared	Odblokowane i udostępnione
 Take the whole {} on this PC? Other clients cannot use it until you give it back.	Przejąć {} w całości na ten komputer? Inne stanowiska nie będą mogły go używać do czasu zwrotu.
@@ -1942,7 +1967,6 @@ Choose the recipient first	Najpierw wybierz odbiorcę
 Uploading {} to the server…	Przesyłanie {} na serwer…
 Server's internet	Internet serwera
 Internet connection and Wi‑Fi of {}, shared with clients	Połączenie internetowe i Wi‑Fi {}, udostępnione stanowiskom
-Tools	Narzędzia
 Status	Stan
 Server Wi‑Fi adapters	Karty Wi‑Fi serwera
 Available networks	Dostępne sieci
@@ -1975,7 +1999,7 @@ Network settings restored	Przywrócono ustawienia sieci
 Connected to “{}”	Połączono z „{}”
 No Wi‑Fi adapter on the server: it uses its wired connection.	Brak karty Wi‑Fi na serwerze: używa połączenia kablowego.
 Disconnect the server Wi‑Fi? If it is its only connection, clients lose the internet.	Rozłączyć Wi‑Fi serwera? Jeśli to jego jedyne połączenie, stanowiska stracą internet.
-🔒 secured	🔒 zabezpieczona
+secured	zabezpieczona
 open	otwarta
 Known	Znana
 No networks found. Press “Scan networks”.	Nie znaleziono sieci. Kliknij „Szukaj sieci”.
@@ -2157,6 +2181,7 @@ Restart the service	Uruchom usługę ponownie
 Some saved settings apply from the next service restart.	Niektóre zapisane ustawienia zaczną działać po ponownym uruchomieniu usługi.
 Restart now	Uruchom ponownie teraz
 Network addresses	Adresy sieciowe
+1 client connected	1 klient podłączony
 clients connected	połączonych stanowisk
 Clients can change the device settings	Stanowiska mogą zmieniać ustawienia urządzeń
 Virtual screen for hidden programs	Wirtualny ekran dla ukrytych programów
@@ -4036,14 +4061,12 @@ Label printer	Drukarka etykiet
 Receipt printer	Drukarka paragonów
 Card printer	Drukarka kart
 Workshop	Warsztat
-3D printer	Drukarka 3D
 Laser engraver	Grawerka laserowa
 CNC mill	Frezarka CNC
 Serial port, Arduino	Port szeregowy, Arduino
 Document scanner	Skaner dokumentów
 Film scanner	Skaner filmów
 Overhead scanner	Skaner napowierzchniowy
-Barcode reader	Czytnik kodów kreskowych
 Photo and video	Foto i wideo
 Mirrorless camera	Aparat bezlusterkowy
 Action camera	Kamera sportowa
@@ -4068,8 +4091,6 @@ Mixer	Mikser
 MIDI keyboard or instrument	Klawiatura lub instrument MIDI
 Mice, keyboards and gaming	Myszy, klawiatury i gry
 Mouse	Mysz
-Drawing tablet	Tablet graficzny
-Macro keypad	Klawiatura makr
 Presentation remote	Pilot do prezentacji
 Game controller	Kontroler do gier
 Wheel, pedals or joystick	Kierownica, pedały lub joystick
@@ -4084,7 +4105,6 @@ Security key (FIDO)	Klucz bezpieczeństwa (FIDO)
 Other	Inne
 Phone or tablet	Telefon lub tablet
 Colour calibrator	Kalibrator kolorów
-UPS	Zasilacz awaryjny UPS
 Docking station	Stacja dokująca
 USB hub	Hub USB
 Detected	Wykryto

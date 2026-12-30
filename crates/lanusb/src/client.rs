@@ -115,7 +115,7 @@ fn net_cause(e: &reqwest::Error) -> String {
     while let Some(s) = cause.source() {
         cause = s;
     }
-    cause.to_string()
+    lanusb_core::plain::text(&cause.to_string()).into_owned()
 }
 
 /// Il server risponde nella lingua di questo PC.
@@ -624,9 +624,22 @@ impl ApiClient {
     }
 
     pub async fn print(&self, key: &str, client: &str, name: &str, settings: &lanusb_core::autoshare::print::PrintSettings, data: Vec<u8>) -> anyhow::Result<crate::jobs::JobView> {
-        let q = crate::server::PrintQuery { client: client.into(), name: name.into(), settings: Some(serde_json::to_string(settings)?), stay: None };
-        let r = self.http.post(self.url(&format!("/devices/{}/print", enc(key)))).query(&q).body(data).timeout(Duration::from_secs(600));
-        Self::decode(self.send(r).await?).await
+        let q = crate::server::PrintQuery { client: client.into(), name: name.into(), settings: Some(serde_json::to_string(settings)?), stay: None, once: Some(uuid::Uuid::new_v4().simple().to_string()) };
+        let once = self.has("once").await;
+        let data = bytes::Bytes::from(data);
+        for wait in [1, 3, 8, 0] {
+            let r = self.http.post(self.url(&format!("/devices/{}/print", enc(key)))).query(&q).body(data.clone()).timeout(Duration::from_secs(600));
+            match self.send(r).await {
+                Ok(r) => return Self::decode(r).await,
+                // La rete è caduta a metà: il server riconosce che è la stessa.
+                Err(e) if once && wait > 0 => {
+                    tracing::warn!("stampa «{name}» da rimandare: {}", net_cause(&e));
+                    tokio::time::sleep(Duration::from_secs(wait)).await;
+                }
+                Err(e) => bail!("{}", net_cause(&e)),
+            }
+        }
+        unreachable!("l'ultimo giro torna sempre")
     }
 
     pub async fn jobs(&self, key: &str) -> anyhow::Result<Vec<crate::jobs::JobView>> {

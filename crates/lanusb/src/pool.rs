@@ -21,13 +21,33 @@ const SPLIT_FROM: u32 = 12;
 const PART: u32 = 6;
 
 /// La carta montata, per quello che serve a scegliere.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct Loaded {
     /// Larghezza del rotolo in mm, o 0 per un nastro.
     pub roll: u32,
     /// Formato del nastro in mm («15×23» → 150 × 230).
     pub ribbon: Option<(u32, u32)>,
     pub finish: Option<&'static str>,
+}
+
+/// [`Loaded`] letto da un file.
+#[derive(serde::Deserialize)]
+struct Wire {
+    #[serde(default)]
+    roll: u32,
+    #[serde(default)]
+    ribbon: Option<(u32, u32)>,
+    #[serde(default)]
+    finish: Option<String>,
+}
+
+impl<'de> serde::Deserialize<'de> for Loaded {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let w = <Wire as serde::Deserialize>::deserialize(d)?;
+        // Le finiture sono poche e fisse: una mai vista vale «non si sa».
+        let finish = w.finish.and_then(|s| ["gloss", "satin", "matte"].into_iter().find(|f| *f == s));
+        Ok(Self { roll: w.roll, ribbon: w.ribbon, finish })
+    }
 }
 
 impl Loaded {

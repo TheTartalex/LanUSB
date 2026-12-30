@@ -20,6 +20,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use crate::jobstore::{Saved, Store};
+
 /// Massimo per un file da stampare.
 pub const MAX_PRINT_BYTES: usize = 256 * 1024 * 1024;
 /// Una stampa che non finisce entro questo tempo viene data per conclusa
@@ -45,6 +47,11 @@ pub enum JobSpec {
         paper: Option<crate::pool::Loaded>,
         /// Stampe che fa in tutto.
         sheets: u32,
+        /// Numero dato da chi la manda: se la richiesta arriva due volte (la
+        /// rete è caduta prima della risposta) la stampa resta una.
+        once: Option<String>,
+        /// Quando è arrivata (millisecondi dal 1970).
+        at: u64,
     },
 }
 
@@ -126,6 +133,8 @@ pub struct JobsService {
     /// Stampe in corso ferme nella coda di sistema: lavoro → motivo.
     notes: Mutex<HashMap<JobId, String>>,
     pub changed: tokio::sync::Notify,
+    /// Le stampe in coda, per ritrovarle dopo un riavvio.
+    store: Store,
     /// Stampe tenute per rifarle.
     pub reprints: crate::reprint::Reprints,
 }
@@ -145,10 +154,76 @@ pub enum JobsError {
 impl JobsService {
     pub fn new(data_dir: &Path, scanner: Arc<dyn ScanBackend>, sink: Arc<dyn PrintSink>) -> std::io::Result<Self> {
         let dir = data_dir.join("jobs");
-        // File di lavori di una sessione precedente: non più raggiungibili.
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir)?;
-        Ok(Self { dir, scanner, sink, books: Mutex::new(HashMap::new()), results: Mutex::new(HashMap::new()), notes: Mutex::new(HashMap::new()), caps: Mutex::new(HashMap::new()), papers: Mutex::new(HashMap::new()), asking: Mutex::new(()), changed: tokio::sync::Notify::new(), reprints: crate::reprint::Reprints::open(data_dir) })
+        let (store, left) = Store::open(&dir, crate::reprint::now_ms())?;
+        let s = Self { store, dir, scanner, sink, books: Mutex::new(HashMap::new()), results: Mutex::new(HashMap::new()), notes: Mutex::new(HashMap::new()), caps: Mutex::new(HashMap::new()), papers: Mutex::new(HashMap::new()), asking: Mutex::new(()), changed: tokio::sync::Notify::new(), reprints: crate::reprint::Reprints::open(data_dir) };
+        s.restore(left);
+        Ok(s)
+    }
+
+    /// Rimette in coda le stampe che aspettavano quando il server si è fermato.
+    fn restore(&self, left: Vec<Saved>) {
+        let mut g = self.books.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        for s in left {
+            let file = self.dir.join(&s.file);
+            let lost = s.running.then(|| {
+                tracing::warn!("stampa «{}» di {}: il server si è fermato mentre usciva, non si ripete da sola", s.name, s.client);
+                let kept = self.reprints.keep(&file, crate::reprint::Print { id: s.id, at: crate::reprint::now_ms(), device: s.device.0.clone(), device_name: s.device_name.clone(), client: s.client.clone(), name: s.name.clone(), settings: s.settings.clone(), size: 0, ok: false, times: 1 });
+                if !kept {
+                    let _ = std::fs::remove_file(&file);
+                }
+                lanusb_core::tr!("il server si è riavviato mentre usciva: guarda se c'è, se manca rimandala", "the server restarted while it was printing: check whether it came out, and send it again if not").to_string()
+            });
+            if lost.is_none() {
+                tracing::info!("stampa «{}» di {} ritrovata dopo il riavvio: di nuovo in coda su {}", s.name, s.client, s.device_name);
+            }
+            let e = g.entry((s.device, JobKind::Print)).or_insert_with(|| Entry { book: JobBook::default(), name: s.device_name });
+            let spec = JobSpec::Print { file, name: s.name, settings: s.settings, paper: s.paper, sheets: s.sheets, once: s.once, at: s.at };
+            e.book.restore(JobId(s.id), &s.client, s.priority, spec, lost, Millis(0));
+        }
+        drop(g);
+        self.save();
+    }
+
+    /// Le stampe non finite di adesso, su disco.
+    fn save(&self) {
+        self.store.save(|| {
+            let g = self.books.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let mut v: Vec<(u64, Saved)> = Vec::new();
+            for ((key, _), e) in g.iter() {
+                for j in e.book.listing().into_iter().filter(|j| !j.state.is_finished()) {
+                    let JobSpec::Print { file, name, settings, paper, sheets, once, at } = &j.spec else { continue };
+                    let Some(file) = file.file_name().map(|f| f.to_string_lossy().into_owned()) else { continue };
+                    let running = j.state == JobState::Running;
+                    v.push((j.seq, Saved { id: j.id.0, device: key.clone(), device_name: e.name.clone(), client: j.client.clone(), priority: j.priority, file, name: name.clone(), settings: settings.clone(), paper: paper.clone(), sheets: *sheets, once: once.clone(), running, at: *at }));
+                }
+            }
+            v.sort_by(|(a, x), (b, y)| (&x.device.0, a).cmp(&(&y.device.0, b)));
+            v.into_iter().map(|(_, s)| s).collect()
+        });
+    }
+
+    /// Qualcosa è cambiato: si salva e si avvisa chi aspetta.
+    fn touched(&self) {
+        self.save();
+        self.changed.notify_waiters();
+    }
+
+    /// La stampa che `client` ha già mandato con questo numero, se c'è (divisa
+    /// tra più stampanti: la prima parte, con le altre).
+    pub fn sent(&self, client: &str, token: &str) -> Option<JobView> {
+        let g = self.books.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut v: Vec<(u64, u32, JobView)> = Vec::new();
+        for ((key, _), e) in g.iter() {
+            for j in e.book.listing().into_iter().filter(|j| j.client == client) {
+                if let JobSpec::Print { once: Some(o), settings, .. } = &j.spec {
+                    if o == token {
+                        v.extend(self.view(key, e, j.id).map(|x| (j.seq, settings.copies, x)));
+                    }
+                }
+            }
+        }
+        let parts: Vec<(String, u32)> = if v.len() > 1 { v.iter().map(|(_, n, x)| (x.device_name.clone(), *n)).collect() } else { vec![] };
+        v.into_iter().next().map(|(_, _, x)| JobView { parts, ..x })
     }
 
     fn view(&self, key: &DeviceKey, e: &Entry, id: JobId) -> Option<JobView> {
@@ -191,12 +266,12 @@ impl JobsService {
         let id = e.book.submit(client, priority, quick, needs_confirm, JobSpec::Scan(settings), now);
         let v = self.view(&dev.key, e, id).expect("appena creato");
         drop(g);
-        self.changed.notify_waiters();
+        self.touched();
         Ok(v)
     }
 
     #[allow(clippy::too_many_arguments)]
-    pub fn print(&self, dev: &JobDevice, client: &str, priority: Priority, name: &str, settings: PrintSettings, paper: Option<crate::pool::Loaded>, data: &[u8], now: Millis) -> Result<JobView, JobsError> {
+    pub fn print(&self, dev: &JobDevice, client: &str, priority: Priority, name: &str, settings: PrintSettings, paper: Option<crate::pool::Loaded>, data: &[u8], once: Option<&str>, now: Millis) -> Result<JobView, JobsError> {
         if dev.printer_queue.is_none() {
             return Err(JobsError::Invalid(lanusb_core::tr!("su questo server manca la coda di stampa del dispositivo (impostazioni → coda di stampa)", "this server is missing the device's print queue (settings → print queue)").into()));
         }
@@ -207,15 +282,16 @@ impl JobsService {
         }
         let safe = safe_name(name);
         let file = self.dir.join(format!("{}-{safe}", uuid::Uuid::new_v4()));
-        std::fs::write(&file, data)?;
+        // Disco pieno: niente pezzi di foto lasciati lì.
+        std::fs::write(&file, data).inspect_err(|_| drop(std::fs::remove_file(&file)))?;
         let mut g = self.books.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let e = g.entry((dev.key.clone(), JobKind::Print)).or_insert_with(|| Entry { book: JobBook::default(), name: dev.name.clone() });
         e.name = dev.name.clone();
         let sheets = resolved.copies.max(1).saturating_mul(crate::pool::pages(data));
-        let id = e.book.submit(client, priority, false, false, JobSpec::Print { file, name: safe, settings: resolved, paper, sheets }, now);
+        let id = e.book.submit(client, priority, false, false, JobSpec::Print { file, name: safe, settings: resolved, paper, sheets, once: once.map(str::to_string), at: crate::reprint::now_ms() }, now);
         let v = self.view(&dev.key, e, id).expect("appena creato");
         drop(g);
-        self.changed.notify_waiters();
+        self.touched();
         Ok(v)
     }
 
@@ -254,7 +330,7 @@ impl JobsService {
         let to = g.entry((dev.key.clone(), JobKind::Print)).or_insert_with(|| Entry { book: JobBook::default(), name: dev.name.clone() });
         to.book.put(job);
         drop(g);
-        self.changed.notify_waiters();
+        self.touched();
         Some(id)
     }
 
@@ -289,7 +365,7 @@ impl JobsService {
         let e = g.values_mut().find(|e| e.book.get(id).is_some()).ok_or(JobsError::Unknown)?;
         e.book.confirm(id, by)?;
         drop(g);
-        self.changed.notify_waiters();
+        self.touched();
         Ok(())
     }
 
@@ -310,7 +386,7 @@ impl JobsService {
             let _ = std::fs::remove_file(file);
         }
         drop(g);
-        self.changed.notify_waiters();
+        self.touched();
         Ok(())
     }
 
@@ -458,6 +534,11 @@ impl JobsService {
                 let spec = e.book.get(id).expect("c'è").spec.clone();
                 out.push((dev.clone(), id, spec));
             }
+        }
+        drop(g);
+        // Prima di darle alla stampante: se il server cade adesso non si ripetono.
+        if !out.is_empty() {
+            self.save();
         }
         out
     }
@@ -638,7 +719,7 @@ impl JobsService {
             keep
         });
         drop(g);
-        self.changed.notify_waiters();
+        self.touched();
     }
 
     /// Stampe AutoShare (anche finite di recente), per riconoscerle nella

@@ -73,10 +73,11 @@ repair tried recently	reparatie onlangs geprobeerd
 installer not included in this copy of LanUSB	installatieprogramma niet inbegrepen in deze LanUSB-kopie
 connection to {}/{} not found after attach	verbinding met {}/{} niet gevonden na koppelen
 USB device {}	Usb-apparaat {}
-command `{}` not found or cannot be run: {}	opdracht `{}` niet gevonden of niet uitvoerbaar: {}
-command `{}` failed (code {}): {}	opdracht `{}` mislukt (code {}): {}
-unexpected answer from `{}`: {}	onverwacht antwoord van `{}`: {}
+unexpected answer from “{}”: {}	onverwacht antwoord van “{}”: {}
 device {} not found	apparaat {} niet gevonden
+the program “{}” is missing on this PC	het programma “{}” ontbreekt op deze pc
+“{}” does not start: {}	“{}” start niet: {}
+“{}” failed{}{}	“{}” mislukt{}{}
 no answer after {} s	geen antwoord na {} s
 USB keyboard	Usb-toetsenbord
 Windows Fax and Scan	Windows Faxen en scannen
@@ -93,6 +94,7 @@ USB class of the device	usb-klasse van het apparaat
 no clue: generic type	geen aanwijzing: algemeen type
 chosen by the user	gekozen door de gebruiker
 the print service (CUPS) is not installed or not running	de afdrukdienst (CUPS) is niet geïnstalleerd of draait niet
+the print service (CUPS) is off	de afdrukservice (CUPS) staat uit
 invalid key	ongeldige sleutel
 waiting for approval	wacht op goedkeuring
 the key does not match the identifier	de sleutel hoort niet bij de identificatie
@@ -117,6 +119,26 @@ Network	Netwerk
 Physical USB	Fysieke USB
 Shared	Gedeeld
 Not shared	Niet gedeeld
+it is in use by another program	wordt door een ander programma gebruikt
+the device is not connected or not ready	het apparaat is niet aangesloten of niet gereed
+the device does not respond: try unplugging and replugging it	het apparaat reageert niet: koppel het los en sluit het weer aan
+the network folder cannot be reached	de netwerkmap is niet bereikbaar
+wrong user name or password	verkeerde gebruikersnaam of verkeerd wachtwoord
+the Windows print service is stopped	de afdrukservice van Windows is gestopt
+the printer is no longer in Windows	de printer staat niet meer in Windows
+nobody answers: the program or service is off	niemand antwoordt: het programma of de service staat uit
+the connection was interrupted	de verbinding is verbroken
+no answer in time	geen antwoord op tijd
+cannot be reached: PC off or network disconnected	niet bereikbaar: pc uit of netwerk verbroken
+the port is already used by another program	de poort wordt al door een ander programma gebruikt
+this address no longer belongs to this PC	dit adres hoort niet meer bij deze pc
+not there: moved, deleted or disconnected	niet aanwezig: verplaatst, verwijderd of losgekoppeld
+permission is missing	toestemming ontbreekt
+it already exists	bestaat al
+the disk is full: free up some space	de schijf is vol: maak wat ruimte vrij
+the disk is read-only	de schijf is alleen-lezen
+out of memory	onvoldoende geheugen
+ (error {})	 (fout {})
 1 print queued	1 afdruk in de wachtrij
 {} prints queued	{} afdrukken in de wachtrij
 in use (marked by hand)	in gebruik (handmatig gemarkeerd)
@@ -263,7 +285,6 @@ this folder is already backed up to this disk	van deze map wordt al een back-up 
 Backups	Back-ups
 _Versions	_Versies
 it changed while being copied	het veranderde tijdens het kopiëren
-the disk is read-only	de schijf is alleen-lezen
 the disk of this backup is not on the server	de schijf van deze back-up zit niet in de server
 Backup stopped	Back-up gestopt
 {} has not been backed up for {} days: {}	van {} is al {} dagen geen back-up gemaakt: {}
@@ -609,6 +630,7 @@ Wi‑Fi profile refused by Windows (error {}, reason {})	wifi-profiel geweigerd 
 connection failed: wrong password or network too far?	verbinding mislukt: verkeerd wachtwoord of netwerk te ver weg?
 Wi‑Fi management not yet available on this system	wifibeheer nog niet beschikbaar op dit systeem
 file not saved: {}	bestand niet opgeslagen: {}
+the server restarted while it was printing: check whether it came out, and send it again if not	de server is tijdens het afdrukken herstart: kijk of de afdruk er is en stuur hem anders opnieuw
 Preview	Voorbeeld
 Separate photos {} dpi	Aparte foto’s {} dpi
 this server is missing the device's print queue (settings → print queue)	op deze server ontbreekt de afdrukwachtrij van het apparaat (instellingen → afdrukwachtrij)
@@ -895,32 +917,6 @@ nobody is signed in to Windows on the server: a signed-in user is needed to show
 updates not active on this PC	updates niet actief op deze pc
 package not available	pakket niet beschikbaar
 the settings backup failed: not changing version	de back-up van de instellingen is mislukt: versie niet gewijzigd
-the device is not shared by the server	het apparaat wordt niet door de server gedeeld
-{} is not {}	{} is niet {}
-a scanner	een scanner
-a printer	een printer
-no print queue set for the device	geen afdrukwachtrij ingesteld voor het apparaat
-print queue not read: {}	afdrukwachtrij niet gelezen: {}
-invalid print settings: {}	ongeldige afdrukinstellingen: {}
-this print is no longer there	deze afdruk is er niet meer
-invalid colour data	ongeldige kleurgegevens
-the printer is with another PC	de printer is bij een andere pc
-invalid printer data	ongeldige printergegevens
-the job is no longer in the queue	de taak staat niet meer in de wachtrij
-the job belongs to another workstation: it can only be deleted when it is stuck	de taak is van een andere client: alleen te verwijderen als hij vastzit
-server operator	serverbeheerder
-the system did not delete the job: {}	het systeem heeft de taak niet verwijderd: {}
-the printer is lent in physical USB: the queue restarts when it comes back to the server	de printer is uitgeleend als fysieke USB: de wachtrij gaat verder als hij terug is bij de server
-the queue is not stuck	de wachtrij zit niet vast
-queue resumed	wachtrij hervat
-queue not resumed: {}	wachtrij niet hervat: {}
-removed the document stuck “deleting” (print service restarted)	document dat bleef hangen bij ‘verwijderen’ is weggehaald (printservice herstart)
-removed {} documents stuck “deleting” (print service restarted)	{} documenten die bleven hangen bij ‘verwijderen’ zijn weggehaald (printservice herstart)
-jobs “deleting” not removed: {}	taken in ‘verwijderen’ niet weggehaald: {}
-“{}” sent to print again	‘{}’ opnieuw naar de printer gestuurd
-“{}” not sent again: {}	‘{}’ niet opnieuw verzonden: {}
-the printer needs attention, or delete it	de printer vraagt aandacht, of verwijder de taak
-file no longer available	bestand niet meer beschikbaar
 "Print Pictures" is a Windows feature: the server is not a Windows PC	‘Afbeeldingen afdrukken’ is een Windows-functie: de server is geen Windows-pc
 file not found in the exchange folder	bestand niet gevonden in de uitwisselingsmap
 Print Pictures	Afbeeldingen afdrukken
@@ -937,6 +933,7 @@ path not found	pad niet gevonden
 another restart is already running	er loopt al een andere herstart
 this client cannot use the device	deze client mag het apparaat niet gebruiken
 {} is using it: release it first	{} gebruikt het: geef het eerst vrij
+server operator	serverbeheerder
 not a shared serial port	geen gedeelde seriële poort
 {} is using it as physical USB	{} gebruikt het als fysieke USB
 the server does not see the serial port: the board driver is missing, or it was just plugged in	de server ziet de seriële poort niet: het stuurprogramma van de board ontbreekt, of hij is net aangesloten
@@ -1005,11 +1002,37 @@ recipient missing	ontvanger ontbreekt
 this workstation is not allowed for the server's Wi‑Fi adapter	deze client mag de wifi-adapter van de server niet gebruiken
 the server does not share its connection: share the Wi‑Fi adapter or turn on “Share internet with clients” on the server, in Tools → Internet	de server deelt zijn verbinding niet: deel de wifi-adapter of zet ‘Internet delen met clients’ aan op de server, bij Hulpmiddelen → Internet
 can only be changed on the server	alleen op de server te wijzigen
+less than a minute	minder dan een minuut
 invalid VPN network: {}	ongeldig VPN-netwerk: {}
 Virtual screen: Windows did not accept the change ({})	Virtueel scherm: Windows accepteerde de wijziging niet ({})
 choose what to save	kies wat je wilt opslaan
 this server cannot be stopped from here	deze server kan hier niet worden gestopt
 this server is not the system service: close and restart it by hand	deze server is niet de systeemservice: sluit en herstart hem met de hand
+the device is not shared by the server	het apparaat wordt niet door de server gedeeld
+{} is not {}	{} is niet {}
+a scanner	een scanner
+a printer	een printer
+no print queue set for the device	geen afdrukwachtrij ingesteld voor het apparaat
+print queue not read: {}	afdrukwachtrij niet gelezen: {}
+invalid print settings: {}	ongeldige afdrukinstellingen: {}
+this print is no longer there	deze afdruk is er niet meer
+invalid colour data	ongeldige kleurgegevens
+the printer is with another PC	de printer is bij een andere pc
+invalid printer data	ongeldige printergegevens
+the job is no longer in the queue	de taak staat niet meer in de wachtrij
+the job belongs to another workstation: it can only be deleted when it is stuck	de taak is van een andere client: alleen te verwijderen als hij vastzit
+the system did not delete the job: {}	het systeem heeft de taak niet verwijderd: {}
+the printer is lent in physical USB: the queue restarts when it comes back to the server	de printer is uitgeleend als fysieke USB: de wachtrij gaat verder als hij terug is bij de server
+the queue is not stuck	de wachtrij zit niet vast
+queue resumed	wachtrij hervat
+queue not resumed: {}	wachtrij niet hervat: {}
+removed the document stuck “deleting” (print service restarted)	document dat bleef hangen bij ‘verwijderen’ is weggehaald (printservice herstart)
+removed {} documents stuck “deleting” (print service restarted)	{} documenten die bleven hangen bij ‘verwijderen’ zijn weggehaald (printservice herstart)
+jobs “deleting” not removed: {}	taken in ‘verwijderen’ niet weggehaald: {}
+“{}” sent to print again	‘{}’ opnieuw naar de printer gestuurd
+“{}” not sent again: {}	‘{}’ niet opnieuw verzonden: {}
+the printer needs attention, or delete it	de printer vraagt aandacht, of verwijder de taak
+file no longer available	bestand niet meer beschikbaar
 ports go from 1024 to 65535	poorten gaan van 1024 tot 65535
 each TCP port must differ from the others (and from 3240)	elke TCP-poort moet verschillen van de andere (en van 3240)
 7342 is used by search replies: pick another one	7342 wordt gebruikt voor zoekantwoorden: kies een andere
@@ -1158,21 +1181,21 @@ serial port	seriële poort
 network	netwerk
 Multifunction	Multifunctional
 Smart card reader	Smartcardlezer
-🎹 MIDI	🎹 MIDI
-✏️ Drawing tablet	✏️ Tekentablet
-🎛 Macro keypad	🎛 Macrotoetsenbord
-🏷 Barcode reader	🏷 Barcodelezer
-🏎 Wheel/sim gear	🏎 Stuur/simulator
-🥽 VR	🥽 VR
-🧱 3D printer	🧱 3D-printer
-🛠 CNC	🛠 CNC
-🔌 Serial port	🔌 Seriële poort
-🔑 License key	🔑 Licentiesleutel
+Tools	Hulpmiddelen
+MIDI	MIDI
+Drawing tablet	Tekentablet
+Macro keypad	Macrotoetsenbord
+Barcode reader	Barcodelezer
+Wheel/sim gear	Stuur/simulator
+VR	VR
+3D printer	3D-printer
+CNC	CNC
+Serial port	Seriële poort
+License key	Licentiesleutel
 Automatic	Automatisch
 Standard	Standaard
 Always ready (gaming, MIDI, tablets)	Altijd klaar (gaming, MIDI, tablets)
 Long jobs	Lange taken
-License key	Licentiesleutel
 Always ready: not released for inactivity; no USB suspend on a Linux server.	Altijd klaar: wordt niet vrijgegeven bij inactiviteit; geen USB-slaapstand op een Linux-server.
 Long jobs: while data flows the job is not interrupted (up to 48 hours).	Lange taken: zolang er gegevens stromen, wordt de taak niet onderbroken (tot 48 uur).
 License key: one PC at a time over physical USB; it is never released for inactivity, and it is handed over only after at least 5 minutes’ notice.	Licentiesleutel: één pc tegelijk via fysieke USB; wordt nooit vrijgegeven bij inactiviteit en gaat pas over na minstens 5 minuten waarschuwing.
@@ -1575,7 +1598,7 @@ Long job: while data flows it is not taken from this PC. In your program (LightB
 Scan…	Scannen…
 Print photo…	Foto afdrukken…
 Photos dropped into a folder on this PC are printed automatically	Foto’s die je in een map op deze pc zet, worden vanzelf afgedrukt
-Automatic printing…	Automatisch afdrukken…
+From a folder…	Vanuit map…
 Automatic printing on	Automatisch afdrukken aan
 Watch live	Live kijken
 Stop virtual webcam	Virtuele webcam stoppen
@@ -1617,7 +1640,7 @@ Remove from the list	Uit de lijst halen
 On the server	Op de server
 Settings…	Instellingen…
 The device settings on the server, valid for everyone	De apparaatinstellingen op de server, geldig voor iedereen
-📱 phone or tablet	📱 telefoon of tablet
+phone or tablet	telefoon of tablet
 Blocked: clients cannot use it	Geblokkeerd: clients kunnen het niet gebruiken
 Unblocked and shared	Gedeblokkeerd en gedeeld
 Take the whole {} on this PC? Other clients cannot use it until you give it back.	{} helemaal op deze pc overnemen? Andere clients kunnen het pas weer gebruiken als je het teruggeeft.
@@ -1911,7 +1934,6 @@ Choose the recipient first	Kies eerst de ontvanger
 Uploading {} to the server…	{} uploaden naar de server…
 Server's internet	Internet van de server
 Internet connection and Wi‑Fi of {}, shared with clients	Internetverbinding en wifi van {}, gedeeld met de clients
-Tools	Hulpmiddelen
 Server Wi‑Fi adapters	Wifi-adapters van de server
 Available networks	Beschikbare netwerken
 Scan networks	Netwerken zoeken
@@ -1943,7 +1965,7 @@ Network settings restored	Netwerkinstellingen hersteld
 Connected to “{}”	Verbonden met ‘{}’
 No Wi‑Fi adapter on the server: it uses its wired connection.	Geen wifi-adapter op de server: hij gebruikt zijn kabelverbinding.
 Disconnect the server Wi‑Fi? If it is its only connection, clients lose the internet.	Wifi van de server verbreken? Als dat zijn enige verbinding is, hebben de clients geen internet meer.
-🔒 secured	🔒 beveiligd
+secured	beveiligd
 Known	Bekend
 No networks found. Press “Scan networks”.	Geen netwerken gevonden. Klik op ‘Netwerken zoeken’.
 Password of the “{}” network:	Wachtwoord van het netwerk ‘{}’:
@@ -2119,6 +2141,7 @@ Restart the service	Service herstarten
 Some saved settings apply from the next service restart.	Sommige opgeslagen instellingen gelden pas na de volgende herstart van de service.
 Restart now	Nu herstarten
 Network addresses	Netwerkadressen
+1 client connected	1 client verbonden
 clients connected	clients verbonden
 Clients can change the device settings	Clients mogen de apparaatinstellingen wijzigen
 Virtual screen for hidden programs	Virtueel scherm voor verborgen programma’s
@@ -3987,14 +4010,12 @@ Label printer	Labelprinter
 Receipt printer	Bonprinter
 Card printer	Kaartprinter
 Workshop	Werkplaats
-3D printer	3D-printer
 Laser engraver	Lasergraveerder
 CNC mill	CNC-frees
 Serial port, Arduino	Seriële poort, Arduino
 Document scanner	Documentscanner
 Film scanner	Filmscanner
 Overhead scanner	Bovenscanner
-Barcode reader	Barcodelezer
 Photo and video	Foto en video
 Mirrorless camera	Systeemcamera
 Action camera	Actioncamera
@@ -4017,8 +4038,6 @@ Mixer	Mengpaneel
 MIDI keyboard or instrument	MIDI-keyboard of -instrument
 Mice, keyboards and gaming	Muizen, toetsenborden en games
 Mouse	Muis
-Drawing tablet	Tekentablet
-Macro keypad	Macrotoetsenbord
 Presentation remote	Presentatie-afstandsbediening
 Game controller	Gamecontroller
 Wheel, pedals or joystick	Stuur, pedalen of joystick

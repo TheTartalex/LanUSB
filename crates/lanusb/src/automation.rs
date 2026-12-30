@@ -211,7 +211,7 @@ fn authorized(api: &Api, h: &HeaderMap) -> bool {
 }
 
 fn err(code: StatusCode, msg: impl std::fmt::Display) -> Response {
-    (code, Json(serde_json::json!({ "error": msg.to_string() }))).into_response()
+    (code, Json(serde_json::json!({ "error": lanusb_core::plain::text(&msg.to_string()) }))).into_response()
 }
 
 macro_rules! check {

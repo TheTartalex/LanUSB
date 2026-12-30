@@ -71,7 +71,7 @@ async function pageLabels(main, arg, alive) {
   if (arg && prs.some((d) => d.key === arg)) c.printer = arg; if (!prs.some((d) => d.key === c.printer)) c.printer = (prs[0] || {}).key || '';
   const opt = (l, v) => l.map(([k, t]) => `<option value="${esc(k)}" ${String(k) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('');
   const chk = (n, t) => `<label class="chk"><input type="checkbox" name="${n}" ${c[n] ? 'checked' : ''}> ${t}</label>`, num = (n, t, a, b, s = 1) => `<label class="field">${t} <input type="number" name="${n}" min="${a}" max="${b}" step="${s}" value="${c[n]}"></label>`;
-  main.innerHTML = `<div class="head"><div><h1>${L('Etichette', 'Labels')}</h1><p class="sub">${L('Prezzi, scaffali, spedizioni: testo, codici a barre e QR, una per una o tutte insieme da una tabella.', 'Prices, shelves, shipping: text, barcodes and QR codes, one by one or all together from a table.')}</p></div>
+  main.innerHTML = `<div class="head"><div>${toKit()}<h1>${L('Etichette', 'Labels')}</h1><p class="sub">${L('Prezzi, scaffali, spedizioni: testo, codici a barre e QR, una per una o tutte insieme da una tabella.', 'Prices, shelves, shipping: text, barcodes and QR codes, one by one or all together from a table.')}</p></div>
     <div class="actions"><button class="btn" type="button" id="la-pdf">${L('Salva in PDF', 'Save as PDF')}</button><button class="btn p" type="button" id="la-go" ${prs.length ? '' : 'disabled'}>${L('Stampa', 'Print')}</button></div></div>
     <form class="booth-f" id="la-f"><section class="card">
       <h2>${L('Etichetta', 'Label')}</h2><div class="fields">
@@ -175,7 +175,7 @@ async function pageLabels(main, arg, alive) {
     await check(); const tot = pg.length; if (tot > 60 && !(await sure(L(`Sono ${num0(tot)} stampe separate: vanno in coda una dopo l'altra. Procedere?`, `That is ${num0(tot)} separate prints, queued one after the other. Go ahead?`)))) return;
     for (let i = 0; i < tot; i++) {
       if (!alive()) return; say(`${i + 1} / ${tot}…`); const b = await blobOf(render(pg[i], +c.dpi).cv, 'image/png');
-      await srv(`/devices/${enc(c.printer)}/print?client=${enc(S.me.name)}&name=${enc(`${L('etichette', 'labels')}-${i + 1}.png`)}&settings=${enc(JSON.stringify({ copies: pg[i].k, media: c.media || null, fit: 'fit' }))}`, { method: 'POST', body: b, headers: { 'content-type': 'application/octet-stream' } }).catch((x) => { throw new Error(x.message + (i ? L(` (le prime ${i} sono già in coda)`, ` (the first ${i} are already queued)`) : '')); });
+      await sendPrint(c.printer, `${L('etichette', 'labels')}-${i + 1}.png`, { copies: pg[i].k, media: c.media || null, fit: 'fit' }, b).catch((x) => { throw new Error(x.message + (i ? L(` (le prime ${i} sono già in coda)`, ` (the first ${i} are already queued)`) : '')); });
     }
     toast(L('Etichette in coda di stampa', 'Labels queued for printing'));
   });

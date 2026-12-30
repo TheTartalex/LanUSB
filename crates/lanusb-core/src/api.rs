@@ -145,5 +145,7 @@ pub struct ExtendResponse {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ApiError {
+    /// Le frasi del sistema partono già tradotte in parole semplici.
+    #[serde(serialize_with = "crate::plain::serialize")]
     pub error: String,
 }

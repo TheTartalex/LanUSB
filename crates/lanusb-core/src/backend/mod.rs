@@ -15,17 +15,18 @@ pub mod mock;
 pub mod usbipd;
 
 use crate::model::UsbDeviceInfo;
+use crate::plain;
 use std::process::Command;
 
 #[derive(Debug, thiserror::Error)]
 pub enum BackendError {
-    #[error("{}", crate::tr!(format!("comando `{cmd}` non trovato o non eseguibile: {source}"), format!("command `{cmd}` not found or cannot be run: {source}")))]
+    #[error("{}", spawn_text(cmd, source))]
     Spawn { cmd: String, source: std::io::Error },
-    #[error("{}", crate::tr!(format!("comando `{cmd}` fallito (codice {code:?}): {stderr}"), format!("command `{cmd}` failed (code {code:?}): {stderr}")))]
+    #[error("{}", failed_text(cmd, *code, stderr))]
     Failed { cmd: String, code: Option<i32>, stderr: String },
-    #[error("{}", crate::tr!(format!("risposta non comprensibile da `{cmd}`: {detail}"), format!("unexpected answer from `{cmd}`: {detail}")))]
+    #[error("{}", crate::tr!(format!("risposta non comprensibile da «{}»: {detail}", plain::command(cmd)), format!("unexpected answer from “{}”: {detail}", plain::command(cmd))))]
     Parse { cmd: String, detail: String },
-    #[error("{0}")]
+    #[error("{}", plain::text(&.0.to_string()))]
     Io(#[from] std::io::Error),
     #[error("{}", crate::tr!(format!("dispositivo {0} non trovato", .0), format!("device {0} not found", .0)))]
     NotFound(String),
@@ -35,6 +36,23 @@ pub enum BackendError {
 }
 
 pub type Result<T> = std::result::Result<T, BackendError>;
+
+fn spawn_text(cmd: &str, source: &std::io::Error) -> String {
+    let c = plain::command(cmd);
+    if source.kind() == std::io::ErrorKind::NotFound {
+        let c = c.split(' ').next().unwrap_or_default();
+        return crate::tr!(format!("manca il programma «{c}» su questo PC"), format!("the program “{c}” is missing on this PC"));
+    }
+    let e = source.to_string();
+    let e = plain::text(&e);
+    crate::tr!(format!("«{c}» non si avvia: {e}"), format!("“{c}” does not start: {e}"))
+}
+
+/// Il comando intero e l'uscita completa sono nel log ([`log_cmd`]).
+fn failed_text(cmd: &str, code: Option<i32>, stderr: &str) -> String {
+    let (c, code, why) = (plain::command(cmd), plain::code(code), plain::why(stderr));
+    crate::tr!(format!("«{c}» non riuscito{code}{why}"), format!("“{c}” failed{code}{why}"))
+}
 
 /// Lato server: elenca i dispositivi e li esporta via USB/IP.
 pub trait HostBackend: Send + Sync {

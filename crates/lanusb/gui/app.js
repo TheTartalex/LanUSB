@@ -92,7 +92,7 @@ async function fetchApi(path, opts = {}) {
   if (!r.ok) {
     let m = '';
     try { m = (await r.json()).error; } catch (_) { m = r.statusText; }
-    throw new Error(m || L(`errore ${r.status}`, `error ${r.status}`));
+    throw Object.assign(new Error(m || L(`errore ${r.status}`, `error ${r.status}`)), { status: r.status });
   }
   const ct = r.headers.get('content-type') || '';
   if (ct.includes('json')) return r.json();
@@ -100,6 +100,18 @@ async function fetchApi(path, opts = {}) {
 }
 const srv = (p, o) => call('/api/p/s' + p, o);
 const loc = (p, o) => call('/api/p/local' + p, o);
+// Una stampa. Se la rete cade a metà si riprova da soli: il numero dice al
+// server che è la stessa, così non esce due volte.
+async function sendPrint(key, name, settings, blob, stay) {
+  const once = (await features()).includes('once') ? [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, '0')).join('') : '';
+  const url = `/devices/${enc(key)}/print?client=${enc(S.me.name)}&name=${enc(name)}${stay ? '&stay=1' : ''}${once ? '&once=' + once : ''}&settings=${enc(JSON.stringify(settings))}`;
+  for (const wait of [1, 3, 8, 0]) {
+    try { return await srv(url, { method: 'POST', body: blob, headers: { 'content-type': 'application/octet-stream' } }); } catch (e) {
+      if (!once || !wait || e.status !== 502) throw e;
+      await new Promise((ok) => setTimeout(ok, wait * 1000));
+    }
+  }
+}
 
 // Registro del client: avvisi mostrati ed errori della finestra.
 const note = (level, text) => { fetch('/api/client-log', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ level, text: String(text) }) }).catch(() => {}); };
@@ -154,6 +166,24 @@ const ICONS = {
   network: '<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/>',
   other: '<path d="M12 3v12M9 6l3-3 3 3M7 12v3a5 5 0 0 0 10 0v-3"/>',
 };
+// Disegni piccoli al posto delle emoji, che cambiano aspetto da un sistema all'altro.
+const GLYPH = {
+  doc: '<path d="M6 3h8l4 4v14H6zM14 3v4h4"/>', pdf: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 15.5h6"/>', zip: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M11 8v1.5M11 12v1.5M11 16v1.5"/>',
+  img: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 5-4 3 2.5 3-3.5 4 4"/>', film: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>', music: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', chat: '<path d="M4 5h16v11H10l-5 4v-4H4z"/>', up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>', eject: '<path d="M12 5l7 8H5zM5 18h14"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l2.5 2.5"/>', shield: '<path d="M12 3l7 3v5c0 4.6-3 8-7 10-4-2-7-5.4-7-10V6z"/>', warn: '<path d="M12 4 2.5 20h19zM12 10v4.5M12 17.2h.01"/>',
+  bulb: '<path d="M9 18h6M10 21h4M8.500 14.500a6 6 0 1 1 7 0c-.6.5-.9 1.200-.9 2H9.400c0-.8-.3-1.500-.9-2z"/>', clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.500V12l3 2"/>', full: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>', back: '<path d="m14.500 6-6 6 6 6"/>',
+  battery: '<rect x="3" y="8" width="16" height="9" rx="2"/><path d="M21.500 11v3M11.500 10 9.500 12.500h3l-2 2.500"/>', piano: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v8M15 5v8M9 19v-6M15 19v-6"/>', pen: '<path d="m4 20 1-4L16 5l3 3L8 19z"/>', deck: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8.500 8.500h.01M12 8.500h.01M15.500 8.500h.01M8.500 12h.01M12 12h.01M15.500 12h.01M8.500 15.500h.01M12 15.500h.01M15.500 15.500h.01"/>',
+  barcode: '<path d="M4 6v12M7.500 6v12M10 6v12M14 6v12M16.500 6v12M20 6v12"/>', radio: '<path d="M12 12v9M8.500 15.500a5 5 0 0 1 0-7M15.500 8.500a5 5 0 0 1 0 7M5.700 18.300a9 9 0 0 1 0-12.600M18.300 5.700a9 9 0 0 1 0 12.600"/>', wheel: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="2"/><path d="M4 10.500h6M14 10.500h6M12 14v6.500"/>', vr: '<path d="M3 8h18v8h-6l-3-2.500L9 16H3z"/>',
+  cube: '<path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/>', laser: '<path d="M9 3h6v5H9zM12 8v8M5 20h14M8.500 14.500l1.500 1.500M15.500 14.500 14 16"/>', cnc: '<path d="M5 21V4h14v17M5 9h14M12 9v5M10 14h4l-2 4z"/>',
+};
+/** Un disegno in riga col testo: da GLYPH, dai tipi, dagli strumenti o dal menu («nav:…»). */
+const gl = (k) => { const n = k.startsWith('nav:') && document.querySelector(`.nav a[data-r="${k.slice(4)}"] svg`); return `<svg class="gl" viewBox="0 0 24 24" aria-hidden="true">${n ? n.innerHTML : GLYPH[k] || ICONS[k] || KIT_IC[k] || ICONS.other}</svg>`; };
+const SPECIAL_IC = { midi: 'piano', tablet: 'pen', deck: 'deck', barcode: 'barcode', ups: 'battery', radio: 'radio', controller: 'pad', sim_rig: 'wheel', vr: 'vr', printer3d: 'cube', laser: 'laser', cnc: 'cnc', serial: 'serial', license_key: 'key' };
+/** Torna alla pagina da cui si arriva. */
+const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const goBack = (hash, name) => `<a class="back" href="#/${hash}">${gl('back')}${name}</a>`;
+const toKit = () => goBack('strumenti', L('Strumenti', 'Tools'));
 const icon = (k) => `<svg viewBox="0 0 24 24">${ICONS[k] || ICONS.other}</svg>`;
 // Immagine vera del dispositivo (dalla 0.3.12) o il disegno del tipo.
 const imageUrl = (d) => `/api/p/s/devices/${enc(d.key)}/image?v=${enc(d.image)}`;
@@ -162,8 +192,8 @@ const deviceIcon = (d) => d.image
   : `<div class="ico model">${M3.html(d)}</div>`;
 // Gaming e maker (dalla 0.3.7): categoria riconosciuta e uso.
 const SPECIAL = L(
-  { midi: '🎹 MIDI', tablet: '✏️ Tavoletta grafica', deck: '🎛 Tastierino', barcode: '🏷 Lettore di codici', ups: '🔋 Gruppo di continuità', radio: '📡 Radio', controller: '🎮 Controller', sim_rig: '🏎 Volante/simulatore', vr: '🥽 VR', printer3d: '🧱 Stampante 3D', laser: '🔦 Laser', cnc: '🛠 CNC', serial: '🔌 Porta seriale', license_key: '🔑 Chiave di licenza' },
-  { midi: '🎹 MIDI', tablet: '✏️ Drawing tablet', deck: '🎛 Macro keypad', barcode: '🏷 Barcode reader', ups: '🔋 UPS', radio: '📡 Radio', controller: '🎮 Controller', sim_rig: '🏎 Wheel/sim gear', vr: '🥽 VR', printer3d: '🧱 3D printer', laser: '🔦 Laser', cnc: '🛠 CNC', serial: '🔌 Serial port', license_key: '🔑 License key' },
+  { midi: 'MIDI', tablet: 'Tavoletta grafica', deck: 'Tastierino', barcode: 'Lettore di codici', ups: 'Gruppo di continuità', radio: 'Radio', controller: 'Controller', sim_rig: 'Volante/simulatore', vr: 'VR', printer3d: 'Stampante 3D', laser: 'Laser', cnc: 'CNC', serial: 'Porta seriale', license_key: 'Chiave di licenza' },
+  { midi: 'MIDI', tablet: 'Drawing tablet', deck: 'Macro keypad', barcode: 'Barcode reader', ups: 'UPS', radio: 'Radio', controller: 'Controller', sim_rig: 'Wheel/sim gear', vr: 'VR', printer3d: '3D printer', laser: 'Laser', cnc: 'CNC', serial: 'Serial port', license_key: 'License key' },
 );
 const USAGE_OPTS = () => [
   ['', L('Automatico', 'Automatic')],
@@ -1085,7 +1115,7 @@ function deviceCard(d, own, manage = own) {
   } else if (fav) pills.push(`<span class="pill ok" title="${L('Collegato in USB fisico a ogni accesso e ricollegato se cade', 'Connected as physical USB at every sign-in and reconnected if it drops')}">★ ${L('Preferito', 'Favorite')}${S.fav.paused ? L(' (in pausa)', ' (paused)') : ''}</span>`);
   if (d.kind === 'printer') pills.push(...supplyPills(d));
   if ((d.functions || []).includes('smart_card')) pills.push(`<span class="pill warn" title="${L('Firma digitale, CNS, CIE e token: il lettore va preso intero in USB fisico da una postazione alla volta; i tempi stretti delle smart card non reggono reti lente o Wi‑Fi instabile', 'Digital signature cards and tokens: the reader must be taken whole as physical USB by one workstation at a time; smart card timing does not tolerate slow networks or flaky Wi‑Fi')}">${L('Solo USB fisico, uso esclusivo', 'Physical USB only, exclusive use')}</span>`);
-  if (d.special && SPECIAL[d.special]) pills.push(`<span class="pill" title="${esc(USAGE_HINT[d.usage] ? USAGE_HINT[d.usage]() : '')}">${SPECIAL[d.special]}</span>`);
+  if (d.special && SPECIAL[d.special]) pills.push(`<span class="pill" title="${esc(USAGE_HINT[d.usage] ? USAGE_HINT[d.usage]() : '')}">${gl(SPECIAL_IC[d.special] || 'other')}${SPECIAL[d.special]}</span>`);
 
   if (!isShared(d)) {
     text = own ? L('I client non lo vedono tra quelli da usare e le loro richieste vengono rifiutate. Per sbloccarlo: «Sul server» → «Condiviso».', 'Clients do not get it among the usable devices and their requests are refused. To unblock it: “On the server” → “Shared”.') : '';
@@ -1117,7 +1147,7 @@ function deviceCard(d, own, manage = own) {
     if (sv.includes('print')) as.push(`<button class="btn" type="button" data-act="print" data-key="${k}">${L('Stampa foto…', 'Print photo…')}</button>`);
     if (sv.includes('print')) {
       const hot = hotOf(d);
-      as.push(`<button class="btn" type="button" data-act="hot" data-key="${k}" title="${L('Le foto lasciate in una cartella di questo PC si stampano da sole', 'Photos dropped into a folder on this PC are printed automatically')}">${L('Stampa automatica…', 'Automatic printing…')}</button>`);
+      as.push(`<button class="btn" type="button" data-act="hot" data-key="${k}" title="${L('Le foto lasciate in una cartella di questo PC si stampano da sole', 'Photos dropped into a folder on this PC are printed automatically')}">${L('Da cartella…', 'From a folder…')}</button>`);
       if (hot) text += `<br><b>${L('Stampa automatica attiva', 'Automatic printing on')}</b>: ${esc(hot.folder)}`;
     }
     // Vicini: dal vivo (video e audio), virtuali, poi il webserver largo.
@@ -1193,7 +1223,7 @@ function deviceCard(d, own, manage = own) {
       : redo ? `<div class="btns foot">${redo}</div>` : '';
   return `<div class="card ${using || mine ? 'hl' : ''} ${!isShared(d) || !d.online ? 'off' : ''}" data-card="${k}">
     <div class="row">${deviceIcon(d)}
-      <div style="flex:1;min-width:0"><div class="name" title="${esc(d.name)}">${esc(d.name)}</div><div class="meta">${esc(kindText(d))} · ${phone ? L('📱 telefono o tablet', '📱 phone or tablet') : 'USB ' + esc(d.busid)}</div></div></div>
+      <div style="flex:1;min-width:0"><div class="name" title="${esc(d.name)}">${esc(d.name)}</div><div class="meta">${esc(kindText(d))} · ${phone ? L('telefono o tablet', 'phone or tablet') : 'USB ' + esc(d.busid)}</div></div></div>
     <div class="pills">${pills.join('')}</div>
     ${d.kind === 'printer' && d.online ? supplyBlock(d) : ''}
     ${d.note ? `<div class="dnote">${esc(d.note)}</div>` : ''}
@@ -1315,7 +1345,7 @@ async function pagePrint(main, id) {
       await printStudio(d, out);
     };
     main.innerHTML = head(`<p class="sub">${what} · ${size(total)} · ${list.length ? L('scegli la stampante', 'choose the printer') : L('nessuna stampante AutoShare su questo server', 'no AutoShare printer on this server')}</p>`) + thumbs() +
-      `<div class="pickp">${list.map((d, i) => `<button class="btn" type="button" data-i="${i}">🖨️ <b>${esc(d.name)}</b><small>${esc(d.printer_queue || '')}</small></button>`).join('')}</div>${canWin ? `<p><button class="btn" type="button" id="pr-win">${L('Usa «Stampa immagini» di Windows', 'Use Windows "Print Pictures"')}</button></p>` : ''}`;
+      `<div class="pickp">${list.map((d, i) => `<button class="btn" type="button" data-i="${i}">${gl('printer')}<b>${esc(d.name)}</b><small>${esc(d.printer_queue || '')}</small></button>`).join('')}</div>${canWin ? `<p><button class="btn" type="button" id="pr-win">${L('Usa «Stampa immagini» di Windows', 'Use Windows "Print Pictures"')}</button></p>` : ''}`;
     main.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => pick(list[+b.dataset.i]).catch((e) => toast(e.message, true))));
     if ($('#pr-win')) $('#pr-win').onclick = () => { localStorage.removeItem('print-way'); wizard(); };
     if (list.length === 1) await pick(list[0]);
@@ -1911,7 +1941,7 @@ async function webcamDialog(d) {
     <p class="meta" id="cam-msg">${L('Collegamento al video…', 'Connecting to the video…')}</p>
     <p class="meta" id="cam-stats"></p>
     <div class="cam-bar">
-      <button class="btn" type="button" id="cam-full">⛶ ${L('Schermo intero', 'Full screen')}</button>
+      <button class="btn" type="button" id="cam-full">${gl('full')}${L('Schermo intero', 'Full screen')}</button>
       <button class="btn" type="button" id="cam-rec">● ${L('Registra', 'Record')}</button>
       <label class="cam-q">${L('Qualità', 'Quality')} <select id="cam-quality"><option value="">${L('Automatica (la più alta possibile)', 'Automatic (highest possible)')}</option></select></label>
       <button class="btn" type="button" id="cam-adj-btn" aria-expanded="false">${L('Immagine…', 'Picture…')}</button>
@@ -2087,7 +2117,7 @@ async function webcamDialog(d) {
         // Registrazione avviata prima (finestra chiusa e riaperta): si riprende.
         const running = list.find((r) => r.recording);
         if (running && !rec) { rec = { id: running.id, local: false, t0: Date.now() - running.seconds * 1000 }; showRec(true); tickRec(); }
-        $('#cam-recs').innerHTML = list.length ? `<h4>${L('Registrazioni sul server', 'Recordings on the server')}${l.free != null ? ` <span class="meta">· ${L('liberi', 'free')} ${size(l.free)}</span>` : ''}</h4><table><tbody>${list.map((r) => `<tr><td><span class="name">🎬 ${esc(r.name)}</span><div class="meta">${r.every ? `${L('time-lapse', 'time-lapse')}: ${clock(r.seconds)} ${L('in', 'in')} ${(r.frames || 0) < 300 ? ((r.frames || 0) / 30).toFixed(1).replace('.', DOT) + ' s' : clock((r.frames || 0) / 30)} (${r.frames || 0} ${L('immagini', 'images')})` : r.moves != null ? `${r.moves === 1 ? L('1 movimento', '1 movement') : L(`${num(r.moves)} movimenti`, `${num(r.moves)} movements`)} ${L('in', 'in')} ${clock(r.seconds)}, ${L('video di', 'video of')} ${clock(r.video_secs || 0)}` : clock(r.seconds)} · ${size(r.bytes)}${r.client ? '' : ' · ' + L('dal server', 'from the server')}${r.recording ? ' · ' + L('in corso', 'running') : ''}${r.error ? ' · ' + esc(r.error) : ''}</div></td>
+        $('#cam-recs').innerHTML = list.length ? `<h4>${L('Registrazioni sul server', 'Recordings on the server')}${l.free != null ? ` <span class="meta">· ${L('liberi', 'free')} ${size(l.free)}</span>` : ''}</h4><table><tbody>${list.map((r) => `<tr><td><span class="name">${gl('film')}${esc(r.name)}</span><div class="meta">${r.every ? `${L('time-lapse', 'time-lapse')}: ${clock(r.seconds)} ${L('in', 'in')} ${(r.frames || 0) < 300 ? ((r.frames || 0) / 30).toFixed(1).replace('.', DOT) + ' s' : clock((r.frames || 0) / 30)} (${r.frames || 0} ${L('immagini', 'images')})` : r.moves != null ? `${r.moves === 1 ? L('1 movimento', '1 movement') : L(`${num(r.moves)} movimenti`, `${num(r.moves)} movements`)} ${L('in', 'in')} ${clock(r.seconds)}, ${L('video di', 'video of')} ${clock(r.video_secs || 0)}` : clock(r.seconds)} · ${size(r.bytes)}${r.client ? '' : ' · ' + L('dal server', 'from the server')}${r.recording ? ' · ' + L('in corso', 'running') : ''}${r.error ? ' · ' + esc(r.error) : ''}</div></td>
           <td class="acts">${r.recording ? '' : `<a class="btn" href="${base}/recordings/${enc(r.id)}/file?${q}" download="${esc(r.name)}">${L('Scarica', 'Download')}</a> <button class="btn" type="button" data-del="${esc(r.id)}">${L('Elimina', 'Delete')}</button>`}</td></tr>`).join('')}</tbody></table>${l.max_days ? `<p class="meta">${L(`Si eliminano da sole dopo ${l.max_days} giorni o, le più vecchie per prime, quando il disco del server è pieno oltre il ${l.max_used}%: scarica quelle che vuoi tenere.`, `They are deleted automatically after ${l.max_days} days or, oldest first, when the server disk is more than ${l.max_used}% full: download the ones you want to keep.`)}</p>` : ''}` : '';
         $('#cam-recs').querySelectorAll('[data-del]').forEach((b) => { b.onclick = async () => {
           if (!(await sure(L('Eliminare la registrazione dal server?', 'Delete the recording from the server?')))) return;
@@ -2270,8 +2300,7 @@ async function pageBluetooth(main, key, alive) {
   const d = devs.find((x) => x.key === key) || { key, name: key };
   const base = `/devices/${enc(key)}/bluetooth`;
   const cq = `client=${enc(S.me.name)}`;
-  main.innerHTML = `<div class="head"><div><h1>${esc(d.name)}</h1><p class="sub">${L('Bluetooth del server, usato da tutti i client insieme', "The server's Bluetooth, used by all clients at once")}</p></div>
-      <div class="actions"><a class="btn" href="#/dispositivi">${L('Dispositivi', 'Devices')}</a></div></div>
+  main.innerHTML = `<div class="head"><div>${goBack('dispositivi', L('Dispositivi', 'Devices'))}<h1>${esc(d.name)}</h1><p class="sub">${L('Bluetooth del server, usato da tutti i client insieme', "The server's Bluetooth, used by all clients at once")}</p></div></div>
     <div class="card"><h3>${L('Invia file', 'Send files')}</h3>
       <div class="row wrap"><label class="field" style="flex:1;min-width:14em">${L('A', 'To')} <select id="bt-to"></select></label>
         <button class="btn" type="button" id="bt-scan" title="${L('Il telefono deve avere il Bluetooth acceso e visibile', 'The phone must have Bluetooth on and visible')}">${L('Cerca dispositivi vicini', 'Find nearby devices')}</button></div>
@@ -2302,7 +2331,7 @@ async function pageBluetooth(main, key, alive) {
     $('#bt-jobs').innerHTML = jobs.length ? `<table><tbody>${jobs.map((j) => `<tr><td><span class="name">${esc(j.file)}</span> → ${esc(j.to_name)}
         <div class="meta">${esc(j.client)} · ${size(j.size)} · ${STATE[j.state] || j.state}${j.state === 'sending' && j.size ? ` ${Math.round((j.sent / j.size) * 100)}%` : ''}${j.error ? ` · <span class="bad">${esc(j.error)}</span>` : ''}</div></td></tr>`).join('')}</tbody></table>` : '';
     const inbox = st.inbox || [];
-    $('#bt-inbox').innerHTML = inbox.length ? `<table><tbody>${inbox.map((f) => `<tr><td><span class="name">📄 ${esc(f.name)}</span><div class="meta">${size(f.size)} · ${new Date(f.at * 1000).toLocaleString(LOC)}</div></td>
+    $('#bt-inbox').innerHTML = inbox.length ? `<table><tbody>${inbox.map((f) => `<tr><td><span class="name">${gl('doc')}${esc(f.name)}</span><div class="meta">${size(f.size)} · ${new Date(f.at * 1000).toLocaleString(LOC)}</div></td>
         <td><div class="actions"><a class="btn p" href="/api/p/s${base}/inbox/${enc(f.name)}?${cq}" download="${esc(f.name)}">${L('Scarica', 'Download')}</a><button class="btn danger" type="button" data-del="${esc(f.name)}">${L('Elimina', 'Delete')}</button></div></td></tr>`).join('')}</tbody></table>`
       : `<div class="empty">${L('Nessun file ricevuto.', 'No files received.')}</div>`;
     $('#bt-inbox').querySelectorAll('[data-del]').forEach((b) => (b.onclick = async () => {
@@ -2349,8 +2378,8 @@ async function pageNetwork(main, key, alive) {
   if (!(await ensureConnected())) return needServer(main);
   const cq = `client=${enc(S.me.name)}`;
   const title = key ? ((S.devices.find((x) => x.key === key) || {}).name || key) : L('Internet del server', "Server's internet");
-  main.innerHTML = `<div class="head"><div><h1>${esc(title)}</h1><p class="sub">${L(`Connessione a internet e Wi‑Fi di ${esc(S.current.name)}, condivise con i client`, `Internet connection and Wi‑Fi of ${esc(S.current.name)}, shared with clients`)}</p></div>
-      <div class="actions">${key ? `<a class="btn" href="#/dispositivi">${L('Dispositivi', 'Devices')}</a>` : `<a class="btn" href="#/strumenti">${L('Strumenti', 'Tools')}</a>`}<button class="btn" type="button" id="net-refresh">${L('Aggiorna', 'Refresh')}</button></div></div>
+  main.innerHTML = `<div class="head"><div>${key ? goBack('dispositivi', L('Dispositivi', 'Devices')) : toKit()}<h1>${esc(title)}</h1><p class="sub">${L(`Connessione a internet e Wi‑Fi di ${esc(S.current.name)}, condivise con i client`, `Internet connection and Wi‑Fi of ${esc(S.current.name)}, shared with clients`)}</p></div>
+      <div class="actions"><button class="btn" type="button" id="net-refresh">${L('Aggiorna', 'Refresh')}</button></div></div>
     <div class="netpage">
       <div id="net-top" hidden></div>
       <section class="set"><h4>${L('Stato', 'Status')}</h4><div id="net-state"><p class="meta">${L('Caricamento…', 'Loading…')}</p></div></section>
@@ -2430,7 +2459,7 @@ async function pageNetwork(main, key, alive) {
     list = [...list].sort((a, b) => (b.connected - a.connected) || (b.known - a.known) || (b.signal - a.signal));
     $('#net-list').innerHTML = list.length ? list.map((n, i) => `<div class="net-row${n.connected ? ' cur' : ''}">${meter(n.signal)}
         <div class="net-main"><b>${esc(n.ssid)}</b>
-          <span class="meta">${n.signal}% · ${n.secure ? L('🔒 protetta', '🔒 secured') : L('aperta', 'open')}</span>
+          <span class="meta">${n.signal}% · ${n.secure ? gl('lock') + L('protetta', 'secured') : L('aperta', 'open')}</span>
           ${n.connected ? `<span class="pill ok">${L('Collegata', 'Connected')}</span>` : n.known ? `<span class="pill blue">${L('Già usata', 'Known')}</span>` : ''}</div>
         ${manage && !n.connected ? `<button class="btn p" type="button" data-join="${i}">${L('Collega', 'Connect')}</button>` : ''}</div>`).join('')
       : `<p class="meta">${L('Nessuna rete trovata. Premi «Cerca reti».', 'No networks found. Press “Scan networks”.')}</p>`;
@@ -2488,12 +2517,12 @@ function previewKind(n) {
 }
 function fileIcon(n) {
   const k = previewKind(n), e = extOf(n);
-  if (k === 'image') return '🖼️';
-  if (k === 'video') return '🎞️';
-  if (k === 'audio') return '🎵';
-  if (k === 'pdf') return '📕';
-  if (['zip', '7z', 'rar', 'gz', 'xz', 'tar'].includes(e)) return '🗜️';
-  return '📄';
+  if (k === 'image') return gl('img');
+  if (k === 'video') return gl('film');
+  if (k === 'audio') return gl('music');
+  if (k === 'pdf') return gl('pdf');
+  if (['zip', '7z', 'rar', 'gz', 'xz', 'tar'].includes(e)) return gl('zip');
+  return gl('doc');
 }
 // Anteprima nel browser: video e audio si scorrono (download a pezzi).
 function preview(name, url, dl) {
@@ -2515,8 +2544,8 @@ async function pageDisk(main, key, alive) {
   const d = devs.find((x) => x.key === key) || { key, name: key };
   const base = `/devices/${enc(key)}`;
   const cq = () => `client=${enc(S.me.name)}&vol=${vol}`;
-  main.innerHTML = `<div class="head"><div><h1>${esc(d.name)}</h1><p class="sub" id="dk-sub">${L('File condivisi dal server', 'Files shared by the server')}</p></div>
-      <div class="actions"><a class="btn" href="#/dispositivi">${L('Dispositivi', 'Devices')}</a><button class="btn p" type="button" id="dk-import">${L('Importa foto…', 'Import photos…')}</button><button class="btn rw" type="button" id="dk-backup">${L('Copia di sicurezza…', 'Backup…')}</button><button class="btn" type="button" id="dk-test" hidden>${L('Prova il disco…', 'Test the disk…')}</button><button class="btn danger" type="button" id="dk-eject" title="${L('Dopo si può staccare il disco dal server', 'Afterwards the disk can be unplugged from the server')}">${L('Rimozione sicura', 'Safe removal')}</button></div></div>
+  main.innerHTML = `<div class="head"><div>${goBack('dispositivi', L('Dispositivi', 'Devices'))}<h1>${esc(d.name)}</h1><p class="sub" id="dk-sub">${L('File condivisi dal server', 'Files shared by the server')}</p></div>
+      <div class="actions"><button class="btn p" type="button" id="dk-import">${L('Importa foto…', 'Import photos…')}</button><button class="btn rw" type="button" id="dk-backup">${L('Copia di sicurezza…', 'Backup…')}</button><button class="btn" type="button" id="dk-test" hidden>${L('Prova il disco…', 'Test the disk…')}</button><button class="btn danger" type="button" id="dk-eject" title="${L('Dopo si può staccare il disco dal server', 'Afterwards the disk can be unplugged from the server')}">${L('Rimozione sicura', 'Safe removal')}</button></div></div>
     <div id="dk-vols"></div>
     <div class="card disk">
       <div class="row wrap"><nav class="crumbs" id="dk-crumbs"></nav><span style="flex:1"></span>
@@ -2587,7 +2616,7 @@ async function pageDisk(main, key, alive) {
     }
     box.innerHTML = l.entries.length ? `<table><thead><tr><th class="chk">${zip || !ro ? `<input type="checkbox" id="dk-all" title="${L('Seleziona tutto', 'Select all')}">` : ''}</th><th></th><th></th></tr></thead><tbody>${l.entries.map((f) => `<tr>
         <td class="chk">${zip || !ro ? `<input type="checkbox" data-sel="${esc(f.name)}" ${sel.has(f.name) ? 'checked' : ''}>` : ''}</td>
-        <td>${f.dir ? `<a href="#" class="name" data-open="${esc(f.name)}">📁 ${esc(f.name)}</a>` : previewKind(f.name) ? `<a href="#" class="name" data-view="${esc(f.name)}" title="${L('Anteprima', 'Preview')}">${fileIcon(f.name)} ${esc(f.name)}</a>` : `<span class="name">${fileIcon(f.name)} ${esc(f.name)}</span>`}
+        <td>${f.dir ? `<a href="#" class="name" data-open="${esc(f.name)}">${gl('folder')}${esc(f.name)}</a>` : previewKind(f.name) ? `<a href="#" class="name" data-view="${esc(f.name)}" title="${L('Anteprima', 'Preview')}">${fileIcon(f.name)} ${esc(f.name)}</a>` : `<span class="name">${fileIcon(f.name)} ${esc(f.name)}</span>`}
           <div class="meta">${f.dir ? L('Cartella', 'Folder') : size(f.size)} · ${new Date(f.modified * 1000).toLocaleString(LOC)}</div></td>
         <td><div class="actions">${f.dir ? (zip ? `<a class="btn" href="${zipUrl([join(f.name)])}" download="${esc(f.name)}.zip" title="${L('Scarica la cartella come un unico file ZIP', 'Download the folder as a single ZIP file')}">ZIP</a>` : '') : `<a class="btn p" href="${fileUrl(join(f.name))}" download="${esc(f.name)}">${L('Scarica', 'Download')}</a>`}
           ${ro ? '' : `<button class="btn" type="button" data-ren="${esc(f.name)}">${L('Rinomina', 'Rename')}</button><button class="btn danger" type="button" data-del="${esc(f.name)}" data-dir="${f.dir ? 1 : ''}">${L('Elimina', 'Delete')}</button>`}</div></td></tr>`).join('')}</tbody></table>`
@@ -2673,7 +2702,7 @@ async function pageDisk(main, key, alive) {
       const acts = x.state === 'sending' || x.state === 'queued' ? btn('pause', L('Pausa', 'Pause')) + btn('cancel', L('Annulla', 'Cancel'), 'danger')
         : x.state === 'paused' || x.state === 'failed' ? btn('resume', L('Riprendi', 'Resume'), 'p') + btn('cancel', L('Annulla', 'Cancel'), 'danger')
         : btn('hide', '×');
-      return `<div class="xfer ${x.state}"><div class="row"><span class="name" style="flex:1">⬆ ${esc(x.dest)}</span><span class="meta">${parts.join(' · ')}</span><span class="actions">${acts}</span></div>
+      return `<div class="xfer ${x.state}"><div class="row"><span class="name" style="flex:1">${gl('up')}${esc(x.dest)}</span><span class="meta">${parts.join(' · ')}</span><span class="actions">${acts}</span></div>
         <div class="bar"><i style="width:${pct}%" class="${x.state === 'failed' ? 'bad' : ''}"></i></div>${x.err ? `<div class="meta"><span class="bad">${esc(x.err)}</span></div>` : ''}</div>`;
     }).join('');
     box.querySelectorAll('[data-x]').forEach((b) => (b.onclick = () => control(queue[+b.dataset.i], b.dataset.x)));
@@ -3254,7 +3283,7 @@ const JOB_STATE = { queued: [L('In coda', 'Queued'), ''], waiting_confirm: [L("T
 async function pageShared(main, arg, alive) {
   if (arg === 'mouse') { location.replace('#/mouse'); return; }
   if (!(await ensureConnected())) return needServer(main);
-  main.innerHTML = `<div class="head"><div><h1>${L('Condivisi', 'Shared')}</h1><p class="sub">${L('Quello che passa tra i tuoi PC e i telefoni.', 'What goes between your PCs and phones.')}</p></div><div class="actions"><a class="btn" id="sh-guests" href="#/clienti">📷 ${L('Foto dei clienti…', 'Customers’ photos…')}</a></div></div>
+  main.innerHTML = `<div class="head"><div><h1>${L('Condivisi', 'Shared')}</h1><p class="sub">${L('Quello che passa tra i tuoi PC e i telefoni.', 'What goes between your PCs and phones.')}</p></div><div class="actions"><a class="btn" id="sh-guests" href="#/clienti">${gl('guests')}${L('Foto dei clienti…', 'Customers’ photos…')}</a></div></div>
     <div id="sd"></div><div id="cb"></div>
     <div class="head sub-h"><div><h2>${L('File in comune', 'Common files')}</h2><p class="sub">${L(`Su ${esc(S.current.name)}: li vedono tutti i PC e i telefoni autorizzati.`, `On ${esc(S.current.name)}: every authorised PC and phone sees them.`)}</p></div>
     <div class="btns"><label class="btn p">${L('Carica file…', 'Upload files…')}<input type="file" id="sh-pick" multiple hidden></label></div></div>
@@ -3286,7 +3315,7 @@ async function pageShared(main, arg, alive) {
   async function send(f) {
     const row = document.createElement('div');
     row.className = 'xfer';
-    row.innerHTML = `<div class="row"><span class="name" style="flex:1">⬆ ${esc(f.name)}</span><span class="meta" data-st></span></div><div class="bar"><i style="width:0%"></i></div>`;
+    row.innerHTML = `<div class="row"><span class="name" style="flex:1">${gl('up')}${esc(f.name)}</span><span class="meta" data-st></span></div><div class="bar"><i style="width:0%"></i></div>`;
     $('#sh-up').prepend(row);
     const bar = row.querySelector('.bar > i'), st = row.querySelector('[data-st]');
     const CH = 16 << 20, t0 = performance.now();
@@ -3357,7 +3386,7 @@ async function pageActivity(main, arg, alive) {
         // Una stampa ferma per un problema la può togliere chiunque, anche
         // se l'ha mandata un'altra postazione: altrimenti blocca la coda.
         if ((mine || j.blocked) && !['done', 'failed', 'cancelled'].includes(j.state)) a.push(`<button class="btn danger" type="button" data-cancel="${esc(j.id)}" data-other="${mine ? '' : esc(j.client)}">${L('Annulla', 'Cancel')}</button>`);
-        return `<tr><td><b>${esc(j.title)}</b>${each}${j.error ? `<div class="meta">${esc(j.error)}</div>` : ''}${j.note ? `<div class="meta warn">⚠ ${esc(j.note)}</div>` : ''}</td><td>${esc(j.device_name)}</td><td>${esc(j.client)}${mine ? L(' (tu)', ' (you)') : ''}</td>
+        return `<tr><td><b>${esc(j.title)}</b>${each}${j.error ? `<div class="meta">${esc(j.error)}</div>` : ''}${j.note ? `<div class="meta warn">${gl('warn')}${esc(j.note)}</div>` : ''}</td><td>${esc(j.device_name)}</td><td>${esc(j.client)}${mine ? L(' (tu)', ' (you)') : ''}</td>
           <td><span class="pill ${c}">${esc(l)}</span><span class="meta">${pos}</span></td><td><div class="actions">${a.join('')}</div></td></tr>`;
       })
       .join('')}</tbody></table>`;
@@ -3373,7 +3402,7 @@ async function pageActivity(main, arg, alive) {
     if (!queues.length) { box.innerHTML = ''; return; }
     box.innerHTML = queues
       .map(({ d, q, err }) => {
-        const title = `<h2>${L('Coda di stampa', 'Print queue')} — ${esc((q && q.device_name) || d.name || d.printer_queue)} <span class="meta">${esc(d.printer_queue)}</span></h2>`;
+        const title = `<h2>${L('Coda di stampa', 'Print queue')} · ${esc((q && q.device_name) || d.name || d.printer_queue)} ${d.printer_queue === ((q && q.device_name) || d.name) ? '' : `<span class="meta">${esc(d.printer_queue)}</span>`}</h2>`;
         if (err) return title + `<div class="notice">${/404|not found/i.test(err) ? L('Il server va aggiornato a LanUSB 0.4.2 per vedere la coda di stampa.', 'The server needs LanUSB 0.4.2 to show the print queue.') : esc(err)}</div>`;
         let html = title;
         if (q.loaned) html += `<div class="notice">${L('La stampante è in prestito in USB fisico: la coda riparte quando torna al server.', 'The printer is lent in physical USB: the queue restarts when it comes back to the server.')}</div>`;
@@ -3498,7 +3527,7 @@ async function pageServerAdmin(main, alive) {
       <section class="set"><h4>${L('Generale', 'General')}</h4>
         ${setRow(L('Nome', 'Name'), `<input name="name" value="${esc(a.name)}" placeholder="${esc(a.host)}">`, '', 'sname')}
         ${(a.addresses || []).length ? setRow(L('Indirizzi in rete', 'Network addresses'), `<span>${a.addresses.map((x) => `<code>${esc(x)}</code>`).join(' ')}</span>`, '', 'addrs') : ''}
-        ${setRow(L('Stato', 'Status'), `<span><span class="pill ok">${L('In funzione', 'Running')}</span> <span class="meta">${L('da', 'for')} ${esc(a.uptime)} · ${a.clients} ${L('client collegati', 'clients connected')}</span></span>`)}
+        ${setRow(L('Stato', 'Status'), `<span><span class="pill ok">${L('In funzione', 'Running')}</span> <span class="meta">${L('da', 'for')} ${esc(a.uptime)} · ${a.clients === 1 ? L('1 client collegato', '1 client connected') : `${a.clients} ${L('client collegati', 'clients connected')}`}</span></span>`)}
         ${setSw(L('I client possono cambiare le impostazioni dei dispositivi', 'Clients can change the device settings'), 'clients_manage', a.clients_manage !== false, 'cmanage')}
         ${a.virtual_screen == null ? '' : setSw(L('Schermo virtuale per i programmi nascosti', 'Virtual screen for hidden programs'), 'virtual_screen', a.virtual_screen, 'vscreen')}
       </section>
@@ -3659,9 +3688,9 @@ async function pageClients(main, _arg, alive) {
       if (p.status !== 'approved') a.push(`<button class="btn p" type="button" data-ph="approve" data-id="${esc(p.id)}">${L('Accetta', 'Accept')}</button><button class="btn" type="button" data-ph="guest" data-id="${esc(p.id)}">${L('Ospite…', 'Guest…')}</button>`);
       if (p.status !== 'rejected') a.push(`<button class="btn" type="button" data-ph="reject" data-id="${esc(p.id)}">${L('Rifiuta', 'Refuse')}</button>`);
       a.push(`<button class="btn" type="button" data-ph="rename" data-id="${esc(p.id)}">${L('Rinomina', 'Rename')}</button><button class="btn danger" type="button" data-ph="remove" data-id="${esc(p.id)}">${L('Rimuovi', 'Remove')}</button>`);
-      const live = (p.live || []).map((k) => (k.endsWith('-cam') ? '📷' : '🎙️')).join(' ');
+      const live = (p.live || []).map((k) => gl(k.endsWith('-cam') ? 'webcam' : 'audio')).join(' ');
       const guest = p.expires ? ` · ${L('ospite fino a', 'guest until')} ${until(p.expires)}` : '';
-      return `<tr><td><b>📱 ${esc(p.name)}</b> ${live}<div class="meta">${esc(p.agent || '')} · ${esc(p.last_ip || '')}</div></td><td><b>${esc(p.code)}</b></td><td><span class="pill ${cls}">${l}</span><div class="meta">${guest}</div></td><td class="meta">${p.last_seen ? until(p.last_seen) : ''}</td><td><div class="actions">${a.join('')}</div></td></tr>`;
+      return `<tr><td><b>${gl('guests')}${esc(p.name)}</b> ${live}<div class="meta">${esc(p.agent || '')} · ${esc(p.last_ip || '')}</div></td><td><b>${esc(p.code)}</b></td><td><span class="pill ${cls}">${l}</span><div class="meta">${guest}</div></td><td class="meta">${p.last_seen ? until(p.last_seen) : ''}</td><td><div class="actions">${a.join('')}</div></td></tr>`;
     }).join('');
     if (qrFor !== url || !$('#qr-box')) {
       qrFor = url;
@@ -3706,7 +3735,7 @@ async function pageClients(main, _arg, alive) {
         if (c.status !== 'approved') a.push(`<button class="btn p" type="button" data-do="approve" data-id="${esc(c.id)}">${L('Accetta', 'Accept')}</button>`);
         if (c.status !== 'rejected') a.push(`<button class="btn" type="button" data-do="reject" data-id="${esc(c.id)}">${L('Rifiuta', 'Refuse')}</button>`);
         a.push(`<button class="btn" type="button" data-do="rename" data-id="${esc(c.id)}">${L('Rinomina', 'Rename')}</button><button class="btn danger" type="button" data-do="remove" data-id="${esc(c.id)}">${L('Rimuovi', 'Remove')}</button>`);
-        return `<tr><td><b>${esc(c.name)}</b><div class="meta">${esc(c.id)} · ${esc(c.last_ip)}</div></td><td><b>${esc(c.code)}</b></td><td><span class="pill ${cls}">${l}</span></td><td class="meta">${esc((c.last_seen || '').replace('T', ' ').slice(0, 16))}</td><td><div class="actions">${a.join('')}</div></td></tr>`;
+        return `<tr><td><b>${esc(c.name)}</b><div class="meta">${esc(c.id)} · ${esc(c.last_ip)}</div></td><td><b>${esc(c.code)}</b></td><td><span class="pill ${cls}">${l}</span></td><td class="meta">${c.last_seen ? esc(new Date(c.last_seen).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) : ''}</td><td><div class="actions">${a.join('')}</div></td></tr>`;
       })
       .join('')}</tbody></table>` : `<div class="empty">${L('Nessun client ha ancora chiesto di collegarsi.', 'No client has asked to connect yet.')}</div>`;
     $('#clients').querySelectorAll('[data-do]').forEach((b) => (b.onclick = async () => {
@@ -4022,7 +4051,7 @@ function jobRows(i) {
   if (!DOC.got[i]) return `<tr class="doc-wait"><td><span class="pill"><i class="spin"></i></span></td><td><b>${esc(DOC.plan[i].name)}</b><div class="meta">${L('controllo…', 'checking…')}</div></td><td></td></tr>`;
   return DOC.got[i].map((c) => {
     const [m, cls] = DOC_MARK[c.status] || ['?', ''];
-    const fx = c.status !== 'ok' && c.fix ? `<button class="btn" type="button" data-fix="${esc(c.fix.id)}" data-admin="${c.fix.admin ? 1 : ''}" title="${c.fix.admin ? esc(L('Chiede i permessi di amministratore', 'Asks for administrator rights')) : ''}">${c.fix.admin ? '🛡 ' : ''}${esc(c.fix.label)}</button>` : '';
+    const fx = c.status !== 'ok' && c.fix ? `<button class="btn" type="button" data-fix="${esc(c.fix.id)}" data-admin="${c.fix.admin ? 1 : ''}" title="${c.fix.admin ? esc(L('Chiede i permessi di amministratore', 'Asks for administrator rights')) : ''}">${c.fix.admin ? gl('shield') : ''}${esc(c.fix.label)}</button>` : '';
     return `<tr><td><span class="pill ${cls}">${m}</span></td><td><b>${esc(c.name)}</b><div class="meta">${esc(c.detail)}</div>${c.hint ? `<div class="hint">→ ${esc(c.hint)}</div>` : ''}</td><td class="fix-cell">${fx}</td></tr>`;
   }).join('');
 }

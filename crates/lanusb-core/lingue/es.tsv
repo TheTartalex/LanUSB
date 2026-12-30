@@ -73,10 +73,11 @@ repair tried recently	reparación intentada hace poco
 installer not included in this copy of LanUSB	instalador no incluido en esta copia de LanUSB
 connection to {}/{} not found after attach	conexión a {}/{} no encontrada tras conectar
 USB device {}	Dispositivo USB {}
-command `{}` not found or cannot be run: {}	comando `{}` no encontrado o no ejecutable: {}
-command `{}` failed (code {}): {}	comando `{}` fallido (código {}): {}
-unexpected answer from `{}`: {}	respuesta inesperada de `{}`: {}
+unexpected answer from “{}”: {}	respuesta inesperada de «{}»: {}
 device {} not found	dispositivo {} no encontrado
+the program “{}” is missing on this PC	falta el programa «{}» en este PC
+“{}” does not start: {}	«{}» no arranca: {}
+“{}” failed{}{}	«{}» ha fallado{}{}
 no answer after {} s	sin respuesta tras {} s
 USB keyboard	Teclado USB
 Windows Fax and Scan	Fax y Escáner de Windows
@@ -94,6 +95,7 @@ USB class of the device	clase USB del dispositivo
 no clue: generic type	sin pistas: tipo genérico
 chosen by the user	elegido por el usuario
 the print service (CUPS) is not installed or not running	el servicio de impresión (CUPS) no está instalado o no está en marcha
+the print service (CUPS) is off	el servicio de impresión (CUPS) está apagado
 invalid key	clave no válida
 waiting for approval	esperando aprobación
 the key does not match the identifier	la clave no coincide con el identificador
@@ -120,6 +122,26 @@ Network	Red
 Physical USB	USB físico
 Shared	Compartido
 Not shared	No compartido
+it is in use by another program	lo está usando otro programa
+the device is not connected or not ready	el dispositivo no está conectado o no está listo
+the device does not respond: try unplugging and replugging it	el dispositivo no responde: prueba a desconectarlo y volver a conectarlo
+the network folder cannot be reached	no se llega a la carpeta de red
+wrong user name or password	nombre de usuario o contraseña incorrectos
+the Windows print service is stopped	el servicio de impresión de Windows está detenido
+the printer is no longer in Windows	la impresora ya no está en Windows
+nobody answers: the program or service is off	no responde nadie: el programa o el servicio está apagado
+the connection was interrupted	la conexión se ha interrumpido
+no answer in time	sin respuesta a tiempo
+cannot be reached: PC off or network disconnected	no se puede alcanzar: PC apagado o red desconectada
+the port is already used by another program	el puerto ya lo usa otro programa
+this address no longer belongs to this PC	esta dirección ya no es de este PC
+not there: moved, deleted or disconnected	no está: movido, eliminado o desconectado
+permission is missing	falta el permiso
+it already exists	ya existe
+the disk is full: free up some space	el disco está lleno: libera espacio
+the disk is read-only	el disco es de solo lectura
+out of memory	memoria agotada
+ (code {})	 (código {})
 1 print queued	1 impresión en cola
 {} prints queued	{} impresiones en cola
 in use (marked by hand)	en uso (marcado a mano)
@@ -269,7 +291,6 @@ this folder is already backed up to this disk	esta carpeta ya se copia en este d
 Backups	Copias de seguridad
 _Versions	_Versiones
 it changed while being copied	cambió mientras se copiaba
-the disk is read-only	el disco es de solo lectura
 the disk of this backup is not on the server	el disco de esta copia no está en el servidor
 Backup stopped	Copia de seguridad detenida
 {} has not been backed up for {} days: {}	{} lleva {} días sin copiarse: {}
@@ -623,6 +644,7 @@ Wi‑Fi profile refused by Windows (error {}, reason {})	perfil Wi‑Fi rechazad
 connection failed: wrong password or network too far?	conexión fallida: ¿contraseña incorrecta o red demasiado lejos?
 Wi‑Fi management not yet available on this system	gestión del Wi‑Fi aún no disponible en este sistema
 file not saved: {}	archivo no guardado: {}
+the server restarted while it was printing: check whether it came out, and send it again if not	el servidor se ha reiniciado mientras imprimía: mira si ha salido y, si no, vuelve a enviarla
 Preview	Vista previa
 Separate photos {} dpi	Fotos separadas {} ppp
 Scan {} dpi	Escaneo {} ppp
@@ -910,32 +932,6 @@ nobody is signed in to Windows on the server: a signed-in user is needed to show
 updates not active on this PC	actualizaciones no activas en este PC
 package not available	paquete no disponible
 the settings backup failed: not changing version	la copia de los ajustes ha fallado: no se cambia de versión
-the device is not shared by the server	el servidor no comparte el dispositivo
-{} is not {}	{} no es {}
-a scanner	un escáner
-a printer	una impresora
-no print queue set for the device	no hay cola de impresión configurada para el dispositivo
-print queue not read: {}	cola de impresión no leída: {}
-invalid print settings: {}	ajustes de impresión no válidos: {}
-this print is no longer there	esta impresión ya no está
-invalid colour data	datos de color no válidos
-the printer is with another PC	la impresora está en otro PC
-invalid printer data	datos de impresora no válidos
-the job is no longer in the queue	el trabajo ya no está en la cola
-the job belongs to another workstation: it can only be deleted when it is stuck	el trabajo es de otro equipo: solo se puede eliminar cuando está atascado
-server operator	operador del servidor
-the system did not delete the job: {}	el sistema no eliminó el trabajo: {}
-the printer is lent in physical USB: the queue restarts when it comes back to the server	la impresora está prestada como USB físico: la cola sigue cuando vuelva al servidor
-the queue is not stuck	la cola no está atascada
-queue resumed	cola reanudada
-queue not resumed: {}	cola no reanudada: {}
-removed the document stuck “deleting” (print service restarted)	quitado el documento atascado «eliminándose» (servicio de impresión reiniciado)
-removed {} documents stuck “deleting” (print service restarted)	quitados {} documentos atascados «eliminándose» (servicio de impresión reiniciado)
-jobs “deleting” not removed: {}	trabajos «eliminándose» no quitados: {}
-“{}” sent to print again	«{}» enviado a imprimir de nuevo
-“{}” not sent again: {}	«{}» no se volvió a enviar: {}
-the printer needs attention, or delete it	la impresora necesita atención, o elimínalo
-file no longer available	archivo ya no disponible
 "Print Pictures" is a Windows feature: the server is not a Windows PC	«Imprimir imágenes» es una función de Windows: el servidor no es un PC con Windows
 file not found in the exchange folder	archivo no encontrado en la carpeta de intercambio
 Print Pictures	Imprimir imágenes
@@ -952,6 +948,7 @@ path not found	ruta no encontrada
 another restart is already running	ya hay otro reinicio en curso
 this client cannot use the device	este equipo no puede usar el dispositivo
 {} is using it: release it first	lo está usando {}: antes hay que liberarlo
+server operator	operador del servidor
 not a shared serial port	no es un puerto serie compartido
 {} is using it as physical USB	lo está usando {} como USB físico
 the server does not see the serial port: the board driver is missing, or it was just plugged in	el servidor no ve el puerto serie: falta el controlador de la placa o se acaba de conectar
@@ -1020,11 +1017,37 @@ recipient missing	falta el destinatario
 this workstation is not allowed for the server's Wi‑Fi adapter	este equipo no puede usar el adaptador Wi‑Fi del servidor
 the server does not share its connection: share the Wi‑Fi adapter or turn on “Share internet with clients” on the server, in Tools → Internet	el servidor no comparte su conexión: comparte el adaptador Wi‑Fi o activa «Compartir internet con los equipos» en el servidor, en Herramientas → Internet
 can only be changed on the server	solo se cambia en el servidor
+less than a minute	menos de un minuto
 invalid VPN network: {}	red VPN no válida: {}
 Virtual screen: Windows did not accept the change ({})	Pantalla virtual: Windows no aceptó el cambio ({})
 choose what to save	elige qué guardar
 this server cannot be stopped from here	este servidor no se puede detener desde aquí
 this server is not the system service: close and restart it by hand	este servidor no es el servicio del sistema: ciérralo y reinícialo a mano
+the device is not shared by the server	el servidor no comparte el dispositivo
+{} is not {}	{} no es {}
+a scanner	un escáner
+a printer	una impresora
+no print queue set for the device	no hay cola de impresión configurada para el dispositivo
+print queue not read: {}	cola de impresión no leída: {}
+invalid print settings: {}	ajustes de impresión no válidos: {}
+this print is no longer there	esta impresión ya no está
+invalid colour data	datos de color no válidos
+the printer is with another PC	la impresora está en otro PC
+invalid printer data	datos de impresora no válidos
+the job is no longer in the queue	el trabajo ya no está en la cola
+the job belongs to another workstation: it can only be deleted when it is stuck	el trabajo es de otro equipo: solo se puede eliminar cuando está atascado
+the system did not delete the job: {}	el sistema no eliminó el trabajo: {}
+the printer is lent in physical USB: the queue restarts when it comes back to the server	la impresora está prestada como USB físico: la cola sigue cuando vuelva al servidor
+the queue is not stuck	la cola no está atascada
+queue resumed	cola reanudada
+queue not resumed: {}	cola no reanudada: {}
+removed the document stuck “deleting” (print service restarted)	quitado el documento atascado «eliminándose» (servicio de impresión reiniciado)
+removed {} documents stuck “deleting” (print service restarted)	quitados {} documentos atascados «eliminándose» (servicio de impresión reiniciado)
+jobs “deleting” not removed: {}	trabajos «eliminándose» no quitados: {}
+“{}” sent to print again	«{}» enviado a imprimir de nuevo
+“{}” not sent again: {}	«{}» no se volvió a enviar: {}
+the printer needs attention, or delete it	la impresora necesita atención, o elimínalo
+file no longer available	archivo ya no disponible
 ports go from 1024 to 65535	los puertos van de 1024 a 65535
 each TCP port must differ from the others (and from 3240)	cada puerto TCP debe ser distinto de los demás (y del 3240)
 7342 is used by search replies: pick another one	el 7342 sirve para las respuestas de la búsqueda: elige otro
@@ -1178,24 +1201,24 @@ serial port	puerto serie
 network	red
 Multifunction	Multifunción
 Smart card reader	Lector de tarjetas inteligentes
-🎹 MIDI	🎹 MIDI
-✏️ Drawing tablet	✏️ Tableta gráfica
-🎛 Macro keypad	🎛 Teclado de macros
-🏷 Barcode reader	🏷 Lector de códigos
-🔋 UPS	🔋 SAI
-🎮 Controller	🎮 Mando
-🏎 Wheel/sim gear	🏎 Volante/simulador
-🥽 VR	🥽 VR
-🧱 3D printer	🧱 Impresora 3D
-🔦 Laser	🔦 Láser
-🛠 CNC	🛠 CNC
-🔌 Serial port	🔌 Puerto serie
-🔑 License key	🔑 Llave de licencia
+Tools	Herramientas
+MIDI	MIDI
+Drawing tablet	Tableta gráfica
+Macro keypad	Teclado de macros
+Barcode reader	Lector de códigos de barras
+UPS	SAI
+Controller	Mando
+Wheel/sim gear	Volante/simulador
+VR	VR
+3D printer	Impresora 3D
+Laser	Láser
+CNC	CNC
+Serial port	Puerto serie
+License key	Llave de licencia
 Automatic	Automático
 Standard	Normal
 Always ready (gaming, MIDI, tablets)	Siempre listo (juegos, MIDI, tabletas)
 Long jobs	Trabajos largos
-License key	Llave de licencia
 Always ready: not released for inactivity; no USB suspend on a Linux server.	Siempre listo: no se libera por inactividad; sin suspensión USB en servidores Linux.
 Long jobs: while data flows the job is not interrupted (up to 48 hours).	Trabajos largos: mientras pasen datos, el trabajo no se interrumpe (hasta 48 horas).
 License key: one PC at a time over physical USB; it is never released for inactivity, and it is handed over only after at least 5 minutes’ notice.	Llave de licencia: un PC a la vez por USB físico; nunca se libera por inactividad y solo pasa a otro tras un aviso de al menos 5 minutos.
@@ -1598,7 +1621,7 @@ Long job: while data flows it is not taken from this PC. In your program (LightB
 Scan…	Escanear…
 Print photo…	Imprimir foto…
 Photos dropped into a folder on this PC are printed automatically	Las fotos que dejes en una carpeta de este PC se imprimen solas
-Automatic printing…	Impresión automática…
+From a folder…	Desde carpeta…
 Automatic printing on	Impresión automática activada
 Watch live	Ver en directo
 Stop virtual webcam	Detener webcam virtual
@@ -1640,7 +1663,7 @@ Remove from the list	Quitar de la lista
 On the server	En el servidor
 Settings…	Ajustes…
 The device settings on the server, valid for everyone	Los ajustes del dispositivo en el servidor, válidos para todos
-📱 phone or tablet	📱 móvil o tableta
+phone or tablet	móvil o tableta
 Blocked: clients cannot use it	Bloqueado: los equipos no pueden usarlo
 Unblocked and shared	Desbloqueado y compartido
 Take the whole {} on this PC? Other clients cannot use it until you give it back.	¿Tomar {} entero en este PC? Los demás equipos no podrán usarlo hasta que lo devuelvas.
@@ -1937,7 +1960,6 @@ Choose the recipient first	Elige primero el destinatario
 Uploading {} to the server…	Subiendo {} al servidor…
 Server's internet	Internet del servidor
 Internet connection and Wi‑Fi of {}, shared with clients	Conexión a Internet y Wi‑Fi de {}, compartidos con los equipos
-Tools	Herramientas
 Status	Estado
 Server Wi‑Fi adapters	Adaptadores Wi‑Fi del servidor
 Available networks	Redes disponibles
@@ -1970,7 +1992,7 @@ Network settings restored	Ajustes de red restablecidos
 Connected to “{}”	Conectado a «{}»
 No Wi‑Fi adapter on the server: it uses its wired connection.	No hay adaptador Wi‑Fi en el servidor: usa su conexión por cable.
 Disconnect the server Wi‑Fi? If it is its only connection, clients lose the internet.	¿Desconectar el Wi‑Fi del servidor? Si es su única conexión, los equipos se quedan sin Internet.
-🔒 secured	🔒 protegida
+secured	protegida
 open	abierta
 Known	Conocida
 No networks found. Press “Scan networks”.	No se han encontrado redes. Pulsa «Buscar redes».
@@ -2152,6 +2174,7 @@ Restart the service	Reiniciar el servicio
 Some saved settings apply from the next service restart.	Algunos ajustes guardados se aplicarán en el próximo reinicio del servicio.
 Restart now	Reiniciar ahora
 Network addresses	Direcciones de red
+1 client connected	1 cliente conectado
 clients connected	equipos conectados
 Clients can change the device settings	Los equipos pueden cambiar los ajustes de los dispositivos
 Virtual screen for hidden programs	Pantalla virtual para los programas ocultos
@@ -4032,14 +4055,12 @@ Label printer	Impresora de etiquetas
 Receipt printer	Impresora de tickets
 Card printer	Impresora de tarjetas
 Workshop	Taller
-3D printer	Impresora 3D
 Laser engraver	Grabadora láser
 CNC mill	Fresadora CNC
 Serial port, Arduino	Puerto serie, Arduino
 Document scanner	Escáner de documentos
 Film scanner	Escáner de película
 Overhead scanner	Escáner cenital
-Barcode reader	Lector de códigos de barras
 Photo and video	Foto y vídeo
 Mirrorless camera	Cámara sin espejo
 Action camera	Cámara de acción
@@ -4064,8 +4085,6 @@ Mixer	Mesa de mezclas
 MIDI keyboard or instrument	Teclado o instrumento MIDI
 Mice, keyboards and gaming	Ratones, teclados y juegos
 Mouse	Ratón
-Drawing tablet	Tableta gráfica
-Macro keypad	Teclado de macros
 Presentation remote	Mando para presentaciones
 Game controller	Mando de juego
 Wheel, pedals or joystick	Volante, pedales o joystick
@@ -4080,7 +4099,6 @@ Security key (FIDO)	Llave de seguridad (FIDO)
 Other	Otros
 Phone or tablet	Teléfono o tableta
 Colour calibrator	Calibrador de color
-UPS	SAI
 Docking station	Base de conexión
 USB hub	Concentrador USB
 Detected	Detectado

@@ -681,7 +681,7 @@ async function printStudio(d, files = [], { preset = '', from = '', chart = fals
   $('#st-go').onclick = async () => {
     if (sending) return; sending = true; $('#st-go').disabled = true; if (!testing) remember();
     const copies = Math.max(1, Math.min(99, +el.copies.value || 1)); const cache = new Map(); const total = sheets.length + direct.length; let n = 0;
-    const send = (blob, name, fit, media, times = copies) => srv(`/devices/${enc(d.key)}/print?client=${enc(S.me.name)}&name=${enc(name)}${chart ? '&stay=1' : ''}&settings=${enc(JSON.stringify({ copies: times, media: media || o.paper.name || null, fit, ...(chart || testing ? { color_fix: false } : paperIs && paperIs.fix ? { color_fix: $('#st-corr input').checked } : {}) }))}`, { method: 'POST', body: blob, headers: { 'content-type': 'application/octet-stream' } });
+    const send = (blob, name, fit, media, times = copies) => sendPrint(d.key, name, { copies: times, media: media || o.paper.name || null, fit, ...(chart || testing ? { color_fix: false } : paperIs && paperIs.fix ? { color_fix: $('#st-corr input').checked } : {}) }, blob, !!chart);
     try {
       await paperSoon;
       if (twoUp() && sheets.length * copies > 1) {

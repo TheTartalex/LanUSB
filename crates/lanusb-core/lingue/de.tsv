@@ -72,10 +72,11 @@ repair tried recently	Reparatur wurde kürzlich versucht
 installer not included in this copy of LanUSB	Installationsprogramm in dieser LanUSB-Kopie nicht enthalten
 connection to {}/{} not found after attach	Verbindung zu {}/{} nach dem Anbinden nicht gefunden
 USB device {}	USB-Gerät {}
-command `{}` not found or cannot be run: {}	Befehl `{}` nicht gefunden oder nicht ausführbar: {}
-command `{}` failed (code {}): {}	Befehl `{}` fehlgeschlagen (Code {}): {}
-unexpected answer from `{}`: {}	unerwartete Antwort von `{}`: {}
+unexpected answer from “{}”: {}	unerwartete Antwort von „{}“: {}
 device {} not found	Gerät {} nicht gefunden
+the program “{}” is missing on this PC	das Programm „{}“ fehlt auf diesem PC
+“{}” does not start: {}	„{}“ startet nicht: {}
+“{}” failed{}{}	„{}“ fehlgeschlagen{}{}
 no answer after {} s	keine Antwort nach {} s
 USB keyboard	USB-Tastatur
 Windows Fax and Scan	Windows-Fax und -Scan
@@ -93,6 +94,7 @@ USB class of the device	USB-Klasse des Geräts
 no clue: generic type	kein Hinweis: allgemeiner Typ
 chosen by the user	vom Benutzer gewählt
 the print service (CUPS) is not installed or not running	der Druckdienst (CUPS) ist nicht installiert oder läuft nicht
+the print service (CUPS) is off	der Druckdienst (CUPS) ist aus
 invalid key	ungültiger Schlüssel
 waiting for approval	wartet auf Genehmigung
 the key does not match the identifier	der Schlüssel passt nicht zur Kennung
@@ -120,6 +122,27 @@ Network	Netzwerk
 Physical USB	Physisches USB
 Shared	Freigegeben
 Not shared	Nicht freigegeben
+it is in use by another program	wird von einem anderen Programm verwendet
+the device is not connected or not ready	das Gerät ist nicht angeschlossen oder nicht bereit
+the device does not respond: try unplugging and replugging it	das Gerät antwortet nicht: bitte aus- und wieder einstecken
+the network folder cannot be reached	der Netzwerkordner ist nicht erreichbar
+wrong user name or password	falscher Benutzername oder falsches Passwort
+the Windows print service is stopped	der Windows-Druckdienst ist angehalten
+the printer is no longer in Windows	der Drucker ist in Windows nicht mehr vorhanden
+nobody answers: the program or service is off	niemand antwortet: Programm oder Dienst ist aus
+the connection was interrupted	die Verbindung wurde unterbrochen
+no answer in time	keine rechtzeitige Antwort
+cannot be reached: PC off or network disconnected	nicht erreichbar: PC aus oder Netzwerk getrennt
+the port is already used by another program	der Port wird schon von einem anderen Programm verwendet
+this address no longer belongs to this PC	diese Adresse gehört nicht mehr zu diesem PC
+not there: moved, deleted or disconnected	nicht vorhanden: verschoben, gelöscht oder getrennt
+permission is missing	die Berechtigung fehlt
+it already exists	ist schon vorhanden
+the disk is full: free up some space	der Datenträger ist voll: bitte Platz schaffen
+the disk is read-only	der Datenträger ist schreibgeschützt
+out of memory	Speicher voll
+ (error {})	 (Fehler {})
+ (code {})	 (Code {})
 1 print queued	1 Druck in der Warteschlange
 {} prints queued	{} Drucke in der Warteschlange
 in use (marked by hand)	in Benutzung (von Hand markiert)
@@ -268,7 +291,6 @@ this folder is already backed up to this disk	dieser Ordner wird bereits auf die
 Backups	Sicherungen
 _Versions	_Versionen
 it changed while being copied	sie hat sich während des Kopierens geändert
-the disk is read-only	der Datenträger ist schreibgeschützt
 the disk of this backup is not on the server	der Datenträger dieser Sicherung ist nicht am Server
 Backup stopped	Sicherung angehalten
 {} has not been backed up for {} days: {}	{} wurde seit {} Tagen nicht gesichert: {}
@@ -619,6 +641,7 @@ Wi‑Fi profile refused by Windows (error {}, reason {})	WLAN-Profil von Windows
 connection failed: wrong password or network too far?	Verbindung fehlgeschlagen: falsches Passwort oder Netz zu weit entfernt?
 Wi‑Fi management not yet available on this system	WLAN-Verwaltung auf diesem System noch nicht verfügbar
 file not saved: {}	Datei nicht gespeichert: {}
+the server restarted while it was printing: check whether it came out, and send it again if not	der Server wurde während des Drucks neu gestartet: Prüfen Sie, ob das Bild herausgekommen ist, und senden Sie es sonst noch einmal
 Preview	Vorschau
 Separate photos {} dpi	Einzelne Fotos {} dpi
 this server is missing the device's print queue (settings → print queue)	auf diesem Server fehlt die Druckwarteschlange des Geräts (Einstellungen → Druckwarteschlange)
@@ -905,32 +928,6 @@ nobody is signed in to Windows on the server: a signed-in user is needed to show
 updates not active on this PC	Updates auf diesem PC nicht aktiv
 package not available	Paket nicht verfügbar
 the settings backup failed: not changing version	die Sicherung der Einstellungen ist fehlgeschlagen: Version wird nicht gewechselt
-the device is not shared by the server	das Gerät ist vom Server nicht freigegeben
-{} is not {}	{} ist nicht {}
-a scanner	ein Scanner
-a printer	ein Drucker
-no print queue set for the device	keine Druckwarteschlange für das Gerät eingestellt
-print queue not read: {}	Druckwarteschlange nicht gelesen: {}
-invalid print settings: {}	ungültige Druckeinstellungen: {}
-this print is no longer there	dieser Druck ist nicht mehr vorhanden
-invalid colour data	ungültige Farbdaten
-the printer is with another PC	der Drucker ist bei einem anderen PC
-invalid printer data	ungültige Druckerdaten
-the job is no longer in the queue	der Auftrag ist nicht mehr in der Warteschlange
-the job belongs to another workstation: it can only be deleted when it is stuck	der Auftrag gehört einem anderen Client: Er kann nur gelöscht werden, wenn er feststeckt
-server operator	Bediener am Server
-the system did not delete the job: {}	das System hat den Auftrag nicht gelöscht: {}
-the printer is lent in physical USB: the queue restarts when it comes back to the server	der Drucker ist als physisches USB verliehen: Die Warteschlange läuft weiter, wenn er zum Server zurückkehrt
-the queue is not stuck	die Warteschlange hängt nicht
-queue resumed	Warteschlange fortgesetzt
-queue not resumed: {}	Warteschlange nicht fortgesetzt: {}
-removed the document stuck “deleting” (print service restarted)	das beim Löschen hängengebliebene Dokument wurde entfernt (Druckdienst neu gestartet)
-removed {} documents stuck “deleting” (print service restarted)	{} beim Löschen hängengebliebene Dokumente entfernt (Druckdienst neu gestartet)
-jobs “deleting” not removed: {}	hängengebliebene Löschaufträge nicht entfernt: {}
-“{}” sent to print again	„{}“ erneut zum Druck gesendet
-“{}” not sent again: {}	„{}“ nicht erneut gesendet: {}
-the printer needs attention, or delete it	der Drucker braucht einen Eingriff, oder löschen Sie den Auftrag
-file no longer available	Datei nicht mehr verfügbar
 "Print Pictures" is a Windows feature: the server is not a Windows PC	„Bilder drucken“ ist eine Windows-Funktion: Der Server ist kein Windows-PC
 file not found in the exchange folder	Datei im Austauschordner nicht gefunden
 Print Pictures	Bilder drucken
@@ -947,6 +944,7 @@ path not found	Pfad nicht gefunden
 another restart is already running	es läuft bereits ein anderer Neustart
 this client cannot use the device	dieser Client darf das Gerät nicht nutzen
 {} is using it: release it first	{} nutzt es gerade: zuerst freigeben
+server operator	Bediener am Server
 not a shared serial port	kein freigegebener serieller Port
 {} is using it as physical USB	{} nutzt es als physisches USB
 the server does not see the serial port: the board driver is missing, or it was just plugged in	der Server sieht den seriellen Port nicht: Der Treiber der Platine fehlt oder sie wurde gerade angeschlossen
@@ -1015,11 +1013,37 @@ recipient missing	Empfänger fehlt
 this workstation is not allowed for the server's Wi‑Fi adapter	dieser Client darf den WLAN-Adapter des Servers nicht nutzen
 the server does not share its connection: share the Wi‑Fi adapter or turn on “Share internet with clients” on the server, in Tools → Internet	der Server teilt seine Verbindung nicht: den WLAN-Adapter freigeben oder am Server unter Werkzeuge → Internet „Internet mit Clients teilen“ einschalten
 can only be changed on the server	nur am Server änderbar
+less than a minute	weniger als einer Minute
 invalid VPN network: {}	ungültiges VPN-Netz: {}
 Virtual screen: Windows did not accept the change ({})	Virtueller Bildschirm: Windows hat die Änderung nicht angenommen ({})
 choose what to save	wählen, was gespeichert werden soll
 this server cannot be stopped from here	dieser Server kann von hier nicht gestoppt werden
 this server is not the system service: close and restart it by hand	dieser Server ist nicht der Systemdienst: von Hand schließen und neu starten
+the device is not shared by the server	das Gerät ist vom Server nicht freigegeben
+{} is not {}	{} ist nicht {}
+a scanner	ein Scanner
+a printer	ein Drucker
+no print queue set for the device	keine Druckwarteschlange für das Gerät eingestellt
+print queue not read: {}	Druckwarteschlange nicht gelesen: {}
+invalid print settings: {}	ungültige Druckeinstellungen: {}
+this print is no longer there	dieser Druck ist nicht mehr vorhanden
+invalid colour data	ungültige Farbdaten
+the printer is with another PC	der Drucker ist bei einem anderen PC
+invalid printer data	ungültige Druckerdaten
+the job is no longer in the queue	der Auftrag ist nicht mehr in der Warteschlange
+the job belongs to another workstation: it can only be deleted when it is stuck	der Auftrag gehört einem anderen Client: Er kann nur gelöscht werden, wenn er feststeckt
+the system did not delete the job: {}	das System hat den Auftrag nicht gelöscht: {}
+the printer is lent in physical USB: the queue restarts when it comes back to the server	der Drucker ist als physisches USB verliehen: Die Warteschlange läuft weiter, wenn er zum Server zurückkehrt
+the queue is not stuck	die Warteschlange hängt nicht
+queue resumed	Warteschlange fortgesetzt
+queue not resumed: {}	Warteschlange nicht fortgesetzt: {}
+removed the document stuck “deleting” (print service restarted)	das beim Löschen hängengebliebene Dokument wurde entfernt (Druckdienst neu gestartet)
+removed {} documents stuck “deleting” (print service restarted)	{} beim Löschen hängengebliebene Dokumente entfernt (Druckdienst neu gestartet)
+jobs “deleting” not removed: {}	hängengebliebene Löschaufträge nicht entfernt: {}
+“{}” sent to print again	„{}“ erneut zum Druck gesendet
+“{}” not sent again: {}	„{}“ nicht erneut gesendet: {}
+the printer needs attention, or delete it	der Drucker braucht einen Eingriff, oder löschen Sie den Auftrag
+file no longer available	Datei nicht mehr verfügbar
 ports go from 1024 to 65535	Ports gehen von 1024 bis 65535
 each TCP port must differ from the others (and from 3240)	jeder TCP-Port muss sich von den anderen (und von 3240) unterscheiden
 7342 is used by search replies: pick another one	7342 wird für Suchantworten genutzt: einen anderen wählen
@@ -1174,22 +1198,22 @@ serial port	serielle Schnittstelle
 network	Netzwerk
 Multifunction	Multifunktionsgerät
 Smart card reader	Smartcard-Leser
-🎹 MIDI	🎹 MIDI
-✏️ Drawing tablet	✏️ Grafiktablett
-🎛 Macro keypad	🎛 Makrotastatur
-🏷 Barcode reader	🏷 Barcodeleser
-🔋 UPS	🔋 USV
-📡 Radio	📡 Funk
-🏎 Wheel/sim gear	🏎 Lenkrad/Simulator
-🥽 VR	🥽 VR
-🧱 3D printer	🧱 3D-Drucker
-🛠 CNC	🛠 CNC
-🔌 Serial port	🔌 Serielle Schnittstelle
-🔑 License key	🔑 Lizenz-Dongle
+Tools	Werkzeuge
+MIDI	MIDI
+Drawing tablet	Grafiktablett
+Macro keypad	Makro-Tastenfeld
+Barcode reader	Barcode-Leser
+UPS	USV
+Radio	Funk
+Wheel/sim gear	Lenkrad/Simulator
+VR	VR
+3D printer	3D-Drucker
+CNC	CNC
+Serial port	Serieller Port
+License key	Lizenz-Dongle
 Automatic	Automatisch
 Always ready (gaming, MIDI, tablets)	Immer bereit (Gaming, MIDI, Tablets)
 Long jobs	Lange Aufträge
-License key	Lizenz-Dongle
 Always ready: not released for inactivity; no USB suspend on a Linux server.	Immer bereit: wird bei Inaktivität nicht freigegeben; kein USB-Ruhezustand auf Linux-Servern.
 Long jobs: while data flows the job is not interrupted (up to 48 hours).	Lange Aufträge: Solange Daten fließen, wird der Auftrag nicht unterbrochen (bis zu 48 Stunden).
 License key: one PC at a time over physical USB; it is never released for inactivity, and it is handed over only after at least 5 minutes’ notice.	Lizenz-Dongle: immer nur ein PC über physisches USB; wird bei Inaktivität nie freigegeben und erst nach mindestens 5 Minuten Vorankündigung weitergegeben.
@@ -1592,7 +1616,7 @@ Long job: while data flows it is not taken from this PC. In your program (LightB
 Scan…	Scannen…
 Print photo…	Foto drucken…
 Photos dropped into a folder on this PC are printed automatically	In einen Ordner auf diesem PC gelegte Fotos werden automatisch gedruckt
-Automatic printing…	Automatisch drucken…
+From a folder…	Aus Ordner…
 Automatic printing on	Automatischer Druck ein
 Watch live	Live ansehen
 Stop virtual webcam	Virtuelle Webcam stoppen
@@ -1634,7 +1658,7 @@ Remove from the list	Aus der Liste entfernen
 On the server	Am Server
 Settings…	Einstellungen…
 The device settings on the server, valid for everyone	Die Geräteeinstellungen am Server, gültig für alle
-📱 phone or tablet	📱 Handy oder Tablet
+phone or tablet	Handy oder Tablet
 Blocked: clients cannot use it	Gesperrt: Clients können es nicht verwenden
 Unblocked and shared	Entsperrt und freigegeben
 Take the whole {} on this PC? Other clients cannot use it until you give it back.	{} ganz auf diesen PC übernehmen? Andere Clients können es erst wieder verwenden, wenn Sie es zurückgeben.
@@ -1929,7 +1953,6 @@ Choose the recipient first	Zuerst den Empfänger wählen
 Uploading {} to the server…	{} wird auf den Server hochgeladen…
 Server's internet	Internet des Servers
 Internet connection and Wi‑Fi of {}, shared with clients	Internetverbindung und WLAN von {}, für die Clients freigegeben
-Tools	Werkzeuge
 Server Wi‑Fi adapters	WLAN-Adapter des Servers
 Available networks	Verfügbare Netzwerke
 Scan networks	Netzwerke suchen
@@ -1961,7 +1984,7 @@ Network settings restored	Netzwerkeinstellungen wiederhergestellt
 Connected to “{}”	Verbunden mit „{}“
 No Wi‑Fi adapter on the server: it uses its wired connection.	Kein WLAN-Adapter am Server: Er nutzt seine Kabelverbindung.
 Disconnect the server Wi‑Fi? If it is its only connection, clients lose the internet.	WLAN des Servers trennen? Wenn es seine einzige Verbindung ist, haben die Clients kein Internet mehr.
-🔒 secured	🔒 gesichert
+secured	gesichert
 open	offen
 Known	Bekannt
 No networks found. Press “Scan networks”.	Keine Netzwerke gefunden. Auf „Netzwerke suchen“ klicken.
@@ -2139,6 +2162,7 @@ Restart the service	Dienst neu starten
 Some saved settings apply from the next service restart.	Einige gespeicherte Einstellungen gelten erst nach dem nächsten Neustart des Dienstes.
 Restart now	Jetzt neu starten
 Network addresses	Netzwerkadressen
+1 client connected	1 Client verbunden
 clients connected	Clients verbunden
 Clients can change the device settings	Clients dürfen die Geräteeinstellungen ändern
 Virtual screen for hidden programs	Virtueller Bildschirm für verborgene Programme
@@ -4011,14 +4035,12 @@ Label printer	Etikettendrucker
 Receipt printer	Bondrucker
 Card printer	Kartendrucker
 Workshop	Werkstatt
-3D printer	3D-Drucker
 Laser engraver	Lasergravierer
 CNC mill	CNC-Fräse
 Serial port, Arduino	Serielle Schnittstelle, Arduino
 Document scanner	Dokumentenscanner
 Film scanner	Filmscanner
 Overhead scanner	Buchscanner von oben
-Barcode reader	Barcode-Leser
 Photo and video	Foto und Video
 Mirrorless camera	Spiegellose Kamera
 Action camera	Actionkamera
@@ -4042,8 +4064,6 @@ Mixer	Mischpult
 MIDI keyboard or instrument	MIDI-Keyboard oder -Instrument
 Mice, keyboards and gaming	Mäuse, Tastaturen und Gaming
 Mouse	Maus
-Drawing tablet	Grafiktablett
-Macro keypad	Makro-Tastenfeld
 Presentation remote	Presenter
 Game controller	Gamecontroller
 Wheel, pedals or joystick	Lenkrad, Pedale oder Joystick
@@ -4058,7 +4078,6 @@ Security key (FIDO)	Sicherheitsschlüssel (FIDO)
 Other	Sonstiges
 Phone or tablet	Telefon oder Tablet
 Colour calibrator	Farbkalibrierer
-UPS	USV
 Docking station	Dockingstation
 USB hub	USB-Hub
 Detected	Erkannt

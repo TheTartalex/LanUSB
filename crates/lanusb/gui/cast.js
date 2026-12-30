@@ -4,7 +4,7 @@
 async function pageCast(main, _arg, alive) {
   if (!(await ensureConnected())) return needServer(main);
   const old = !(await features()).includes('cast'); if (!alive()) return;
-  main.innerHTML = `<div class="head"><div><h1>${L('Programmi sul telefono', 'Programs on the phone')}</h1><p class="sub">${L('I telefoni e i tablet autorizzati guardano dal vivo la finestra dei programmi che scegli qui. Non possono toccare niente.', 'Authorised phones and tablets watch live the window of the programs you choose here. They cannot touch anything.')}</p></div><div class="actions"><a class="btn" href="#/strumenti">${L('Strumenti', 'Tools')}</a></div></div><div id="cast"></div>`;
+  main.innerHTML = `<div class="head"><div>${toKit()}<h1>${L('Programmi sul telefono', 'Programs on the phone')}</h1><p class="sub">${L('I telefoni e i tablet autorizzati guardano dal vivo la finestra dei programmi che scegli qui. Non possono toccare niente.', 'Authorised phones and tablets watch live the window of the programs you choose here. They cannot touch anything.')}</p></div></div><div id="cast"></div>`;
   const box = $('#cast');
   if (old) { box.innerHTML = `<div class="empty">${L('Il server va aggiornato alla 0.4.9 per questa funzione.', 'The server needs version 0.4.9 for this.')}</div>`; return; }
   let r = await call('/api/cast', { fresh: true }), st = r.settings, shown = ''; if (!alive()) return;

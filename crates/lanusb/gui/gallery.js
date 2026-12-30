@@ -18,9 +18,9 @@ function gallery(box, o) {
   const files = o.entries.filter((f) => !f.dir), shots = files.filter((f) => isPhoto(f.name) || previewKind(f.name) === 'video');
   const cell = (f, i) => {
     const on = o.sel.has(f.name);
-    if (f.dir) return `<div class="ph dir"><button type="button" class="ph-b" data-dir="${esc(f.name)}" title="${esc(f.name)}"><span class="ph-i">📁</span></button><div class="ph-n" title="${esc(f.name)}">${esc(f.name)}</div></div>`;
+    if (f.dir) return `<div class="ph dir"><button type="button" class="ph-b" data-dir="${esc(f.name)}" title="${esc(f.name)}"><span class="ph-i">${gl('folder')}</span></button><div class="ph-n" title="${esc(f.name)}">${esc(f.name)}</div></div>`;
     const ext = extOf(f.name).toUpperCase();
-    return `<div class="ph ${on ? 'on' : ''}" style="--i:${Math.min(i, 24)}"><button type="button" class="ph-b" data-f="${esc(f.name)}" title="${esc(f.name)} · ${size(f.size)}"><span class="ph-i">${isRaw(f.name) ? '📷' : fileIcon(f.name)}</span>${isPhoto(f.name) ? '<img alt="" decoding="async" hidden>' : ''}${isRaw(f.name) || !isPhoto(f.name) ? `<i class="ph-x">${esc(ext)}</i>` : ''}</button>
+    return `<div class="ph ${on ? 'on' : ''}" style="--i:${Math.min(i, 24)}"><button type="button" class="ph-b" data-f="${esc(f.name)}" title="${esc(f.name)} · ${size(f.size)}"><span class="ph-i">${isRaw(f.name) ? gl('still_camera') : fileIcon(f.name)}</span>${isPhoto(f.name) ? '<img alt="" decoding="async" hidden>' : ''}${isRaw(f.name) || !isPhoto(f.name) ? `<i class="ph-x">${esc(ext)}</i>` : ''}</button>
       <label class="ph-c" title="${L('Scegli (con Maiusc: tutte quelle in mezzo)', 'Select (with Shift: everything in between)')}"><input type="checkbox" data-sel="${esc(f.name)}" ${on ? 'checked' : ''} aria-label="${esc(f.name)}"></label><div class="ph-n" title="${esc(f.name)}">${esc(f.name)}</div></div>`;
   };
   box.innerHTML = `<div class="gal">${o.entries.map(cell).join('')}</div>`;
@@ -121,7 +121,7 @@ async function printFromDisk(photos, o) {
   if (!list.length) { toast(L('Nessuna stampante in AutoShare su questo server', 'No AutoShare printer on this server'), true); return; }
   let d = list[0];
   if (list.length > 1) {
-    const k = await dialog(`<h3>${L('Con quale stampante?', 'With which printer?')}</h3><div class="pickp">${list.map((x, i) => `<button class="btn" value="${i + 1}">🖨️ <b>${esc(x.name)}</b><small>${esc(x.printer_queue || '')}</small></button>`).join('')}</div>`);
+    const k = await dialog(`<h3>${L('Con quale stampante?', 'With which printer?')}</h3><div class="pickp">${list.map((x, i) => `<button class="btn" value="${i + 1}">${gl('printer')}<b>${esc(x.name)}</b><small>${esc(x.printer_queue || '')}</small></button>`).join('')}</div>`);
     if (!k) return;
     d = list[+k - 1];
   }

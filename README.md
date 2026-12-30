@@ -49,6 +49,7 @@ consente.
 - [Stampanti 3D, laser e CNC](docs/STAMPANTI_3D_LASER.md)
 - [Homelab: installazione in una riga, API di automazione e MCP](docs/HOMELAB.md)
 - [Telefoni e tablet: pagina web con file condivisi, webcam e microfono del telefono](docs/TELEFONI.md)
+- [Windows, Debian e macOS: differenze, stati delle stampanti, errori](docs/SISTEMI.md)
 - [Pacchetto dei log di tutti i PC e invio automatico](docs/LOG.md)
 - [Licenze dei componenti e permessi](docs/LICENZE.md)
 
@@ -246,7 +247,7 @@ velocità USB del dispositivo e, alla caduta, i messaggi del kernel («dal
 kernel: …»). Una webcam USB 3 che manda immagini non compresse può superare
 da sola la rete gigabit: in USB fisico conviene una porta o un cavo USB 2.
 **Stampa automatica da una cartella**: per ogni stampante AutoShare si
-sceglie una cartella del client («Stampa automatica…»), con copie e preset.
+sceglie una cartella del client («Da cartella…» sulla scheda), con copie e preset.
 Le foto lasciate lì si stampano da sole, in ordine, e passano in «Stampate»;
 quelle rifiutate o fallite in «Non stampate». Si accende solo su una cartella
 senza foto; con il server spento le foto aspettano.

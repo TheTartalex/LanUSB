@@ -35,6 +35,7 @@ pub mod media;
 pub mod abr;
 pub mod bitstream;
 pub mod model;
+pub mod plain;
 pub mod policy;
 pub mod power;
 pub mod probe;

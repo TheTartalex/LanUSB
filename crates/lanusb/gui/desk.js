@@ -3,7 +3,7 @@
 
 async function pageDesk(main, _arg, alive) {
   if (!(await ensureConnected())) return needServer(main);
-  main.innerHTML = `<div class="head"><div><h1>${L('Un mouse e una tastiera per più PC', 'One mouse and keyboard for several PCs')}</h1><p class="sub">${L('Il puntatore passa da un PC all’altro oltrepassando il bordo dello schermo.', 'The pointer moves from one PC to the next by crossing the screen edge.')}</p></div><div class="actions"><a class="btn" href="#/strumenti">${L('Strumenti', 'Tools')}</a></div></div><div id="dk2"></div>`;
+  main.innerHTML = `<div class="head"><div>${toKit()}<h1>${L('Un mouse e una tastiera per più PC', 'One mouse and keyboard for several PCs')}</h1><p class="sub">${L('Il puntatore passa da un PC all’altro oltrepassando il bordo dello schermo.', 'The pointer moves from one PC to the next by crossing the screen edge.')}</p></div></div><div id="dk2"></div>`;
   await deskBox($('#dk2'), alive); if (alive() && !$('#dk2').innerHTML.trim()) $('#dk2').innerHTML = `<div class="empty">${L('Il server va aggiornato per questa funzione.', 'The server needs an update for this.')}</div>`;
 }
 

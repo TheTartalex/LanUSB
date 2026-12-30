@@ -130,6 +130,18 @@ impl<S> JobBook<S> {
         id
     }
 
+    /// Un lavoro ritrovato dopo un riavvio, con il suo numero di prima. Con
+    /// `lost` non torna in coda: resta in elenco come non riuscito.
+    pub fn restore(&mut self, id: JobId, client: &str, priority: Priority, spec: S, lost: Option<String>, now: Millis) {
+        let new = self.submit(client, priority, false, false, spec, now);
+        if let Some(j) = self.jobs.iter_mut().find(|j| j.id == new) {
+            j.id = id;
+            if let Some(error) = lost {
+                (j.state, j.finished) = (JobState::Failed { error }, Some(now));
+            }
+        }
+    }
+
     /// Toglie un lavoro in attesa per darlo a un'altra coda ([`Self::put`]).
     pub fn take(&mut self, id: JobId) -> Option<Job<S>> {
         let i = self.jobs.iter().position(|j| j.id == id && j.state == JobState::Queued)?;

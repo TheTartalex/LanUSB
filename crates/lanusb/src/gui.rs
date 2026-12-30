@@ -869,7 +869,7 @@ async fn bye(State(g): State<Arc<Gui>>, Query(q): Query<WindowQuery>) -> StatusC
 }
 
 fn fail(code: StatusCode, e: impl std::fmt::Display) -> Response {
-    (code, Json(serde_json::json!({ "error": e.to_string() }))).into_response()
+    (code, Json(serde_json::json!({ "error": lanusb_core::plain::text(&e.to_string()) }))).into_response()
 }
 
 async fn state(State(g): State<Arc<Gui>>) -> Json<serde_json::Value> {
