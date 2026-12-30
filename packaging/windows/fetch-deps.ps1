@@ -43,8 +43,10 @@ Copy-Item $f (Join-Path $Out 'usbip-win2.exe')
 
 # ffmpeg: build LGPL (codificatori del chip video NVENC/QSV/AMF/MF, niente x264/x265 GPL), solo ffmpeg.exe.
 $plat = if ($Arch -eq 'arm64') { 'winarm64' } else { 'win64' }
-$re = "^ffmpeg-(n[0-9.]+|master)-latest-$plat-lgpl(-[0-9.]+)?\.zip$"
-try { $f = Get-Asset 'FFmpeg-Builds/FFmpeg-Builds' $re 'latest' } catch { $f = Get-Asset 'BtbN/FFmpeg-Builds' $re 'latest' }
+# La release fissa «latest» non c'è più (dicembre 2026): si prende l'ultima con la
+# data, sempre dal ramo principale («N-numero-gcommit», prima «master-latest»).
+$re = "^ffmpeg-(master-latest|N-\d+-g[0-9a-f]+)-$plat-lgpl\.zip$"
+try { $f = Get-Asset 'FFmpeg-Builds/FFmpeg-Builds' $re } catch { $f = Get-Asset 'BtbN/FFmpeg-Builds' $re }
 Expand-Archive $f -DestinationPath (Join-Path $tmp 'ffmpeg') -Force
 $exe = Get-ChildItem (Join-Path $tmp 'ffmpeg') -Recurse -Filter ffmpeg.exe | Select-Object -First 1
 Copy-Item $exe.FullName (Join-Path $Out 'ffmpeg.exe')
