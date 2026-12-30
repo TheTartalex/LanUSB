@@ -214,7 +214,8 @@ pub fn parse_lnk(b: &[u8]) -> Option<(String, Vec<String>)> {
             at += 2 + n;
         }
     }
-    exe.to_lowercase().ends_with(".exe").then(|| (exe, words(&args)))
+    // C'è chi conta anche lo zero finale: con quello dentro il programma non parte.
+    exe.to_lowercase().ends_with(".exe").then(|| (exe, words(args.trim_end_matches('\0'))))
 }
 
 /// Parole di una riga di comando, con le virgolette.
@@ -349,6 +350,8 @@ mod tests {
             }
         }
         assert_eq!(parse_lnk(&lnk(r"C:\Manuali\guida.pdf", "", true)), None);
+        assert_eq!(parse_lnk(&lnk(p, "-k\0", true)), Some((p.to_string(), vec!["-k".to_string()])));
+        assert_eq!(parse_lnk(&lnk(p, "\0", true)), Some((p.to_string(), vec![])));
         assert_eq!(parse_lnk(b"non un collegamento"), None);
     }
 
