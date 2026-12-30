@@ -52,6 +52,7 @@ jobs:
       - run: node .github/scripts/modelli.js
       - run: node .github/scripts/gui-float.js
       - run: sh .github/scripts/check-encoding.sh
+      - run: node .github/scripts/sito-versione.js --prova
       - run: shellcheck -s sh scripts/install.sh packaging/repair.sh
   windows:
     runs-on: windows-latest
