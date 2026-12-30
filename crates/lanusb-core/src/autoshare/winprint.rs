@@ -553,7 +553,7 @@ mod ticket {
             unsafe { std::mem::transmute::<Ptr, unsafe extern "system" fn(Ptr, *mut u8, u32, *mut u32) -> i32>(self.slot(3))(self.0, b.as_mut_ptr(), size as u32, &mut n) };
             self.seek(0, 0);
             b.truncate(n as usize);
-            let wide = |le: bool| String::from_utf16_lossy(&b[2..].chunks_exact(2).map(|c| if le { u16::from_le_bytes([c[0], c[1]]) } else { u16::from_be_bytes([c[0], c[1]]) }).collect::<Vec<_>>());
+            let wide = |le: bool| String::from_utf16_lossy(&b[2..].as_chunks::<2>().0.iter().map(|c| if le { u16::from_le_bytes([c[0], c[1]]) } else { u16::from_be_bytes([c[0], c[1]]) }).collect::<Vec<_>>());
             match b.get(..2) {
                 Some([0xFF, 0xFE]) => wide(true),
                 Some([0xFE, 0xFF]) => wide(false),

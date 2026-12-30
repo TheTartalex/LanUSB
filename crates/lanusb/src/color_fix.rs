@@ -60,7 +60,7 @@ impl Lut {
         let part = (rgb.len() / 3).div_ceil(n).max(1 << 16) * 3;
         std::thread::scope(|s| {
             for c in rgb.chunks_mut(part) {
-                s.spawn(|| c.chunks_exact_mut(3).for_each(|p| p.copy_from_slice(&self.pixel([p[0], p[1], p[2]]))));
+                s.spawn(|| c.as_chunks_mut::<3>().0.iter_mut().for_each(|p| *p = self.pixel(*p)));
             }
         });
     }
@@ -97,9 +97,9 @@ fn png_file(from: &Path, to: &Path, lut: &Lut) -> Result<(), String> {
     let over = |v: u8, a: u8| (u32::from(v) * u32::from(a) + 255 * (255 - u32::from(a)) + 127).div_euclid(255) as u8;
     let mut rgb: Vec<u8> = match i.color_type {
         png::ColorType::Rgb => px,
-        png::ColorType::Rgba => px.chunks_exact(4).flat_map(|p| [over(p[0], p[3]), over(p[1], p[3]), over(p[2], p[3])]).collect(),
+        png::ColorType::Rgba => px.as_chunks::<4>().0.iter().flat_map(|p| [over(p[0], p[3]), over(p[1], p[3]), over(p[2], p[3])]).collect(),
         png::ColorType::Grayscale => px.iter().flat_map(|v| [*v; 3]).collect(),
-        png::ColorType::GrayscaleAlpha => px.chunks_exact(2).flat_map(|p| [over(p[0], p[1]); 3]).collect(),
+        png::ColorType::GrayscaleAlpha => px.as_chunks::<2>().0.iter().flat_map(|p| [over(p[0], p[1]); 3]).collect(),
         png::ColorType::Indexed => return Err("PNG a tavolozza".into()),
     };
     lut.apply(&mut rgb);

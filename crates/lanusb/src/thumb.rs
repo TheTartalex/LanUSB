@@ -256,7 +256,7 @@ impl Mark {
         let mut b = vec![0; r.output_buffer_size()?];
         r.next_frame(&mut b).ok()?;
         let m = |v: u8, a: u8| (u16::from(v) * u16::from(a) / 255) as u8;
-        let px = b.chunks_exact(4).map(|p| [m(p[0], p[3]), m(p[1], p[3]), m(p[2], p[3]), p[3]]).collect();
+        let px = b.as_chunks::<4>().0.iter().map(|p| [m(p[0], p[3]), m(p[1], p[3]), m(p[2], p[3]), p[3]]).collect();
         Some(Self { w, h, px })
     }
 
@@ -518,7 +518,7 @@ impl<B: Bytes> Tiff<B> {
             let Some(n) = self.b.at(ifd, 2).map(|b| self.u16(&b, 0) as usize).filter(|n| *n <= 512) else { continue };
             let Some(t) = self.b.at(ifd + 2, n * 12 + 4).or_else(|| self.b.at(ifd + 2, n * 12)) else { continue };
             let (mut off, mut len, mut strip, mut strip_len, mut comp) = (0, 0, 0, 0, 0);
-            for e in t.chunks_exact(12).take(n) {
+            for e in t.as_chunks::<12>().0.iter().take(n) {
                 let (tag, kind, count) = (self.u16(e, 0), self.u16(e, 2), self.u32(e, 4));
                 let v = if kind == 3 { self.u16(e, 8) } else { self.u32(e, 8) };
                 match tag {

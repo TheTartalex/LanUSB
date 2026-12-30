@@ -548,7 +548,7 @@ pub fn dib_to_png(b: &[u8]) -> Option<Vec<u8>> {
     let stride = (w * bytes).div_ceil(4) * 4;
     let px = b.get(start..start + stride.checked_mul(rows)?)?;
     let sh = |m: u32| if m == 0 { 0 } else { m.trailing_zeros() };
-    let alpha = alpha_mask == 0xff00_0000 && px.chunks_exact(4).any(|p| p[3] != 0);
+    let alpha = alpha_mask == 0xff00_0000 && px.as_chunks::<4>().0.iter().any(|p| p[3] != 0);
     let ch = if alpha { 4 } else { 3 };
     let mut out = Vec::with_capacity(w * rows * ch);
     for y in 0..rows {

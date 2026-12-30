@@ -237,7 +237,7 @@ pub fn prepare(file: &Path, fix: Option<&crate::color_fix::Lut>) -> Option<PathB
         _ => return None,
     };
     if let (Some(c), 3) = (&color, ch) {
-        px.chunks_exact_mut(3).for_each(|p| p.copy_from_slice(&c.pixel([p[0], p[1], p[2]])));
+        px.as_chunks_mut::<3>().0.iter_mut().for_each(|p| *p = c.pixel(*p));
     }
     // Una foto in bianco e nero diventa a colori: i grigi si correggono anche loro.
     let (mut px, ch, kind) = if fix.is_some() && ch == 1 { (px.iter().flat_map(|v| [*v; 3]).collect(), 3, jpeg_encoder::ColorType::Rgb) } else { (px, ch, kind) };

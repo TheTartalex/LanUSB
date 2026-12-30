@@ -181,7 +181,7 @@ fn clean(mount: &Path) {
 /// Il contenuto del blocco `n`: diverso per ognuno, uguale ogni volta.
 fn fill(buf: &mut [u8], n: u64, seed: u64) {
     let mut x = (n + 1).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ seed;
-    for w in buf.chunks_exact_mut(8) {
+    for w in buf.as_chunks_mut::<8>().0 {
         x ^= x << 13;
         x ^= x >> 7;
         x ^= x << 17;

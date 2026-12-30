@@ -203,7 +203,7 @@ fn read(h: HWND, f: &Formats, images: bool) -> Option<Content> {
     }
     let mut c = Content::default();
     if let Some(b) = o.bytes(CF_UNICODETEXT) {
-        let u: Vec<u16> = b.chunks_exact(2).map(|x| u16::from_le_bytes([x[0], x[1]])).take_while(|&x| x != 0).collect();
+        let u: Vec<u16> = b.as_chunks::<2>().0.iter().map(|x| u16::from_le_bytes([x[0], x[1]])).take_while(|&x| x != 0).collect();
         if !u.is_empty() {
             c.formats.push((TEXT.into(), String::from_utf16_lossy(&u).into_bytes()));
         }

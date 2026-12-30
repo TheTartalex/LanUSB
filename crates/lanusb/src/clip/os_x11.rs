@@ -167,7 +167,7 @@ impl Clip {
 
     fn read(&mut self, time: u32, images: bool) -> Result<Option<Content>, String> {
         let Some(t) = self.get(self.a.TARGETS, time)? else { return Ok(None) };
-        let t: Vec<Atom> = t.chunks_exact(4).map(|b| u32::from_ne_bytes([b[0], b[1], b[2], b[3]])).collect();
+        let t: Vec<Atom> = t.as_chunks::<4>().0.iter().map(|b| u32::from_ne_bytes([b[0], b[1], b[2], b[3]])).collect();
         let a = self.a;
         let first = |l: &[Atom]| l.iter().copied().find(|x| t.contains(x));
         // Password: chi le gestisce lo segnala.
@@ -285,7 +285,7 @@ impl Clip {
 fn utf8(b: &[u8]) -> Vec<u8> {
     let b = b.strip_prefix(b"\xff\xfe").unwrap_or(b);
     if b.len() >= 4 && b[1] == 0 && b[3] == 0 {
-        let u: Vec<u16> = b.chunks_exact(2).map(|x| u16::from_le_bytes([x[0], x[1]])).collect();
+        let u: Vec<u16> = b.as_chunks::<2>().0.iter().map(|x| u16::from_le_bytes([x[0], x[1]])).collect();
         return String::from_utf16_lossy(&u).trim_end_matches('\0').as_bytes().to_vec();
     }
     String::from_utf8_lossy(b).trim_end_matches('\0').as_bytes().to_vec()

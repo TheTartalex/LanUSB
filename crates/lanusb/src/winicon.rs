@@ -205,12 +205,14 @@ pub mod win {
         unsafe { SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
         let mut made = HashMap::new();
         // All'inizio spesso: la finestra appare e subito dopo arriva l'icona della pagina.
-        for n in 0u32.. {
+        let mut n = 0u32;
+        loop {
             let mut v: Vec<HWND> = Vec::new();
             // SAFETY: `v` vive più della chiamata, che è sincrona.
             unsafe { EnumWindows(Some(each), &mut v as *mut Vec<HWND> as LPARAM) };
             v.into_iter().for_each(|h| dress(h, &ico, &mut made));
             std::thread::sleep(std::time::Duration::from_millis(if n < 60 { 250 } else { 2000 }));
+            n = n.saturating_add(1);
         }
     }
 }

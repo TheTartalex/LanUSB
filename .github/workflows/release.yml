@@ -20,6 +20,7 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/ci.yml
+    with: { salta_mac: true }
   version:
     needs: tests
     runs-on: ubuntu-latest
@@ -100,23 +101,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: "debian-${{ matrix.arch }}", path: "dist/*.*" }
 
-  macos:
-    needs: version
-    if: needs.version.outputs.exists == 'false'
-    runs-on: macos-latest
-    # I runner macOS a volte non arrivano: la versione esce lo stesso per
-    # Windows e Debian (macOS si aggiunge con una versione successiva).
-    continue-on-error: true
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - run: sh packaging/macos/build-pkg.sh "${{ needs.version.outputs.version }}" dist
-      - uses: actions/upload-artifact@v4
-        with: { name: macos, path: dist/*.pkg }
-
   publish:
-    needs: [tests, version, windows, debian, macos]
+    needs: [tests, version, windows, debian]
     if: always() && !cancelled() && needs.tests.result == 'success' && needs.version.outputs.exists == 'false' && needs.windows.result == 'success' && needs.debian.result == 'success'
     runs-on: ubuntu-latest
     steps:
@@ -127,19 +113,21 @@ jobs:
       - env: { GH_TOKEN: "${{ github.token }}" }
         run: gh release create "v${{ needs.version.outputs.version }}" dist/* --target "${{ github.sha }}" --title "LanUSB ${{ needs.version.outputs.version }}" --generate-notes
 
-  # Avvio manuale con «macos_release»: se il runner macOS non è arrivato,
-  # prepara il pacchetto dalla versione pubblicata e lo aggiunge alla
-  # release, con la sua riga in SHA256SUMS.txt.
-  macos-late:
-    if: github.event_name == 'workflow_dispatch' && inputs.macos_release != ''
+  # Il pacchetto Mac si aggiunge alla release già uscita, con la sua riga in
+  # SHA256SUMS.txt: i runner macOS a volte tardano ore e Windows e Debian non
+  # devono aspettarli. Se non arriva proprio, si rilancia a mano con «macos_release».
+  macos:
+    needs: [version, publish]
+    if: always() && !cancelled() && (inputs.macos_release != '' || needs.publish.result == 'success')
     runs-on: macos-latest
+    continue-on-error: true
     timeout-minutes: 60
     env:
-      V: ${{ inputs.macos_release }}
+      V: ${{ inputs.macos_release || needs.version.outputs.version }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-        with: { ref: "v${{ inputs.macos_release }}" }
+        with: { ref: "v${{ inputs.macos_release || needs.version.outputs.version }}" }
       - name: Versione del codice uguale alla release
         run: |
           C=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)

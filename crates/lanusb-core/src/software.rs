@@ -199,7 +199,7 @@ pub fn parse_lnk(b: &[u8]) -> Option<(String, Vec<String>)> {
         return None; // in rete: il servizio non ci arriva
     }
     let ansi = |i: usize| info.get(i..).map(|s| crate::text::decode(&s[..s.iter().position(|c| *c == 0).unwrap_or(s.len())]).into_owned());
-    let wide = |i: usize| info.get(i..).map(|s| String::from_utf16_lossy(&s.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).take_while(|c| *c != 0).collect::<Vec<_>>()));
+    let wide = |i: usize| info.get(i..).map(|s| String::from_utf16_lossy(&s.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes([c[0], c[1]])).take_while(|c| *c != 0).collect::<Vec<_>>()));
     let exe = if field(4)? >= 0x24 { wide(field(28)?)? + &wide(field(32)?)? } else { ansi(field(16)?)? + &ansi(field(24)?)? };
     at += info.len();
     // Nome, percorso relativo, cartella, argomenti: ciascuno se c'è.
@@ -209,7 +209,7 @@ pub fn parse_lnk(b: &[u8]) -> Option<(String, Vec<String>)> {
             let n = u16_at(at)? * if flags & 128 != 0 { 2 } else { 1 };
             let s = b.get(at + 2..at + 2 + n)?;
             if bit == 32 {
-                args = if flags & 128 != 0 { String::from_utf16_lossy(&s.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect::<Vec<_>>()) } else { crate::text::decode(s).into_owned() };
+                args = if flags & 128 != 0 { String::from_utf16_lossy(&s.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes([c[0], c[1]])).collect::<Vec<_>>()) } else { crate::text::decode(s).into_owned() };
             }
             at += 2 + n;
         }
