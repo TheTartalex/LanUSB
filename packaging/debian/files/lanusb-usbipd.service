@@ -6,7 +6,8 @@ After=network-online.target
 [Service]
 ExecStartPre=/sbin/modprobe usbip-host
 ExecStartPre=-/sbin/modprobe vhci-hcd
-ExecStart=/usr/sbin/usbipd
+# Quello incluso nel pacchetto: non cambia con gli aggiornamenti del sistema.
+ExecStart=/usr/lib/lanusb/bin/usbipd
 Restart=on-failure
 
 [Install]

@@ -52,6 +52,11 @@ Carattere Roboto (riepilogo degli ordini in PDF), ridotto alle lettere usate
   - Apache-2.0 - Copyright 2011-2015 Google Inc.
   http://www.apache.org/licenses/LICENSE-2.0
 
+PDF.js (lettura dei PDF da stampare), versione 4.10.38, non modificato
+  - Apache-2.0 - Copyright Mozilla Foundation and contributors
+  https://github.com/mozilla/pdf.js
+  http://www.apache.org/licenses/LICENSE-2.0
+
 "Migliora" nella stampa delle foto: la stima dei toni neutri segue quella di
 craft-libs / LightCraft - MIT - https://github.com/storytold/craft-libs
   Copyright (c) 2026 ArtCraft Team and the craft-libs contributors

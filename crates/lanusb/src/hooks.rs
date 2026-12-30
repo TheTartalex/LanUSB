@@ -66,7 +66,7 @@ fn kind_name(k: &EventKind) -> Option<&'static str> {
         EventKind::Guest { .. } => "guest",
         EventKind::Plugged => "plugged",
         EventKind::Unplugged => "unplugged",
-        EventKind::LogRequest { .. } | EventKind::Other => return None,
+        EventKind::LogRequest { .. } | EventKind::NetTest { .. } | EventKind::AppsChanged | EventKind::Other => return None,
     })
 }
 

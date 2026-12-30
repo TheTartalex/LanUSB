@@ -27,7 +27,7 @@ const KEEP: usize = 5;
 const WAIT: Duration = Duration::from_secs(30);
 /// Un agente è in ascolto se ha chiesto gli avvenimenti da meno di così
 /// (l'attesa lunga dura 25-30 secondi).
-const LISTENING: Duration = Duration::from_secs(45);
+const LISTENING: Duration = Duration::from_secs(80);
 /// Testo dei log di un PC, al massimo (si tiene la fine).
 const MAX_TEXT: usize = 12 << 20;
 /// Corpo della richiesta con i log di un PC.
@@ -285,7 +285,7 @@ fn local_name(s: &str) -> String {
     if n.is_empty() { "pc".into() } else { n }
 }
 
-fn new_id() -> String {
+pub(crate) fn new_id() -> String {
     uuid::Uuid::new_v4().simple().to_string()
 }
 
@@ -321,6 +321,11 @@ impl LogPacks {
         let mut g = lock(&self.agents);
         g.retain(|_, t| t.elapsed() < LISTENING);
         g.insert(client.to_string(), Instant::now());
+    }
+
+    /// I client accesi con un agente che risponde al server.
+    pub fn agents_on(&self) -> Vec<String> {
+        lock(&self.agents).iter().filter(|(_, t)| t.elapsed() < LISTENING).map(|(n, _)| n.clone()).collect()
     }
 
     fn save_dest(&self, d: &Dest) -> std::io::Result<()> {

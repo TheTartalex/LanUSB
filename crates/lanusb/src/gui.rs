@@ -47,6 +47,13 @@ const KIT_JS: &str = include_str!("../gui/kit.js");
 const TETHER_JS: &str = include_str!("../gui/tether.js");
 const REPRINT_JS: &str = include_str!("../gui/reprint.js");
 const SUPPLY_JS: &str = include_str!("../gui/supply.js");
+const MINI_JS: &str = include_str!("../gui/mini.js");
+const DROP_JS: &str = include_str!("../gui/drop.js");
+const TYPES_JS: &str = include_str!("../gui/types.js");
+/// pdf.js (Mozilla, Apache-2.0): le pagine dei PDF da stampare.
+const PDF_JS: &str = include_str!("../gui/pdf/pdf.min.mjs");
+const PDF_WORKER_JS: &str = include_str!("../gui/pdf/pdf.worker.min.mjs");
+const COLORS_JS: &str = include_str!("../gui/colors.js");
 const SERIAL_JS: &str = include_str!("../gui/serial.js");
 const GUESTS_JS: &str = include_str!("../gui/guests.js");
 const LANCHOICE_JS: &str = include_str!("../gui/lanchoice.js");
@@ -56,11 +63,12 @@ const CAST_JS: &str = include_str!("../gui/cast.js");
 const GALLERY_JS: &str = include_str!("../gui/gallery.js");
 const SCAN_JS: &str = include_str!("../gui/scan.js");
 const STUDIO_JS: &str = include_str!("../gui/studio.js");
+const LAB_JS: &str = include_str!("../gui/lab.js");
 /// Modellini 3D: (nome, da fermo, giro completo). Vedi packaging/grafica.
 macro_rules! models {
     ($($n:literal)*) => { &[$(($n, include_bytes!(concat!("../gui/m3/", $n, ".webp")), include_bytes!(concat!("../gui/m3/", $n, "-giro.webp")))),*] };
 }
-const MODELS: &[(&str, &[u8], &[u8])] = models!("dnp" "surelab" "photo_printer" "lab_printer" "printer" "scanner" "webcam" "medical_camera" "still_camera" "storage" "disk" "license_key" "audio" "microphone" "keyboard" "mouse" "controller" "sim_rig" "vr" "printer3d" "laser" "cnc" "bluetooth" "network" "serial" "phone" "other");
+const MODELS: &[(&str, &[u8], &[u8])] = models!("dnp" "surelab" "kodak68" "kodak69" "photo_printer" "lab_printer" "printer" "scanner" "webcam" "medical_camera" "still_camera" "storage" "disk" "license_key" "audio" "microphone" "keyboard" "mouse" "controller" "sim_rig" "vr" "printer3d" "laser" "cnc" "bluetooth" "network" "serial" "phone" "other" "canon_pro" "canon_large" "canon_selphy" "canon_laser" "hp_designjet" "hp_laser" "hp_mfp" "hp_inkjet" "epson_photo" "epson_large" "epson_ecotank" "brother_laser" "label_printer" "receipt_printer" "card_printer" "mitsubishi_photo" "citizen_photo" "hiti_photo" "fuji_lab" "sinfonia_photo" "office_copier" "epson_v600" "epson_a3" "epson_doc" "nikon_coolscan" "canon_lide" "canon_scan9000" "canon_dr" "hp_scanjet" "scansnap" "plustek_film" "noritsu_ls" "noritsu_hs" "agfa_scan" "overhead_scan" "portable_scan" "barcode_gun" "film_digitizer" "ps4" "ps5" "xbox_one" "xbox_elite" "switch_pro" "arcade_stick" "flight_stick" "blue_yeti" "snowball" "shure_mv7" "shure_mv5" "rode_nt" "quadcast" "elgato_wave" "at2020" "logi_c920" "logi_brio" "streamcam" "razer_kiyo" "elgato_facecam" "ptz_cam" "meeting_bar" "headset" "speakerphone" "dac" "usb_mixer" "midi_keys" "usb_speakers" "usb_hub" "dock" "samsung_t7" "samsung_shield" "samsung_t9" "sandisk_extreme" "sandisk_pro" "crucial_x9" "crucial_x6" "wd_passport_ssd" "kingston_xs" "lexar_sl" "lacie_ssd" "seagate_ssd" "nvme_box" "wd_elements" "wd_passport" "seagate_expansion" "seagate_onetouch" "toshiba_canvio" "lacie_rugged" "transcend_storejet" "adata_rugged" "wd_game" "wd_mybook" "seagate_desktop" "hdd_dock" "card_reader" "capture" "dvd_drive" "pen_tablet" "pen_display" "stream_deck" "ethernet_adapter" "wifi_stick" "bt_nano" "security_key" "ups" "smartcard_reader" "color_probe" "microscope" "presenter" "sdr_stick" "action_cam" "mirrorless");
 
 /// `/m3/<nome>.webp` e `/m3/<nome>-giro.webp`.
 fn model_image(file: &str) -> Option<&'static [u8]> {
@@ -115,6 +123,8 @@ pub struct Gui {
     windows: Mutex<Windows>,
     /// `true`: LanUSB si chiude, le finestre si chiudono con lui.
     leaving: tokio::sync::watch::Sender<bool>,
+    /// Che cosa dire a quale finestra: «show:PAGINA» o «leave».
+    show: tokio::sync::broadcast::Sender<(String, String)>,
     uses: tokio::sync::Mutex<HashMap<String, UseProc>>,
     /// Principale chiesto all'apertura (`--server`).
     hint: Option<String>,
@@ -126,6 +136,12 @@ pub struct Gui {
 /// Dove si annota l'istanza in corso (per utente).
 fn instance_file() -> PathBuf {
     user_dir().join("gui.json")
+}
+
+/// L'istanza chiusa per ultima: riaprendo si riparte dalla stessa porta e una
+/// finestra rimasta aperta si ricollega.
+fn last_file() -> PathBuf {
+    user_dir().join("gui-ultima.json")
 }
 
 /// Cartella di LanUSB dell'utente (finestra aperta, preferiti).
@@ -205,6 +221,9 @@ fn enc(s: &str) -> String {
 pub enum Opened {
     Print(Vec<PathBuf>),
     Send(Vec<PathBuf>),
+    /// «Riapri LanUSB» premuto in una finestra rimasta aperta: si ricollega
+    /// quella, senza aprirne un'altra.
+    Again,
 }
 
 /// Apre l'interfaccia (sulla pagina `page`, es. "app/ID"), riusando
@@ -213,9 +232,11 @@ pub async fn run(page: Option<String>, server: Option<String>, open_window: bool
     crate::mem::start_trimmer();
     crate::closed::came_back();
     // «Stampa con LanUSB» dal menu dei file: la pagina di stampa con le foto.
+    let reuse = matches!(with, Opened::Again);
     let (print, what) = match with {
         Opened::Print(f) => (f, "stampa"),
         Opened::Send(f) => (f, "invia"),
+        Opened::Again => (vec![], ""),
     };
     let print = if print.is_empty() { None } else { Some(crate::printmenu::real_files(&print)?) };
     let print_id = print.as_ref().map(|_| lanusb_core::identity::random_nonce());
@@ -233,11 +254,11 @@ pub async fn run(page: Option<String>, server: Option<String>, open_window: bool
         (None, Some(s)) => Some(format!("dispositivi?server={}", enc(s))),
         _ => page,
     };
-    // Chiusa male (aggiornamento, crash): porta e chiave restano le stesse,
+    // Riaperta, o chiusa male (aggiornamento, crash): porta e chiave restano le stesse,
     // così le finestre rimaste aperte si ricollegano da sole.
     let mut again: Option<Instance> = None;
     // Già aperta: un'altra finestra sulla stessa istanza.
-    if let Ok(t) = std::fs::read_to_string(instance_file()) {
+    if let Ok(t) = std::fs::read_to_string(instance_file()).or_else(|_| std::fs::read_to_string(last_file())) {
         if let Ok(i) = serde_json::from_str::<Instance>(&t) {
             let answer = reqwest::Client::new()
                 .get(format!("http://127.0.0.1:{}/api/alive", i.port))
@@ -259,6 +280,15 @@ pub async fn run(page: Option<String>, server: Option<String>, open_window: bool
                     .is_ok_and(|r| r.status().is_success()),
                 _ => alive,
             };
+            // Ripartita nel frattempo: la finestra che l'ha chiesto si ricollega.
+            if alive && reuse {
+                return Ok(());
+            }
+            // C'è già una finestra: si porta davanti quella, sulla pagina
+            // chiesta. Una nuova solo per una stampa, un invio, un programma.
+            if alive && print.is_none() && !page.as_deref().is_some_and(|p| p.starts_with("float/")) && show_running(&i, page.as_deref()).await {
+                return Ok(());
+            }
             if alive && staged {
                 open_browser_window(&page_url(i.port, &i.token, page.as_deref()));
                 return Ok(());
@@ -271,6 +301,7 @@ pub async fn run(page: Option<String>, server: Option<String>, open_window: bool
         Some(i) => tokio::net::TcpListener::bind(("127.0.0.1", i.port)).await.ok().map(|l| (l, i.token.clone())),
         None => None,
     };
+    let (back, plain) = (same.is_some(), print.is_none());
     let (listener, token) = match same {
         Some(s) => s,
         None => (tokio::net::TcpListener::bind("127.0.0.1:0").await?, lanusb_core::identity::random_nonce()),
@@ -289,6 +320,7 @@ pub async fn run(page: Option<String>, server: Option<String>, open_window: bool
         local,
         windows: Mutex::new(Windows::default()),
         leaving: tokio::sync::watch::Sender::new(false),
+        show: tokio::sync::broadcast::Sender::new(8),
         uses: tokio::sync::Mutex::new(HashMap::new()),
         hint: server,
         staged: Mutex::new(print_id.zip(print).map(|(id, f)| (id, Staged::new(f))).into_iter().collect()),
@@ -303,13 +335,22 @@ pub async fn run(page: Option<String>, server: Option<String>, open_window: bool
 
     let url = page_url(port, &token, page.as_deref());
     tracing::info!("interfaccia su http://127.0.0.1:{port}/");
-    if open_window {
+    crate::winicon::keep();
+    if open_window && back && plain && !page.as_deref().is_some_and(|p| p.starts_with("float/")) {
+        tokio::spawn(come_back(gui.clone(), url, page, reuse));
+    } else if open_window {
         open_browser_window(&url);
     } else {
         println!("{url}");
     }
     let started = Instant::now();
     tokio::spawn(keep_local_server(gui.clone()));
+    // Un client guarda se il server ha un'altra versione quando la finestra
+    // si apre e quando si chiude (qui sotto).
+    let follows = (!gui.connector.local_server).then(|| gui.connector.data_dir.clone());
+    if let Some(d) = follows.clone() {
+        tokio::spawn(async move { crate::follow::ask(&d, true, false).await });
+    }
     tokio::task::spawn_blocking(ensure_agent);
     let g2 = gui.clone();
     let quit = async move {
@@ -342,6 +383,9 @@ pub async fn run(page: Option<String>, server: Option<String>, open_window: bool
         }
     };
     axum::serve(crate::net::quick(listener), router(gui.clone())).with_graceful_shutdown(quit).await?;
+    if let Some(d) = follows {
+        let _ = crate::follow::ask(&d, true, false).await;
+    }
     // Chiusa l'interfaccia: si rilasciano i dispositivi presi da qui.
     let mut uses = gui.uses.lock().await;
     for u in uses.values_mut() {
@@ -351,9 +395,25 @@ pub async fn run(page: Option<String>, server: Option<String>, open_window: bool
         let _ = tokio::time::timeout(Duration::from_secs(10), u.child.wait()).await;
     }
     if std::fs::read_to_string(&file).is_ok_and(|t| t.contains(&token)) {
-        let _ = std::fs::remove_file(&file);
+        let _ = std::fs::rename(&file, last_file());
     }
     Ok(())
+}
+
+/// Ripartiti sulla stessa porta: se c'è una finestra rimasta aperta si aspetta
+/// che si ricolleghi; se non c'è, o non risponde, se ne apre una.
+async fn come_back(g: Arc<Gui>, url: String, page: Option<String>, reuse: bool) {
+    let left = tokio::task::spawn_blocking(crate::winicon::to_front).await.unwrap_or(false);
+    let until = Instant::now() + Duration::from_secs(if reuse { 8 } else { 3 });
+    while (left || reuse) && Instant::now() < until {
+        let main = g.windows.lock().unwrap_or_else(std::sync::PoisonError::into_inner).main().cloned();
+        if let Some(w) = main {
+            let _ = g.show.send((w, format!("show:{}", page.unwrap_or_default())));
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    open_browser_window(&url);
 }
 
 pub(crate) fn restrict_to_user(p: &std::path::Path) {
@@ -373,6 +433,7 @@ pub fn router(gui: Arc<Gui>) -> Router {
         .route("/api/bye", post(bye))
         .route("/api/window", get(window_line))
         .route("/api/quit", post(quit_now))
+        .route("/api/show", post(show_window))
         .route("/api/state", get(state))
         .route("/api/connect", post(connect))
         .route("/api/discover", get(discover))
@@ -381,6 +442,7 @@ pub fn router(gui: Arc<Gui>) -> Router {
         .route("/api/uses", get(list_uses))
         .route("/api/settings", get(settings))
         .route("/api/doctor", get(|| async { Json(crate::doctor::run_all().await) }))
+        .route("/api/doctor/live", get(doctor_live))
         .route("/api/doctor/fix", post(doctor_fix))
         .route("/api/logs", get(logs))
         .route("/api/logpack", post(log_pack))
@@ -389,6 +451,8 @@ pub fn router(gui: Arc<Gui>) -> Router {
         .route("/api/internet", get(internet_state).post(internet_set))
         .route("/api/server/restart", post(restart_local_server))
         .route("/api/open-dir", post(open_dir))
+        .route("/api/pick-dir", post(pick_dir))
+        .route("/api/front", post(to_front))
         .route("/api/settings/autostart", post(set_autostart))
         .route("/api/settings/window", post(set_window))
         .route("/api/settings/theme", post(set_theme))
@@ -412,9 +476,11 @@ pub fn router(gui: Arc<Gui>) -> Router {
         .route("/api/look", get(look_get).put(look_put))
         .route("/api/backup", get(backup_get).post(backup_post))
         .route("/api/import", get(import_get).post(import_post))
+        .route("/api/align", get(align_get).post(align_now))
+        .route("/api/align/offer", post(align_offer))
         .route("/api/nettest", post(nettest))
         .route("/api/wake", get(wake_known).post(wake_server))
-        .route("/api/improve", post(improve_photo).layer(axum::extract::DefaultBodyLimit::max(IMPROVE_MOST * 4 + 1024)))
+        .route("/api/improve", post(improve_photo).layer(axum::extract::DefaultBodyLimit::max(IMPROVE_MOST * 4 + 16384)))
         .route("/api/stage", post(stage_file))
         .route("/api/stage/{id}", get(staged_info))
         .route("/api/stage/{id}/data", get(staged_data))
@@ -440,6 +506,13 @@ pub fn router(gui: Arc<Gui>) -> Router {
         .route("/tether.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], TETHER_JS) }))
         .route("/reprint.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], REPRINT_JS) }))
         .route("/supply.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], SUPPLY_JS) }))
+        .route("/mini.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], MINI_JS) }))
+        .route("/types.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], TYPES_JS) }))
+        .route("/drop.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], DROP_JS) }))
+        .route("/pdf/pdf.min.mjs", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "max-age=3600")], PDF_JS) }))
+        // Il lettore dei PDF gira da parte: solo lì il codice compilato (immagini JPEG 2000).
+        .route("/pdf/pdf.worker.min.mjs", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "max-age=3600"), (header::CONTENT_SECURITY_POLICY, "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'")], PDF_WORKER_JS) }))
+        .route("/colors.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], COLORS_JS) }))
         .route("/serial.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], SERIAL_JS) }))
         .route("/lanchoice.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], LANCHOICE_JS) }))
         .route("/guests.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], GUESTS_JS) }))
@@ -450,6 +523,7 @@ pub fn router(gui: Arc<Gui>) -> Router {
         .route("/gallery.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], GALLERY_JS) }))
         .route("/scan.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], SCAN_JS) }))
         .route("/studio.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], STUDIO_JS) }))
+        .route("/lab.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], LAB_JS) }))
         .route("/m3/{file}", get(|Path(file): Path<String>| async move {
             match model_image(&file) {
                 Some(b) => ([(header::CONTENT_TYPE, "image/webp"), (header::CACHE_CONTROL, "max-age=3600")], b).into_response(),
@@ -562,6 +636,9 @@ struct Windows {
     /// Finestre con il loro collegamento aperto: vive di sicuro, anche se il
     /// browser ne ha fermato i timer (nascosta, ridotta a icona).
     open: HashMap<String, u32>,
+    /// Quelle con il menu a sinistra (non un programma remoto), l'ultima
+    /// aperta in fondo.
+    mains: Vec<String>,
     ever: bool,
     empty_since: Option<Instant>,
 }
@@ -600,6 +677,11 @@ impl Windows {
         }
     }
 
+    /// La finestra da riportare davanti: l'ultima aperta, se c'è ancora.
+    fn main(&self) -> Option<&String> {
+        self.mains.iter().rev().find(|w| self.open.contains_key(*w))
+    }
+
     fn woke(&mut self) {
         self.seen.values_mut().for_each(|t| *t = Instant::now());
     }
@@ -619,6 +701,9 @@ impl Windows {
 struct WindowQuery {
     #[serde(default)]
     w: String,
+    /// La finestra principale, con il menu.
+    #[serde(default)]
+    main: bool,
 }
 
 async fn ping(State(g): State<Arc<Gui>>, Query(q): Query<WindowQuery>) -> StatusCode {
@@ -630,11 +715,23 @@ async fn ping(State(g): State<Arc<Gui>>, Query(q): Query<WindowQuery>) -> Status
 async fn window_line(State(g): State<Arc<Gui>>, Query(q): Query<WindowQuery>, ws: axum::extract::ws::WebSocketUpgrade) -> Response {
     ws.on_upgrade(move |mut ws| async move {
         let lock = || g.windows.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        lock().connected(&q.w);
+        let mut show = g.show.subscribe();
+        {
+            let mut l = lock();
+            l.connected(&q.w);
+            if q.main && !l.mains.contains(&q.w) {
+                l.mains.push(q.w.clone());
+            }
+        }
         let mut leaving = g.leaving.subscribe();
         loop {
             tokio::select! {
                 m = ws.recv() => if !matches!(m, Some(Ok(_))) { break },
+                m = show.recv() => if let Ok((w, what)) = m {
+                    if w == q.w && ws.send(axum::extract::ws::Message::Text(what.into())).await.is_err() {
+                        break;
+                    }
+                },
                 _ = async { let _ = leaving.wait_for(|l| *l).await; } => {
                     let _ = ws.send(axum::extract::ws::Message::Text("close".into())).await;
                     let _ = ws.send(axum::extract::ws::Message::Close(None)).await;
@@ -642,8 +739,47 @@ async fn window_line(State(g): State<Arc<Gui>>, Query(q): Query<WindowQuery>, ws
                 }
             }
         }
-        lock().dropped(&q.w);
+        let mut l = lock();
+        l.dropped(&q.w);
+        if !l.open.contains_key(&q.w) {
+            l.mains.retain(|w| *w != q.w);
+        }
     })
+}
+
+#[derive(Deserialize)]
+struct Show {
+    page: Option<String>,
+    #[serde(default)]
+    leave: bool,
+}
+
+/// LanUSB aperto di nuovo: la finestra che c'è va sulla pagina chiesta.
+async fn show_window(State(g): State<Arc<Gui>>, Json(r): Json<Show>) -> StatusCode {
+    let Some(w) = g.windows.lock().unwrap_or_else(std::sync::PoisonError::into_inner).main().cloned() else { return StatusCode::NOT_FOUND };
+    let what = if r.leave { "leave".to_string() } else { format!("show:{}", r.page.unwrap_or_default()) };
+    match g.show.send((w, what)) {
+        Ok(_) => StatusCode::NO_CONTENT,
+        Err(_) => StatusCode::NOT_FOUND,
+    }
+}
+
+/// Riporta davanti la finestra già aperta. Lo fa questo processo e non quello
+/// della finestra: l'ha appena avviato l'utente, e il sistema lo lascia passare.
+/// Falso se non c'è o se non si riesce a trovarla: se ne apre una nuova.
+async fn show_running(i: &Instance, page: Option<&str>) -> bool {
+    let front = tokio::task::spawn_blocking(crate::winicon::to_front).await.unwrap_or(false);
+    let sent = reqwest::Client::new()
+        .post(format!("http://127.0.0.1:{}/api/show", i.port))
+        .header("x-lanusb-gui", &i.token)
+        // Non si riesce a portarla davanti: se ne apre una nuova e quella
+        // vecchia, se non sta facendo niente, si chiude.
+        .json(&serde_json::json!({ "page": page, "leave": !front }))
+        .timeout(Duration::from_secs(3))
+        .send()
+        .await
+        .is_ok_and(|r| r.status().is_success());
+    sent && front
 }
 
 async fn quit_now(State(g): State<Arc<Gui>>) -> StatusCode {
@@ -953,6 +1089,36 @@ async fn received_act(Json(r): Json<ReceivedAct>) -> Response {
     }
 }
 
+/// Versione di questo PC e del server, come la vede il servizio del client.
+async fn align_get(State(g): State<Arc<Gui>>) -> Json<serde_json::Value> {
+    align(&g, false).await
+}
+
+/// «Allinea adesso».
+async fn align_now(State(g): State<Arc<Gui>>) -> Json<serde_json::Value> {
+    align(&g, true).await
+}
+
+/// «Aggiorna»: sì alla versione proposta al posto di quella del server.
+async fn align_offer(State(g): State<Arc<Gui>>) -> Json<serde_json::Value> {
+    align_json(crate::follow::accept(&g.connector.data_dir).await)
+}
+
+async fn align(g: &Gui, now: bool) -> Json<serde_json::Value> {
+    align_json(crate::follow::ask(&g.connector.data_dir, now, now).await)
+}
+
+fn align_json(r: anyhow::Result<crate::follow::Status>) -> Json<serde_json::Value> {
+    let own = lanusb_core::update::Version::current().to_string();
+    match r {
+        Ok(s) => Json(serde_json::json!(s)),
+        Err(e) => {
+            tracing::debug!("servizio del client: {e:#}");
+            Json(serde_json::json!({ "own": own, "phase": "off" }))
+        }
+    }
+}
+
 /// Una parte della prova della rete: `link`, `ping`, `down`, `up`. La
 /// finestra le chiede una dopo l'altra e intanto le mostra.
 async fn nettest(State(g): State<Arc<Gui>>, Query(q): Query<HashMap<String, String>>) -> Response {
@@ -962,14 +1128,7 @@ async fn nettest(State(g): State<Arc<Gui>>, Query(q): Query<HashMap<String, Stri
     };
     let r = match q.get("phase").map(String::as_str) {
         Some("link") => {
-            let host = api.host();
-            let l = tokio::task::spawn_blocking(move || {
-                let ip = host.trim_matches(['[', ']']).parse().ok().or_else(|| std::net::ToSocketAddrs::to_socket_addrs(&(host.as_str(), 9)).ok()?.next().map(|a| a.ip()));
-                ip.map(crate::lan::link_to).unwrap_or_default()
-            })
-            .await
-            .unwrap_or_default();
-            Ok(serde_json::json!(l))
+            Ok(serde_json::json!(crate::lan::link_with(api.host()).await))
         }
         Some("ping") => Ok(serde_json::json!(crate::lan::ping(&api, 60).await)),
         Some("down") => crate::lan::down(&api, 3.0).await.map(|v| serde_json::json!({ "mbit": v })),
@@ -1121,6 +1280,7 @@ fn operation(method: &axum::http::Method, path: &str) -> Option<String> {
         "stage" => "file preparato (stampa o invio)",
         _ if has("/recordings") && download => "scarica una registrazione",
         _ if has("/recordings") && del => "elimina una registrazione",
+        _ if has("/recordings/folder") => "cartella delle registrazioni",
         _ if has("/recordings") && p.ends_with("/stop") => "ferma la registrazione",
         _ if has("/recordings") => "avvia la registrazione",
         _ if p.ends_with("/video/controls") => "regolazione della webcam",
@@ -1267,9 +1427,53 @@ async fn restart_local_server() -> Json<serde_json::Value> {
     Json(serde_json::json!({ "ok": alive, "error": r.err() }))
 }
 
+/// Porta davanti la finestra di LanUSB (foto lasciate sulla finestrella).
+async fn to_front() -> StatusCode {
+    let _ = tokio::task::spawn_blocking(crate::winicon::to_front).await;
+    StatusCode::NO_CONTENT
+}
+
 #[derive(Deserialize)]
 struct OpenDir {
     dir: String,
+}
+
+/// Finestra del sistema per scegliere una cartella. `folder` vuoto se si
+/// annulla; `able` falso se questo PC non la sa aprire (si scrive a mano).
+async fn pick_dir(Json(r): Json<OpenDir>) -> Json<serde_json::Value> {
+    let mut cmd = if cfg!(windows) {
+        // Il percorso di partenza passa dall'ambiente: niente da citare.
+        let script = "Add-Type -AssemblyName System.Windows.Forms; [Console]::OutputEncoding=New-Object System.Text.UTF8Encoding $false; $o=New-Object System.Windows.Forms.Form; $o.TopMost=$true; $o.ShowInTaskbar=$false; $o.Opacity=0; $o.Show(); $o.Activate(); $d=New-Object System.Windows.Forms.FolderBrowserDialog; $d.SelectedPath=$env:LANUSB_PICK; if($d.ShowDialog($o) -eq 'OK'){[Console]::Out.Write($d.SelectedPath)}; $o.Close()";
+        let mut c = tokio::process::Command::new("powershell.exe");
+        c.args(["-NoProfile", "-NonInteractive", "-STA", "-ExecutionPolicy", "Bypass", "-Command", script]).env("LANUSB_PICK", &r.dir);
+        c
+    } else if cfg!(target_os = "macos") {
+        let mut c = tokio::process::Command::new("osascript");
+        c.args(["-e", "POSIX path of (choose folder)"]);
+        c
+    } else {
+        let mut c = tokio::process::Command::new("zenity");
+        c.args(["--file-selection", "--directory"]).arg(format!("--filename={}/", r.dir.trim_end_matches('/')));
+        c
+    };
+    #[cfg(windows)]
+    cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    cmd.stdin(std::process::Stdio::null()).kill_on_drop(true);
+    match cmd.output().await {
+        Ok(o) => {
+            let folder = lanusb_core::text::decode(&o.stdout).trim().to_string();
+            // Annullare non scrive niente; un errore vero sì.
+            let able = !folder.is_empty() || o.status.success() || (!cfg!(windows) && o.status.code() == Some(1));
+            if !able {
+                tracing::warn!("scelta della cartella: {}", lanusb_core::text::decode(&o.stderr).trim());
+            }
+            Json(serde_json::json!({ "folder": folder, "able": able }))
+        }
+        Err(e) => {
+            tracing::info!("scelta della cartella non disponibile: {e}");
+            Json(serde_json::json!({ "folder": "", "able": false }))
+        }
+    }
 }
 
 /// Apre una cartella del server (pagina «Server») nella sessione
@@ -1412,6 +1616,23 @@ async fn set_autostart(State(g): State<Arc<Gui>>, Json(r): Json<AutostartReq>) -
 #[derive(serde::Deserialize)]
 struct FixReq {
     ids: Vec<String>,
+    /// La finestra ripete i controlli da sé, uno per uno.
+    #[serde(default)]
+    live: bool,
+}
+
+/// I controlli uno per uno: prima riga l'elenco, poi un esito per riga man
+/// mano che arriva, alla fine la durata.
+async fn doctor_live() -> Response {
+    use futures_util::StreamExt;
+    let t = std::time::Instant::now();
+    let jobs = crate::doctor::plan().await;
+    let names: Vec<_> = jobs.iter().map(|j| serde_json::json!({ "area": j.area, "name": j.name })).collect();
+    let row = |v: serde_json::Value| Ok::<_, std::convert::Infallible>(format!("{v}\n"));
+    let s = futures_util::stream::once(async move { row(serde_json::json!({ "plan": names })) })
+        .chain(crate::doctor::as_they_come(jobs).map(move |(i, c)| row(serde_json::json!({ "i": i, "checks": c }))))
+        .chain(futures_util::stream::once(async move { row(serde_json::json!({ "secs": t.elapsed().as_secs_f64() })) }));
+    ([(header::CONTENT_TYPE, "text/plain; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], Body::from_stream(s)).into_response()
 }
 
 /// "Ripara" / "Ripara tutto": esegue le riparazioni (chiedendo
@@ -1451,7 +1672,7 @@ async fn doctor_fix(State(g): State<Arc<Gui>>, Json(r): Json<FixReq>) -> Respons
     })
     .await
     .unwrap_or_else(|e| Err(e.to_string()));
-    let checks = doctor::run_all().await;
+    let checks = if r.live { vec![] } else { doctor::run_all().await };
     Json(serde_json::json!({ "ok": res.is_ok(), "error": res.err(), "checks": checks })).into_response()
 }
 
@@ -2142,6 +2363,13 @@ struct ImproveReq {
     dose: f32,
     /// La correzione già decisa per l'anteprima: la stampa usa la stessa.
     plan: Option<String>,
+    /// La carta: superficie, L* del nero e, con `table=1`, la tabella dei
+    /// colori stampati in testa al corpo.
+    #[serde(default)]
+    finish: String,
+    black: Option<f32>,
+    #[serde(default)]
+    table: u8,
 }
 
 /// «Migliora»: riceve i punti di una foto (RGBA) e li restituisce corretti,
@@ -2150,19 +2378,21 @@ struct ImproveReq {
 async fn improve_photo(Query(q): Query<ImproveReq>, body: axum::body::Bytes) -> Response {
     static ONE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
     let plan = q.plan.as_deref().map(serde_json::from_str::<crate::improve::Plan>);
-    let good = q.w > 0 && q.h > 0 && q.w.checked_mul(q.h).is_some_and(|n| n <= IMPROVE_MOST && body.len() == n * 4) && (0.1..=2.0).contains(&q.dose) && !matches!(&plan, Some(Ok(p)) if !p.sane()) && !matches!(&plan, Some(Err(_)));
+    let head = if q.table == 1 { crate::icc::SIDE.pow(3) * 3 } else { 0 };
+    let good = q.w > 0 && q.h > 0 && q.w.checked_mul(q.h).is_some_and(|n| n <= IMPROVE_MOST && body.len() == n * 4 + head) && q.black.is_none_or(|b| (0.0..=100.0).contains(&b)) && (0.1..=2.0).contains(&q.dose) && !matches!(&plan, Some(Ok(p)) if !p.sane()) && !matches!(&plan, Some(Err(_)));
     if !good {
         return fail(StatusCode::BAD_REQUEST, lanusb_core::tr!("foto non leggibile", "unreadable photo"));
     }
     let plan = plan.and_then(Result::ok);
     let _one = ONE.lock().await;
     let done = tokio::task::spawn_blocking(move || {
-        let mut px = Vec::from(body);
+        let sheet = crate::improve::Sheet::new(&q.finish, q.black, (head > 0).then(|| &body[..head]));
+        let mut px = Vec::from(body.slice(head..));
         let plan = match plan {
             Some(p) => p.on(&px, q.w, q.h, 4),
             None => crate::improve::Plan::of(&px, q.w, q.h, 4),
         };
-        plan.apply(&mut px, q.w, q.h, 4, q.dose);
+        plan.apply_on(&mut px, q.w, q.h, 4, q.dose, &sheet);
         (serde_json::to_string(&plan).unwrap_or_default(), px)
     });
     match done.await {
@@ -2248,6 +2478,11 @@ async fn staged_post(State(g): State<Arc<Gui>>, Path(id): Path<String>, Json(r):
     StatusCode::NO_CONTENT.into_response()
 }
 
+/// La cartella del browser usata solo dalle finestre di LanUSB.
+pub(crate) fn window_profile() -> PathBuf {
+    instance_file().with_file_name("finestra")
+}
+
 /// Apre `url` in una finestra a sé.
 pub fn open_browser_window(url: &str) {
     open_browser_window_at(url, (1280, 820), None)
@@ -2256,7 +2491,7 @@ pub fn open_browser_window(url: &str) {
 /// Apre `url` in una finestra a sé, grande `size` (pixel dello schermo,
 /// scala compresa) e, se indicato, in `pos`.
 pub fn open_browser_window_at(url: &str, size: (u32, u32), pos: Option<(i32, i32)>) {
-    let profile = instance_file().with_file_name("finestra");
+    let profile = window_profile();
     if let Some(b) = app_browsers().into_iter().next() {
         let mut cmd = std::process::Command::new(b);
         cmd.arg(format!("--app={url}"))
@@ -2306,7 +2541,7 @@ mod tests {
         for (n, still, turn) in MODELS {
             assert!(still.starts_with(b"RIFF") && turn.starts_with(b"RIFF") && turn.len() > still.len(), "{n}");
         }
-        assert_eq!(model_image("webcam-giro.webp"), Some(MODELS[6].2));
+        assert_eq!(model_image("webcam-giro.webp"), MODELS.iter().find(|m| m.0 == "webcam").map(|m| m.2));
         assert!(model_image("../app.js").is_none());
     }
 

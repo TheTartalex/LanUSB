@@ -45,6 +45,12 @@ const KEYS: &[&str] = &[
     "EventCode",
     "IsResetRequired",
     "FirmwareVersion",
+    "OutputLogDevmode",
+    "nMediaType",
+    "stPaperSize",
+    "eAutoRecovery",
+    "Mismatch",
+    "ERR\t",
     "CPSMPrinter::",
     "CPSMSDKMain::",
     "CPSMStatusMonitor::",
@@ -374,6 +380,14 @@ fn queues_report(list: &[QueueInfo]) -> String {
     }
     if t.is_empty() {
         t.push_str(tr!("Nessuna coda di stampa DNP, Citizen, Epson o Fujifilm.\n", "No DNP, Citizen, Epson or Fujifilm print queue.\n"));
+    }
+    let errors = crate::userprint::windows_errors();
+    if !errors.is_empty() {
+        t.push_str(tr!("\nErrori di stampa di Windows, ultimo giorno\n\n", "\nWindows print errors, last day\n\n"));
+        for e in errors {
+            t.push_str(&e);
+            t.push('\n');
+        }
     }
     t
 }

@@ -15,7 +15,13 @@ on:
 permissions:
   contents: write
 jobs:
+  tests:
+    if: inputs.macos_release == ''
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
   version:
+    needs: tests
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.v.outputs.version }}
@@ -66,10 +72,13 @@ jobs:
     strategy:
       matrix:
         include:
-          - { arch: amd64, os: ubuntu-latest, target: x86_64-unknown-linux-gnu }
+          # Mai «ubuntu-latest»: il programma chiede la glibc del sistema dove è
+          # compilato, e quella dev'essere più vecchia di quella di Debian 13
+          # (la 0.4.20 non partiva per questo). Lo controlla build-deb.sh.
+          - { arch: amd64, os: ubuntu-24.04, target: x86_64-unknown-linux-gnu }
           - { arch: arm64, os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu }
           # Raspberry Pi OS / Debian a 32 bit: compilato sul runner x64.
-          - { arch: armhf, os: ubuntu-latest, target: armv7-unknown-linux-gnueabihf, cross: arm-linux-gnueabihf, platform: linux/arm/v7 }
+          - { arch: armhf, os: ubuntu-24.04, target: armv7-unknown-linux-gnueabihf, cross: arm-linux-gnueabihf, platform: linux/arm/v7 }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -83,10 +92,11 @@ jobs:
         env:
           CARGO_TARGET_ARMV7_UNKNOWN_LINUX_GNUEABIHF_LINKER: arm-linux-gnueabihf-gcc
           CC_armv7_unknown_linux_gnueabihf: arm-linux-gnueabihf-gcc
-      - run: sh packaging/debian/build-deb.sh target/${{ matrix.target }}/release/lanusb "${{ needs.version.outputs.version }}" ${{ matrix.arch }} dist
-      # Pacchetto per installare senza Internet (Debian 13, con le dipendenze).
-      - run: sh packaging/debian/build-offline.sh dist/lanusb_${{ needs.version.outputs.version }}_${{ matrix.arch }}.deb dist
+      # Un solo pacchetto con dentro anche ffmpeg, usbip, Xvfb…: si installa
+      # senza Internet e non dipende dalle versioni di apt.
+      - run: sh packaging/debian/build-tools.sh strumenti
         env: { PLATFORM: "${{ matrix.platform }}" }
+      - run: sh packaging/debian/build-deb.sh target/${{ matrix.target }}/release/lanusb "${{ needs.version.outputs.version }}" ${{ matrix.arch }} dist strumenti
       - uses: actions/upload-artifact@v4
         with: { name: "debian-${{ matrix.arch }}", path: "dist/*.*" }
 
@@ -106,8 +116,8 @@ jobs:
         with: { name: macos, path: dist/*.pkg }
 
   publish:
-    needs: [version, windows, debian, macos]
-    if: always() && needs.version.outputs.exists == 'false' && needs.windows.result == 'success' && needs.debian.result == 'success'
+    needs: [tests, version, windows, debian, macos]
+    if: always() && !cancelled() && needs.tests.result == 'success' && needs.version.outputs.exists == 'false' && needs.windows.result == 'success' && needs.debian.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

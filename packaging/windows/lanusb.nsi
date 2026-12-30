@@ -17,6 +17,9 @@
 Unicode true
 ManifestDPIAware true
 SetCompressor /SOLID lzma
+; Dizionario più grande di lanusb.exe: lanusbw.exe (quasi uguale) non pesa due
+; volte nel setup. 64 MB bastano finché il programma sta sotto quella misura.
+SetCompressorDictSize 64
 RequestExecutionLevel admin
 
 !ifndef VERSION
@@ -130,6 +133,8 @@ Page custom ShortcutsPage ShortcutsPageLeave
 !insertmacro MUI_LANGUAGE "Italian"
 !include "lingue.nsh"
 
+LangString DoesNotStart ${LANG_ENGLISH} "This version does not start on this PC: the previous one has been put back."
+LangString DoesNotStart ${LANG_ITALIAN} "Questa versione non parte su questo PC: è stata rimessa quella di prima."
 LangString WelcomeTitle ${LANG_ENGLISH} "${APP} ${VERSION} setup"
 LangString WelcomeTitle ${LANG_ITALIAN} "Installazione di ${APP} ${VERSION}"
 LangString WelcomeText ${LANG_ENGLISH} "LanUSB shares scanners, printers, webcams and other USB devices over the local network between the server and the clients.$\r$\n$\r$\nEvery change to the system is recorded and uninstalling undoes it."
@@ -164,6 +169,14 @@ LangString RoleBothD ${LANG_ENGLISH} "Shares its own devices and uses those of o
 LangString RoleBothD ${LANG_ITALIAN} "Condivide i suoi dispositivi e usa quelli degli altri."
 LangString AwakeLabel ${LANG_ENGLISH} "Server: do not go to sleep while on mains power"
 LangString AwakeLabel ${LANG_ITALIAN} "Server: non andare in sospensione quando è collegato alla corrente"
+LangString StepClose ${LANG_ENGLISH} "Closing the LanUSB that is running…"
+LangString StepCopy ${LANG_ENGLISH} "Copying the programs…"
+LangString StepMore ${LANG_ENGLISH} "Copying the drivers and components that work without Internet…"
+LangString StepRegister ${LANG_ENGLISH} "Registering LanUSB in Windows…"
+LangString StepClose ${LANG_ITALIAN} "Chiusura di LanUSB in funzione…"
+LangString StepCopy ${LANG_ITALIAN} "Copia dei programmi…"
+LangString StepMore ${LANG_ITALIAN} "Copia dei driver e dei componenti che servono senza Internet…"
+LangString StepRegister ${LANG_ITALIAN} "Registrazione di LanUSB in Windows…"
 LangString UpdateKeeps ${LANG_ENGLISH} "Update: role and settings stay as they were."
 LangString UpdateKeeps ${LANG_ITALIAN} "Aggiornamento: ruolo e impostazioni restano quelli di prima."
 LangString Configuring ${LANG_ENGLISH} "Configuring the system (every change is recorded)…"
@@ -445,7 +458,10 @@ FunctionEnd
 
 ; Ferma LanUSB prima di sostituire i file.
 !macro StopLanUSB
-  nsExec::Exec `powershell.exe -NoProfile -NonInteractive -Command "Get-ScheduledTask -TaskPath '\LanUSB\' -ErrorAction SilentlyContinue | Stop-ScheduledTask"`
+  ; Con schtasks: PowerShell ci mette anche dieci secondi solo ad aprirsi.
+  nsExec::Exec 'schtasks.exe /End /TN "\LanUSB\Servizio"'
+  Pop $0
+  nsExec::Exec 'schtasks.exe /End /TN "\LanUSB\Agente"'
   Pop $0
   ; Prima il servizio (lanusb.exe), che altrimenti rilancia l'agente
   ; (lanusbw.exe), poi di nuovo tutti e due.
@@ -517,6 +533,57 @@ FunctionEnd
     Delete /REBOOTOK "${FILE}.old"
 !macroend
 
+;; Il programma di prima resta da parte finché quello nuovo non ha
+;; dimostrato di partire.
+!macro KeepBefore FILE
+  Delete "${FILE}.prima"
+  IfFileExists "${FILE}" 0 +2
+    Rename "${FILE}" "${FILE}.prima"
+!macroend
+
+!macro PutBack FILE
+  ; Con LogicLib: i salti «+N» contano anche le righe dentro alle macro.
+  ${If} ${FileExists} "${FILE}.prima"
+    !insertmacro MoveAside "${FILE}"
+    Rename "${FILE}.prima" "${FILE}"
+  ${EndIf}
+!macroend
+
+;; Il programma nuovo si apre su questo Windows? Se manca qualcosa («punto di
+;; ingresso non trovato», antivirus, file rovinato) si rimette quello di prima
+;; e si riaccende: meglio la versione vecchia che un server spento.
+!macro ProveItStarts
+  ; Niente finestre di errore del sistema: le eredita chi viene avviato da qui.
+  System::Call 'kernel32::SetErrorMode(i 0x8003)'
+  nsExec::Exec /TIMEOUT=60000 '"$INSTDIR\lanusb.exe" --version'
+  Pop $0
+  ${If} $0 != "0"
+    ; Un antivirus può trattenere un file appena scritto.
+    Sleep 3000
+    nsExec::Exec /TIMEOUT=60000 '"$INSTDIR\lanusb.exe" --version'
+    Pop $0
+  ${EndIf}
+  ${If} $0 != "0"
+    DetailPrint "$(DoesNotStart) ($0)"
+    ${If} ${FileExists} "$INSTDIR\lanusb.exe.prima"
+      !insertmacro PutBack "$INSTDIR\lanusb.exe"
+      !insertmacro PutBack "$INSTDIR\lanusbw.exe"
+      nsExec::Exec `powershell.exe -NoProfile -NonInteractive -Command "Start-ScheduledTask -TaskPath '\LanUSB\' -TaskName 'Servizio' -ErrorAction SilentlyContinue"`
+      Pop $1
+      !insertmacro StartAgent
+    ${EndIf}
+    ${If} $IsUpdate == "1"
+      nsExec::Exec `schtasks.exe /Delete /TN "${UPDATE_TASK}" /F`
+      Pop $1
+    ${EndIf}
+    MessageBox MB_OK|MB_ICONEXCLAMATION "$(DoesNotStart)" /SD IDOK
+    SetErrorLevel 3
+    Abort "$(DoesNotStart)"
+  ${EndIf}
+  Delete /REBOOTOK "$INSTDIR\lanusb.exe.prima"
+  Delete /REBOOTOK "$INSTDIR\lanusbw.exe.prima"
+!macroend
+
 ;; Programma lasciato da un installer per un altro processore (ARM64 su un
 ;; PC x64 o viceversa): si toglie, così non resta niente che Windows
 ;; rifiuta con «Impossibile eseguire questa app nel tuo PC».
@@ -542,6 +609,8 @@ FunctionEnd
 Section "LanUSB" SecMain
   SetShellVarContext all
   SetRegView 64
+  ; Ogni passaggio si annuncia prima di farlo: il riquadro non parte vuoto.
+  DetailPrint "$(StepClose)"
   !insertmacro StopLanUSB
 
   ; Residui di un installer per l'altro processore: programmi, driver dello
@@ -561,9 +630,10 @@ Section "LanUSB" SecMain
   nsExec::ExecToLog `powershell.exe -NoProfile -NonInteractive -Command "Get-AppxPackage -AllUsers -Name 'LanUSB.Menu' -ErrorAction SilentlyContinue | Where-Object { $$_.Architecture -ne '${APPX_ARCH}' } | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue"`
   Pop $0
 
+  DetailPrint "$(StepCopy)"
   SetOutPath "$INSTDIR"
-  !insertmacro MoveAside "$INSTDIR\lanusb.exe"
-  !insertmacro MoveAside "$INSTDIR\lanusbw.exe"
+  !insertmacro KeepBefore "$INSTDIR\lanusb.exe"
+  !insertmacro KeepBefore "$INSTDIR\lanusbw.exe"
   File "${BINDIR}\lanusb.exe"
   File "${BINDIR}\lanusbw.exe"
   ; Copie vecchie ancora aperte: si chiudono, le nuove partono dopo.
@@ -571,9 +641,13 @@ Section "LanUSB" SecMain
   Pop $0
   nsExec::Exec 'taskkill.exe /F /IM lanusb.exe /T'
   Pop $0
+  !insertmacro ProveItStarts
   File "/oname=lanusb.ico" "..\..\assets\icon\lanusb.ico"
   File "/oname=lanusb.png" "..\..\assets\icon\png\lanusb-256.png"
   File "license.txt"
+  ; Scarica da GitHub l'ultima versione e la rimette al suo posto.
+  File "repair.bat"
+  File "repair.ps1"
   File "/oname=LICENZE-TERZE-PARTI.txt" "third-party.txt"
   ; Menu breve di Windows 11 («Stampa con LanUSB»): pacchetto e certificato
   ; creati da build-shell-menu.ps1; li registra «lanusb system setup».
@@ -604,6 +678,7 @@ Section "LanUSB" SecMain
   ; scarica fetch-deps.ps1 quando si crea la versione. Si installano solo
   ; se mancano e la disinstallazione toglie quelli installati da LanUSB.
   !if /FileExists "deps\usbipd-win.msi"
+    DetailPrint "$(StepMore)"
     SetOutPath "$INSTDIR\deps"
     File "deps\usbipd-win.msi"
     File "deps\usbip-win2.exe"
@@ -621,6 +696,7 @@ Section "LanUSB" SecMain
     File /r "deps\vdd\*.*"
   !endif
   SetOutPath "$INSTDIR"
+  DetailPrint "$(StepRegister)"
   WriteUninstaller "$INSTDIR\${UNINSTALLER}"
 
   ; Dalla 0.3.11 nessuna scorciatoia di default: icona di LanUSB nel menu
@@ -761,8 +837,12 @@ Section "Uninstall"
   Delete "$INSTDIR\lanusb.ico"
   Delete "$INSTDIR\lanusb.png"
   Delete "$INSTDIR\license.txt"
+  Delete "$INSTDIR\repair.bat"
+  Delete "$INSTDIR\repair.ps1"
   Delete "$INSTDIR\LICENZE-TERZE-PARTI.txt"
   Delete /REBOOTOK "$INSTDIR\lanusb.exe.old"
+  Delete /REBOOTOK "$INSTDIR\lanusb.exe.prima"
+  Delete /REBOOTOK "$INSTDIR\lanusbw.exe.prima"
   Delete /REBOOTOK "$INSTDIR\lanusbw.exe.old"
   Delete /REBOOTOK "$INSTDIR\ffmpeg.exe.old"
   Delete "$INSTDIR\${UNINSTALLER}"

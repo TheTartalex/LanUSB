@@ -139,6 +139,27 @@ async fn multifunction_scans_like_a_scanner() {
     let r: serde_json::Value = sup(&dnp.key.0).await.unwrap().json().await.unwrap();
     assert_eq!(r["supplies"], serde_json::json!([]));
     assert_eq!(sup("9-9").await.unwrap().status(), 404);
+    // Presenza: un PC fermo non basta subito, il server è appena partito.
+    let say = |q: &str, v: serde_json::Value| http.put(format!("http://{addr}/api/v1/presence{q}")).json(&v).send();
+    assert_eq!(say("?client=BANCO-1", serde_json::json!({ "away": true })).await.unwrap().status(), 204);
+    assert_eq!(say("?client=BANCO-1", serde_json::json!({ "away": "forse" })).await.unwrap().status(), 400);
+    let r: serde_json::Value = http.get(format!("http://{addr}/api/v1/presence")).send().await.unwrap().json().await.unwrap();
+    assert_eq!(r["nobody"], false);
+
+    // Colori: si salva per stampante e carta; carte e tabelle sbagliate no.
+    let put = |k: &str, paper: &str, v: serde_json::Value| http.put(format!("http://{addr}/api/v1/devices/{k}/colors?paper={paper}")).json(&v).send();
+    let lut = "AAAA".repeat(17 * 17 * 17);
+    let good = serde_json::json!({ "lut": lut, "log": [{ "score": 91 }] });
+    assert_eq!(put(&dnp.key.0, "gloss", good.clone()).await.unwrap().status(), 200);
+    assert_eq!(put(&dnp.key.0, "../x", good.clone()).await.unwrap().status(), 400);
+    assert_eq!(put("9-9", "gloss", good.clone()).await.unwrap().status(), 400);
+    assert_eq!(put(&dnp.key.0, "matte", serde_json::json!({ "lut": "AAAA" })).await.unwrap().status(), 400);
+    let all: serde_json::Value = http.get(format!("http://{addr}/api/v1/colors")).send().await.unwrap().json().await.unwrap();
+    assert_eq!(all[&dnp.key.0]["gloss"]["log"][0]["score"], 91);
+    assert!(all[&dnp.key.0]["matte"].is_null());
+    // Carta e inchiostri li può mandare solo il PC che ha la stampante.
+    let lent = http.put(format!("http://{addr}/api/v1/devices/{}/supplies?client=BANCO-9", dnp.key.0)).json(&serde_json::json!({ "state": "idle" })).send().await.unwrap();
+    assert!(lent.status().is_client_error(), "{}", lent.status());
 }
 
 /// Prova con un client eSCL vero: `scanimage` con sane-airscan, e sul

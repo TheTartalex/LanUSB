@@ -21,10 +21,41 @@ conosce ancora semplicemente non compare.
 
 ![Finestra «Stampa foto»](img/pc-stampa-foto.png)
 
-**Stampa foto…** (sulla scheda di una stampante in AutoShare) impagina sul
-client, a 300 o 600 dpi, e al server manda fogli già pronti:
+**Stampa foto…** (sulla scheda di una stampante in AutoShare) mette una foto su
+ogni pezzo di carta: si vede ogni stampa come esce. Si passa dalla modalità
+Rapida all'Avanzata con un clic, le foto restano dove sono.
 
-- una foto per foglio, 2, 4, 6 o 9 per foglio, misura a scelta in millimetri,
+**Rapida**: quattro pulsanti e le foto.
+
+- **Carta e formato**: i formati che escono con il rotolo o il nastro montati, con
+  quante stampe restano, e la finitura se il driver la offre;
+- **Adatta**: come in Windows, la foto riempie la carta e quello che avanza si taglia.
+  Un clic vale per tutte; l'interruttore sotto ogni foto (o un clic sulla foto) vale
+  solo per quella. Spento, la foto esce intera con i bordi bianchi;
+- **Velocità**: le qualità o le risoluzioni che ha il driver, dalla più svelta;
+- **Migliora**: la correzione di LanUSB, accesa e spenta con un clic.
+
+![Stampa foto, Avanzata](img/pc-stampa-avanzata.png)
+
+**Avanzata**: la foto grande, da spostare e ingrandire, e tutte le impostazioni, per
+tutte le foto o solo per quella che si vede:
+
+- carta, lunghezza a scelta sul rotolo, verso automatico, verticale o orizzontale;
+- **impostazioni del driver**: tutte le voci che il driver della stampante dichiara
+  (qualità, bianco e nero, gestione colore, finitura, taglio, senza bordi…), con i
+  loro nomi. Valgono per quella stampa e non cambiano la stampante. Su Windows sono
+  quelle della finestra di stampa del sistema (PrintCapabilities), su Linux e Mac
+  quelle di CUPS. Qualche driver tiene delle voci solo nella sua finestra: quelle si
+  cambiano dalle preferenze della stampante sul server;
+- rotazione, luce, contrasto, saturazione, bianco e nero, livello di «Migliora»;
+- bordo bianco o colorato, riquadro attorno alla foto, scritta (o nome del file) sulla
+  foto o sotto, logo o firma;
+- impostazioni salvate con un nome, e le composizioni con più foto sul foglio.
+
+**Le composizioni** (in fondo all'Avanzata, «Più foto su un foglio») si preparano sul
+client, a 300 o 600 dpi, e al server arrivano fogli già pronti:
+
+- 2, 4, 6 o 9 foto per foglio (sulle stampanti da ufficio), misura a scelta in millimetri,
   poster su più fogli, provini con i nomi dei file;
 - **fototessere** con le misure dei documenti (35 × 45, 51 × 51, 50 × 70…) e la
   guida per l'altezza del viso, che non si stampa;
@@ -32,6 +63,17 @@ client, a 300 o 600 dpi, e al server manda fogli già pronti:
 - **calendario**: una foto al mese, da quando vuoi e per quanti mesi vuoi, con le
   feste italiane in rosso;
 - **collage**: tutte le foto sullo stesso foglio, ognuna con le sue proporzioni;
+- **formati a rotolo** (Epson SureLab, Fujifilm DX): in cima all'elenco ci sono quelli
+  del rotolo montato, poi gli altri rotoli, i formati creati in Windows e quelli del
+  driver. Un formato più stretto del rotolo si stampa al centro con i segni per
+  rifilarlo; «a misura» taglia alla lunghezza della foto. Una 10 × 15 e una 15 × 10
+  sono la stessa cosa: il foglio si gira da solo;
+- **DNP a coppie**: con un nastro 15 × 23 o 15 × 20 le 10 × 15 partono due per volta (con
+  il 13 × 18 le 9 × 13) nello stesso lavoro, e la stampante le taglia. Se sono dispari
+  LanUSB lo dice prima. Vale anche in Rapida e Avanzata, non per le cartelle a stampa automatica;
+- **«Vedi su carta»**: come escono neri e colori sulla carta montata, dal profilo ICC che
+  il driver usa o da quello installato in Windows per quella carta. Anche «Migliora le
+  foto» ne tiene conto: più nitidezza e ombre più aperte su satinata e opaca;
 - **istantanee** con il bordo bianco e la scritta sotto (o il nome del file), 88 × 107
   o 54 × 86 mm, con il contorno da ritagliare;
 - **«Migliora le foto»**, in tre livelli (leggero, normale, forte): foto per foto
@@ -49,6 +91,12 @@ client, a 300 o 600 dpi, e al server manda fogli già pronti:
 - formati preferiti da richiamare con un clic, foto incollate con Ctrl+V.
 
 La carta si sceglie tra i formati che il driver della stampante dichiara.
+
+**Meno chiamate quando non c'è nessuno**: se per quattro minuti nessuno tocca mouse o
+tastiera, né sul server né sui client accesi, inchiostri, carta e nastro si leggono
+ogni cinque minuti invece che ogni minuto. Una stampa in corso o il primo movimento
+del mouse riportano tutto al ritmo di sempre. Ogni PC dice al server solo «fermo» o
+«in uso».
 
 **Stampa con LanUSB** (tasto destro in Esplora file) accetta più foto insieme
 e può aprire «Stampa immagini» di Windows sul server oppure questa
@@ -121,8 +169,8 @@ studio**. Ogni scatto compare da solo a tutto schermo; il cliente scorre con il
 dito e mette il **cuore** a quelle che vuole. I cuori sono le stelle sul PC, da
 stampare con un clic.
 
-Con la fotocamera collegata al server serve `gphoto2` (`sudo apt install gphoto2`,
-su Linux e Mac). Le foto restano anche sulla scheda della
+Con la fotocamera collegata al server serve `gphoto2`: su Debian è già nel
+pacchetto, sul Mac `brew install gphoto2`. Le foto restano anche sulla scheda della
 macchina, se lei le salva lì; sul server si tengono al massimo sette giorni.
 
 **Con Windows, o con qualsiasi fotocamera**: da **Strumenti → Scatto in studio**
@@ -429,6 +477,9 @@ In **Guarda live**:
 
 **Strumenti → Regia** mostra tutte le webcam del server insieme.
 
+Il server ricorda come ha aperto ogni webcam l'ultima volta e la volta dopo
+riparte da lì, senza cercarla di nuovo.
+
 ## Dischi e schede
 
 ![Galleria delle foto di una scheda](img/pc-galleria.png)
@@ -528,8 +579,16 @@ stampa 3D. Per i programmi (Arduino IDE, PrusaSlicer, LightBurn) serve invece
 
 ## Prove e diagnosi
 
+- **Diagnostica**: l'elenco dei controlli si vede subito e gli esiti compaiono
+  uno per uno. Va avanti anche se cambi pagina.
 - **Prova della rete**: ritardo, stabilità e velocità verso il server, con un
-  consiglio su cosa ci si può fare.
+  consiglio su cosa ci si può fare. Dal PC server si sceglie un client acceso,
+  che fa la prova e manda i numeri man mano (serve la 0.4.25 anche lì).
+- **Aggiornamenti**: «Controlla ora» dice subito che cosa c'è di nuovo, poi si
+  vede a che punto è lo scaricamento.
+- **Allinea adesso** (sui client, in Impostazioni → Versione): prende subito la
+  versione del server. Di solito non serve: il client la confronta quando apri e
+  chiudi LanUSB, e il server lo avvisa quando si aggiorna.
 - **Accensione a distanza** (Wake on LAN) dei PC abbinati e del server.
 - **Riavvia dispositivo**: come staccare e riattaccare il cavo, senza alzarsi.
   Non si può mentre qualcuno lo usa.
@@ -542,6 +601,41 @@ stampa 3D. Per i programmi (Arduino IDE, PrusaSlicer, LightBurn) serve invece
     sta lavorando si vede l'ultima lettura, con la sua ora.
   - DNP e Citizen: il formato del nastro e le stampe che restano. Il conto è del
     nastro: la carta montata può avere un altro formato.
+  - Rotolo nuovo: la stampante riconosce la larghezza, non i metri né il tipo. Vanno
+    messi nello Strumento di manutenzione Epson. Se il rotolo è stato tolto e rimesso
+    senza farlo, LanUSB lo segnala.
+- **Finestrella della stampante**: «Tieni in vista» nella finestra della carta apre un
+  riquadro sempre in primo piano con stato, chi la usa, carta, nastro e inchiostri. Si
+  apre da sola quando si prende una stampante in USB fisico, e si chiude quando la si
+  rilascia (la spunta in basso la disattiva). Sempre in primo piano con Chrome ed Edge; con gli
+  altri browser è una finestra normale. Trascinandoci sopra foto, una cartella o un PDF
+  (dalla 0.4.26) si apre la pagina di stampa di quella stampante con i file già dentro; il
+  pulsante «Stampa» della finestrella fa lo stesso scegliendo i file.
+- **PDF in Stampa foto** (dalla 0.4.26): ogni pagina diventa un foglio, a 300 punti per
+  pollice, fino a 200 pagine; se ha una password la chiede. Word, Excel e gli altri
+  documenti vanno prima salvati in PDF.
+- **Controllo dei colori** (Strumenti): stampa un foglio con 96 colori, lo legge con lo
+  scanner e dà un voto alla stampante. Tenendo un foglio come campione si vede se cambia nel
+  tempo o si avvicinano due stampanti fra loro.
+- **Correzione automatica dei colori** (dalla 0.4.24): dopo la prima lettura «Correggi in
+  automatico» calcola la correzione e stampa il foglio corretto; si rilegge e si ripete, un
+  foglio alla volta, finché il voto smette di salire (ogni foglio porta il suo numero: uno
+  letto fuori posto non conta). Il foglio migliore è il valore finale. «Applica a tutte le
+  stampe», o l'interruttore nelle impostazioni della stampante, lo fa usare a ogni foto che
+  passa da LanUSB: Stampa foto, ordini, cabina, cartelle, ristampe. Le stampe degli altri
+  programmi non cambiano. Vale per la carta con cui è stata trovata, e in «Stampa foto» si
+  toglie per una stampa sola. Senza un campione corregge dominanti e colori, non la
+  luminosità, che dipende anche dallo scanner.
+- **Misure di stampa** (dalla 0.4.24): dallo stesso foglio dei colori LanUSB ricava anche
+  quanto la stampante ingrandisce in larghezza e in altezza, se stira l'immagine e quanto
+  esce davvero un quadrato di 10 × 10 mm. «Correggi le misure» vale per quella stampante, quella
+  carta e quel formato in «Stampa foto»: fototessere, tessere e misure libere escono a
+  misura; alle foto a tutta pagina si toglie solo lo stiramento, così restano senza bordi.
+  Serve una scansione (non una foto); lo scanner stesso sbaglia di qualche millesimo.
+- **Durante la lettura** una barra dice se lo scanner è in coda, è partito o ha quasi finito:
+  i driver non danno l'avanzamento, il tempo è quello dell'ultima lettura con lo stesso
+  scanner. Sul foglio va messo un A4 bianco che copra tutto il vetro: se attorno si vede il
+  fondo giallino o scuro del coperchio, LanUSB lo segnala.
 - **Avvisi delle stampanti e degli scanner**: nelle impostazioni del dispositivo,
   «Avvisi», si sceglie chi riceve la notifica quando finisce un inchiostro, il
   nastro o la carta, o quando c'è un errore: chi lo sta usando, tutti i PC
@@ -549,7 +643,7 @@ stampa 3D. Per i programmi (Arduino IDE, PrusaSlicer, LightBurn) serve invece
 - **Dispositivi scollegati**: dopo 6 minuti escono da soli dall'elenco, di qualunque
   tipo siano. «Togli dall'elenco» lo fa subito. Le impostazioni restano salvate: se
   si ricollegano ricompaiono com'erano.
-- **Statistiche**: quanto e da chi è usato ogni dispositivo. Con «Costo delle
+- **Statistiche** (dentro Strumenti): quanto e da chi è usato ogni dispositivo. Con «Costo delle
   stampe…» si scrive quanto costa una stampa su ogni stampante e si vede la spesa
   per giorno, per dispositivo e per PC.
 - **Avvisami**: se un dispositivo è occupato o scollegato, una notifica quando si può

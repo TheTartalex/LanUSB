@@ -55,6 +55,9 @@ pub struct DeviceView {
     pub special: Option<crate::special::Special>,
     #[serde(default)]
     pub usage: crate::special::Usage,
+    /// Tipo preciso scelto sul server (dalla 0.4.28), vedi [`crate::types`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub device_type: Option<String>,
     /// Immagine vera del dispositivo (dalla 0.3.12): segno che cambia con
     /// l'immagine, da `GET /api/v1/devices/{key}/image`; None se non c'è.
     #[serde(default, skip_serializing_if = "Option::is_none")]

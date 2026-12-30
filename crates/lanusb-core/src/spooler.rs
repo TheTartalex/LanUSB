@@ -6,7 +6,8 @@
 //!
 //! * Windows: spooler; i lavori si contano con la chiamata di sistema
 //!   (ogni 2 secondi, senza avviare PowerShell), pausa e ripresa via PowerShell.
-//! * Linux / Debian 13: CUPS (`lpstat`, `cupsdisable`, `cupsenable`).
+//! * Linux / Debian 13: CUPS (`lpstat`, `cupsdisable`, `cupsenable`); i lavori
+//!   si chiedono al servizio ([`crate::cups`]).
 //!   `cupsdisable` ferma la stampa ma la coda continua ad accettare lavori.
 
 use crate::backend::{run, Result};
@@ -194,18 +195,37 @@ fn alnum_lower(s: &str) -> String {
 /// serie), poi dal modello nel nome della coda o del driver (es. «DS620»).
 pub fn find_queue(queues: &[QueueInfo], vid: Option<u16>, pid: Option<u16>, serial: Option<&str>, description: &str) -> Option<String> {
     let serial = serial.map(str::trim).filter(|s| s.len() >= 4).map(str::to_ascii_lowercase);
-    let has_serial = |q: &QueueInfo| serial.as_ref().is_some_and(|s| q.device.to_ascii_lowercase().contains(s.as_str()));
-    // 1. Stesso VID/PID (Windows); a parità vince lo stesso numero di serie.
+    // Confronto per campo intero: un prefisso può identificare un'altra stampante.
+    let device_serial = |q: &QueueInfo| {
+        let device = q.device.to_ascii_lowercase();
+        let value = if device.contains("vid_") && device.contains("&pid_") {
+            // Con una «&» è un codice di Windows, non un numero di serie: la
+            // stampante non ce l'ha, o è una parte di una multifunzione (MI_00).
+            device.split_once("&pid_").and_then(|(_, tail)| tail.split('#').nth(1)).filter(|v| !v.contains('&'))
+        } else {
+            device.split(['?', '&']).find_map(|field| field.strip_prefix("serial="))
+        };
+        value.filter(|v| !v.is_empty()).map(str::to_owned)
+    };
+    let has_serial = |q: &QueueInfo| serial.is_some() && device_serial(q) == serial;
     if let (Some(v), Some(p)) = (vid, pid) {
         let id = format!("vid_{v:04x}&pid_{p:04x}");
         let same: Vec<&QueueInfo> = queues.iter().filter(|q| q.device.to_ascii_lowercase().contains(&id)).collect();
-        if let Some(q) = same.iter().find(|q| has_serial(q)).or(same.first()) {
-            return Some(q.name.clone());
+        if !same.is_empty() {
+            if let [q] = same.as_slice() {
+                if serial.is_none() || device_serial(q).is_none() {
+                    return Some(q.name.clone());
+                }
+            }
+            // Non ripiegare sul modello se le porte USB sono ambigue.
+            let mut matches = same.into_iter().filter(|q| has_serial(q));
+            let first = matches.next()?;
+            return matches.next().is_none().then(|| first.name.clone());
         }
     }
-    // 2. Stesso numero di serie (CUPS: usb://Marca/Modello?serial=…).
-    if let Some(q) = queues.iter().find(|q| has_serial(q)) {
-        return Some(q.name.clone());
+    let mut matches = queues.iter().filter(|q| has_serial(q));
+    if let Some(q) = matches.next() {
+        return matches.next().is_none().then(|| q.name.clone());
     }
     // 3. Modello: parole con lettere e cifre o solo cifre lunghe (DS620, 2850).
     let tokens: Vec<String> = description
@@ -220,7 +240,7 @@ pub fn find_queue(queues: &[QueueInfo], vid: Option<u16>, pid: Option<u16>, seri
         let hay = alnum_lower(&format!("{} {} {}", q.name, q.driver, q.device));
         tokens.iter().filter(|t| hay.contains(t.as_str())).count()
     };
-    let mut best: Vec<(&QueueInfo, usize)> = queues.iter().map(|q| (q, hits(q))).filter(|(_, n)| *n > 0).collect();
+    let mut best: Vec<(&QueueInfo, usize)> = queues.iter().filter(|q| serial.is_none() || device_serial(q).is_none()).map(|q| (q, hits(q))).filter(|(_, n)| *n > 0).collect();
     // Prima le code su porta USB, poi quelle con più parole in comune.
     best.sort_by_key(|(q, n)| (std::cmp::Reverse(q.is_usb()), std::cmp::Reverse(*n)));
     match best.as_slice() {
@@ -502,9 +522,52 @@ fn parse_tab_queues(out: &str) -> Vec<QueueInfo> {
 
 pub struct CupsSpooler;
 
+/// Le code trovate vuote, con l'ora della cartella dei lavori di CUPS in quel
+/// momento: finché nessuno vi aggiunge un lavoro (la cartella non cambia)
+/// sono ancora vuote, e non serve lanciare un programma per saperlo.
+#[cfg(unix)]
+mod empty {
+    use std::collections::HashMap;
+    use std::path::Path;
+    use std::sync::Mutex;
+    use std::time::SystemTime;
+
+    pub const JOBS: &str = "/var/spool/cups";
+    static KNOWN: Mutex<Option<HashMap<String, SystemTime>>> = Mutex::new(None);
+
+    pub fn stamp(dir: &Path) -> Option<SystemTime> {
+        std::fs::metadata(dir).and_then(|m| m.modified()).ok()
+    }
+
+    pub fn still(key: &str, now: Option<SystemTime>) -> bool {
+        let g = KNOWN.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        now.is_some() && g.as_ref().and_then(|m| m.get(key)).copied() == now
+    }
+
+    /// `at`: l'ora letta prima di contare. Una cartella cambiata da poco
+    /// può cambiare ancora senza che l'ora si muova: si riconta.
+    pub fn note(key: &str, at: Option<SystemTime>, is_empty: bool) {
+        let mut g = KNOWN.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let m = g.get_or_insert_with(HashMap::new);
+        match at.filter(|t| is_empty && t.elapsed().is_ok_and(|e| e.as_secs() >= 2)) {
+            Some(t) => m.insert(key.into(), t),
+            None => m.remove(key),
+        };
+    }
+}
+
 impl PrintSpooler for CupsSpooler {
     fn job_count(&self, queue: &str) -> Result<usize> {
-        Ok(run("lpstat", &["-o", queue])?.lines().filter(|l| !l.trim().is_empty()).count())
+        #[cfg(unix)]
+        let (key, at) = (format!("n {queue}"), empty::stamp(std::path::Path::new(empty::JOBS)));
+        #[cfg(unix)]
+        if empty::still(&key, at) {
+            return Ok(0);
+        }
+        let n = run("lpstat", &["-o", queue])?.lines().filter(|l| !l.trim().is_empty()).count();
+        #[cfg(unix)]
+        empty::note(&key, at, n == 0);
+        Ok(n)
     }
 
     fn pause(&self, queue: &str) -> Result<()> {
@@ -524,7 +587,27 @@ impl PrintSpooler for CupsSpooler {
     }
 
     fn jobs(&self, queue: &str) -> Result<Vec<SysJob>> {
-        Ok(parse_lpq(&run("lpq", &["-P", queue])?))
+        #[cfg(unix)]
+        let (key, at) = (format!("j {queue}"), empty::stamp(std::path::Path::new(empty::JOBS)));
+        #[cfg(unix)]
+        if empty::still(&key, at) {
+            return Ok(Vec::new());
+        }
+        #[cfg(unix)]
+        let v = match crate::cups::jobs(queue) {
+            Ok(v) => v,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(crate::backend::BackendError::NotFound(queue.into())),
+            // CUPS su un altro PC, o una risposta che non capiamo: `lpq`, se c'è.
+            Err(e) => match run("lpq", &["-P", queue]) {
+                Ok(out) => parse_lpq(&out),
+                Err(_) => return Err(e.into()),
+            },
+        };
+        #[cfg(not(unix))]
+        let v = parse_lpq(&run("lpq", &["-P", queue])?);
+        #[cfg(unix)]
+        empty::note(&key, at, v.is_empty());
+        Ok(v)
     }
 
     fn control(&self, queue: &str, id: u32, action: JobAction) -> Result<()> {
@@ -694,7 +777,7 @@ pub fn windows_queue_state(queue: &str) -> Option<QueueState> {
 }
 
 #[cfg(windows)]
-fn wide(p: *const u16) -> String {
+pub(crate) fn wide(p: *const u16) -> String {
     if p.is_null() {
         return String::new();
     }
@@ -720,6 +803,23 @@ fn tcp_port_host(port: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn an_empty_queue_is_counted_again_only_when_jobs_arrive() {
+        let t = |secs| Some(std::time::SystemTime::now() - std::time::Duration::from_secs(secs));
+        let old = t(100);
+        assert!(!empty::still("q", old));
+        empty::note("q", old, true);
+        assert!(empty::still("q", old));
+        assert!(!empty::still("q", t(50)), "è arrivato un lavoro");
+        assert!(!empty::still("q", None), "cartella illeggibile: si chiede sempre");
+        empty::note("q", old, false);
+        assert!(!empty::still("q", old));
+        let fresh = t(0);
+        empty::note("q", fresh, true);
+        assert!(!empty::still("q", fresh), "cambiata un attimo fa: si riconta");
+    }
 
     #[test]
     fn windows_status_bits() {
@@ -759,6 +859,19 @@ mod tests {
             q("DS620 (copia 1)", "DP-DS620", "USB002", "##?#USB#VID_1452&PID_9001#BBBB2222#{x}"),
         ];
         assert_eq!(find_queue(&qs, Some(0x1452), Some(0x9001), Some("BBBB2222"), "DNP DS620").as_deref(), Some("DS620 (copia 1)"));
+        let reversed = [qs[1].clone(), qs[0].clone()];
+        for serial in [None, Some("CCCC3333"), Some("BBBB")] {
+            for pair in [&qs[..], &reversed[..]] {
+                assert_eq!(find_queue(pair, Some(0x1452), Some(0x9001), serial, "DS620"), None);
+            }
+        }
+        assert_eq!(find_queue(&qs[..1], Some(0x1452), Some(0x9001), Some("BBBB2222"), "DS620"), None);
+        let duplicate = [qs[0].clone(), qs[0].clone()];
+        assert_eq!(find_queue(&duplicate, Some(0x1452), Some(0x9001), Some("AAAA1111"), "DS620"), None);
+        // Multifunzione: il percorso della parte che stampa non ha il numero di serie.
+        let mfp = [q("XP-8700", "", "USB003", "##?#USB#VID_04B8&PID_1142&MI_01#7&1a2b3c4d&0&0001#{x}"), q("XP-8700 (copia 1)", "", "USB004", "##?#USB#VID_04B8&PID_1142&MI_01#7&5e6f&0&0001#{x}")];
+        assert_eq!(find_queue(&mfp[..1], Some(0x04B8), Some(0x1142), Some("X5AB001234"), "EPSON XP-8700").as_deref(), Some("XP-8700"));
+        assert_eq!(find_queue(&mfp, Some(0x04B8), Some(0x1142), Some("X5AB001234"), "EPSON XP-8700"), None);
         // Due code uguali per nome e senza porta: ambiguo.
         let amb = vec![q("DS620_a", "", "", ""), q("DS620_b", "", "", "")];
         assert_eq!(find_queue(&amb, None, None, None, "DNP DS620"), None);
@@ -774,6 +887,7 @@ mod tests {
         assert_eq!(qs[0].device, "usb://Dai Nippon Printing/DS620?serial=DS6B12345");
         assert_eq!(find_queue(&qs, Some(0x1452), Some(0x9001), Some("DS6B12345"), "x").as_deref(), Some("DS620"));
         assert_eq!(find_queue(&qs, None, None, None, "DNP DS620").as_deref(), Some("DS620"));
+        assert_eq!(find_queue(&qs, None, None, Some("DS6B1234"), "DNP DS620"), None);
         assert_eq!(percent_decode("a%2"), "a%2");
         assert_eq!(percent_decode("%C3%A8%zz"), "è%zz");
     }
@@ -825,6 +939,21 @@ mod tests {
         assert_eq!(unix_secs(1970, 1, 1, 0, 0, 0), 0);
         assert_eq!(unix_secs(2000, 3, 1, 0, 0, 0), 951_868_800);
         assert_eq!(unix_secs(2026, 12, 20, 10, 30, 15), 1_797_762_615);
+    }
+
+    /// Con un CUPS vero: `LANUSB_CUPS_QUEUE=Prova cargo test -- --ignored real_cups --nocapture`.
+    #[cfg(unix)]
+    #[test]
+    #[ignore = "serve un CUPS acceso con una coda"]
+    fn real_cups_queue() {
+        let queue = std::env::var("LANUSB_CUPS_QUEUE").expect("LANUSB_CUPS_QUEUE");
+        let s = CupsSpooler;
+        let v = s.jobs(&queue).unwrap();
+        for j in &v {
+            println!("{} «{}» di {} stato {:#x} {:?} {:?}", j.id, j.document, j.owner, j.status, j.status_text, j.submitted);
+        }
+        assert_eq!(v.len(), s.job_count(&queue).unwrap());
+        assert!(matches!(s.jobs("coda-che-non-esiste"), Err(crate::backend::BackendError::NotFound(_))));
     }
 
     #[test]

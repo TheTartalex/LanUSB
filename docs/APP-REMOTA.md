@@ -249,6 +249,23 @@ la sezione **App remote**:
 3. Sui client compaiono **da sole** le icone (vedi sotto). Nessuna
    installazione sui client oltre a LanUSB.
 
+## Offrire un programma, passo per passo
+
+Serve quando il programma del produttore funziona solo sul PC a cui è collegato il
+dispositivo: i client ne aprono la finestra e lo usano con il loro mouse e la loro
+tastiera, senza installarlo.
+
+1. Sul **server**: pagina **Programmi**, riquadro «Offri un programma ai client».
+2. L'elenco mostra i programmi di quel PC: quelli del menu Start (su Debian del menu
+   delle applicazioni) e quelli installati. In cima ci sono quelli fatti per i
+   dispositivi collegati. Si clicca il programma, si conferma il nome e per quale
+   dispositivo serve. Se non c'è, «Non è nell'elenco…» accetta il percorso del file.
+3. Sul **client**: pagina **Programmi**, un clic sul programma e si apre.
+
+Dalla stessa pagina «Togli» lo leva dai client; sul server resta installato.
+Prompt dei comandi, PowerShell e gli altri strumenti di Windows non compaiono
+nell'elenco.
+
 ## Icone sui client
 
 Ogni client abbinato riceve dal server l'elenco dei programmi
@@ -319,4 +336,4 @@ Test (in aggiunta alla matrice di `PIANO.md`):
 | T-97 | Antivirus server (Defender, ESET, Kaspersky, Bitdefender) | nessun blocco con l'eseguibile firmato |
 | T-98 | Schermo virtuale: Epson Scan, Order Controller, Hot Folder DNP, Futudent comandati da un client mentre al server si lavora in Photoshop | chi è al server non vede nulla e non perde mouse, tastiera né finestra attiva |
 | T-99 | Schermo virtuale: messaggio d'errore del programma | compare sul client, mai sul monitor del server |
-| T-100 | Icone: programma aggiunto, rinominato, tolto, client esclusa | le icone sui client seguono entro un minuto; quelle dell'utente non vengono toccate |
+| T-100 | Icone: programma aggiunto, rinominato, tolto, client esclusa | le icone sui client seguono in pochi secondi; quelle dell'utente non vengono toccate |

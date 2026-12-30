@@ -32,7 +32,9 @@ impl InstalledApp {
 
 pub const WINDOWS_SCRIPT: &str = r#"$ErrorActionPreference = 'SilentlyContinue'
 $keys = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
-Get-ItemProperty $keys | Where-Object { $_.DisplayName } | Select-Object DisplayName,DisplayVersion,Publisher,DisplayIcon,InstallLocation | ConvertTo-Json -Compress"#;
+Get-ItemProperty $keys | Where-Object { $_.DisplayName } | Select-Object DisplayName,DisplayVersion,Publisher,DisplayIcon,InstallLocation | ConvertTo-Json -Compress
+# Una chiave che manca (il servizio non ha la sua HKCU) non è un errore.
+exit 0"#;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "PascalCase")]
@@ -101,6 +103,154 @@ pub fn installed() -> Result<Vec<InstalledApp>> {
     }
 }
 
+/// Un programma che si può aprire: nome, eseguibile, argomenti.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Program {
+    pub name: String,
+    pub exe: String,
+    pub args: Vec<String>,
+}
+
+/// I programmi che l'utente vede nel menu (Start, applicazioni), più quelli
+/// installati (`known`) che nel menu non hanno un collegamento.
+pub fn startable(known: &[InstalledApp]) -> Vec<Program> {
+    let mut v = if cfg!(windows) {
+        let mut dirs: Vec<_> = std::env::var_os("ProgramData").map(|d| std::path::PathBuf::from(d).join(START_MENU)).into_iter().collect();
+        // Il servizio lavora come sistema: i menu degli utenti si guardano uno per uno.
+        let users = std::env::var_os("PUBLIC").and_then(|p| std::path::PathBuf::from(p).parent().map(std::path::Path::to_path_buf));
+        dirs.extend(users.and_then(|u| std::fs::read_dir(u).ok()).into_iter().flatten().flatten().map(|u| u.path().join("AppData\\Roaming").join(START_MENU)));
+        let mut v = Vec::new();
+        for d in dirs {
+            files(&d, "lnk", 5, &mut |p, b| {
+                if let (Some((exe, args)), Some(name)) = (parse_lnk(b), p.file_stem()) {
+                    v.push(Program { name: name.to_string_lossy().into_owned(), exe, args });
+                }
+            });
+        }
+        v
+    } else if cfg!(target_os = "macos") {
+        vec![]
+    } else {
+        let mut v = Vec::new();
+        for d in ["/usr/share/applications", "/usr/local/share/applications"] {
+            files(std::path::Path::new(d), "desktop", 2, &mut |_, b| v.extend(parse_desktop(&String::from_utf8_lossy(b))));
+        }
+        v
+    };
+    if !cfg!(target_os = "linux") {
+        // Su Debian l'elenco dei pacchetti contiene librerie e servizi: basta il menu.
+        v.extend(known.iter().filter_map(|a| Some(Program { name: a.name.clone(), exe: a.exe.clone()?, args: vec![] })));
+    }
+    tidy(v, |exe| !cfg!(windows) || std::path::Path::new(exe).is_file())
+}
+
+const START_MENU: &str = "Microsoft\\Windows\\Start Menu\\Programs";
+
+fn files(dir: &std::path::Path, ext: &str, deep: u8, f: &mut dyn FnMut(&std::path::Path, &[u8])) {
+    for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let p = e.path();
+        match e.file_type() {
+            Ok(t) if t.is_dir() && deep > 0 => files(&p, ext, deep - 1, f),
+            Ok(_) if p.extension().is_some_and(|x| x.eq_ignore_ascii_case(ext)) && e.metadata().is_ok_and(|m| m.len() < 1 << 20) => {
+                if let Ok(b) = std::fs::read(&p) {
+                    f(&p, &b);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Via i doppioni, i disinstallatori e gli strumenti di Windows (da un client
+/// un prompt dei comandi del server non deve essere a portata di clic).
+fn tidy(v: Vec<Program>, there: impl Fn(&str) -> bool) -> Vec<Program> {
+    const NO: &[&str] = &["uninst", "unins0", "disinstalla", "\\system32\\", "\\syswow64\\", "\\explorer.exe", "msiexec", "\\package cache\\", "\\installer\\", "powershell", "\\cmd.exe", "lanusb"];
+    let mut out: Vec<Program> = Vec::new();
+    for p in v {
+        let (name, exe) = (p.name.to_lowercase(), p.exe.to_lowercase());
+        if NO.iter().any(|w| exe.contains(w) || name.contains(w)) || out.iter().any(|o| o.name.eq_ignore_ascii_case(&p.name) || o.exe.eq_ignore_ascii_case(&p.exe) && (p.args.is_empty() || o.args == p.args)) || !there(&p.exe) {
+            continue;
+        }
+        out.push(p);
+    }
+    out.sort_by_key(|p| p.name.to_lowercase());
+    out
+}
+
+/// Eseguibile e argomenti di un collegamento di Windows (formato [MS-SHLLINK]).
+/// Solo i collegamenti a un `.exe` di questo PC.
+pub fn parse_lnk(b: &[u8]) -> Option<(String, Vec<String>)> {
+    let u16_at = |i: usize| Some(u16::from_le_bytes(b.get(i..i.checked_add(2)?)?.try_into().ok()?) as usize);
+    let u32_at = |i: usize| Some(u32::from_le_bytes(b.get(i..i.checked_add(4)?)?.try_into().ok()?) as usize);
+    if u32_at(0)? != 0x4C {
+        return None;
+    }
+    let flags = u32_at(20)?;
+    let mut at = 0x4C;
+    if flags & 1 != 0 {
+        at += 2 + u16_at(at)?;
+    }
+    if flags & 2 == 0 {
+        return None;
+    }
+    let info = b.get(at..at.checked_add(u32_at(at)?)?)?;
+    let field = |i: usize| Some(u32::from_le_bytes(info.get(i..i + 4)?.try_into().ok()?) as usize);
+    if field(8)? & 1 == 0 {
+        return None; // in rete: il servizio non ci arriva
+    }
+    let ansi = |i: usize| info.get(i..).map(|s| crate::text::decode(&s[..s.iter().position(|c| *c == 0).unwrap_or(s.len())]).into_owned());
+    let wide = |i: usize| info.get(i..).map(|s| String::from_utf16_lossy(&s.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).take_while(|c| *c != 0).collect::<Vec<_>>()));
+    let exe = if field(4)? >= 0x24 { wide(field(28)?)? + &wide(field(32)?)? } else { ansi(field(16)?)? + &ansi(field(24)?)? };
+    at += info.len();
+    // Nome, percorso relativo, cartella, argomenti: ciascuno se c'è.
+    let mut args = String::new();
+    for bit in [4, 8, 16, 32] {
+        if flags & bit != 0 {
+            let n = u16_at(at)? * if flags & 128 != 0 { 2 } else { 1 };
+            let s = b.get(at + 2..at + 2 + n)?;
+            if bit == 32 {
+                args = if flags & 128 != 0 { String::from_utf16_lossy(&s.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect::<Vec<_>>()) } else { crate::text::decode(s).into_owned() };
+            }
+            at += 2 + n;
+        }
+    }
+    // C'è chi conta anche lo zero finale: con quello dentro il programma non parte.
+    exe.to_lowercase().ends_with(".exe").then(|| (exe, words(args.trim_end_matches('\0'))))
+}
+
+/// Parole di una riga di comando, con le virgolette.
+fn words(s: &str) -> Vec<String> {
+    let (mut out, mut w, mut quoted, mut any) = (Vec::new(), String::new(), false, false);
+    for c in s.chars() {
+        match c {
+            '"' => (quoted, any) = (!quoted, true),
+            c if c.is_whitespace() && !quoted => {
+                if any || !w.is_empty() {
+                    out.push(std::mem::take(&mut w));
+                }
+                any = false;
+            }
+            c => w.push(c),
+        }
+    }
+    if any || !w.is_empty() {
+        out.push(w);
+    }
+    out
+}
+
+/// Una voce del menu delle applicazioni di Linux.
+fn parse_desktop(t: &str) -> Option<Program> {
+    let main = t.split_once("[Desktop Entry]")?.1.split("\n[").next()?;
+    let get = |k: &str| main.lines().find_map(|l| l.strip_prefix(k)?.trim_start().strip_prefix('=').map(|v| v.trim().to_string()));
+    let yes = |k: &str| get(k).is_some_and(|v| v == "true");
+    if get("Type").is_some_and(|t| t != "Application") || yes("NoDisplay") || yes("Hidden") || yes("Terminal") {
+        return None;
+    }
+    let mut w = words(&get("Exec")?).into_iter().filter(|a| !(a.len() == 2 && a.starts_with('%')));
+    Some(Program { name: get("Name")?, exe: w.next()?, args: w.collect() })
+}
+
 /// Programma del catalogo trovato installato.
 #[derive(Debug, Clone, Serialize)]
 pub struct CatalogMatch {
@@ -157,6 +307,70 @@ mod tests {
         assert_eq!(m[2].installed.process_name().as_deref(), Some("obs64"));
         // Un oggetto solo (PowerShell non mette la lista).
         assert_eq!(parse_windows(r#"{"DisplayName":"VueScan x64","DisplayIcon":"C:\\VueScan\\vuescan.exe"}"#)[0].process_name().as_deref(), Some("vuescan"));
+    }
+
+    /// Un collegamento come lo scrive Windows.
+    fn lnk(path: &str, args: &str, wide: bool) -> Vec<u8> {
+        let u16s = |s: &str| s.encode_utf16().flat_map(u16::to_le_bytes).collect::<Vec<u8>>();
+        let mut b = vec![0u8; 0x4C];
+        b[0] = 0x4C;
+        b[20..24].copy_from_slice(&(1u32 | 2 | 4 | 32 | 128).to_le_bytes());
+        b.extend([3, 0, 9, 9, 9]); // elenco degli elementi, saltato
+        let head = if wide { 0x24u32 } else { 0x1C };
+        let ansi: Vec<u8> = path.bytes().chain([0, 0]).collect(); // percorso e coda vuota
+        let mut info: Vec<u8> = [0, head, 1, 0, head, 0, head + ansi.len() as u32 - 1].iter().flat_map(|v| v.to_le_bytes()).collect();
+        if wide {
+            let at = head + ansi.len() as u32;
+            info.extend([at, at + 2 * path.encode_utf16().count() as u32].iter().flat_map(|v| v.to_le_bytes()));
+        }
+        info.extend(&ansi);
+        if wide {
+            info.extend(u16s(path));
+            info.extend([0, 0]);
+        }
+        let len = info.len() as u32;
+        info[..4].copy_from_slice(&len.to_le_bytes());
+        b.extend(info);
+        for s in ["descrizione", args] {
+            b.extend((s.encode_utf16().count() as u16).to_le_bytes());
+            b.extend(u16s(s));
+        }
+        b
+    }
+
+    #[test]
+    fn start_menu_shortcuts() {
+        let p = r"C:\Program Files (x86)\epson\Epson Scan 2\Core\es2launcher.exe";
+        for wide in [false, true] {
+            let b = lnk(p, r#"/a "due parole""#, wide);
+            assert_eq!(parse_lnk(&b), Some((p.to_string(), vec!["/a".to_string(), "due parole".to_string()])), "wide {wide}");
+            // Un file tagliato a metà non deve fermare la ricerca.
+            for n in 0..b.len() {
+                let _ = parse_lnk(&b[..n]);
+            }
+        }
+        assert_eq!(parse_lnk(&lnk(r"C:\Manuali\guida.pdf", "", true)), None);
+        assert_eq!(parse_lnk(&lnk(p, "-k\0", true)), Some((p.to_string(), vec!["-k".to_string()])));
+        assert_eq!(parse_lnk(&lnk(p, "\0", true)), Some((p.to_string(), vec![])));
+        assert_eq!(parse_lnk(b"non un collegamento"), None);
+    }
+
+    #[test]
+    fn list_without_duplicates_nor_system_tools() {
+        let p = |n: &str, e: &str| Program { name: n.into(), exe: e.into(), args: vec![] };
+        let v = tidy(
+            vec![p("Zoom", r"C:\Zoom\Zoom.exe"), p("EPSON Scan", r"C:\Windows\twain_32\escndv\escndv.exe"), p("Epson Scan 3.9", r"c:\windows\twain_32\escndv\ESCNDV.exe"), p("Disinstalla Zoom", r"C:\Zoom\u.exe"),
+                p("Zoom rimozione", r"C:\Zoom\unins000.exe"), p("Prompt dei comandi", r"C:\Windows\System32\cmd.exe"), p("Sparito", r"C:\via.exe")],
+            |e| !e.ends_with("via.exe"),
+        );
+        assert_eq!(v.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), ["EPSON Scan", "Zoom"]);
+    }
+
+    #[test]
+    fn linux_menu() {
+        let t = "[Desktop Entry]\nType=Application\nName=XSane\nName[it]=Altro\nExec=xsane --gimp %F\n\n[Desktop Action a]\nName=No\nExec=no\n";
+        assert_eq!(parse_desktop(t), Some(Program { name: "XSane".into(), exe: "xsane".into(), args: vec!["--gimp".into()] }));
+        assert_eq!(parse_desktop(&t.replace("Type=Application", "Type=Application\nNoDisplay=true")), None);
     }
 
     #[test]

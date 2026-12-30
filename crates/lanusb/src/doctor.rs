@@ -417,8 +417,109 @@ fn tool(area: &str, name: &str, found: Option<PathBuf>, needed_for: &str, hint: 
     }
 }
 
-/// Tutti i controlli (qualche secondo: prova anche la rete).
+/// Una regola del firewall di Windows, dal registro
+/// (`v2.32|Action=Allow|Active=TRUE|Dir=In|Profile=Private|App=…|Name=…|`).
+#[cfg_attr(not(windows), allow(dead_code))]
+#[derive(Debug, Default, PartialEq)]
+struct FwRule {
+    name: String,
+    app: String,
+    /// Vuoto: tutte le reti.
+    profiles: Vec<String>,
+    inbound: bool,
+    block: bool,
+    active: bool,
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+impl FwRule {
+    /// Blocca un programma di LanUSB (la crea Windows a chi risponde «Annulla»).
+    fn blocks(&self, dir: &str) -> bool {
+        let (app, dir) = (self.app.to_lowercase(), dir.to_lowercase());
+        let ours = app.strip_prefix(&dir).is_some_and(|f| f.trim_start_matches('\\').starts_with("lanusb") && f.ends_with(".exe"));
+        !dir.is_empty() && ours && self.inbound && self.block && self.active && !self.name.starts_with("LanUSB")
+    }
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+fn parse_fw_rules(out: &str) -> Vec<FwRule> {
+    out.lines()
+        .filter_map(|l| l.split_once("REG_SZ").map(|x| x.1.trim()))
+        .filter(|l| l.starts_with('v'))
+        .map(|l| {
+            let mut r = FwRule::default();
+            for (k, v) in l.split('|').filter_map(|p| p.split_once('=')) {
+                match k {
+                    "Name" => r.name = v.into(),
+                    "App" => r.app = v.into(),
+                    "Profile" => r.profiles.push(v.into()),
+                    "Dir" => r.inbound = v == "In",
+                    "Action" => r.block = v == "Block",
+                    "Active" => r.active = v == "TRUE",
+                    _ => {}
+                }
+            }
+            r
+        })
+        .collect()
+}
+
+#[cfg(windows)]
+fn fw_rules() -> Vec<FwRule> {
+    run("reg", &["query", r"HKLM\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules"]).map(|o| parse_fw_rules(&o)).unwrap_or_default()
+}
+
+#[cfg(windows)]
+fn netsh_has(rule: &str) -> bool {
+    run("netsh", &["advfirewall", "firewall", "show", "rule", &format!("name={rule}")]).is_ok()
+}
+
+/// Un controllo da fare: dove sta, come si chiama e come si fa. Non parte
+/// finché non si aspetta.
+pub struct Job {
+    pub area: &'static str,
+    pub name: String,
+    run: std::pin::Pin<Box<dyn std::future::Future<Output = Vec<Check>> + Send>>,
+}
+
+/// Oltre questo tempo un controllo si dà per bloccato, e gli altri vanno avanti.
+const TOO_LONG: Duration = Duration::from_secs(25);
+
+/// Controllo che aspetta la rete.
+fn wait_for(area: &'static str, name: impl Into<String>, f: impl std::future::Future<Output = Vec<Check>> + Send + 'static) -> Job {
+    let name = name.into();
+    let label = name.clone();
+    let run = Box::pin(async move {
+        match tokio::time::timeout(TOO_LONG, f).await {
+            Ok(v) => v,
+            Err(_) => vec![check(area, &label, Status::Warn, tr!(format!("nessun esito in {} secondi", TOO_LONG.as_secs()), format!("no result within {} seconds", TOO_LONG.as_secs())), None)],
+        }
+    });
+    Job { area, name, run }
+}
+
+/// Controllo che legge file o lancia programmi: in un thread a parte.
+fn look(area: &'static str, name: impl Into<String>, f: impl FnOnce() -> Check + Send + 'static) -> Job {
+    wait_for(area, name, async move { tokio::task::spawn_blocking(f).await.into_iter().collect() })
+}
+
+/// Tutti i controlli, insieme; gli esiti nell'ordine dell'elenco.
 pub async fn run_all() -> Vec<Check> {
+    futures_util::future::join_all(plan().await.into_iter().map(|j| j.run)).await.into_iter().flatten().collect()
+}
+
+/// Gli esiti man mano che arrivano, con la posizione nell'elenco.
+pub fn as_they_come(jobs: Vec<Job>) -> impl futures_util::Stream<Item = (usize, Vec<Check>)> {
+    use futures_util::StreamExt;
+    jobs.into_iter().enumerate().map(|(i, j)| async move { (i, j.run.await) }).collect::<futures_util::stream::FuturesUnordered<_>>().map(|r| r)
+}
+
+/// L'elenco dei controlli per questo PC, senza farli.
+pub async fn plan() -> Vec<Job> {
+    tokio::task::spawn_blocking(plan_here).await.unwrap_or_default()
+}
+
+fn plan_here() -> Vec<Job> {
     let mut out = Vec::new();
     let cfg = InstallConfig::load();
     let pc = tr!("Questo PC", "This PC");
@@ -432,14 +533,15 @@ pub async fn run_all() -> Vec<Check> {
         // Riga di comando: principale se il servizio risponde qui.
         None => (tcp_open(crate::server_admin::local_control_port()), true),
     };
-    out.push(match &cfg.role {
+    let c = cfg.clone();
+    out.push(look(pc, tr!("Installazione", "Installation"), move || match &c.role {
         Some(_) => {
             let role = match (is_server, is_client) {
                 (true, true) => tr!("server e client", "server and client"),
                 (true, false) => tr!("server", "server"),
                 _ => tr!("client", "client"),
             };
-            let auto = match (cfg.starts_client(), cfg.starts_server()) {
+            let auto = match (c.starts_client(), c.starts_server()) {
                 (true, true) => tr!("avvio automatico: client e server", "automatic start: client and server"),
                 (true, false) => tr!("avvio automatico: client", "automatic start: client"),
                 (false, true) => tr!("avvio automatico: server", "automatic start: server"),
@@ -454,9 +556,10 @@ pub async fn run_all() -> Vec<Check> {
             tr!("non installato: LanUSB è avviato dalla riga di comando", "not installed: LanUSB was started from the command line"),
             Some(tr!("installa LanUSB per avere servizio, icone e avvio automatico", "install LanUSB to get the service, icons and automatic start").into()),
         ),
-    });
-    let connector = crate::net::Connector::system();
-    out.push(match lanusb_core::identity::Identity::load(&connector.data_dir) {
+    }));
+    out.push(look(pc, tr!("Identità", "Identity"), move || {
+        let connector = crate::net::Connector::system();
+        match lanusb_core::identity::Identity::load(&connector.data_dir) {
         Ok(i) => check(pc, tr!("Identità", "Identity"), Status::Ok, format!("{} · {}", connector.client_name, i.id()), None),
         Err(_) => check(
             pc,
@@ -465,9 +568,8 @@ pub async fn run_all() -> Vec<Check> {
             tr!("non ancora creata", "not created yet"),
             Some(tr!("la crea il servizio al primo avvio (o il primo abbinamento)", "the service creates it at first start (or the first pairing)").into()),
         ),
-    });
-    let browsers = crate::gui::app_browsers();
-    out.push(match browsers.first() {
+    }}));
+    out.push(look(pc, tr!("Finestra di LanUSB", "LanUSB window"), move || match crate::gui::app_browsers().first() {
         Some(b) => check(pc, tr!("Finestra di LanUSB", "LanUSB window"), Status::Ok, b.display().to_string(), None),
         None => check(
             pc,
@@ -477,11 +579,11 @@ pub async fn run_all() -> Vec<Check> {
             Some(if cfg!(target_os = "linux") { "apt install chromium".into() } else { tr!("installa Microsoft Edge o Google Chrome", "install Microsoft Edge or Google Chrome").into() }),
         )
         .fix("pkg:browser"),
-    });
+    }));
 
     if cfg.role.is_some() {
         let name = tr!("Agente (icona, notifiche, richieste)", "Agent (icon, notifications, requests)");
-        out.push(if crate::single::running("agente") {
+        out.push(look(pc, name, move || if crate::single::running("agente") {
             check(pc, name, Status::Ok, tr!("attivo", "running"), None)
         } else {
             check(
@@ -492,27 +594,28 @@ pub async fn run_all() -> Vec<Check> {
                 Some(tr!("parte da solo all'accesso; avvialo ora", "it starts by itself at sign-in; start it now").into()),
             )
             .fix("agent")
-        });
+        }));
     }
 
     // ---------------------------------------------------------- principale
     if is_server {
         if cfg.role.is_some() && !cfg.starts_server() {
-            out.push(check(
+            out.push(look(srv, tr!("Avvio automatico", "Automatic start"), move || check(
                 srv,
                 tr!("Avvio automatico", "Automatic start"),
                 Status::Warn,
                 tr!("spento: il server non condivide i dispositivi", "off: the server does not share the devices"),
                 Some(tr!("riaccendilo in Impostazioni → Avvio automatico", "switch it on in Settings → Automatic start").into()),
             )
-            .fix("autostart"));
+            .fix("autostart")));
         }
+        out.push(wait_for(srv, tr!("Servizio", "Service"), async move {
         let info = async {
             let api = crate::client::ApiClient::new("127.0.0.1").ok()?;
             tokio::time::timeout(Duration::from_secs(3), api.info()).await.ok()?.ok()
         }
         .await;
-        out.push(match info {
+        vec![match info {
             Some(i) => check(srv, tr!("Servizio", "Service"), Status::Ok, format!("{} · LanUSB {} · {} · {} {}", i.name, i.version, i.backend, tr!("porta", "port"), crate::server_admin::local_control_port()), None),
             None => check(
                 srv,
@@ -528,26 +631,24 @@ pub async fn run_all() -> Vec<Check> {
                 }),
             )
             .fix("service"),
-        });
+        }]}));
         if cfg!(windows) {
-            out.push(tool(
-                srv,
-                "usbipd-win",
+            out.push(look(srv, "usbipd-win", move || tool(srv, "usbipd-win",
                 find_tool("usbipd", &[r"C:\Program Files\usbipd-win\usbipd.exe"]),
                 tr!("condividere i dispositivi in USB fisico", "sharing devices as physical USB"),
                 "winget install dorssel.usbipd-win".into(),
             )
-            .fix("pkg:usbipd"));
+            .fix("pkg:usbipd")));
         } else if cfg!(target_os = "linux") {
-            out.push(tool(srv, "usbip", find_tool("usbip", &["/usr/sbin/usbip"]), tr!("condividere i dispositivi in USB fisico", "sharing devices as physical USB"), "sudo apt install usbip".into()).fix("pkg:usbip"));
-            out.push(if module_loaded("usbip_host") {
+            out.push(look(srv, "usbip", move || tool(srv, "usbip", find_tool("usbip", &["/usr/sbin/usbip"]), tr!("condividere i dispositivi in USB fisico", "sharing devices as physical USB"), "sudo apt install usbip".into()).fix("pkg:usbip")));
+            out.push(look(srv, "usbip-host", move || if module_loaded("usbip_host") {
                 check(srv, "usbip-host", Status::Ok, tr!("modulo del kernel caricato", "kernel module loaded"), None)
             } else {
                 check(srv, "usbip-host", Status::Fail, tr!("modulo del kernel non caricato", "kernel module not loaded"), Some("sudo modprobe usbip-host".into())).fix("module:usbip-host")
-            });
+            }));
         }
         if !cfg!(target_os = "macos") {
-            out.push(if tcp_open(lanusb_core::USBIP_PORT) {
+            out.push(look(srv, tr!("Demone USB/IP", "USB/IP daemon"), move || if tcp_open(lanusb_core::USBIP_PORT) {
                 check(srv, tr!("Demone USB/IP", "USB/IP daemon"), Status::Ok, tr!("in ascolto sulla porta 3240", "listening on port 3240"), None)
             } else {
                 check(
@@ -558,9 +659,9 @@ pub async fn run_all() -> Vec<Check> {
                     Some(if cfg!(windows) { tr!("servizio «usbipd» di Windows avviato?", "is the Windows “usbipd” service running?").into() } else { "sudo systemctl restart lanusb-usbipd".into() }),
                 )
                 .fix("usbipd")
-            });
+            }));
             // Il tunnel lo apre il servizio di LanUSB.
-            out.push(if tcp_open(lanusb_core::TUNNEL_PORT) {
+            out.push(look(srv, tr!("Tunnel USB/IP cifrato", "Encrypted USB/IP tunnel"), move || if tcp_open(lanusb_core::TUNNEL_PORT) {
                 check(srv, tr!("Tunnel USB/IP cifrato", "Encrypted USB/IP tunnel"), Status::Ok, tr!("in ascolto sulla porta 7343: solo i client abbinati collegano i dispositivi", "listening on port 7343: only paired clients attach devices"), None)
             } else {
                 check(
@@ -570,11 +671,9 @@ pub async fn run_all() -> Vec<Check> {
                     tr!("porta 7343 chiusa: il servizio di LanUSB è avviato? (un altro programma la usa?)", "port 7343 closed: is the LanUSB service running? (is another program using it?)"),
                     None,
                 )
-            });
+            }));
         }
-        out.push(tool(
-            srv,
-            "ffmpeg",
+        out.push(look(srv, "ffmpeg", move || tool(srv, "ffmpeg",
             crate::video::find_ffmpeg(),
             tr!("webcam condivise e App remote", "shared webcams and remote apps"),
             if cfg!(windows) {
@@ -585,10 +684,10 @@ pub async fn run_all() -> Vec<Check> {
                 "sudo apt install ffmpeg".into()
             },
         )
-        .fix("pkg:ffmpeg"));
+        .fix("pkg:ffmpeg")));
         // Solo per le fotocamere: un avviso, non un errore.
         #[cfg(not(windows))]
-        out.push(match find_tool("gphoto2", &[]) {
+        out.push(look(srv, "gphoto2", move || match find_tool("gphoto2", &[]) {
             Some(p) => check(srv, "gphoto2", Status::Ok, p.display().to_string(), None),
             None => check(
                 srv,
@@ -598,13 +697,14 @@ pub async fn run_all() -> Vec<Check> {
                 Some(if cfg!(target_os = "macos") { "brew install gphoto2".into() } else { "sudo apt install gphoto2".into() }),
             )
             .fix("pkg:gphoto2"),
-        });
+        }));
         #[cfg(target_os = "linux")]
         {
-            out.push(tool(srv, "xdotool", find_tool("xdotool", &[]), tr!("mouse e tastiera delle App remote", "mouse and keyboard of remote apps"), "sudo apt install xdotool".into()).fix("pkg:xdotool"));
+            out.push(look(srv, "xdotool", move || tool(srv, "xdotool", find_tool("xdotool", &[]), tr!("mouse e tastiera delle App remote", "mouse and keyboard of remote apps"), "sudo apt install xdotool".into()).fix("pkg:xdotool")));
             // Driver liberi: le DNP e molte Epson/Canon stampano da Debian.
+            out.push(look(srv, "Gutenprint", move || {
             let gp = ["/usr/lib/cups/driver", "/usr/lib/cups/backend"].iter().filter_map(|d| std::fs::read_dir(d).ok()).flatten().flatten().any(|e| e.file_name().to_string_lossy().starts_with("gutenprint"));
-            out.push(if gp {
+            if gp {
                 check(srv, "Gutenprint", Status::Ok, tr!("driver di stampa per DNP, Epson, Canon e altre", "print drivers for DNP, Epson, Canon and others"), None)
             } else {
                 check(
@@ -618,55 +718,53 @@ pub async fn run_all() -> Vec<Check> {
                     Some("sudo apt install printer-driver-gutenprint".into()),
                 )
                 .fix("pkg:gutenprint")
-            });
-            let x = find_tool("Xvfb", &[]);
-            out.push(match x {
+            }}));
+            out.push(look(srv, "Xvfb", move || match find_tool("Xvfb", &[]) {
                 Some(p) => check(srv, "Xvfb", Status::Ok, p.display().to_string(), None),
                 None => check(srv, "Xvfb", Status::Warn, tr!("manca: le App remote in modalità Nascosto restano visibili (Specchio)", "missing: remote apps in Hidden mode stay visible (Mirror)"), Some("sudo apt install xvfb".into())).fix("pkg:xvfb"),
-            });
+            }));
         }
         #[cfg(windows)]
-        out.push(if !crate::server_admin::ServerSettings::system().virtual_screen {
+        out.push(look(srv, tr!("Schermo virtuale", "Virtual screen"), move || if !crate::server_admin::ServerSettings::system().virtual_screen {
             check(srv, tr!("Schermo virtuale", "Virtual screen"), Status::Ok, tr!("disattivato nella pagina Server: le App remote in modalità Nascosto restano visibili", "switched off in the Server page: remote apps in Hidden mode stay visible"), None)
         } else if crate::remote::win::virtual_display_present() || crate::remote::win::virtual_monitor_waiting() {
             check(srv, tr!("Schermo virtuale", "Virtual screen"), Status::Ok, tr!("pronto: compare solo mentre un programma Nascosto è aperto", "ready: it only appears while a Hidden program is open"), None)
         } else {
             let state = run("powershell", &["-NoProfile", "-NonInteractive", "-Command", &lanusb_core::system_changes::virtual_display_state_script()]).unwrap_or_else(|e| e);
             check(srv, tr!("Schermo virtuale", "Virtual screen"), Status::Warn, virtual_display_problem(&state), Some("lanusb system virtual-display".into())).fix("virtual-display")
-        });
+        }));
     }
 
     // ---------------------------------------------------------- postazione
     if is_client {
         if cfg!(windows) {
-            out.push(tool(
-                cli,
-                "usbip-win2",
+            out.push(look(cli, "usbip-win2", move || tool(cli, "usbip-win2",
                 Some(lanusb_core::system_changes::usbip_win2_exe()).filter(|p| p.is_file()),
                 tr!("usare i dispositivi in USB fisico", "using devices as physical USB"),
                 tr!("si installa con LanUSB (programma usbip-win2, firmato)", "installed with LanUSB (usbip-win2, signed)").into(),
             )
-            .fix("pkg:usbip-win2"));
+            .fix("pkg:usbip-win2")));
         } else if cfg!(target_os = "linux") {
-            out.push(tool(cli, "usbip", find_tool("usbip", &["/usr/sbin/usbip"]), tr!("usare i dispositivi in USB fisico", "using devices as physical USB"), "sudo apt install usbip".into()).fix("pkg:usbip"));
-            out.push(if module_loaded("vhci_hcd") {
+            out.push(look(cli, "usbip", move || tool(cli, "usbip", find_tool("usbip", &["/usr/sbin/usbip"]), tr!("usare i dispositivi in USB fisico", "using devices as physical USB"), "sudo apt install usbip".into()).fix("pkg:usbip")));
+            out.push(look(cli, "vhci-hcd", move || if module_loaded("vhci_hcd") {
                 check(cli, "vhci-hcd", Status::Ok, tr!("modulo del kernel caricato", "kernel module loaded"), None)
             } else {
                 check(cli, "vhci-hcd", Status::Warn, tr!("modulo del kernel non caricato (si carica al primo uso)", "kernel module not loaded (loaded at first use)"), Some("sudo modprobe vhci-hcd".into())).fix("module:vhci-hcd")
-            });
+            }));
         }
         if cfg!(windows) {
             let name = tr!("Unità di rete (WebDAV)", "Network drives (WebDAV)");
+            out.push(look(cli, name, move || {
             let why = Some(tr!("serve per «Collega come unità» delle chiavette in AutoShare", "needed for “Connect as drive” of USB drives in AutoShare").into());
-            out.push(match webdav_state() {
+            match webdav_state() {
                 None => check(cli, name, Status::Warn, tr!("servizio WebClient assente (Windows Server: funzionalità «Client WebDAV»)", "WebClient service missing (Windows Server: “WebDAV Redirector” feature)"), why),
                 Some(w) if w.disabled => check(cli, name, Status::Warn, tr!("servizio WebClient disattivato", "WebClient service disabled"), why).fix("webdav"),
                 Some(w) if w.limit < u32::MAX as u64 => check(cli, name, Status::Warn, tr!(format!("file oltre {} MB non si aprono", w.limit / 1_000_000), format!("files over {} MB do not open", w.limit / 1_000_000)), why).fix("webdav"),
                 Some(_) => check(cli, name, Status::Ok, tr!("pronte (servizio WebClient)", "ready (WebClient service)"), None),
-            });
+            }}));
         }
         let vname = tr!("Webcam virtuale", "Virtual webcam");
-        out.push(match crate::vcam::status() {
+        out.push(look(cli, vname, move || match crate::vcam::status() {
             Ok(d) => check(cli, vname, Status::Ok, d, None),
             Err(e) if cfg!(target_os = "macos") => check(cli, vname, Status::Warn, e, Some(tr!("la webcam si guarda nella finestra di LanUSB", "the webcam can be watched in the LanUSB window").into())),
             Err(e) => check(
@@ -677,19 +775,22 @@ pub async fn run_all() -> Vec<Check> {
                 Some(tr!("serve per usare le webcam del server in Zoom, Teams e nei programmi di acquisizione", "needed to use the server's webcams in Zoom, Teams and capture programs").into()),
             )
             .fix("vcam"),
-        });
-        let known = connector.known();
+        }));
+        let known = crate::net::Connector::system().known();
         if known.servers.is_empty() {
-            out.push(check(
+            out.push(look(cli, tr!("Server abbinati", "Paired servers"), move || check(
                 cli,
                 tr!("Server abbinati", "Paired servers"),
                 Status::Warn,
                 tr!("nessuno", "none"),
                 Some(tr!("Server → Cerca in rete → Abbina", "Servers → Search the network → Pair").into()),
             )
-            .fix("page:server"));
+            .fix("page:server")));
         }
-        for k in &known.servers {
+        for k in known.servers {
+            out.push(wait_for(cli, tr!(format!("Server «{}»", k.name), format!("Server “{}”", k.name)), async move {
+            let mut out = Vec::new();
+            let connector = crate::net::Connector::system();
             let r = tokio::time::timeout(Duration::from_secs(6), async {
                 let api = connector.connect(Some(&k.id)).await?;
                 let (skew, ms) = api.clock_and_latency().await?;
@@ -723,12 +824,15 @@ pub async fn run_all() -> Vec<Check> {
                 ),
                 Err(_) => check(cli, &tr!(format!("Server «{}»", k.name), format!("Server “{}”", k.name)), Status::Fail, tr!("nessuna risposta in 6 secondi", "no answer within 6 seconds"), None),
             });
+            out
+            }));
         }
     }
 
     // ---------------------------------------------------------- rete
+    out.push(wait_for(net, tr!("Ricerca dei server", "Server search"), async move {
     let found = crate::discovery::search(Duration::from_millis(1500)).await;
-    out.push(if found.is_empty() {
+    vec![if found.is_empty() {
         check(
             net,
             tr!("Ricerca dei server", "Server search"),
@@ -739,30 +843,28 @@ pub async fn run_all() -> Vec<Check> {
     } else {
         let names: Vec<String> = found.iter().map(|f| format!("{} ({})", f.reply.name, f.address())).collect();
         check(net, tr!("Ricerca dei server", "Server search"), Status::Ok, names.join(", "), None)
-    });
+    }]}));
     #[cfg(windows)]
     {
-        // Profilo della regola: "Any" dalla versione 0.3.2 (prima solo reti
-        // private e di dominio, ma nei laboratori la rete è spesso «pubblica»).
-        let profile = run("powershell", &["-NoProfile", "-NonInteractive", "-Command", "(Get-NetFirewallRule -DisplayName 'LanUSB' -ErrorAction SilentlyContinue | Select-Object -First 1).Profile"]).unwrap_or_default();
-        let public = run("powershell", &["-NoProfile", "-NonInteractive", "-Command", "@(Get-NetConnectionProfile | Where-Object NetworkCategory -eq 'Public').Count"]).ok().and_then(|o| o.trim().parse::<u32>().ok()).unwrap_or(0) > 0;
-        // Se PowerShell non risponde si chiede a netsh (come fa l'installazione):
-        // niente «regola assente» quando la regola c'è.
-        let netsh_has = |rule: &str| run("netsh", &["advfirewall", "firewall", "show", "rule", &format!("name={rule}")]).is_ok();
-        let profile = match profile.trim() {
-            "" if netsh_has(lanusb_core::system_changes::FIREWALL_RULE) => "Any",
-            p => p,
-        }
-        .to_string();
-        let profile = profile.as_str();
-        let ps_count = |script: &str| run("powershell", &["-NoProfile", "-NonInteractive", "-Command", script]).ok().and_then(|o| o.trim().parse::<u32>().ok()).unwrap_or(0);
+        out.push(look(net, "Firewall", move || {
+        // Le regole si leggono dal registro: con i comandi di PowerShell
+        // scorrerle tutte porta via anche un minuto.
+        let rules = fw_rules();
+        let profile = match rules.iter().find(|r| r.name == lanusb_core::system_changes::FIREWALL_RULE) {
+            Some(r) if r.profiles.is_empty() => "Any".to_string(),
+            Some(r) => r.profiles.join(", "),
+            // Registro non leggibile: niente «regola assente» quando la regola c'è.
+            None if netsh_has(lanusb_core::system_changes::FIREWALL_RULE) => "Any".to_string(),
+            None => String::new(),
+        };
+        // Regola "Any" dalla versione 0.3.2 (prima solo reti private e di
+        // dominio, ma nei laboratori la rete è spesso «pubblica»).
+        let public = !profile.is_empty() && profile != "Any" && run("powershell", &["-NoProfile", "-NonInteractive", "-Command", "@(Get-NetConnectionProfile | Where-Object NetworkCategory -eq 'Public').Count"]).ok().and_then(|o| o.trim().parse::<u32>().ok()).unwrap_or(0) > 0;
         let exe_dir = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.to_string_lossy().into_owned())).unwrap_or_default();
-        let blocked = ps_count(&format!(
-            "@(Get-NetFirewallApplicationFilter -ErrorAction SilentlyContinue | Where-Object {{ $_.Program -like '{}\\lanusb*.exe' }} | Get-NetFirewallRule -ErrorAction SilentlyContinue | Where-Object {{ $_.Direction -eq 'Inbound' -and $_.Action -eq 'Block' -and $_.Enabled -eq 'True' -and $_.DisplayName -notlike 'LanUSB*' }}).Count",
-            lanusb_core::text::ps_escape(&exe_dir)
-        ));
-        let ports = ps_count(&format!("@(Get-NetFirewallRule -DisplayName '{}' -ErrorAction SilentlyContinue).Count", lanusb_core::system_changes::FIREWALL_RULE_TCP)) > 0 || netsh_has(lanusb_core::system_changes::FIREWALL_RULE_TCP);
-        out.push(if profile.is_empty() {
+        let blocked = rules.iter().filter(|r| r.blocks(&exe_dir)).count();
+        let has = |rule: &str| rules.iter().any(|r| r.name == rule) || netsh_has(rule);
+        let ports = has(lanusb_core::system_changes::FIREWALL_RULE_TCP);
+        if profile.is_empty() {
             check(net, "Firewall", Status::Warn, tr!("regola «LanUSB» assente: i client non trovano questo PC", "“LanUSB” rule missing: clients cannot find this PC"), None).fix("setup")
         } else if profile != "Any" && public {
             check(
@@ -786,28 +888,38 @@ pub async fn run_all() -> Vec<Check> {
             check(net, "Firewall", Status::Warn, tr!("mancano le regole per porte di LanUSB (7340, 7343, 7345, 7341-7342)", "LanUSB port rules missing (7340, 7343, 7345, 7341-7342)"), None).fix("setup")
         } else {
             check(net, "Firewall", Status::Ok, tr!("regole di LanUSB presenti (solo dalla rete locale)", "LanUSB rules present (local network only)"), None)
-        });
-        if crate::config::InstallConfig::load().role.is_some_and(|r| r.server()) {
-            let block = run("powershell", &["-NoProfile", "-NonInteractive", "-Command", &format!("@(Get-NetFirewallRule -DisplayName '{}' -ErrorAction SilentlyContinue).Count", lanusb_core::system_changes::FIREWALL_RULE_BLOCK_USBIP)]).ok().and_then(|o| o.trim().parse::<u32>().ok()).unwrap_or(0) > 0
-                || netsh_has(lanusb_core::system_changes::FIREWALL_RULE_BLOCK_USBIP);
-            out.push(if block {
+        }}));
+        if cfg.role.as_ref().is_some_and(|r| r.server()) {
+            out.push(look(net, "USB/IP", move || {
+            let block = fw_rules().iter().any(|r| r.name == lanusb_core::system_changes::FIREWALL_RULE_BLOCK_USBIP) || netsh_has(lanusb_core::system_changes::FIREWALL_RULE_BLOCK_USBIP);
+            if block {
                 check(net, "USB/IP", Status::Ok, tr!("porta 3240 chiusa alla rete: si passa solo dal tunnel cifrato", "port 3240 closed to the network: only the encrypted tunnel gets through"), None)
             } else {
                 check(net, "USB/IP", Status::Warn, tr!("porta 3240 aperta alla rete: chiunque può provare a collegarsi senza cifratura", "port 3240 open to the network: anyone can try to connect without encryption"), None).fix("setup")
-            });
+            }}));
         }
     }
     #[cfg(target_os = "linux")]
     {
-        if let Ok(o) = std::process::Command::new("ufw").arg("status").output() {
-            let s = lanusb_core::text::decode(&o.stdout).to_lowercase();
-            if s.contains("active") && !s.contains("inactive") {
-                out.push(if s.contains(&lanusb_core::CONTROL_PORT.to_string()) {
-                    check(net, "ufw", Status::Ok, tr!("porte di LanUSB aperte", "LanUSB ports open"), None)
-                } else {
-                    check(net, "ufw", Status::Warn, tr!("ufw attivo senza le porte di LanUSB", "ufw active without the LanUSB ports"), Some("sudo ufw allow 7340/tcp; sudo ufw allow 7343/tcp; sudo ufw allow 7341:7342/udp".into())).fix("setup")
-                });
-            }
+        if find_tool("ufw", &["/usr/sbin/ufw"]).is_some() {
+            out.push(wait_for(net, "ufw", async {
+                tokio::task::spawn_blocking(|| {
+                    let s = lanusb_core::text::decode(&std::process::Command::new("ufw").arg("status").output().ok()?.stdout).to_lowercase();
+                    if !s.contains("active") || s.contains("inactive") {
+                        return None;
+                    }
+                    Some(if s.contains(&lanusb_core::CONTROL_PORT.to_string()) {
+                        check(net, "ufw", Status::Ok, tr!("porte di LanUSB aperte", "LanUSB ports open"), None)
+                    } else {
+                        check(net, "ufw", Status::Warn, tr!("ufw attivo senza le porte di LanUSB", "ufw active without the LanUSB ports"), Some("sudo ufw allow 7340/tcp; sudo ufw allow 7343/tcp; sudo ufw allow 7341:7342/udp".into())).fix("setup")
+                    })
+                })
+                .await
+                .ok()
+                .flatten()
+                .into_iter()
+                .collect()
+            }));
         }
     }
     out
@@ -869,6 +981,42 @@ fn webdav_state() -> Option<WebDav> {
 #[cfg(test)]
 mod virtual_display_tests {
     use super::virtual_display_problem;
+
+    #[tokio::test]
+    async fn results_come_one_by_one_and_keep_their_place() {
+        use super::{as_they_come, check, look, wait_for, Status};
+        use futures_util::StreamExt;
+        let slow = wait_for("Rete", "lento", async {
+            tokio::time::sleep(std::time::Duration::from_millis(120)).await;
+            vec![check("Rete", "lento", Status::Ok, "", None), check("Rete", "altro", Status::Ok, "", None)]
+        });
+        let got: Vec<(usize, usize)> = as_they_come(vec![slow, look("Rete", "svelto", || check("Rete", "svelto", Status::Ok, "", None))]).map(|(i, c)| (i, c.len())).collect().await;
+        assert_eq!(got, [(1, 1), (0, 2)], "chi finisce prima si vede prima");
+    }
+
+    #[tokio::test]
+    async fn the_list_matches_the_results() {
+        let names: Vec<(&str, String)> = super::plan().await.iter().map(|j| (j.area, j.name.clone())).collect();
+        assert!(names.len() > 5);
+        for c in super::run_all().await {
+            assert!(names.iter().any(|(a, _)| *a == c.area), "{}: gruppo fuori dall'elenco", c.name);
+        }
+    }
+
+    #[test]
+    fn firewall_rules_from_the_registry() {
+        let out = "\r\nHKEY_LOCAL_MACHINE\\SYSTEM\r\n    CoreNet-In    REG_SZ    v2.32|Action=Allow|Active=TRUE|Dir=In|Protocol=6|Profile=Domain|Profile=Private|App=%SystemRoot%\\x.exe|Name=@FirewallAPI.dll,-25000|\r\n\
+            \x20   {A}    REG_SZ    v2.32|Action=Allow|Active=TRUE|Dir=In|App=C:\\Program Files\\LanUSB\\lanusb.exe|RA4=LocalSubnet|Name=LanUSB|\r\n\
+            \x20   {B}    REG_SZ    v2.32|Action=Block|Active=TRUE|Dir=In|Protocol=17|Profile=Public|App=C:\\program files\\lanusb\\lanusbw.exe|Name=lanusbw.exe|\r\n\
+            \x20   {C}    REG_SZ    v2.32|Action=Block|Active=TRUE|Dir=In|Protocol=6|LPort=3240|Name=LanUSB USB-IP solo tunnel|\r\n";
+        let r = super::parse_fw_rules(out);
+        assert_eq!(r.len(), 4);
+        assert_eq!(r[0].profiles, ["Domain", "Private"]);
+        assert!(r[1].name == "LanUSB" && r[1].profiles.is_empty() && r[1].inbound && !r[1].block);
+        let dir = r"C:\Program Files\LanUSB";
+        assert_eq!(r.iter().map(|r| r.blocks(dir)).collect::<Vec<_>>(), [false, false, true, false]);
+        assert!(!r[2].blocks(""));
+    }
 
     #[test]
     fn reasons() {

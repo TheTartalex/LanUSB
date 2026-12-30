@@ -2,6 +2,8 @@
 'use strict';
 
 const KIT_IC = {
+  stats: '<path d="M4 20h16M7 16.5v-5M12 16.5V5M17 16.5V9"/>',
+  colors: '<path d="M12 3a9 9 0 1 0 0 18c1.3 0 2-.9 2-1.9 0-1.3-1-1.6-1-2.7 0-.9.8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6.3 17 3 12 3z"/><circle cx="7.6" cy="11.6" r="1.1"/><circle cx="10.2" cy="7.4" r="1.1"/><circle cx="15" cy="7.6" r="1.1"/><circle cx="8.7" cy="15.8" r="1.1"/>',
   web: '<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/>',
   booth: '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="9" r="3"/><path d="M7 17.5c.8-2.3 2.7-3.5 5-3.5s4.2 1.2 5 3.5"/>', studio: '<path d="M3 8.5A1.5 1.5 0 0 1 4.5 7H7l1.5-2.5h7L17 7h2.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><circle cx="12" cy="12.7" r="3.7"/>',
   choice: '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M12 15.6l-2.9-2.8a1.9 1.9 0 0 1 2.9-2.4 1.9 1.9 0 0 1 2.9 2.4z"/>',
@@ -26,6 +28,24 @@ async function betaLine(box) {
   box.innerHTML = `<div class="news"><p><b>${L(`Stai usando una versione di prova: ${esc(mine)}`, `You are using a test version: ${esc(mine)}`)}</b><span>${L(`È più avanti dell’ultima ufficiale, la ${esc(v(st.official))}. Se qualcosa non va puoi tornare indietro.`, `It is ahead of the latest official one, ${esc(v(st.official))}. If something is wrong you can go back.`)}</span></p><a class="btn" href="#/aggiornamenti">${L('Aggiornamenti', 'Updates')}</a><button type="button" class="btn x" aria-label="${L('Chiudi', 'Close')}">✕</button></div>`;
   box.querySelector('.x').onclick = () => { localStorage.setItem('lanusb-beta', mine); box.innerHTML = ''; };
 }
+/** Su un client: il server non ha il setup per questo PC, si propone l'ultima versione ufficiale. */
+async function offerLine(box, alive) {
+  if (!box || S.local) return;
+  // All'apertura il servizio sta ancora guardando la versione del server.
+  let r;
+  for (let i = 0; i < 15; i++) {
+    r = await call('/api/align', { fresh: true }).catch(() => null);
+    if (!r || !alive() || !/^(checking|downloading)$/.test(r.phase)) break;
+    await fxSleep(1500);
+  }
+  if (!r || !alive() || !box.isConnected || r.phase !== 'offer' || localStorage.getItem('lanusb-offer') === r.offer) return;
+  box.innerHTML = `<div class="news"><p><b>${L(`È disponibile LanUSB ${esc(r.offer)}`, `LanUSB ${esc(r.offer)} is available`)}</b><span>${L(`Qui c’è la ${esc(r.own)}. Il server ha la ${esc(r.server)} ma non il pacchetto per questo PC: intanto puoi prendere l’ultima versione ufficiale.`, `This PC has ${esc(r.own)}. The server has ${esc(r.server)} but not the package for this PC: meanwhile you can take the latest official version.`)}</span></p><button class="btn p" type="button">${L(`Aggiorna alla ${esc(r.offer)}`, `Update to ${esc(r.offer)}`)}</button><button type="button" class="btn x" aria-label="${L('Chiudi', 'Close')}">✕</button></div>`;
+  box.querySelector('.x').onclick = () => { localStorage.setItem('lanusb-offer', r.offer); box.innerHTML = ''; };
+  box.querySelector('.btn.p').onclick = async () => { if (await takeOffer(r.offer)) location.hash = '#/impostazioni'; };
+}
+async function takeOffer(v) {
+  return (await sure(L(`Aggiornare questo PC alla ${v}? LanUSB si chiude e si riapre da solo: i dispositivi in uso qui vengono rilasciati.`, `Update this PC to ${v}? LanUSB closes and reopens by itself: the devices in use here are released.`))) && !!(await act(() => call('/api/align/offer', { method: 'POST' })));
+}
 function newsLine(box) {
   if (!newsNew()) return;
   const a = $('.nav a[data-r=strumenti]'); if (a && !a.querySelector('.dot-new')) a.insertAdjacentHTML('beforeend', `<i class="dot-new" title="${L('Novità', 'New')}"></i>`);
@@ -44,7 +64,7 @@ async function pageKit(main, _arg, alive) {
       ['choice', 'LanChoice', L('I tuoi eventi: i clienti scelgono le foto sui tablet dello studio', 'Your events: customers choose photos on the studio’s tablets'), '#/lanchoice', has('choice') ? '' : L('Il server va aggiornato alla 0.4.15', 'The server needs version 0.4.15')],
       ['guests', L('Clienti con il telefono', 'Customers with a phone'), L('Un QR sul banco: ti mandano le foto da stampare', 'A QR on the counter: they send you photos to print'), '#/clienti', has('guests') ? '' : old],
       ['labels', L('Etichette', 'Labels'), L('Con QR e codici a barre, anche in serie da una tabella', 'With QR and bar codes, also in series from a table'), '#/etichette', n('print') ? '' : prn],
-      ['reprint', L('Ristampa', 'Reprint'), L('Le ultime stampe con l’anteprima, da rifare con un clic', 'The last prints with a preview, to print again with one click'), '#/attivita/ristampa', has('reprint') ? '' : old]]],
+      ['reprint', L('Ristampa', 'Reprint'), L('Le ultime stampe con l’anteprima, da rifare con un clic', 'The last prints with a preview, to print again with one click'), '#/attivita/ristampa', !has('reprint') ? old : n('print') ? '' : prn]]],
     [L('Tra i PC', 'Between PCs'), 'b', [
       ['clip', L('Appunti condivisi', 'Shared clipboard'), L('Copi su un PC, incolli su un altro: testo, immagini e file', 'Copy on one PC, paste on another: text, images and files'), '#/condivisi/appunti', has('clip') ? '' : old],
       ['mouse', L('Un mouse e una tastiera per più PC', 'One mouse and keyboard for several PCs'), L('Il puntatore passa dal bordo dello schermo', 'The pointer crosses the screen edge'), '#/mouse', has('desk') ? '' : old],
@@ -52,12 +72,19 @@ async function pageKit(main, _arg, alive) {
       ['send', L('Invia a un PC', 'Send to a PC'), L('File e testi, anche se il PC adesso è spento', 'Files and texts, even if the PC is off right now'), '#/condivisi', has('post') ? '' : old],
       ['regia', L('Regia', 'Control room'), L('Tutte le webcam insieme sullo stesso schermo', 'All the webcams together on one screen'), '#/regia', n('video') ? '' : cam]]],
     [L('Prove e strumenti', 'Tests and tools'), 'c', [
+      ['stats', L('Statistiche', 'Statistics'), L('Ore d’uso, stampe e costi, per dispositivo e per PC', 'Hours of use, prints and costs, by device and by PC'), '#/statistiche', ''],
       ['web', 'Internet', L('La connessione del server condivisa con i client, e il suo Wi‑Fi', 'The server’s connection shared with the clients, and its Wi‑Fi'), '#/rete', ''],
+      ['colors', L('Controllo dei colori', 'Colour check'), L('La stampante si valuta da sola con lo scanner: grigi, colori e misure, e si corregge in automatico', 'The printer rates itself with the scanner: greys, colours and sizes, and corrects itself automatically'), () => colorDialog(), n('print') ? '' : prn],
       ['net', L('Prova la rete', 'Test the network'), L('Velocità, ritardo e stabilità verso il server', 'Speed, latency and stability to the server'), netTestDialog, has('probe') ? '' : old],
       ['pad', L('Prova un controller', 'Test a controller'), L('Pulsanti, levette, vibrazione e deriva', 'Buttons, sticks, rumble and drift'), padDialog, ''],
       ['keys', L('Prova tastiera, mouse e lettore', 'Test keyboard, mouse and reader'), L('Tasti, frequenza in Hz, doppi clic difettosi, codici a barre', 'Keys, rate in Hz, faulty double clicks, bar codes'), inputDialog, ''],
       ['serial', L('Console seriale', 'Serial console'), L('Arduino, bilance e stampanti 3D, con il grafico dei valori', 'Arduino, scales and 3D printers, with a chart of the values'), () => { const d = devs.find((x) => x.online && isShared(x) && servicesOf(x).includes('serial')); return serialDialog(d || null, !!d); }, '']]],
   ];
   main.innerHTML = `<div class="head"><div><h1>${L('Strumenti', 'Tools')}</h1><p class="sub">${L('Quello che puoi fare con i dispositivi di', 'What you can do with the devices of')} ${esc(S.current.name)}</p></div></div>${groups.map(([t, c, list], g) => `<h2 class="kit-h">${t}</h2><div class="kit ${c}">${list.map(([i, name, text, to, why], k) => { const inner = `<span class="kit-ic">${'<svg viewBox="0 0 24 24" aria-hidden="true">'}${KIT_IC[i]}</svg></span><span><b>${name}</b><small>${text}</small>${why ? `<em>${why}</em>` : ''}</span>`; return typeof to === 'string' ? `<a class="kit-c${why ? ' off' : ''}" href="${to}">${inner}</a>` : `<button type="button" class="kit-c${why ? ' off' : ''}" data-k="${g}:${k}">${inner}</button>`; }).join('')}</div>`).join('')}`;
+  // Internet del server: la prova può durare qualche secondo, la pagina non aspetta.
+  srv(`/network?client=${enc(S.me.name)}`).then((st) => {
+    const c = alive() && st.online === false && main.querySelector('.kit-c[href="#/rete"]');
+    if (c) { c.classList.add('off'); c.lastElementChild.insertAdjacentHTML('beforeend', `<em>${L('Il server non è connesso a internet', 'The server is not connected to the internet')}</em>`); }
+  }).catch(() => {});
   main.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { const [g, k] = b.dataset.k.split(':'); groups[g][2][k][3](); }));
 }

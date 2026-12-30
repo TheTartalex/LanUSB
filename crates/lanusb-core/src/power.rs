@@ -1,5 +1,6 @@
 //! **Risparmio energetico** sul principale: finché c'è almeno un
-//! dispositivo condiviso il PC non va in sospensione, e i dispositivi USB
+//! dispositivo condiviso il PC non va in sospensione (un server Debian
+//! attaccato alla corrente mai: deve rispondere anche quando è vuoto), e i dispositivi USB
 //! condivisi non vengono spenti per risparmiare energia.
 //!
 //! Sono blocchi **temporanei**, tenuti dal servizio LanUSB: se il servizio
@@ -61,6 +62,31 @@ impl KeepAwake {
     }
 }
 
+impl KeepAwake {
+    /// Il blocco c'è ancora?
+    fn alive(&mut self) -> bool {
+        #[cfg(windows)]
+        return self.thread.is_some();
+        #[cfg(not(windows))]
+        self.child.as_mut().is_some_and(|c| matches!(c.try_wait(), Ok(None)))
+    }
+}
+
+/// Attaccato alla corrente (o senza batteria, come un PC fisso).
+#[cfg(target_os = "linux")]
+pub fn on_mains() -> bool {
+    mains_in(Path::new("/sys/class/power_supply"))
+}
+
+#[cfg(target_os = "linux")]
+fn mains_in(dir: &Path) -> bool {
+    let read = |p: &Path, f: &str| std::fs::read_to_string(p.join(f)).unwrap_or_default().trim().to_string();
+    let all: Vec<PathBuf> = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).collect();
+    // Le batterie di mouse e tastiere (scope Device) non contano.
+    let battery = all.iter().any(|p| read(p, "type") == "Battery" && read(p, "scope") != "Device");
+    !battery || all.iter().any(|p| matches!(read(p, "type").as_str(), "Mains" | "USB") && read(p, "online") == "1")
+}
+
 impl Drop for KeepAwake {
     fn drop(&mut self) {
         #[cfg(windows)]
@@ -81,21 +107,35 @@ impl Drop for KeepAwake {
 #[derive(Default)]
 pub struct SleepGuard {
     held: Option<KeepAwake>,
+    /// Dopo un blocco perso o rifiutato non si riprova prima di questo momento.
+    retry: Option<std::time::Instant>,
 }
 
 impl SleepGuard {
     pub fn update(&mut self, needed: bool) {
+        // Il programma che tiene il blocco può essersi fermato (all'accensione
+        // systemd-logind può non essere ancora pronto): si richiede da capo.
+        if self.held.as_mut().is_some_and(|k| !k.alive()) {
+            if self.retry.is_none() {
+                tracing::warn!("blocco della sospensione perso o rifiutato: lo richiedo ogni 30 secondi");
+            }
+            self.held = None;
+            self.retry = Some(std::time::Instant::now() + std::time::Duration::from_secs(30));
+        }
+        if needed && self.held.is_none() && self.retry.is_some_and(|t| t > std::time::Instant::now()) {
+            return;
+        }
         match (needed, self.held.is_some()) {
             (true, false) => match KeepAwake::acquire("dispositivi USB condivisi in rete") {
                 Ok(k) => {
-                    tracing::info!("dispositivi condivisi: sospensione del PC bloccata");
+                    tracing::info!("sospensione del PC bloccata");
                     self.held = Some(k);
                 }
                 Err(e) => tracing::warn!("non riesco a bloccare la sospensione: {e}"),
             },
             (false, true) => {
                 self.held = None;
-                tracing::info!("nessun dispositivo condiviso: sospensione di nuovo permessa");
+                tracing::info!("sospensione del PC di nuovo permessa");
             }
             _ => {}
         }
@@ -187,6 +227,36 @@ mod tests {
         u.update(&["1-2".into()]);
         drop(u);
         assert_eq!(read("1-2"), "auto");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn mains_or_battery() {
+        let root = tempfile::tempdir().unwrap();
+        let put = |name: &str, files: &[(&str, &str)]| {
+            std::fs::create_dir_all(root.path().join(name)).unwrap();
+            files.iter().for_each(|(f, v)| std::fs::write(root.path().join(name).join(f), format!("{v}\n")).unwrap());
+        };
+        assert!(mains_in(&root.path().join("manca")), "PC fisso");
+        put("hidpp_battery_0", &[("type", "Battery"), ("scope", "Device")]);
+        assert!(mains_in(root.path()), "la batteria del mouse non conta");
+        put("BAT0", &[("type", "Battery")]);
+        put("AC", &[("type", "Mains"), ("online", "0")]);
+        assert!(!mains_in(root.path()), "portatile a batteria");
+        put("AC", &[("online", "1")]);
+        assert!(mains_in(root.path()));
+    }
+
+    #[cfg(all(unix, not(target_os = "macos")))]
+    #[test]
+    fn a_lost_block_is_noticed() {
+        let gone = std::process::Command::new("true").spawn().unwrap();
+        let mut g = SleepGuard { held: Some(KeepAwake { child: Some(gone) }), retry: None };
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        g.update(true);
+        assert!(!g.active() && g.retry.is_some(), "si accorge che il blocco non c'è più");
+        g.update(false);
+        assert!(!g.active());
     }
 
     #[test]

@@ -42,7 +42,7 @@ pub fn classify(dev: &UsbDeviceInfo) -> (DeviceKind, &'static str) {
     }
     // Modulo di sicurezza Broadcom dei portatili (Dell ControlVault): impronte e
     // smart card. Nei nomi delle sue parti c'è di tutto («print», «NFC»…).
-    if dev.vid == Some(0x0a5c) && dev.pid.is_some_and(|p| p & 0xFF00 == 0x5800) || is_fingerprint(&dev.description) {
+    if is_security_module(dev) {
         return (DeviceKind::Other, crate::tr!("lettore di impronte o smart card", "fingerprint or smart card reader"));
     }
     if let Some(k) = dev.os_class.as_deref().and_then(from_os_class) {
@@ -187,6 +187,23 @@ fn from_interface_classes(classes: &[u8]) -> Option<DeviceKind> {
     }
 }
 
+fn is_security_module(dev: &UsbDeviceInfo) -> bool {
+    dev.vid == Some(0x0a5c) && dev.pid.is_some_and(|p| p & 0xFF00 == 0x5800) || is_fingerprint(&dev.description)
+}
+
+/// Il tipo da usare: quello scelto dall'utente, se c'è. Un lettore di impronte
+/// o smart card salvato come scheda Wi‑Fi (il suo nome lo faceva credere) torna
+/// quello che è: internet da lì non può passare.
+pub fn kind_of(dev: &UsbDeviceInfo, chosen: &mut Option<DeviceKind>) -> (DeviceKind, &'static str) {
+    if *chosen == Some(DeviceKind::Network) && is_security_module(dev) {
+        *chosen = None;
+    }
+    match *chosen {
+        Some(k) => (k, crate::tr!("scelto dall'utente", "chosen by the user")),
+        None => classify(dev),
+    }
+}
+
 /// «Fingerprint» contiene «print», ma non è una stampante.
 fn is_fingerprint(name: &str) -> bool {
     let n = name.to_lowercase();
@@ -242,6 +259,10 @@ mod tests {
         ] {
             let d = UsbDeviceInfo { vid: Some(vid), pid: Some(pid), os_class: class.map(str::to_string), ..dev(desc) };
             assert_eq!(classify(&d).0, DeviceKind::Other, "{desc}");
+            let mut chosen = Some(DeviceKind::Network);
+            assert_eq!((kind_of(&d, &mut chosen).0, chosen), (DeviceKind::Other, None), "{desc}");
+            let mut chosen = Some(DeviceKind::Input);
+            assert_eq!((kind_of(&d, &mut chosen).0, chosen), (DeviceKind::Input, Some(DeviceKind::Input)), "scelta possibile");
         }
         // Le schede Wi‑Fi e il Bluetooth Broadcom restano quello che sono.
         let d = UsbDeviceInfo { vid: Some(0x0a5c), pid: Some(0x0bdc), ..dev("Broadcom 802.11a/b/g/n/ac Wireless Adapter") };

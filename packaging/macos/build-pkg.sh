@@ -26,6 +26,7 @@ exec "$(dirname "$0")/lanusb" gui
 SH
 chmod 755 "$APP/Contents/MacOS/lanusb-app"
 cp "$HERE/local.lanusb.service.plist" "$HERE/local.lanusb.agent.plist" "$HERE/uninstall.sh" "$APP/Contents/Resources/"
+install -m755 packaging/repair.sh "$APP/Contents/Resources/repair.command"
 cp packaging/windows/license.txt "$APP/Contents/Resources/LICENZA.txt"
 cp packaging/windows/third-party.txt "$APP/Contents/Resources/LICENZE-TERZE-PARTI.txt"
 # Icona dell'app, dalle immagini già nel repository.

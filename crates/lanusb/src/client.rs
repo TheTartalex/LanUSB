@@ -776,6 +776,30 @@ impl ApiClient {
         Self::decode(self.send(self.http.get(self.url("/update/status"))).await?).await
     }
 
+    /// Tiene aperta una richiesta finché il server sta per riavviarsi
+    /// (`Some(true)`) o passa `hold` (`Some(false)`). `None`: server che non
+    /// sa avvisare.
+    pub async fn update_wait(&self, hold: Duration) -> anyhow::Result<Option<bool>> {
+        let r = self.send(self.http.get(self.url(&format!("/update/wait?wait={}", hold.as_secs()))).timeout(hold + Duration::from_secs(20))).await?;
+        if r.status() == reqwest::StatusCode::NOT_FOUND {
+            return Ok(None);
+        }
+        let v: serde_json::Value = Self::decode(r).await?;
+        Ok(Some(v["leaving"].as_bool().unwrap_or(false)))
+    }
+
+    /// Agente del server: client e telefoni che chiedono di entrare. Aspetta
+    /// finché ce n'è uno, al massimo `wait` secondi.
+    pub async fn agent_pending(&self, wait: u64) -> anyhow::Result<(Vec<lanusb_core::identity::ClientRecord>, Vec<serde_json::Value>)> {
+        #[derive(serde::Deserialize)]
+        struct P {
+            clients: Vec<lanusb_core::identity::ClientRecord>,
+            phones: Vec<serde_json::Value>,
+        }
+        let p: P = Self::decode(self.send(self.http.get(self.url(&format!("/agent/pending?wait={wait}"))).timeout(Duration::from_secs(wait + 15))).await?).await?;
+        Ok((p.clients, p.phones))
+    }
+
     pub async fn update_package(&self, target: lanusb_core::update::PackageTarget) -> anyhow::Result<Vec<u8>> {
         let name = serde_json::to_value(target)?.as_str().unwrap_or_default().to_string();
         // Il pacchetto può essere grande: tempo più lungo.
@@ -797,7 +821,7 @@ impl ApiClient {
 
     /// Agente: prossima App remota da aprire (None se nessuna entro 25 s).
     pub async fn agent_next_launch(&self) -> anyhow::Result<Option<(u64, lanusb_core::autoshare::remoteapp::RemoteAppConfig)>> {
-        let r = self.send(self.http.get(self.url("/agent/launches")).timeout(Duration::from_secs(40))).await?;
+        let r = self.send(self.http.get(self.url("/agent/launches")).timeout(Duration::from_secs(70))).await?;
         if r.status() == reqwest::StatusCode::NO_CONTENT {
             return Ok(None);
         }
@@ -975,7 +999,7 @@ impl ApiClient {
 
     /// L'agente chiede la prossima finestra da trasmettere.
     pub async fn agent_next_stream(&self) -> anyhow::Result<Option<crate::server::StreamRequest>> {
-        let r = self.send(self.http.get(self.url("/agent/streams")).timeout(Duration::from_secs(40))).await?;
+        let r = self.send(self.http.get(self.url("/agent/streams")).timeout(Duration::from_secs(70))).await?;
         if r.status() == reqwest::StatusCode::NO_CONTENT {
             return Ok(None);
         }
@@ -1079,6 +1103,24 @@ impl ApiClient {
         Self::decode(self.send(self.http.put(self.url(&format!("/devices/{key}/settings"))).json(s)).await?).await
     }
 
+    /// Consumabili di una stampante presa in USB fisico. Falso: il server non li vuole.
+    pub async fn put_supplies(&self, key: &str, client: &str, st: &crate::supplies::PrinterStatus) -> anyhow::Result<bool> {
+        let r = self.send(self.http.put(self.url(&format!("/devices/{}/supplies", enc(key)))).query(&[("client", client)]).json(st)).await?;
+        Ok(r.status().is_success())
+    }
+
+    /// Dice al server se questo PC è fermo ([`crate::presence`]). Un server di prima non lo sa: va bene.
+    pub async fn put_presence(&self, client: &str, away: bool) -> anyhow::Result<()> {
+        self.send(self.http.put(self.url("/presence")).query(&[("client", client)]).timeout(Duration::from_secs(5)).json(&serde_json::json!({ "away": away }))).await?;
+        Ok(())
+    }
+
+    /// Non c'è nessuno, né al server né ai client.
+    pub async fn nobody(&self) -> bool {
+        let Ok(r) = self.send(self.http.get(self.url("/presence")).timeout(Duration::from_secs(5))).await else { return false };
+        r.json::<serde_json::Value>().await.is_ok_and(|v| v["nobody"] == true)
+    }
+
     /// Toglie dall'elenco un dispositivo scollegato (le impostazioni restano).
     pub async fn forget(&self, key: &str) -> anyhow::Result<()> {
         let r = self.send(self.http.delete(self.url(&format!("/devices/{}", enc(key))))).await?;
@@ -1107,7 +1149,7 @@ impl ApiClient {
 
     /// Avvenimenti dopo `since` (attesa lunga fino a `wait` secondi).
     pub async fn events(&self, since: u64, wait: u64) -> anyhow::Result<crate::events::EventPage> {
-        let req = self.http.get(self.url(&format!("/events?since={since}&wait={wait}&ext=2"))).timeout(Duration::from_secs(wait + 15));
+        let req = self.http.get(self.url(&format!("/events?since={since}&wait={wait}&ext=4"))).timeout(Duration::from_secs(wait + 15));
         Self::decode(self.send(req).await?).await
     }
 
@@ -1375,6 +1417,11 @@ impl ApiClient {
     pub async fn log_pack_put(&self, id: &str, client: &str, logs: &crate::logpack::PcLogs) -> anyhow::Result<()> {
         let req = self.http.post(self.url(&format!("/logs/{id}"))).query(&[("client", client)]).json(logs).timeout(Duration::from_secs(60));
         Self::decode::<serde_json::Value>(self.send(req).await?).await.map(|_| ())
+    }
+
+    /// Un risultato della prova della rete chiesta dal server.
+    pub async fn nettest_put(&self, id: &str, client: &str, step: &crate::nettest::Step) -> anyhow::Result<()> {
+        Self::decode::<serde_json::Value>(self.send(self.http.post(self.url(&format!("/nettest/{id}"))).query(&[("client", client)]).json(step)).await?).await.map(|_| ())
     }
 
     /// Stato del pacchetto più recente e destinazione degli invii.
@@ -1857,6 +1904,9 @@ pub async fn run_use(
         bail!("{}", lanusb_core::tr!(format!("collegamento USB/IP a {host} ({busid}) non riuscito"), format!("USB/IP connection to {host} ({busid}) failed")));
     }
 
+    // Finché la stampante è qui, inchiostri e carta li legge questo PC.
+    let _supplies = (device.kind == lanusb_core::model::DeviceKind::Printer).then(|| AbortOnDrop(tokio::spawn(tell_supplies(api.clone(), device.clone(), opts.client_name.clone()))));
+
     // 3. Segni di vita con lo stato di lavoro, fino a fine uso.
     let mut handoff_shown = false;
     let end = loop {
@@ -1914,6 +1964,39 @@ pub async fn run_use(
         api.release(session).await.ok();
     }
     Ok(end)
+}
+
+/// Legge ogni minuto i consumabili della stampante presa in USB fisico, dalla
+/// coda di stampa di questo PC, e li manda al server: li vedono tutti. Senza
+/// nessuno ai PC, e se non sta stampando, ogni 5 minuti.
+async fn tell_supplies(api: ApiClient, d: DeviceView, client: String) {
+    loop {
+        let mut printing = false;
+        // Windows impiega qualche secondo a rimettere la coda in linea.
+        tokio::time::sleep(Duration::from_secs(8)).await;
+        let dev = d.clone();
+        let queue = tokio::task::spawn_blocking(move || {
+            let list = lanusb_core::spooler::system_spooler().queue_details().ok()?;
+            lanusb_core::spooler::find_queue(&list, dev.vid, dev.pid, dev.serial.as_deref(), &dev.name)
+        });
+        if let Ok(Some(q)) = queue.await {
+            if let Some(st) = crate::supplies::printer_status(&q).await {
+                printing = st.state.as_deref() == Some("processing");
+                match api.put_supplies(&d.key.0, &client, &st).await {
+                    Ok(true) => {}
+                    // Server di prima: non sa che farsene.
+                    Ok(false) => return,
+                    Err(e) => tracing::debug!("consumabili di {} non mandati: {e:#}", d.name),
+                }
+            }
+        }
+        tokio::time::sleep(crate::presence::PACE - Duration::from_secs(8)).await;
+        // Appena qualcuno torna si ricomincia.
+        let quiet = std::time::Instant::now();
+        while !printing && quiet.elapsed() < crate::presence::SLOW - crate::presence::PACE && api.nobody().await {
+            tokio::time::sleep(Duration::from_secs(10)).await;
+        }
+    }
 }
 
 /// Chiude il compito quando esce di scena (anche su `return` anticipato o `?`).

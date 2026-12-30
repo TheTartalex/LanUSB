@@ -159,6 +159,11 @@ pub enum PackageTarget {
     DebianArmhf,
 }
 
+/// Il pacchetto ha già tutto dentro: niente rete e niente programmi in più.
+/// Se apt si rifiuta (un altro pacchetto del PC è rimasto a metà), lo
+/// installa dpkg da solo.
+const DEB_INSTALL: &str = r#"apt-get install -y --allow-downgrades --no-install-recommends -o DPkg::Lock::Timeout=300 "$1" || dpkg -i "$1""#;
+
 impl PackageTarget {
     pub const ALL: [PackageTarget; 6] = [PackageTarget::WindowsX64, PackageTarget::WindowsArm64, PackageTarget::DebianAmd64, PackageTarget::DebianArm64, PackageTarget::DebianArmhf, PackageTarget::MacOs];
 
@@ -202,7 +207,7 @@ impl PackageTarget {
             // systemd-run: l'installazione gira fuori dal servizio che riavvia.
             Self::DebianAmd64 | Self::DebianArm64 | Self::DebianArmhf => (
                 "systemd-run".into(),
-                s(&["--unit", "lanusb-update", "--collect", "--no-block", "--setenv=DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y", "--allow-downgrades", package]),
+                s(&["--unit", "lanusb-update", "--collect", "--no-block", "--setenv=DEBIAN_FRONTEND=noninteractive", "sh", "-c", DEB_INSTALL, "sh", package]),
             ),
             Self::MacOs => ("launchctl".into(), s(&["submit", "-l", "local.lanusb.update", "--", "/usr/sbin/installer", "-pkg", package, "-target", "/"])),
         }
@@ -261,6 +266,14 @@ pub fn server_decision(settings: &UpdateSettings, current: Version, latest: Opti
     }
 }
 
+/// Il server non ha il pacchetto per questo sistema e la sua versione non è
+/// su GitHub (di solito è una versione di prova): che cosa proporre invece.
+/// La più recente ufficiale con il pacchetto giusto, solo se è più nuova.
+pub fn offer_instead(json: &str, own: Version, target: PackageTarget) -> Option<Version> {
+    let has = |r: &ReleaseInfo| r.assets.iter().any(|a| a.name == target.asset_name(r.version));
+    all_releases(json, false).into_iter().filter(has).map(|r| r.version).max().filter(|v| *v > own)
+}
+
 /// La postazione deve allinearsi al principale? Sì se la versione è
 /// diversa (anche più vecchia: conta che siano uguali), a meno che non
 /// abbia appena provato quella versione senza riuscirci.
@@ -285,6 +298,14 @@ pub struct UpdateStatus {
     pub waiting_for_user: bool,
     pub installing: bool,
     pub last_check: Option<String>,
+    /// Sta chiedendo a GitHub, oppure sta scaricando la versione nuova.
+    #[serde(default)]
+    pub checking: bool,
+    #[serde(default)]
+    pub downloading: bool,
+    /// Quanto è già arrivato, in percentuale.
+    #[serde(default)]
+    pub progress: u8,
     pub last_error: Option<String>,
     pub settings: Option<UpdateSettings>,
     pub token_set: bool,
@@ -302,6 +323,18 @@ mod tests {
       {"tag_name":"v0.2.0","prerelease":false,"draft":false,"body":"","assets":[]},
       {"tag_name":"v9.9.9","prerelease":false,"draft":true,"body":"","assets":[]}
     ]"#;
+
+    #[test]
+    fn a_newer_official_version_is_offered_when_the_server_has_no_package() {
+        let rel = |v: &str, pre: bool, files: &[&str]| serde_json::json!({ "tag_name": format!("v{v}"), "prerelease": pre, "assets": files.iter().map(|f| serde_json::json!({ "name": f, "url": "u" })).collect::<Vec<_>>() });
+        let j = serde_json::json!([rel("0.4.30", true, &["LanUSB-Setup-0.4.30-x64.exe"]), rel("0.4.21", false, &["lanusb_0.4.21_amd64.deb"]), rel("0.4.20", false, &["LanUSB-Setup-0.4.20-x64.exe"])]).to_string();
+        let w = PackageTarget::WindowsX64;
+        assert_eq!(offer_instead(&j, Version(0, 4, 2), w), Some(Version(0, 4, 20)), "ufficiale e con il pacchetto giusto");
+        assert_eq!(offer_instead(&j, Version(0, 4, 20), w), None);
+        assert_eq!(offer_instead(&j, Version(0, 4, 28), w), None, "mai indietro");
+        assert_eq!(offer_instead(&j, Version(0, 4, 2), PackageTarget::DebianAmd64), Some(Version(0, 4, 21)));
+        assert_eq!(offer_instead("{}", Version(0, 4, 2), w), None);
+    }
 
     #[test]
     fn versions_and_releases() {
@@ -346,7 +379,8 @@ mod tests {
         assert_eq!(sha256_hex(b"abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
         let (p, a) = PackageTarget::DebianAmd64.install_command("/var/lib/lanusb/updates/lanusb_0.2.1_amd64.deb");
         assert_eq!(p, "systemd-run");
-        assert!(a.contains(&"--allow-downgrades".to_string()));
+        assert!(a.iter().any(|x| x.contains("--allow-downgrades") && x.contains("|| dpkg -i \"$1\"")));
+        assert_eq!(a.last().unwrap(), "/var/lib/lanusb/updates/lanusb_0.2.1_amd64.deb");
         let (p, a) = PackageTarget::WindowsX64.install_command(r"C:\ProgramData\LanUSB\updates\LanUSB-Setup-0.2.1-x64.exe");
         assert!(p.ends_with(".exe") && a == ["/S", "/UPDATE"]);
     }

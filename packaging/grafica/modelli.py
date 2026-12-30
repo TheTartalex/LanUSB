@@ -1,7 +1,7 @@
 # Modellini 3D dei dispositivi: disegnati qui e resi con Blender (Cycles).
 #   pip install bpy pillow numpy
-#   python packaging/grafica/modelli.py giro [nome…]     fermo + giro → crates/lanusb/gui/m3
-#   python packaging/grafica/modelli.py ritaglia         toglie il vuoto attorno (dopo giro)
+#   python packaging/grafica/modelli.py giro [nome…]     fermo + giro senza perdita → target/grafica/giri
+#   python packaging/grafica/modelli.py comprimi [nome…] toglie il vuoto attorno e salva in crates/lanusb/gui/m3 (o in $DEST), sotto i 90 kB
 #   python packaging/grafica/modelli.py prova [nome…]    solo il fermo, veloce → target/grafica/m3
 # I file ottenuti sono già nel repository.
 import bpy, sys, os, math
@@ -14,7 +14,7 @@ def hexc(h):
     v = [int(h[i:i+2], 16) / 255 for i in (1, 3, 5)]
     return [x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in v] + [1]
 MATS = {}
-COLORI = {'fume': '#5d6785', 'notte': '#27358f', 'corallo': '#ff7a5c', 'simbolo': '#ffffff', 'viola': '#8a5cf6', 'arancio': '#ff9a3d', 'legno': '#e3b27a', 'menta': '#2fc6a4', 'nero': '#2f3a52', 'antracite': '#46557a', 'grigio': '#8fa0c4', 'bianco': '#f4f7ff', 'panna': '#d5dff5', 'acciaio': '#c9d6f2', 'cromo': '#dfe8fb', 'blu': '#1677ff', 'azzurro': '#5cb8ff', 'rosso': '#ff5a4f', 'verde': '#2fd17c', 'ledblu': '#5cc2ff', 'gomma': '#27314a', 'lente': '#123a86', 'vetro': '#1c2b52', 'carta': '#ffffff', 'oro': '#ffc14d', 'schermo': '#3f9bff'}
+COLORI = {'fume': '#5d6785', 'notte': '#27358f', 'corallo': '#ff7a5c', 'simbolo': '#ffffff', 'viola': '#8a5cf6', 'arancio': '#ff9a3d', 'legno': '#e3b27a', 'menta': '#2fc6a4', 'nero': '#2f3a52', 'antracite': '#46557a', 'grigio': '#8fa0c4', 'bianco': '#f4f7ff', 'panna': '#d5dff5', 'acciaio': '#c9d6f2', 'cromo': '#dfe8fb', 'blu': '#1677ff', 'azzurro': '#5cb8ff', 'rosso': '#ff5a4f', 'verde': '#2fd17c', 'ledblu': '#5cc2ff', 'gomma': '#27314a', 'lente': '#123a86', 'vetro': '#1c2b52', 'carta': '#ffffff', 'oro': '#ffc14d', 'schermo': '#3f9bff', 'grafite': '#56607a', 'ardesia': '#3b4560', 'carbone': '#262e42'}
 LUCE = {'verde': 2.5, 'ledblu': 5, 'schermo': .5, 'simbolo': .35}
 def mat(n):
     if n in MATS: return MATS[n]
@@ -132,6 +132,32 @@ def surelab():                                            # Epson SureLab D700 /
     slab_f(4.6, -4.84, 7.1, 1.4, .3, .05, .08, 'panna', .02); slab_f(0, -4.84, 7.15, 1.5, .3, .05, .08, 'antracite', .02)
     [box(-5.82, 2.6, 5.6 + i * .3, .08, 1.6, .14, 'grigio', .02) for i in range(5)]; [box(5.82, 2.6, 5.6 + i * .3, .08, 1.6, .14, 'grigio', .02) for i in range(5)]
     [cyl(sx * 4.6, sy * 4 + .4, .12, .5, .26, 'gomma') for sx in (-1, 1) for sy in (-1, 1)]
+def kodak68():                                            # Kodak 6800 / 6850: pannello chiaro inclinato, vaschetta dei ritagli davanti
+    for sx in (-1, 1): box(sx * 4.75, 0, .3, .75, 10.6, 9.6, 'ardesia', .1)
+    box(0, .2, .3, 8.8, 10.2, 9.35, 'grafite', .1); box(0, -4.55, 8.45, 8.7, 1.5, 1.4, 'grigio', .1); slab(0, .9, 9.6, 7.6, 7.2, .12, .5, 'antracite', .04)
+    [box(-2.6 + i * .62, 1.6, 9.7, .3, 4.4, .08, 'carbone', .03) for i in range(8)]; slab(2.8, -2.6, 9.7, 1.7, 1, .22, .3, 'panna', .06)
+    slab_f(0, -5.05, 4.2, 8.7, 7.8, .5, .12, 'ardesia', .04)
+    p = [slab_f(0, 0, 0, 8.9, 2.7, .42, .18, 'cromo', .06), slab_f(-.75, -.24, -.2, 2.3, .72, .08, .06, 'vetro', .02), slab_f(-2.6, -.23, .82, 2.4, .2, .04, .06, 'grigio', .01)]
+    p += [ball(1.4 + i * .62, -.24, .12 - r * .56, .22, 'bianco', (1, .35, 1)) for i in range(3) for r in range(2)] + [ball(-2.75, -.24, .22 - i * .42, .1, m, (1, .5, 1)) for i, m in enumerate(('oro', 'verde', 'rosso'))]
+    e = bpy.data.objects.new('e', None); bpy.context.collection.objects.link(e); e.location = (0, -5.5, 6.5); e.rotation_euler = (-.12, 0, 0)
+    for o in p: o.parent = e
+    slab_f(0, -5.35, 4.55, 6.4, .42, .12, .1, 'gomma', .03); foto(0, 5.2, [(-5, 4.5), (-6, 4.46), (-7.1, 4.1), (-8.1, 3.4), (-8.8, 2.5)])
+    slab_f(0, -5.42, 2.1, 6.1, 3.5, .3, .1, 'grafite', .05); slab_f(0, -5.66, 3.35, 5.6, .8, .3, .1, 'antracite', .06); slab_f(0, -5.62, 1.6, .24, 1.9, .06, .1, 'gomma', .02)
+    for sx in (-1, 1): [box(sx * 5.14, -1.6 + i * .62, 3.4, .06, .34, 3.6, 'carbone', .02) for i in range(7)]; [box(sx * 5.14, 3.2 + i * .5, 1.2, .06, .26, 1.6, 'carbone', .02) for i in range(4)]
+    box(0, 6, 1.6, 7.4, 2.4, 6.4, 'carbone', .2)            # il rotolo sporge dietro
+    [cyl(sx * 4.2, sy * 4.4, .1, .55, .45, 'gomma') for sx in (-1, 1) for sy in (-1, 1)]
+def kodak69():                                            # Kodak 6900 / 6950: nera, fascia trasparente con dentro il rotolo
+    box(0, 1, .7, 9.6, 9.6, 9.5, 'carbone', .1); box(0, 5.2, .6, 9.8, 1.6, 9.8, 'ardesia', .12); slab(0, .6, 10.15, 8.6, 7.4, .12, .4, 'ardesia', .04)
+    slab(0, -4.2, 6.35, 10, 3, 3.95, .9, 'ardesia', .14); slab(0, -4.2, 3.85, 9.9, 2.9, 2.4, .8, 'grigio', .05); slab(0, -4.2, .75, 10, 3, 3.05, .9, 'ardesia', .14)
+    for x, w in ((-2.55, 4.1), (2.55, 4.1)): slab_f(x, -5.68, 5.05, w, 1.7, .12, .2, 'fume', .03)
+    slab_f(0, -5.7, 5.05, .7, 2.2, .1, .1, 'ardesia', .03)
+    slab_f(0, -5.7, 9.05, 4.8, 1.5, .16, .3, 'gomma', .04); slab_f(0, -5.8, 9.45, 4.2, .3, .1, .12, 'antracite', .03)
+    slab_f(0, -5.72, 7.55, 8, .72, .12, .12, 'grafite', .03); [ball(2.7 + i * .55, -5.82, 7.55, .13, m, (1, .5, 1)) for i, m in enumerate(('verde', 'ledblu'))]
+    slab_f(0, -5.72, 6.68, 7.4, .4, .12, .12, 'gomma', .03); foto(0, 5.4, [(-5.4, 6.66), (-6.4, 6.6), (-7.5, 6.2), (-8.5, 5.4), (-9.2, 4.4)])
+    slab_f(0, -5.7, 3, 5, .8, .16, .2, 'gomma', .04); slab_f(0, -5.8, 3.2, 4.4, .24, .1, .1, 'antracite', .03)
+    slab(0, -4.3, .5, 9.7, 2.7, .3, .7, 'cromo', .06)
+    for sx in (-1, 1): [box(sx * 4.82, 1 + i * .5, 7.6, .06, .28, 1.3, 'gomma', .02) for i in range(6)]; [box(sx * 4.82, 2.6 + i * .5, 2.4, .06, .28, 1.8, 'gomma', .02) for i in range(4)]
+    [cyl(sx * 4, sy * 4 + .6, .4, .5, .6, 'gomma') for sx in (-1, 1) for sy in (-1, 1)]
 def lab_printer():                                        # minilab a getto
     box(0, .2, .2, 14.4, 8.6, 8, 'bianco', .5); slab(0, .4, 8.1, 12.4, 6.6, .4, 1.4, 'panna', .12)
     slab_f(-1.5, -4.15, 3, 9.2, 3.4, .3, .7, 'nero'); slab(-1.5, -5.4, 1.5, 8, 3.4, .28, .8, 'antracite', .08)
@@ -225,7 +251,9 @@ def laptop():
     slab(0, 0, .1, 13, 8.8, .7, 1, 'bianco', .12); slab(0, 1, .78, 11.4, 4.6, .06, .5, 'panna', .02); [box(-5 + i * 1.12, 2.6 - r * 1.05, .8, .94, .86, .2, 'antracite', .05) for i in range(10) for r in range(4)]; slab(0, -2.8, .78, 4, 2, .06, .4, 'panna', .02)
     e = bpy.data.objects.new('e', None); bpy.context.collection.objects.link(e); e.location = (0, 4.3, .7); e.rotation_euler = (-.3, 0, 0)
     for o in (slab_f(0, 0, 4.3, 13, 8.6, .5, .9, 'bianco', .12), slab_f(0, -.24, 4.3, 12.1, 7.7, .1, .6, 'schermo', .02), *tube([(0, -.4, 2), (0, -.4, 6.2)], .22, 'simbolo'), *tube([(0, -.4, 3.2), (1.3, -.4, 4.4), (1.3, -.4, 5.2)], .18, 'simbolo'), *tube([(0, -.4, 2.7), (-1.3, -.4, 3.9), (-1.3, -.4, 4.6)], .18, 'simbolo'), ball(0, -.4, 1.9, .55, 'simbolo', (1, .4, 1)), ball(0, -.4, 6.4, .42, 'simbolo', (1, .4, 1)), ball(1.3, -.4, 5.4, .38, 'simbolo', (1, .4, 1)), ball(-1.3, -.4, 4.8, .38, 'simbolo', (1, .4, 1))): o.parent = e
-NOMI = 'dnp surelab photo_printer lab_printer printer scanner webcam medical_camera still_camera storage disk license_key audio microphone keyboard mouse controller sim_rig vr printer3d laser cnc bluetooth network serial phone other'.split()
+NOMI = 'dnp surelab kodak68 kodak69 photo_printer lab_printer printer scanner webcam medical_camera still_camera storage disk license_key audio microphone keyboard mouse controller sim_rig vr printer3d laser cnc bluetooth network serial phone other'.split()
+_attrezzi = {k: v for k, v in globals().items() if not k.startswith('__')}
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from modelli_usb import *; NOMI = NOMI + USB   # le famiglie USB stanno in un file a parte
 
 YAW, PITCH, GIRO, LATO = -32, 24, 30, 256
 def scena(nome):
@@ -261,16 +289,36 @@ def scatta(sc, dove, lato, campioni):
 if __name__ == '__main__':
     qui = os.path.dirname(os.path.abspath(__file__)); radice = os.path.join(qui, '..', '..'); tmp = os.path.join(radice, 'target', 'grafica', 'm3'); os.makedirs(tmp, exist_ok=True)
     cosa, nomi = sys.argv[1], sys.argv[2:] or NOMI
-    if cosa == 'ritaglia':
-        # Lo stesso quadrato per tutti i fotogrammi: girando non si sposta.
+    giri = os.path.join(radice, 'target', 'grafica', 'giri'); os.makedirs(giri, exist_ok=True)
+    if cosa == 'comprimi':
+        # Lo stesso quadrato per tutti i fotogrammi: girando non si sposta. Poi la qualità più alta che sta nel peso.
+        import io
+        out = os.environ.get('DEST') or os.path.join(radice, 'crates/lanusb/gui/m3'); os.makedirs(out, exist_ok=True); PESO, ALTA = int(os.environ.get('PESO', 90000)), int(os.environ.get('ALTA', 80))
+        def webp(im, q, a): b = io.BytesIO(); im.save(b, 'WEBP', quality=q, alpha_quality=a, method=6); return b.getvalue()
         for n in nomi:
-            f = os.path.join(radice, 'crates/lanusb/gui/m3', n); st = Image.open(f + '-giro.webp').convert('RGBA'); h = st.height; fermo = Image.open(f + '.webp').convert('RGBA')
+            st = Image.open(f'{giri}/{n}-giro.png').convert('RGBA'); fermo = Image.open(f'{giri}/{n}.png').convert('RGBA'); h = LATO
             al = np.maximum.reduce([np.array(st.crop((i * h, 0, i * h + h, h)))[..., 3] for i in range(GIRO)] + [np.array(fermo)[..., 3]]) > 24
-            ys, xs = np.where(al); c = h / 2; r = math.ceil(max(c - xs.min(), xs.max() + 1 - c, (ys.max() + 1 - ys.min()) / 2)) + 2; cy = round((ys.min() + ys.max() + 1) / 2)
-            if 2 * r >= h - 6: continue
-            out = Image.new('RGBA', (2 * r * GIRO, 2 * r)); q = (int(c) - r, cy - r, int(c) + r, cy + r)
-            for i in range(GIRO): out.paste(st.crop((i * h, 0, i * h + h, h)).crop(q), (i * 2 * r, 0))
-            fermo.crop(q).save(f + '.webp', quality=92, method=6); out.save(f + '-giro.webp', quality=74, method=6); print(n, h, '->', 2 * r)
+            ys, xs = np.where(al); c = h / 2; r = math.ceil(max(c - xs.min(), xs.max() + 1 - c, (ys.max() + 1 - ys.min()) / 2)) + 2; cy = round((ys.min() + ys.max() + 1) / 2); r = min(r, h // 2); cy = h // 2 if r == h // 2 else cy
+            s = Image.new('RGBA', (2 * r * GIRO, 2 * r)); q = (int(c) - r, cy - r, int(c) + r, cy + r)
+            for i in range(GIRO): s.paste(st.crop((i * h, 0, i * h + h, h)).crop(q), (i * 2 * r, 0))
+            f = webp(fermo.crop(q), 90, 100)
+            # I più pieni di dettagli: prima gradini più larghi nell'ombra, poi fotogrammi un poco più piccoli.
+            for scala, passo in ((1, 10), (1, 20), (.9, 20), (.82, 24)):
+                L = round(2 * r * scala) if scala < 1 else 2 * r; t = s if scala == 1 else Image.new('RGBA', (L * GIRO, L))
+                if scala < 1:
+                    for i in range(GIRO): t.paste(s.crop((i * 2 * r, 0, (i + 1) * 2 * r, 2 * r)).resize((L, L), Image.LANCZOS), (i * L, 0))
+                a = np.array(t); v = a[..., 3].astype(int); a[..., 3] = np.where((v > 0) & (v < 255), np.minimum(254, (v + passo // 2) // passo * passo), v); t = Image.fromarray(a.astype('uint8'))   # l'ombra a gradini pesa meno e non si vede
+                lo, hi, b = 20, ALTA, webp(t, ALTA, 100); k = ALTA
+                if len(f) + len(b) > PESO:
+                    b = webp(t, lo, 100); k = lo
+                    while hi - lo > 2 and len(f) + len(b) <= PESO:
+                        m = (lo + hi) // 2; x = webp(t, m, 100)
+                        if len(f) + len(x) > PESO: hi = m
+                        else: lo, b, k = m, x, m
+                if len(f) + len(b) <= PESO and k >= 50: break
+            else:
+                if len(f) + len(b) > PESO: print('TROPPO', n)
+            open(f'{out}/{n}.webp', 'wb').write(f); open(f'{out}/{n}-giro.webp', 'wb').write(b); print(n, L, 'q', k, len(f) + len(b))
         sys.exit()
     for n in nomi:
         sc, asse = scena(n)
@@ -278,8 +326,8 @@ if __name__ == '__main__':
         if cosa == 'grande': scatta(sc, f'{tmp}/{n}-grande.png', 720, 48); continue
         # Fermo e giro completo (un fotogramma ogni 12 gradi) in una striscia.
         striscia = Image.new('RGBA', (LATO * GIRO, LATO))
+        c = sc.cycles; bella = c.denoising_quality, c.denoising_prefilter; c.denoising_quality = c.denoising_prefilter = 'FAST'   # i fotogrammi durano un attimo
         for i in range(GIRO):
-            asse.rotation_euler = (0, 0, math.radians(i * 360 / GIRO)); im = scatta(sc, f'{tmp}/{n}-giro.png', LATO, 14); striscia.paste(im, (i * LATO, 0))
-        asse.rotation_euler = (0, 0, 0); fermo = scatta(sc, f'{tmp}/{n}.png', LATO, 40); striscia.paste(fermo, (0, 0))
-        out = os.path.join(radice, 'crates/lanusb/gui/m3'); os.makedirs(out, exist_ok=True)
-        fermo.save(f'{out}/{n}.webp', quality=82, method=6); striscia.save(f'{out}/{n}-giro.webp', quality=62, method=6)
+            asse.rotation_euler = (0, 0, math.radians(i * 360 / GIRO)); im = scatta(sc, f'{tmp}/{n}-giro.png', LATO, 9); striscia.paste(im, (i * LATO, 0))
+        c.denoising_quality, c.denoising_prefilter = bella; asse.rotation_euler = (0, 0, 0); fermo = scatta(sc, f'{tmp}/{n}-fermo.png', LATO, 40); striscia.paste(fermo, (0, 0))
+        fermo.save(f'{giri}/{n}.png'); striscia.save(f'{giri}/{n}-giro.png')

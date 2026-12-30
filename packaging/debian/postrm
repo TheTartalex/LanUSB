@@ -2,6 +2,7 @@
 set -e
 case "$1" in
 remove|purge)
+    [ "$(readlink /usr/bin/xkbcomp 2>/dev/null)" != /usr/lib/lanusb/bin/xkbcomp ] || rm -f /usr/bin/xkbcomp
     rm -rf /etc/lanusb /var/lib/lanusb /var/log/lanusb
     # Moduli del kernel e webcam virtuale attivati dalla Diagnostica.
     rm -f /etc/modules-load.d/lanusb.conf /etc/modprobe.d/lanusb-webcam.conf

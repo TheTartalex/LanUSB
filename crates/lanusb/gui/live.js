@@ -28,7 +28,7 @@ const liveIcon = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentCol
 function liveToolbar() {
   const b = (id, icon, title, key) => `<button class="tool" type="button" id="lt-${id}" title="${esc(title)}${key ? ` (${key})` : ''}" aria-label="${esc(title)}">${liveIcon(icon)}</button>`;
   return `<div class="tools" id="lt" role="toolbar" aria-label="${L('Strumenti', 'Tools')}">
-    <span class="tgroup">${b('zoomout', 'zoomout', L('Riduci', 'Zoom out'), '−')}<span class="tval" id="lt-zoom">100%</span>${b('zoomin', 'zoomin', L('Ingrandisci (anche con la rotellina)', 'Zoom in (also with the wheel)'), '+')}${b('fit', 'fit', L('Immagine intera', 'Whole picture'), '0')}</span>
+    <span class="tgroup">${b('zoomout', 'zoomout', L('Riduci', 'Zoom out'), '−')}<span class="tval" id="lt-zoom">100%</span>${b('zoomin', 'zoomin', L('Ingrandisci (anche con la rotellina)', 'Zoom in (also with the wheel)'), '+')}${b('fit', 'fit', L('Riempi il riquadro', 'Fill the frame'), '0')}</span>
     <span class="tgroup">${b('rotate', 'rotate', L('Ruota di 90°', 'Rotate by 90°'), 'R')}${b('mirror', 'mirror', L('Specchia', 'Mirror'), 'M')}</span>
     <span class="tgroup">${b('freeze', 'freeze', L('Fermo immagine', 'Freeze'), L('Spazio', 'Space'))}${b('grid', 'grid', L('Griglia: terzi, centro, fitta', 'Grid: thirds, centre, fine'), 'G')}${b('compare', 'compare', L('Confronta con una foto', 'Compare with a photo'), 'C')}${b('pen', 'pen', L('Note e misure', 'Notes and measures'), 'N')}</span>
     <span class="tgroup">${b('focus', 'focus', L('Aiuto per la messa a fuoco', 'Focus aid'), 'A')}${b('motion', 'motion', L('Avvisa se qualcosa si muove', 'Alert when something moves'), '')}${b('pip', 'pip', L('Finestrella sempre in primo piano', 'Small window always on top'), 'W')}</span>
@@ -82,6 +82,12 @@ function liveTools({ view, stage, canvas, name, key, msg, full }) {
     if (el('zoom')) el('zoom').textContent = Math.round(v.zoom * 100) + '%';
     view.classList.toggle('zoomed', v.zoom > 1.001);
     if (el('mirror')) el('mirror').classList.toggle('on', v.mir);
+    // Intera e senza bordi neri da riempire: il pulsante non avrebbe niente da fare.
+    v.fill = Math.max(W / vw, H / vh) / v.fit;
+    if (el('fit')) {
+      const t = v.zoom > 1.001 ? L('Immagine intera', 'Whole picture') : L('Riempi il riquadro', 'Fill the frame');
+      el('fit').disabled = v.zoom <= 1.001 && v.fill < 1.01; el('fit').title = `${t} (0)`; el('fit').setAttribute('aria-label', t);
+    }
     if (vc.on) pushLook();
   }
   // ---- la stessa inquadratura per la webcam virtuale
@@ -410,7 +416,7 @@ function liveTools({ view, stage, canvas, name, key, msg, full }) {
 
   // ---- pulsanti, rotellina, trascinamento, tastiera
   const on = {
-    zoomin: () => { smooth(); zoomTo(v.zoom * 1.5); }, zoomout: () => { smooth(); zoomTo(v.zoom / 1.5); }, fit: () => { smooth(); zoomTo(1); },
+    zoomin: () => { smooth(); zoomTo(v.zoom * 1.5); }, zoomout: () => { smooth(); zoomTo(v.zoom / 1.5); }, fit: () => { smooth(); zoomTo(v.zoom > 1.001 ? 1 : v.fill || 1); },
     rotate: () => { v.rot = (v.rot + 90) % 360; v.x = 0; v.y = 0; keep({ rot: v.rot }); lay(); drawNotes(); },
     mirror: () => { v.mir = !v.mir; keep({ mir: v.mir }); lay(); drawNotes(); },
     freeze: () => freeze(!frozen),
@@ -472,13 +478,15 @@ function liveTools({ view, stage, canvas, name, key, msg, full }) {
   };
   document.addEventListener('keydown', onKey);
   const ro = new ResizeObserver(() => lay()); ro.observe(view.parentElement);
+  // Finestra più alta o più bassa a parità di larghezza.
+  window.addEventListener('resize', lay);
   const mo = new MutationObserver(() => lay()); mo.observe(canvas, { attributes: true, attributeFilter: ['width', 'height'] });
   document.addEventListener('fullscreenchange', lay);
   drawGrid(); lay();
   return {
     photo: takePhoto,
     close() {
-      closed = true; clearInterval(timer); ro.disconnect(); mo.disconnect();
+      closed = true; clearInterval(timer); ro.disconnect(); window.removeEventListener('resize', lay); mo.disconnect();
       document.removeEventListener('keydown', onKey); document.removeEventListener('fullscreenchange', lay);
       if (document.pictureInPictureElement && document.pictureInPictureElement === pipVideo) document.exitPictureInPicture().catch(() => {});
       if (pipVideo && pipVideo.srcObject) pipVideo.srcObject.getTracks().forEach((t) => t.stop());

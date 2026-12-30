@@ -199,6 +199,22 @@ i caratteri di controllo, il punto o lo spazio finale e i nomi riservati
   avviso prima di accettare un lavoro più grande di quanto resta, pausa
   automatica e notifica a fine carta.
 
+**Epson SureLab e stampe ferme (dalla 0.4.24).** Il driver delle SureLab
+non stampa su una porta USB ma su una cartella (`…\DriverJob\PORT1`): lì
+Windows ferma con «errore» i lavori mandati da un servizio. Per le code di
+questo tipo, e per le stampanti condivise da un altro PC, LanUSB manda la
+stampa dalla sessione di chi ha fatto l'accesso al server
+(`src/userprint.rs`); se non c'è nessuno prova dal servizio. Il lavoro porta
+sempre il tipo di carta del rotolo montato, se chi stampa non ne ha scelto un
+altro. Quando una stampa si ferma, la coda dice perché: il codice di Windows
+dal registro degli eventi, la carta che manca o il rotolo della misura
+sbagliata. Gli errori di stampa di Windows dell'ultimo giorno sono anche nel
+pacchetto dei log.
+
+**Dispositivi bloccati.** Un dispositivo «Bloccato» resta visibile solo nella
+pagina del server, dove si può sbloccare. Dalla 0.4.24 i client non lo vedono
+più: né nell'elenco, né nella ricerca, né nell'attività recente.
+
 **Sul server**: Windows usa lo spooler (LanUSB lo osserva, lo riordina,
 lo mette in pausa per i prestiti) e stampa i lavori IPP e cartelle calde
 tramite il driver con le impostazioni del preset. Debian 13 e macOS usano
@@ -356,8 +372,8 @@ tutte, e i tasti premuti arrivano a tutte.
   livello della batteria. Si mostrano solo quelle che la fotocamera offre e
   si scelgono solo i valori che dà lei.
 
-Il lavoro lo fa **gphoto2**, che va installato sul server
-(`sudo apt install gphoto2`, `brew install gphoto2`): LanUSB lo avvia come
+Il lavoro lo fa **gphoto2**, incluso nel pacchetto Debian (sul Mac
+`brew install gphoto2`): LanUSB lo avvia come
 programma esterno, non include la sua libreria; se manca, la Diagnostica lo
 segnala e lo installa con un clic. Un comando alla volta per
 fotocamera. Se la fotocamera è in **USB fisico** su una postazione, la

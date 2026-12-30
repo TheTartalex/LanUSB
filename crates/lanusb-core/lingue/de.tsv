@@ -35,6 +35,7 @@ preset “{}” not defined on the server	Voreinstellung „{}“ am Server nich
 copies: from 1 to 999	Kopien: von 1 bis 999
 AutoShare print	AutoShare-Druck
 on a Windows server AutoShare prints images (JPEG, PNG, TIFF, BMP); for PDFs and documents use the printer shared by the program	auf einem Windows-Server druckt AutoShare Bilder (JPEG, PNG, TIFF, BMP); für PDFs und Dokumente den vom Programm freigegebenen Drucker verwenden
+the printer driver does not answer	der Druckertreiber antwortet nicht
 the printer driver did not accept the job within {} minutes (printer off or driver stuck?)	der Druckertreiber hat den Auftrag nicht innerhalb von {} Minuten angenommen (Drucker aus oder Treiber blockiert?)
 Mirror on the server's desktop	Spiegelung auf dem Desktop des Servers
 Hidden in a session without a screen	Verborgen in einer Sitzung ohne Bildschirm
@@ -55,6 +56,17 @@ to separate the photos choose colour or greyscale	zum Trennen der Fotos Farbe od
 invalid scan area	ungültiger Scanbereich
 SANE scanner for {}	SANE-Scanner für {}
 the scan cannot be put in a PDF	der Scan kann nicht in ein PDF übernommen werden
+printer not found	Drucker nicht gefunden
+the driver does not give its settings	der Treiber gibt seine Einstellungen nicht heraus
+Resolution	Auflösung
+Colour	Farbe
+Black and white	Schwarz-Weiß
+the driver does not accept this size	der Treiber nimmt dieses Format nicht an
+the printer does not accept {}×{} cm: the driver offers {}×{}	der Drucker nimmt {}×{} cm nicht an: der Treiber bietet {}×{}
+the print queue does not accept the job	die Druckwarteschlange nimmt den Auftrag nicht an
+the print queue did not take the job	die Druckwarteschlange hat den Auftrag nicht übernommen
+the printer does not open the page	der Drucker öffnet die Seite nicht
+the printer does not close the page	der Drucker schließt die Seite nicht ab
 usbip-win2 is not installed on this PC{}: open Diagnostics and press “Install” next to usbip-win2, then restart the PC	usbip-win2 ist auf diesem PC nicht installiert{}: Diagnose öffnen und neben usbip-win2 auf „Installieren“ klicken, dann den PC neu starten
 repair tried recently	Reparatur wurde kürzlich versucht
 installer not included in this copy of LanUSB	Installationsprogramm in dieser LanUSB-Kopie nicht enthalten
@@ -79,6 +91,8 @@ USB class of the interfaces	USB-Klasse der Schnittstellen
 smart card reader (CCID)	Smartcard-Leser (CCID)
 USB class of the device	USB-Klasse des Geräts
 no clue: generic type	kein Hinweis: allgemeiner Typ
+chosen by the user	vom Benutzer gewählt
+the print service (CUPS) is not installed or not running	der Druckdienst (CUPS) ist nicht installiert oder läuft nicht
 invalid key	ungültiger Schlüssel
 waiting for approval	wartet auf Genehmigung
 the key does not match the identifier	der Schlüssel passt nicht zur Kennung
@@ -158,8 +172,8 @@ Serial port (3D printer, laser, CNC)	Serieller Port (3D-Drucker, Laser, CNC)
 License key	Lizenz-Dongle
 MIDI instrument	MIDI-Instrument
 Drawing tablet	Grafiktablett
-Macro keypad	Makrotastatur
-Barcode reader	Barcodeleser
+Macro keypad	Makro-Tastenfeld
+Barcode reader	Barcode-Leser
 UPS	USV
 Radio (Zigbee, Z-Wave, SDR)	Funk (Zigbee, Z-Wave, SDR)
 Other	Sonstiges
@@ -398,6 +412,7 @@ module {} loaded	Modul {} geladen
 {} installed	{} installiert
 repair “{}” not available	Reparatur „{}“ nicht verfügbar
 missing: needed for	fehlt: nötig für
+no result within {} seconds	kein Ergebnis innerhalb von {} Sekunden
 This PC	Dieser PC
 server and client	Server und Client
 server	Server
@@ -459,11 +474,11 @@ needed to use the server's webcams in Zoom, Teams and capture programs	nötig, u
 Paired servers	Gekoppelte Server
 none	keine
 Servers → Search the network → Pair	Server → Netzwerk durchsuchen → Koppeln
+Server “{}”	Server „{}“
 Clock	Uhr
 in step with the server ({} s)	gleich mit dem Server ({} s)
 {} s off compared to the server	{} s Abweichung zum Server
 it can delay automatic hand-overs by a few seconds	kann automatische Übergaben um einige Sekunden verzögern
-Server “{}”	Server „{}“
 reachable at	erreichbar unter
 slow network: cable is better than Wi-Fi	langsames Netz: Kabel ist besser als WLAN
 is it on, with LanUSB running, on the same network?	ist er an, läuft LanUSB und ist er im selben Netz?
@@ -500,6 +515,7 @@ The file manager did not connect the drive (GVfs): connect it by hand with the a
 {} unplugged from the server	{} vom Server getrennt
 {}: something moved	{}: Bewegung erkannt
 log collection	Sammeln der Protokolle
+network test with {}	Netzwerktest mit {}
 A customer	Ein Kunde
 {} chose one photo	{} hat ein Foto ausgewählt
 {} chose {} photos	{} hat {} Fotos ausgewählt
@@ -520,6 +536,14 @@ Recording has started by itself on the server.	Die Aufzeichnung wurde am Server 
 It still prints for now: keep the replacement ready.	Vorerst druckt er noch: Ersatz bereithalten.
 The server's printer needs attention: prints are waiting.	Der Drucker des Servers braucht einen Eingriff: Drucke warten.
 Job failed on {}	Auftrag fehlgeschlagen auf {}
+unreadable server version	Serverversion nicht lesbar
+the installation did not finish	die Installation wurde nicht abgeschlossen
+The server has version {}, but it does not have the package for this system, and that version is not on GitHub yet.	Der Server hat Version {}, aber nicht das Paket für dieses System, und diese Version ist noch nicht auf GitHub.
+unsupported system	System nicht unterstützt
+the server does not have the package for this system	der Server hat das Paket für dieses System nicht
+package received from the server with a different checksum: discarded	vom Server erhaltenes Paket mit anderer Prüfsumme: verworfen
+LanUSB {} is available	LanUSB {} ist verfügbar
+The server does not have the update for this PC: you can take the latest official version.	Der Server hat das Update für diesen PC nicht: Sie können die neueste offizielle Version nehmen.
 unplugged from the server	vom Server getrennt
 print queue paused	Druckwarteschlange angehalten
 nothing (driver missing?)	nichts (Treiber fehlt?)
@@ -647,7 +671,6 @@ Saved. It applies within a few seconds, if LanUSB is running.	Gespeichert. Es gi
 Automation API turned off. To turn it on again: lanusb automation	Automatisierungs-API ausgeschaltet. Zum erneuten Einschalten: lanusb automation
 Accept	Annehmen
 Refuse	Ablehnen
-unsupported system	System nicht unterstützt
 identity of this PC not available in {} (is LanUSB installed? The service creates it at first start)	Identität dieses PCs in {} nicht verfügbar (ist LanUSB installiert? Der Dienst erstellt sie beim ersten Start)
 this client is paired with several servers: pick one with --server\n{}	dieser Client ist mit mehreren Servern gekoppelt: einen mit --server wählen\n{}
 no LanUSB server found on the network: is it on, with LanUSB running, on the same network?	kein LanUSB-Server im Netzwerk gefunden: Ist er an, läuft LanUSB und ist er im selben Netz?
@@ -788,6 +811,7 @@ No log folder of the Epson or Fujifilm drivers.\n	Kein Protokollordner der Treib
 {}\n  driver: {}\n  port: {}\n	{}\n  Treiber: {}\n  Anschluss: {}\n
   state: {}\n	  Status: {}\n
 No DNP, Citizen, Epson or Fujifilm print queue.\n	Keine Druckwarteschlange von DNP, Citizen, Epson oder Fujifilm.\n
+\nWindows print errors, last day\n\n	\nDruckfehler von Windows, letzter Tag\n\n
 Print queues not read: {}\n	Druckwarteschlangen nicht gelesen: {}\n
 Not finished in time.\n	Nicht rechtzeitig fertig.\n
 Photo printers of this PC\n\nLogs of the Epson and Fujifilm drivers\n\n{}\nPrint queues\n\n{}	Fotodrucker dieses PCs\n\nProtokolle der Treiber von Epson und Fujifilm\n\n{}\nDruckwarteschlangen\n\n{}
@@ -798,6 +822,8 @@ file not found	Datei nicht gefunden
 no photos	keine Fotos
 "Print Pictures" only exists on Windows	„Bilder drucken“ gibt es nur unter Windows
 the "Print Pictures" window did not open	das Fenster „Bilder drucken“ hat sich nicht geöffnet
+write the full path of the folder	geben Sie den vollständigen Pfad des Ordners ein
+LanUSB cannot write in this folder: {}. Choose one on a disk of this PC.	LanUSB kann in diesen Ordner nicht schreiben: {}. Wählen Sie einen auf einem Laufwerk dieses PCs.
 you are already recording this webcam	diese Webcam wird bereits von Ihnen aufgezeichnet
 time-lapse needs an image stream (MJPEG)	Zeitraffer braucht einen Bilderstream (MJPEG)
 movement is only recognised in an image stream (MJPEG)	Bewegung wird nur in einem Bilderstream (MJPEG) erkannt
@@ -855,9 +881,9 @@ port closed: nobody was watching	Port geschlossen: niemand sah zu
 {} is busy: a program on the server is using it	{} ist belegt: Ein Programm am Server nutzt ihn
 the device was unplugged	das Gerät wurde abgezogen
 PC identity unreadable: {}	PC-Identität nicht lesbar: {}
-chosen by the user	vom Benutzer gewählt
 outside sharing hours: this device is shared {}	außerhalb der Freigabezeiten: Dieses Gerät ist freigegeben {}
 unknown device	unbekanntes Gerät
+remote programs are chosen on the server PC	Entfernte Programme werden am Server-PC ausgewählt
 the server only allows these changes from its own PC	der Server erlaubt diese Änderungen nur an seinem eigenen PC
 this client may not use the device, so it cannot change its settings either	dieser Client darf das Gerät nicht nutzen, also auch seine Einstellungen nicht ändern
 “{}”: remote programs can only be added on the server	„{}“: Remote-Programme lassen sich nur am Server hinzufügen
@@ -887,6 +913,9 @@ no print queue set for the device	keine Druckwarteschlange für das Gerät einge
 print queue not read: {}	Druckwarteschlange nicht gelesen: {}
 invalid print settings: {}	ungültige Druckeinstellungen: {}
 this print is no longer there	dieser Druck ist nicht mehr vorhanden
+invalid colour data	ungültige Farbdaten
+the printer is with another PC	der Drucker ist bei einem anderen PC
+invalid printer data	ungültige Druckerdaten
 the job is no longer in the queue	der Auftrag ist nicht mehr in der Warteschlange
 the job belongs to another workstation: it can only be deleted when it is stuck	der Auftrag gehört einem anderen Client: Er kann nur gelöscht werden, wenn er feststeckt
 server operator	Bediener am Server
@@ -967,6 +996,7 @@ challenge expired: try again	Prüfanfrage abgelaufen: erneut versuchen
 unknown client: it must first be paired with the server	unbekannter Client: Er muss zuerst mit dem Server gekoppelt werden
 waiting for approval on the server (code {})	wartet auf Genehmigung am Server (Code {})
 this client was refused by the server	dieser Client wurde vom Server abgelehnt
+{} is not on	{} ist nicht eingeschaltet
 log collection already finished	Sammeln der Protokolle bereits beendet
 package no longer available	Paket nicht mehr verfügbar
 no client “{}”	kein Client „{}“
@@ -1034,6 +1064,9 @@ Light magenta	Hellmagenta
 Magenta	Magenta
 Black	Schwarz
 Maintenance tank	Wartungstank
+there is no paper in the printer, load the roll	im Drucker ist kein Papier, Rolle einlegen
+the print is for the {} cm roll, the printer has the {} cm one	der Druck ist für die {}-cm-Rolle, im Drucker ist die {}-cm-Rolle
+code {}, look at the printer screen	Code {}, auf das Display des Druckers schauen
 {} is free	{} ist frei
 You can use it now. This alert was for one time only.	Sie können es jetzt nutzen. Dieser Hinweis galt nur einmal.
 studio shooting is open with another camera: close it first	die Studioaufnahme ist mit einer anderen Kamera geöffnet: zuerst schließen
@@ -1045,18 +1078,20 @@ you are #{} in the queue	Sie sind Nr. {} in der Warteschlange
 in use by {}	in Benutzung durch {}
 working	arbeitet
 free	frei
+Open LanUSB	LanUSB öffnen
+{} more…	{} weitere…
+Disconnect all	Alle trennen
+Shared clipboard	Gemeinsame Zwischenablage
+Diagnostics	Diagnose
+Settings	Einstellungen
+Close LanUSB	LanUSB schließen
+the server stays on	der Server bleibt an
+Close and stop the server	Schließen und Server beenden
 Close LanUSB and stop the server?\n\nClients will no longer be able to use the devices of this PC. It starts again when you open LanUSB or at the next power on.	LanUSB schließen und den Server stoppen?\n\nDie Clients können die Geräte dieses PCs nicht mehr nutzen. Er startet wieder, wenn Sie LanUSB öffnen oder den PC das nächste Mal einschalten.
 Close and stop	Schließen und stoppen
 The server did not stop: {}	Der Server wurde nicht gestoppt: {}
 LanUSB · USB devices over the network	LanUSB · USB-Geräte über das Netzwerk
-Disconnect all	Alle trennen
-Open LanUSB	LanUSB öffnen
-Shared clipboard	Gemeinsame Zwischenablage
-Diagnostics	Diagnose
-Settings	Einstellungen
-Close LanUSB (the server stays on)	LanUSB schließen (Server läuft weiter)
-Close LanUSB	LanUSB schließen
-Close LanUSB and stop the server	LanUSB schließen und Server stoppen
+USB devices over the network	USB-Geräte im Netzwerk
 USB/IP request not allowed in the tunnel (0x{})	USB/IP-Anfrage im Tunnel nicht erlaubt (0x{})
 device {} is not assigned to this client	Gerät {} ist diesem Client nicht zugewiesen
 invalid bus id	ungültige Bus-ID
@@ -1075,6 +1110,7 @@ USB/IP daemon {} unreachable	USB/IP-Daemon {} nicht erreichbar
 USB/IP tunnel to {}	USB/IP-Tunnel zu {}
 USB/IP tunnel: the PC answering is not the paired server	USB/IP-Tunnel: Der antwortende PC ist nicht der gekoppelte Server
 the server refuses the tunnel: {}	der Server lehnt den Tunnel ab: {}
+GitHub cannot be reached: the connection is closed or no answer comes. It may be an antivirus, the firewall or the network. LanUSB tries again on its own within an hour.	GitHub ist nicht erreichbar: Die Verbindung wird getrennt oder es kommt keine Antwort. Ursache können ein Virenschutz, die Firewall oder das Netzwerk sein. LanUSB versucht es innerhalb einer Stunde von selbst erneut.
 GitHub does not show the repository {}: the read-only token is missing or expired	GitHub zeigt das Repository {} nicht: Das Lese-Token fehlt oder ist abgelaufen
 version {} has no SHA256SUMS.txt	Version {} hat keine SHA256SUMS.txt
 {} without a checksum in SHA256SUMS.txt	{} ohne Prüfsumme in SHA256SUMS.txt
@@ -1085,11 +1121,9 @@ release {} not found	Release {} nicht gefunden
 no update downloaded	kein Update heruntergeladen
 no update ready for this system	kein Update für dieses System bereit
 the downloaded package was modified: not installing it	das heruntergeladene Paket wurde verändert: wird nicht installiert
-unreadable server version	Serverversion nicht lesbar
-the server does not have the package for this system	der Server hat das Paket für dieses System nicht
-package received from the server with a different checksum: discarded	vom Server erhaltenes Paket mit anderer Prüfsumme: verworfen
 {} is not in the release	{} ist nicht im Release
 {}: checksum differs from the published one, not using it	{}: Prüfsumme weicht von der veröffentlichten ab, wird nicht verwendet
+the photo did not arrive	das Foto ist nicht angekommen
 on Windows the virtual webcam is chosen with --to virtual (or virtual2)	unter Windows wird die virtuelle Webcam mit --to virtual (oder virtual2) gewählt
 no virtual webcam: the v4l2loopback module is needed (Diagnostics → Virtual webcam → Repair)	keine virtuelle Webcam: das Modul v4l2loopback ist nötig (Diagnose → Virtuelle Webcam → Reparieren)
 virtual webcam not available on this system: you can watch the webcam in the LanUSB window or record it with --record	virtuelle Webcam auf diesem System nicht verfügbar: Sie können die Webcam im LanUSB-Fenster ansehen oder mit --record aufnehmen
@@ -1199,8 +1233,6 @@ Refresh	Aktualisieren
 Disconnected {} devices; favorites paused	{} Geräte getrennt; Favoriten pausiert
 {} devices on {}	{} Geräte auf {}
  (this PC)	 (dieser PC)
-hide the blocked ones	gesperrte ausblenden
-show the blocked ones ({})	gesperrte anzeigen ({})
 No device matches this filter.	Kein Gerät passt zu diesem Filter.
 No shared devices on this server.	Keine freigegebenen Geräte auf diesem Server.
 Resume favorites	Favoriten fortsetzen
@@ -1247,6 +1279,7 @@ use a name you recognise at once, for example “Printer desk 2”.	einen Namen 
 What the device is: it decides which buttons its card shows.	Was das Gerät ist: Davon hängt ab, welche Tasten seine Karte zeigt.
 detected automatically.	automatisch erkannt.
 change it only if it was detected wrongly, for example a printer shown as “Other”.	nur ändern, wenn es falsch erkannt wurde, zum Beispiel ein Drucker als „Andere“.
+Every photo printed by LanUSB goes through the correction found for the loaded paper. Prints from other programs do not change.	Jedes von LanUSB gedruckte Foto durchläuft die für das eingelegte Papier gefundene Korrektur. Drucke anderer Programme ändern sich nicht.
 Whether the other PCs can use it.	Ob die anderen PCs es verwenden können.
 clients see it and use it.	die Clients sehen und verwenden es.
 only the server keeps it: clients do not see it and every request is refused.	es bleibt nur beim Server: Die Clients sehen es nicht, jede Anfrage wird abgelehnt.
@@ -1645,7 +1678,6 @@ Lay out here instead (ID photos, several per sheet, contact sheets)	Stattdessen 
 opening the print window…	Druckfenster wird geöffnet…
 Lay out here	Hier anordnen
 Opening settings…	Einstellungen werden geöffnet…
-Detected	Erkannt
 Low	Niedrig
 High	Hoch
 Program	Programm
@@ -1666,6 +1698,12 @@ Scanning	Scannen
 Visible as a network scanner	Als Netzwerkscanner sichtbar
 Files	Dateien
 Read only	Nur lesen
+from {} to {} out of 100	von {} auf {} von 100
+{} paper from {} to {} out of 100	Papier {} von {} auf {} von 100
+Colours	Farben
+Correct the colours of all LanUSB prints	Farben aller LanUSB-Drucke korrigieren
+Found with the colour check	Gefunden mit der Farbprüfung
+No correction yet. Find one in Tools → Colour check: print a sheet, read it with the scanner and repeat until the score stops rising.	Noch keine Korrektur. Zu finden unter Werkzeuge → Farbprüfung: ein Blatt drucken, mit dem Scanner lesen und wiederholen, bis die Note nicht mehr steigt.
 Alerts	Hinweise
 Ink, ribbon or paper out, errors	Tinte, Farbband oder Papier leer, Fehler
 If there is an error	Bei einem Fehler
@@ -1679,6 +1717,7 @@ e.g. Room 1, Workshop	z. B. Raum 1, Werkstatt
 Note for everyone	Hinweis für alle
 e.g. 6 × 8 in paper loaded	z. B. Papier 15 × 20 eingelegt
 Sharing	Freigabe
+If you block it, it disappears from every client: it can only be unblocked on the server.	Wenn du es sperrst, verschwindet es auf allen Clients: Entsperren geht nur auf dem Server.
 Can be taken as physical USB	Als physisches USB nutzbar
 Only at certain times	Nur zu bestimmten Zeiten
 Outside these times new requests are refused; whoever is using it can finish.	Außerhalb dieser Zeiten werden neue Anfragen abgelehnt; wer das Gerät gerade nutzt, kann fertig werden.
@@ -1769,6 +1808,12 @@ Encoding in the server video chip: 	Kodierung im Videochip des Servers:
 this PC cannot record video from the window	dieser PC kann das Video nicht aus dem Fenster aufnehmen
 saved to the chosen file	in der gewählten Datei gespeichert
 saved to the Downloads folder	im Ordner Downloads gespeichert
+The LanUSB one	Der von LanUSB
+Recordings folder	Ordner für Aufnahmen
+For every webcam, from the next recording. In a folder you choose, LanUSB never deletes anything by itself; in its own it removes old recordings.	Gilt für alle Webcams, ab der nächsten Aufnahme. In einem von Ihnen gewählten Ordner löscht LanUSB nie etwas von selbst; im eigenen entfernt es alte Aufnahmen.
+Browse…	Durchsuchen…
+Recordings folder saved	Ordner für Aufnahmen gespeichert
+The folder picker does not open on this PC: type the path.	Die Ordnerauswahl öffnet sich auf diesem PC nicht: Geben Sie den Pfad ein.
 Brightness	Helligkeit
 Contrast	Kontrast
 Saturation	Sättigung
@@ -1783,10 +1828,13 @@ Picture…	Bild…
 Taken by the server at the webcam resolution, without notes or zoom	Vom Server in der Auflösung der Webcam aufgenommen, ohne Notizen oder Zoom
 Original photo	Originalfoto
 Where to record?	Wo aufnehmen?
+In the recordings folder	Im Ordner für Aufnahmen
 On the server (internal SSD)	Auf dem Server (interne SSD)
+Original webcam images, no work for the PC; it goes on even if you close the window.	Originalbilder der Webcam, keine Arbeit für den PC; läuft weiter, auch wenn Sie das Fenster schließen.
 Original webcam images, no work for the server or this PC; it goes on even if you close the window. At the end the file comes to this PC.	Originalbilder der Webcam, keine Arbeit für den Server oder diesen PC; läuft weiter, auch wenn Sie das Fenster schließen. Am Ende kommt die Datei auf diesen PC.
-On this PC	Auf diesem PC
-Records what you see here (with the stream quality and this PC's adjustments), written directly on this PC.	Nimmt auf, was Sie hier sehen (mit der Qualität der Übertragung und den Bildanpassungen dieses PCs), direkt auf diesen PC geschrieben.
+In another file…	In eine andere Datei…
+On this PC…	Auf diesem PC…
+Records what you see here (with the stream quality and this PC's adjustments). You choose the name and folder, right before it starts.	Nimmt auf, was Sie hier sehen (mit der Qualität der Übertragung und den Einstellungen dieses PCs). Name und Ordner wählen Sie direkt vor dem Start.
 Time-lapse on the server…	Zeitraffer auf dem Server…
 One image every few seconds: hours of 3D printing in a few seconds of video, using almost no disk.	Ein Bild alle paar Sekunden: Stunden 3D-Druck in wenigen Sekunden Video, fast ohne Speicherplatz.
 Only movement, on the server…	Nur Bewegung, auf dem Server…
@@ -1794,6 +1842,7 @@ Only writes when something moves, and tells you: to watch over a room or see who
 Original {}p (highest, even with fewer fps)	Original {}p (höchste, auch mit weniger fps)
 Live from the server, adaptive streaming	Live vom Server, adaptive Übertragung
 No video yet: is the webcam plugged in and free on the server?	Noch kein Video: Ist die Webcam am Server angeschlossen und frei?
+Turning the webcam on… {} s	Webcam wird eingeschaltet… {} s
 Automatic quality: the highest network, server and PC can handle	Automatische Qualität: die höchste, die Netzwerk, Server und PC schaffen
 Fixed quality: it stays even if fps drop	Feste Qualität: bleibt, auch wenn die fps sinken
 Recording	Aufnahme
@@ -1806,9 +1855,12 @@ Time-lapse on the server	Zeitraffer auf dem Server
 images	Bilder
 No movement in all this time.	In dieser ganzen Zeit keine Bewegung.
 Recording stopped: 	Aufnahme beendet: 
+Recording of {} ({}) saved in {}	Aufnahme von {} ({}) gespeichert in {}
 Recording of {} ({}): downloading to this PC, in the Downloads folder. It also stays on the server.	Aufnahme von {} ({}): wird auf diesen PC in den Ordner Downloads heruntergeladen. Sie bleibt auch auf dem Server.
 Recording 	Aufnahme 
 Closing the file on the server…	Datei auf dem Server wird abgeschlossen…
+Folder	Ordner
+Change…	Ändern…
 Recording not started: 	Aufnahme nicht gestartet: 
 The server watches and records movement: you can close the window.	Der Server achtet auf Bewegung und nimmt sie auf: Sie können das Fenster schließen.
 Time-lapse running: you can close the window, it goes on at the server.	Zeitraffer läuft: Sie können das Fenster schließen, er läuft auf dem Server weiter.
@@ -1921,7 +1973,6 @@ Select all	Alles auswählen
 Clear selection	Auswahl aufheben
 Read-only	Schreibgeschützt
 of	von
-Folder	Ordner
 Download the folder as a single ZIP file	Ordner als eine einzige ZIP-Datei herunterladen
 Rename	Umbenennen
 Empty folder.	Leerer Ordner.
@@ -1947,7 +1998,28 @@ Safe removal of {}: data is written and the disk unmounted on the server. Client
 Programs of {} to use from here: the window comes to this PC, mouse and keyboard go back to the server.	Programme von {}, die Sie hier nutzen können: Das Fenster kommt auf diesen PC, Maus und Tastatur gehen zurück an den Server.
 for	für
 Open	Öffnen
-The server offers no programs to this client. They are added in the device settings on the server.	Der Server bietet diesem Client keine Programme an. Sie werden in den Geräteeinstellungen am Server hinzugefügt.
+The server offers no programs to this PC yet. They are chosen on the server, on this same page.	Der Server bietet diesem PC noch keine Programme an. Sie werden am Server auf derselben Seite gewählt.
+The programs of this PC that clients can open remotely, without installing them.	Die Programme dieses PCs, die Clients aus der Ferne öffnen können, ohne sie zu installieren.
+Offer a program to the clients	Den Clients ein Programm anbieten
+Click the program to offer. It runs on this PC: the client sees its window and uses it with mouse and keyboard.	Klicken Sie auf das Programm, das Sie anbieten möchten. Es läuft auf diesem PC: Der Client sieht sein Fenster und bedient es mit Maus und Tastatur.
+Search a program…	Programm suchen…
+It is not in the list…	Nicht in der Liste…
+Reading the programs of this PC…	Programme dieses PCs werden gelesen…
+First plug a device into this PC.	Schließe zuerst ein Gerät an diesen PC an.
+Remove “{}” from the clients? It stays installed on this PC.	„{}“ von den Clients entfernen? Auf diesem PC bleibt es installiert.
+Offer “{}”	„{}“ anbieten
+Offer a program	Programm anbieten
+as the clients read it	so sehen ihn die Clients
+the full path of the .exe file	der vollständige Pfad der .exe-Datei
+For which device	Für welches Gerät
+the clients that can use this device can open it	Clients, die dieses Gerät nutzen dürfen, können es öffnen
+Offer to the clients	Den Clients anbieten
+“{}” is already offered for {}	„{}“ wird für {} bereits angeboten
+“{}” can now be opened from the clients too	„{}“ lässt sich jetzt auch von den Clients öffnen
+For your devices	Für Ihre Geräte
+All the others	Alle anderen
+No program with this name.	Kein Programm mit diesem Namen.
+No program found: press “It is not in the list…”.	Kein Programm gefunden: Klicken Sie auf „Nicht in der Liste…“.
 Program opened in its own window	Programm in einem eigenen Fenster geöffnet
 Opening…	Wird geöffnet…
 Take control	Steuerung übernehmen
@@ -2147,12 +2219,15 @@ Install	Installieren
 Ready	Bereit
 Do not switch the PC off.	PC nicht ausschalten.
 LanUSB closed to update itself: open it again from its icon in a minute.	LanUSB wurde für das Update beendet: in einer Minute über sein Symbol wieder öffnen.
-New versions come from GitHub to the server; clients follow on their own.	Neue Versionen kommen von GitHub auf den Server; die Clients ziehen von selbst nach.
-Last check: 	Letzte Prüfung: 
-Never checked	Noch nie geprüft
+Checking…	Prüfung…
 Available 	Verfügbar 
 Test version	Testversion
 Up to date	Aktuell
+Not checked yet	Noch nicht geprüft
+New versions come from GitHub to the server; clients follow on their own.	Neue Versionen kommen von GitHub auf den Server; die Clients ziehen von selbst nach.
+Last check: 	Letzte Prüfung: 
+Never checked	Noch nie geprüft
+Downloading the new version	Neue Version wird heruntergeladen
 You have <b>{}</b>, a test version ahead of the latest official one, <b>{}</b>. When a newer official one comes out LanUSB finds it by itself.	Sie haben <b>{}</b>, eine Testversion, die neuer ist als die letzte offizielle, <b>{}</b>. Sobald eine neuere offizielle erscheint, findet LanUSB sie von selbst.
 Installing…	Wird installiert…
 Go back to {}…	Zurück zu {}…
@@ -2161,6 +2236,16 @@ Update now	Jetzt aktualisieren
 Checked	Geprüft
 Go back to the official {}? A full settings backup is saved first. Functions added after {} disappear until you update again; clients that are on go back by themselves. The service restarts: connected clients wait a few minutes.	Zur offiziellen {} zurückkehren? Zuerst wird eine vollständige Sicherung der Einstellungen erstellt. Funktionen, die nach {} hinzugekommen sind, verschwinden bis zum nächsten Update; eingeschaltete Clients gehen von selbst zurück. Der Dienst startet neu: Verbundene Clients warten einige Minuten.
 Update now? The service restarts: connected clients wait a few seconds.	Jetzt aktualisieren? Der Dienst startet neu: Verbundene Clients warten einige Sekunden.
+Aligned	Gleiche Version
+Downloading…	Wird geladen…
+The server does not answer	Der Server antwortet nicht
+Update available	Update verfügbar
+Service stopped	Dienst gestoppt
+Meanwhile you can take the latest official one, <b>{}</b>. When the server has the right package, this PC aligns by itself.	Inzwischen können Sie die neueste offizielle Version nehmen, <b>{}</b>. Sobald der Server das richtige Paket hat, gleicht sich dieser PC von selbst an.
+The LanUSB service does not answer on this PC: restart the PC, or look in Diagnostics.	Der LanUSB-Dienst antwortet auf diesem PC nicht: Starte den PC neu oder sieh in der Diagnose nach.
+The client keeps the same version as the server. It checks when you open and close LanUSB, and the server tells it when it updates.	Der Client behält dieselbe Version wie der Server. Er prüft das, wenn du LanUSB öffnest und schließt, und der Server meldet sich, wenn er aktualisiert wird.
+Align now	Jetzt angleichen
+Update to {}	Auf {} aktualisieren
 Windows will ask for administrator permission.	Windows fragt nach der Administratorberechtigung.
 The administrator password will be asked.	Das Administratorpasswort wird abgefragt.
 macOS will ask for the administrator password.	macOS fragt nach dem Administratorpasswort.
@@ -2181,6 +2266,9 @@ Also open the LanUSB window	Auch das LanUSB-Fenster öffnen
 At every sign-in. Without it only the icon near the clock starts.	Bei jeder Anmeldung. Sonst startet nur das Symbol neben der Uhr.
 LanUSB is not installed on this PC (started from the command line): automatic start can be chosen after installation.	LanUSB ist auf diesem PC nicht installiert (über die Befehlszeile gestartet): Der automatische Start lässt sich nach der Installation wählen.
 Shortcuts	Verknüpfungen
+Small printer window	Kleines Druckerfenster
+Open it when I take a printer as physical USB	Öffnen, wenn ich einen Drucker als physisches USB übernehme
+Always in view, with status, paper and inks. It closes by itself when you release the printer. To open it whenever you want: click the paper of the printer, then “Keep in view”.	Immer sichtbar, mit Status, Papier und Tinten. Es schließt sich von selbst, wenn Sie den Drucker freigeben. Jederzeit öffnen: auf das Papier des Druckers klicken, dann „Im Blick behalten“.
 Log package	Protokollpaket
 Create log package…	Protokollpaket erstellen…
 Where to send it…	Wohin es gesendet wird…
@@ -2220,12 +2308,17 @@ Test notification	Testbenachrichtigung
 Latency and speed to the server, and what they are enough for	Verzögerung und Geschwindigkeit zum Server und wofür sie reichen
 Test the network	Netzwerk testen
 Run checks again	Prüfungen wiederholen
-Checking (a few seconds)…	Wird geprüft (einige Sekunden)…
 No server connected.	Kein Server verbunden.
 Notification not shown: {}	Benachrichtigung nicht angezeigt: {}
 Notification sent. If it does not appear, check "Do not disturb" in the Windows settings.	Benachrichtigung gesendet. Falls sie nicht erscheint, „Nicht stören“ in den Windows-Einstellungen prüfen.
 The agent (notification area icon, notifications, client requests) was not running: started now.	Der Agent (Symbol im Infobereich, Benachrichtigungen, Anfragen der Clients) lief nicht: jetzt gestartet.
+checking…	wird geprüft…
+Asks for administrator rights	Fragt nach Administratorrechten
 Last check: today {}{} · {}	Letzte Prüfung: heute {}{} · {}
+Checking	Prüfung läuft
+{} of {}	{} von {}
+so far {} errors, {} warnings	bisher {} Fehler, {} Warnungen
+all good so far	bisher alles in Ordnung
 Overall status	Gesamtstatus
 {} problems	{} Probleme
 {} warnings	{} Warnungen
@@ -2233,10 +2326,9 @@ All good	Alles in Ordnung
 {} checks ok, {} errors, {} warnings	{} Prüfungen in Ordnung, {} Fehler, {} Warnungen
 Network to the server	Netzwerk zum Server
 LanUSB version	LanUSB-Version
-Repair all ({})	Alles reparieren ({})
 to check	zu prüfen
 fine	in Ordnung
-Asks for administrator rights	Fragt nach Administratorrechten
+Repair all ({})	Alles reparieren ({})
 Last 24 hours	Letzte 24 Stunden
 uses	Nutzungen
 jobs	Aufträge
@@ -2244,7 +2336,7 @@ jobs	Aufträge
 No failed jobs	Keine fehlgeschlagenen Aufträge
 Repairing: confirm the administrator request…	Reparatur läuft: Administratoranfrage bestätigen…
 Repairing…	Wird repariert…
-Repaired. Checks run again.	Repariert. Prüfungen wiederholt.
+Repaired: running the checks again.	Repariert: Die Prüfungen laufen erneut.
 Repair failed	Reparatur fehlgeschlagen
 Collecting the logs of the PCs that are on… (half a minute at most)	Protokolle der eingeschalteten PCs werden gesammelt… (höchstens eine halbe Minute)
 It also contains the logs of the Epson and Fujifilm printer drivers and the status of DNP and Citizen printers. It has PC names, local network addresses and print job names: do not publish it. User names in paths, e-mails and tokens are removed.	Es enthält auch die Protokolle der Druckertreiber von Epson und Fujifilm und den Status der Drucker von DNP und Citizen. Darin stehen PC-Namen, Adressen des lokalen Netzwerks und Namen von Druckaufträgen: nicht veröffentlichen. Benutzernamen in Pfaden, E-Mail-Adressen und Token werden entfernt.
@@ -2330,7 +2422,6 @@ Open the booth	Fotobox öffnen
 A webcam shared with AutoShare is needed.	Es wird eine über AutoShare freigegebene Webcam benötigt.
 Photos	Fotos
 What gets printed	Was gedruckt wird
-Colours	Farben
 Design	Gestaltung
 e.g. Christmas party	z. B. Weihnachtsfeier
 Background	Hintergrund
@@ -2353,7 +2444,6 @@ Show the webcam mirrored (the photo is not)	Webcam gespiegelt zeigen (das Foto n
 Sounds	Töne
 Backdrop	Hintergrundbild
 Frame	Rahmen
-Change…	Ändern…
 Choose…	Auswählen…
 Picture too big	Bild zu groß
 Unreadable image	Bild nicht lesbar
@@ -2385,6 +2475,7 @@ Starting the webcam…	Webcam wird gestartet…
 Programs on the phone	Programme auf dem Handy
 Authorised phones and tablets watch live the window of the programs you choose here. They cannot touch anything.	Zugelassene Handys und Tablets sehen live das Fenster der Programme, die Sie hier auswählen. Sie können nichts bedienen.
 The server needs version 0.4.9 for this.	Der Server braucht dafür Version 0.4.9.
+On this PC	Auf diesem PC
 Only the window of the chosen programs is sent, never the rest of the screen, and only while someone is watching. On the phone: LanUSB page → Watch → Programs.	Übertragen wird nur das Fenster der gewählten Programme, nie der restliche Bildschirm, und nur solange jemand zusieht. Am Handy: LanUSB-Seite → Ansehen → Programme.
 Open programs: touch the ones to show	Geöffnete Programme: die zu zeigenden antippen
 If you minimize the program, the phone stays on the last picture: leave it open, even behind other windows.	Wenn Sie das Programm minimieren, bleibt am Handy das letzte Bild stehen: Lassen Sie es offen, auch hinter anderen Fenstern.
@@ -2426,6 +2517,109 @@ copied here: no other PC connected	hier kopiert: kein anderer PC verbunden
 Waiting for another PC	Wartet auf einen anderen PC
 copy something to try	zum Testen etwas kopieren
 turn it on on the other PC too: LanUSB → Shared	auch auf dem anderen PC einschalten: LanUSB → Freigegeben
+The sizes do not match: the sheet was printed on another size, or the driver fits it to the page.	Die Maße passen nicht: Das Blatt wurde auf einem anderen Format gedruckt, oder der Treiber passt es an die Seite an.
+A 10 × 10 mm square comes out {} mm.	Ein Quadrat von 10 × 10 mm wird {} mm groß.
+Everything comes out larger (+{}%): it happens with borderless printing.	Alles wird größer (+{} %): Das kommt beim randlosen Druck vor.
+Everything comes out smaller (−{}%).	Alles wird kleiner (−{} %).
+The image is not stretched.	Das Bild ist nicht verzerrt.
+The image is stretched vertically (+{}%).	Das Bild ist in der Höhe gestreckt (+{} %).
+The image is stretched horizontally (+{}%).	Das Bild ist in der Breite gestreckt (+{} %).
+red	Rot
+orange	Orange
+yellow	Gelb
+green	Grün
+cyan	Cyan
+blue	Blau
+magenta	Magenta
+Same as the reference: the eye cannot tell them apart.	Wie die Referenz: mit bloßem Auge nicht zu unterscheiden.
+Very close to the reference: the difference only shows side by side.	Sehr nah an der Referenz: der Unterschied zeigt sich nur nebeneinander.
+Different from the reference: the difference shows.	Anders als die Referenz: der Unterschied ist sichtbar.
+Very different from the reference.	Sehr anders als die Referenz.
+Greys lean towards {}.	Grautöne haben einen Stich ins {}.
+Greys are neutral.	Die Grautöne sind neutral.
+Shadows lean towards {}.	Die Schatten haben einen Stich ins {}.
+Black is not very deep.	Das Schwarz ist nicht sehr tief.
+Some neighbouring greys look the same: detail is lost in shadows or highlights.	Einige benachbarte Grautöne sehen gleich aus: in Schatten oder Lichtern gehen Details verloren.
+Colours are far from the expected ones: check the finish and colour profile in the driver, then correct from here.	Die Farben weichen stark von den erwarteten ab: Oberfläche und Farbprofil im Treiber prüfen, dann hier korrigieren.
+Colours are far from the expected ones: check nozzles, head and the chosen paper type.	Die Farben weichen stark ab: Düsen, Druckkopf und gewählten Papiertyp prüfen.
+Starting the scanner…	Scanner wird gestartet…
+scan cancelled	Scan abgebrochen
+The scanner is busy: queued…	Der Scanner ist belegt: in der Warteschlange…
+Started: the scanner has been reading for {} s, about {} to go.	Gestartet: Der Scanner liest seit {} s, noch etwa {} s.
+Started: the scanner has been reading for {} s.	Gestartet: Der Scanner liest seit {} s.
+Almost done: the scanner has been reading for {} s.	Fast fertig: Der Scanner liest seit {} s.
+Scan finished: receiving the file…	Scan fertig: Datei wird empfangen…
+the scan did not arrive	der Scan ist nicht angekommen
+The server needs version 0.4.21	Der Server braucht die Version 0.4.21
+Needs an AutoShare printer	Benötigt einen AutoShare-Drucker
+Colour check	Farbkontrolle
+LanUSB prints a sheet of colours, reads it with the scanner and tells how the printer is doing. Keeping one sheet as the reference shows drift over time and lets you bring two printers closer to each other.	LanUSB druckt ein Blatt mit Farben, liest es mit dem Scanner und sagt, wie es dem Drucker geht. Mit einem Blatt als Referenz sieht man Veränderungen mit der Zeit und kann zwei Drucker einander annähern.
+I already have the scan in a file	Ich habe den Scan schon als Datei
+Print the sheet	Blatt drucken
+On 10 × 15 paper or larger, without trimming it. If it is inkjet let it dry for a couple of minutes.	Auf Papier 10 × 15 oder größer, ohne es zuzuschneiden. Bei Tintendruck ein paar Minuten trocknen lassen.
+Read it	Lesen
+Face down on the glass, any way round. Cover it with a fresh white A4 sheet over the whole glass: the inside of the lid yellows and spoils the reading. Turn off the scanner’s automatic corrections.	Mit der Bildseite nach unten aufs Glas, Richtung egal. Darüber ein neues weißes A4-Blatt legen, das das ganze Glas bedeckt: Die Deckelunterseite vergilbt und verfälscht die Messung. Automatische Korrekturen des Scanners ausschalten.
+Read the sheet	Blatt lesen
+{} paper	Papier: {}
+profile {}	Profil {}
+no colour profile found: judged without one	kein Farbprofil gefunden: Beurteilung ohne Profil
+reference of {}	Referenz vom {}
+ · check	 · Kontrolle
+ · sheet {}	 · Blatt {}
+Colour sheet.png	Farbblatt.png
+Print corrected sheet no. {}	Korrigiertes Blatt Nr. {} drucken
+Print the colour sheet	Farbblatt drucken
+sheet {}	Blatt {}
+at first	am Anfang
+Now {}, {} before. It can still get better: print corrected sheet no. {} and read it.	Jetzt {}, vorher {}. Es geht noch besser: korrigiertes Blatt Nr. {} drucken und lesen.
+Correction ready: print corrected sheet no. 1 and read it. It goes on until the score stops rising.	Korrektur bereit: korrigiertes Blatt Nr. 1 drucken und lesen. Es geht weiter, bis die Note nicht mehr steigt.
+Final value reached: from {} to {}.	Endwert erreicht: von {} auf {}.
+Final value reached: from {} to {}. More sheets do not improve it.	Endwert erreicht: von {} auf {}. Weitere Blätter verbessern ihn nicht.
+The correction does not improve this printer: it prints without one.	Die Korrektur verbessert diesen Drucker nicht: Er druckt ohne.
+Applied to all LanUSB prints on this paper.	Wird auf alle LanUSB-Drucke auf diesem Papier angewendet.
+Apply to all prints	Auf alle Drucke anwenden
+Good enough: keep {}	Das reicht: {} behalten
+Print a check sheet	Kontrollblatt drucken
+Stop applying it	Nicht mehr anwenden
+Start over	Von vorn beginnen
+From now on every LanUSB print on this paper comes out corrected.	Ab jetzt kommt jeder LanUSB-Druck auf diesem Papier korrigiert heraus.
+Start over? The correction found for this paper is deleted.	Von vorn beginnen? Die für dieses Papier gefundene Korrektur wird gelöscht.
+Reading colours and sizes…	Farben und Maße werden gelesen…
+Image not readable: use a JPEG or PNG file.	Bild nicht lesbar: eine JPEG- oder PNG-Datei verwenden.
+I cannot find the sheet: check that all four black squares in the corners are visible.	Das Blatt wird nicht gefunden: prüfen, ob alle vier schwarzen Quadrate in den Ecken sichtbar sind.
+Sizes	Maße
+The sheet is distorted or photographed: sizes need a scan.	Das Blatt ist verzerrt oder fotografiert: Für die Maße ist ein Scan nötig.
+What dpi is the scan?	Mit wie viel dpi wurde gescannt?
+To know whether it comes out larger or smaller too, print a new sheet from here.	Um auch zu sehen, ob es größer oder kleiner wird, hier ein neues Blatt drucken.
+Expected	Erwartet
+Measured	Gemessen
+Difference	Abweichung
+Width	Breite
+Height	Höhe
+On this format sizes are already corrected in “Print photos”, on this sheet too.	Bei diesem Format werden die Maße in „Fotos drucken“ bereits korrigiert, auch auf diesem Blatt.
+Update the size correction	Maßkorrektur aktualisieren
+Correct the sizes	Maße korrigieren
+Do not correct sizes	Maße nicht korrigieren
+The scanner itself is a few thousandths off: below 0.5% the size is right.	Der Scanner selbst weicht um einige Tausendstel ab: Unter 0,5 % stimmt das Maß.
+The correction holds: it was {}, now {}.	Die Korrektur hält: vorher {}, jetzt {}.
+The printer has changed since it was found: it was {}, now {}. Better start over.	Der Drucker hat sich seitdem verändert: vorher {}, jetzt {}. Besser von vorn beginnen.
+This is sheet no. {}: no. {} is needed now.	Das ist Blatt Nr. {}: Jetzt wird Nr. {} gebraucht.
+This is the sheet without correction: no. {} is needed now.	Das ist das Blatt ohne Korrektur: Jetzt wird Nr. {} gebraucht.
+This sheet belongs to a finished search: to look for a new correction print one without it.	Dieses Blatt gehört zu einer beendeten Suche: Für eine neue Korrektur eines ohne Korrektur drucken.
+Around the sheet the scanner sees yellowish: cover it with a white A4 sheet reaching the edges of the glass and read it again.	Um das Blatt herum sieht der Scanner Gelbliches: Mit einem weißen A4-Blatt bis zu den Glasrändern abdecken und neu lesen.
+Around the sheet the scanner sees dark: cover it with a white A4 sheet reaching the edges of the glass and read it again.	Um das Blatt herum sieht der Scanner Dunkles: Mit einem weißen A4-Blatt bis zu den Glasrändern abdecken und neu lesen.
+out of 100	von 100
+Colours read from the sheet	Vom Blatt gelesene Farben
+Compare with	Vergleichen mit
+No reference	Keine Referenz
+paper	Papier
+Correct to match the reference	An die Referenz angleichen
+Correct automatically	Automatisch korrigieren
+Replace the reference	Referenz ersetzen
+Keep as the reference	Als Referenz behalten
+A scanner is not a measuring instrument: the score is indicative, comparing sheets read with the same scanner is reliable. The correction applies to this printer and this paper, only for prints that go through LanUSB. Without a reference it fixes casts and colours, not brightness.	Ein Scanner ist kein Messgerät: Die Note ist ein Richtwert, der Vergleich von Blättern desselben Scanners ist zuverlässig. Die Korrektur gilt für diesen Drucker und dieses Papier, nur für Drucke über LanUSB. Ohne Referenz korrigiert sie Farbstiche und Farben, nicht die Helligkeit.
+Reference saved	Referenz gespeichert
+From now on sizes are corrected in “Print photos” on this format.	Ab jetzt werden die Maße in „Fotos drucken“ bei diesem Format korrigiert.
 One mouse and keyboard for several PCs	Eine Maus und Tastatur für mehrere PCs
 The pointer moves from one PC to the next by crossing the screen edge.	Der Zeiger wechselt über den Bildschirmrand von einem PC zum nächsten.
 The server needs an update for this.	Der Server muss dafür aktualisiert werden.
@@ -2454,6 +2648,17 @@ Can be controlled	Kann gesteuert werden
 by	von
 Choose who is next to this PC	Wählen Sie, wer neben diesem PC steht
 or who can control it	oder wer ihn steuern darf
+A very large folder: the first {} photos are taken.	Ein sehr großer Ordner: Die ersten {} Fotos werden übernommen.
+Wrong password: try again with the one of “{}”	Falsches Passwort: Versuche es noch einmal mit dem von „{}“
+Password of “{}”	Passwort von „{}“
+{}: the first {} pages of {} are taken.	{}: Die ersten {} von {} Seiten werden übernommen.
+{}: page {} of {}…	{}: Seite {} von {}…
+{}: unreadable PDF	{}: PDF nicht lesbar
+{}: save it as PDF from its program and drop that.	{}: Speichere es in seinem Programm als PDF und zieh diese Datei hierher.
+Close the open window: printing then opens with what you dropped.	Schließe das offene Fenster: Dann öffnet sich der Druck mit den abgelegten Dateien.
+Release {} and print from here? It is attached to this PC as physical USB: for “Print photos” it must go back to the server.	{} freigeben und von hier drucken? Der Drucker ist als physisches USB mit diesem PC verbunden: Für „Fotos drucken“ muss er zurück zum Server.
+Release and continue	Freigeben und weiter
+{} is in use by {}: printing starts when they release it.	{} wird von {} verwendet: Der Druck startet nach der Freigabe.
 Send to a PC	An einen PC senden
 Files, photos, texts and links: they reach the other PC at once with a notification, in Downloads → LanUSB. If it is off, it finds them when it comes back (within 7 days).	Dateien, Fotos, Texte und Links: Sie kommen sofort mit einer Benachrichtigung auf dem anderen PC an, unter Downloads → LanUSB. Ist er aus, findet er sie beim Einschalten (innerhalb von 7 Tagen).
 Write a text or a link, or drop files here	Text oder Link schreiben oder Dateien hierher ziehen
@@ -2501,16 +2706,21 @@ about {} MB/s: like a USB disk	etwa {} MB/s: wie eine USB-Festplatte
 Printing and scanning	Drucken und Scannen
 long waits with photos	lange Wartezeiten bei Fotos
 immediate	sofort
+{} is on Wi‑Fi{}: with a cable the latency drops and stays steady.	{} ist im WLAN{}: Mit Kabel sinkt die Verzögerung und bleibt konstant.
 This PC is on Wi‑Fi{}: with a cable the latency drops and stays steady.	Dieser PC ist im WLAN{}: Mit Kabel sinkt die Verzögerung und bleibt stabil.
 The network port runs at 100 Mbit/s: a Cat 5e cable and a gigabit switch bring it to 1000.	Der Netzwerkanschluss läuft mit 100 Mbit/s: Ein Cat-5e-Kabel und ein Gigabit-Switch bringen ihn auf 1000.
 The card is fast but data arrives slower: the limit may be the server (processor) or an old switch.	Die Karte ist schnell, aber die Daten kommen langsamer an: Grenze kann der Server (Prozessor) oder ein alter Switch sein.
 {} of {} packets lost: check cable and sockets, or move closer to the router.	{} von {} Paketen verloren: Kabel und Buchsen prüfen oder näher an den Router gehen.
 Latency varies a lot: usually crowded Wi‑Fi (try the 5 GHz band) or a network busy with other downloads.	Die Verzögerung schwankt stark: meist überfülltes WLAN (5-GHz-Band versuchen) oder ein durch andere Downloads belegtes Netz.
 Network test	Netzwerktest
+This is the server PC: the test measures the network between it and a client, and no client can run it right now.	Dies ist der Server-PC: Der Test misst das Netzwerk zwischen ihm und einem Client, und gerade kann ihn kein Client ausführen.
+On, but to be updated for this test: {}.	Eingeschaltet, aber für diesen Test zu aktualisieren: {}.
+Turn on a client with LanUSB and try again.	Schalte einen Client mit LanUSB ein und versuche es erneut.
 Latency	Verzögerung
 From the server	Vom Server
 To the server	Zum Server
 Run again	Wiederholen
+{} does not answer: check that it is on.	{} antwortet nicht: Prüfe, ob er eingeschaltet ist.
 The server needs LanUSB 0.4.4 for this test.	Der Server braucht für diesen Test LanUSB 0.4.4.
 The server does not answer.	Der Server antwortet nicht.
 Network cable	Netzwerkkabel
@@ -2967,12 +3177,14 @@ Change server	Server wechseln
 Connecting…	Verbindung wird hergestellt…
 You are using a test version: {}	Sie nutzen eine Testversion: {}
 It is ahead of the latest official one, {}. If something is wrong you can go back.	Sie ist neuer als die letzte offizielle, {}. Wenn etwas nicht stimmt, können Sie zurückkehren.
+LanUSB {} is available	LanUSB {} ist verfügbar
+This PC has {}. The server has {} but not the package for this PC: meanwhile you can take the latest official version.	Dieser PC hat {}. Der Server hat {}, aber nicht das Paket für diesen PC: Inzwischen können Sie die neueste offizielle Version nehmen.
+Update this PC to {}? LanUSB closes and reopens by itself: the devices in use here are released.	Diesen PC auf {} aktualisieren? LanUSB schließt und öffnet sich von selbst: Die hier benutzten Geräte werden freigegeben.
 New	Neu
 There are new things to try	Es gibt Neues zum Ausprobieren
 Photo booth, studio shooting, customers with a phone, labels, reprint, shared clipboard and one mouse for several PCs.	Fotobox, Studioaufnahmen, Kunden mit Handy, Etiketten, Nachdruck, gemeinsame Zwischenablage und eine Maus für mehrere PCs.
 See the tools	Werkzeuge ansehen
 Needs an AutoShare webcam	Benötigt eine AutoShare-Webcam
-Needs an AutoShare printer	Benötigt einen AutoShare-Drucker
 The server needs version 0.4.9	Der Server braucht Version 0.4.9
 The server needs version 0.4.4	Der Server braucht Version 0.4.4
 Photos and printing	Fotos und Druck
@@ -2991,12 +3203,111 @@ Files and texts, even if the PC is off right now	Dateien und Texte, auch wenn de
 Control room	Regieraum
 All the webcams together on one screen	Alle Webcams zusammen auf einem Bildschirm
 Tests and tools	Tests und Werkzeuge
+Hours of use, prints and costs, by device and by PC	Nutzungsstunden, Drucke und Kosten, nach Gerät und PC
 The server’s connection shared with the clients, and its Wi‑Fi	Die Verbindung des Servers für die Clients und sein WLAN
+The printer rates itself with the scanner: greys, colours and sizes, and corrects itself automatically	Der Drucker bewertet sich selbst mit dem Scanner: Graustufen, Farben und Maße, und korrigiert sich automatisch
 Speed, latency and stability to the server	Geschwindigkeit, Verzögerung und Stabilität zum Server
 Buttons, sticks, rumble and drift	Tasten, Sticks, Vibration und Drift
 Keys, rate in Hz, faulty double clicks, bar codes	Tasten, Abtastrate in Hz, fehlerhafte Doppelklicks, Barcodes
 Arduino, scales and 3D printers, with a chart of the values	Arduino, Waagen und 3D-Drucker, mit einem Diagramm der Werte
 What you can do with the devices of	Was Sie tun können mit den Geräten von
+The server is not connected to the internet	Der Server ist nicht mit dem Internet verbunden
+{} custom length	{} freie Länge
+Fast	Schnell
+Best quality	Höchste Qualität
+High quality	Hohe Qualität
+Print photos	Fotos drucken
+Mode	Modus
+Quick	Schnell
+Paper and size	Papier und Format
+Fit	Anpassen
+Speed	Geschwindigkeit
+Improve	Verbessern
+Print preview	Druckvorschau
+Drop photos, folders or PDFs here	Fotos, Ordner oder PDFs hier ablegen
+or click to choose them, or paste with Ctrl+V	oder klicken zum Auswählen, oder mit Strg+V einfügen
+{} roll	Rolle {}
+to trim	zuzuschneiden
+{} left	noch {}
+to suit the photo	passend zum Foto
+different sizes	verschiedene Formate
+All: they fill the paper	Alle: füllen das Papier
+No: whole photos	Nein: ganze Fotos
+As the printer is set	Wie am Drucker eingestellt
+The printer decides	Der Drucker entscheidet
+Other sizes	Andere Formate
+One less	Eins weniger
+One more	Eins mehr
+On: the photo fills the paper and what is left over is cut. Off: whole photo, with white borders.	Ein: Das Foto füllt das Papier, der Überstand wird abgeschnitten. Aus: ganzes Foto mit weißen Rändern.
+Few pixels for this size: it may look soft. A smaller size is better.	Wenige Pixel für dieses Format: Es kann unscharf wirken. Besser ein kleineres Format.
+low resolution	niedrige Auflösung
+Print 1 photo	1 Foto drucken
+Print {} photos	{} Fotos drucken
+Another roll is loaded right now: load the {} cm one.	Gerade ist eine andere Rolle eingelegt: die mit {} cm einlegen.
+{} of paper needed: {} left on the roll.	{} Papier nötig: Auf der Rolle sind noch {}.
+Uses {} of the roll, out of {}.	Braucht {} der Rolle, von {}.
+Not enough ribbon: {} prints needed, {} left.	Zu wenig Farbband: {} Drucke nötig, noch {} übrig.
+{} prints left on the ribbon after this.	Danach bleiben {} Drucke auf dem Farbband.
+They come out two at a time: one more avoids wasting half a panel.	Sie kommen paarweise heraus: Mit einem mehr wird kein halbes Farbband verschwendet.
+They come out two at a time, already cut.	Sie kommen paarweise heraus, schon geschnitten.
+Some have to be trimmed along the marks.	Einige müssen an den Marken zugeschnitten werden.
+All photos	Alle Fotos
+Only this one	Nur dieses
+Length mm	Länge mm
+Orientation	Ausrichtung
+Portrait	Hochformat
+Landscape	Querformat
+Driver settings	Treibereinstellungen
+They apply to all the photos of this print. The printer keeps its own settings.	Sie gelten für alle Fotos dieses Drucks. Der Drucker behält seine eigenen Einstellungen.
+Photo	Foto
+On the paper	Auf dem Papier
+Whole	Ganz
+Rotate	Drehen
+Rotate left	Nach links drehen
+Rotate right	Nach rechts drehen
+Leave this photo as it is	Dieses Foto unverändert lassen
+See how it was	Vorher ansehen
+See on {} paper	Auf Papier ansehen: {}
+See on paper	Auf Papier ansehen
+Colour correction of this printer	Farbkorrektur dieses Druckers
+Borders and frames	Ränder und Rahmen
+Border	Rand
+Border colour	Randfarbe
+Frame around the photo	Rahmen um das Foto
+Frame colour	Rahmenfarbe
+Caption	Beschriftung
+e.g. date or name	z. B. Datum oder Name
+The file name	Der Dateiname
+Where	Wo
+Bottom right	Unten rechts
+Bottom centre	Unten Mitte
+Bottom left	Unten links
+Below the photo, on the border	Unter dem Foto, auf dem Rand
+Colour	Farbe
+Logo or signature	Logo oder Signatur
+Choose a picture…	Bild auswählen…
+Several photos on a sheet	Mehrere Fotos auf einem Blatt
+Test sheet and sizes	Testblatt und Maße
+Saved settings	Gespeicherte Einstellungen
+Put everything back	Alles zurücksetzen
+“{}” saved	„{}“ gespeichert
+This printer does not have the paper “{}”: check the chosen one	Dieser Drucker hat das Papier „{}“ nicht: gewähltes Papier prüfen
+Logo too big to be remembered: it only counts now	Logo zu groß zum Merken: gilt nur jetzt
+Improving the photos… {} to go	Fotos werden verbessert… noch {}
+Reading the photos… {} of {}	Fotos werden gelesen… {} von {}
+{}: unreadable image	{}: Bild nicht lesbar
+pasted	eingefügt
+sending stopped	Senden abgebrochen
+Preparing photo {} of {}…	Foto {} von {} wird vorbereitet…
+sheet not created	Blatt nicht erstellt
+Photo queued for printing	Foto in der Druckwarteschlange
+{} photos queued for printing	{} Fotos in der Druckwarteschlange
+Not sent: 	Nicht gesendet: 
+ ({} jobs are already queued)	 ({} Aufträge sind schon in der Warteschlange)
+{} {} cm roll, {} left	{}, Rolle {} cm, noch {}
+ribbon {}, {} prints	Farbband {}, {} Drucke
+Format “{}” set.	Format „{}“ eingestellt.
+Ordered as “{}”: choose paper and size.	Bestellt als „{}“: Papier und Format wählen.
 100 × 150 mm (shipping)	100 × 150 mm (Versand)
 Other size…	Andere Größe…
 One at a time (label printer)	Einzeln (Etikettendrucker)
@@ -3131,7 +3442,6 @@ Each subfolder becomes a group	Jeder Unterordner wird zu einer Gruppe
 Have not chosen yet	Haben noch nicht ausgewählt
 No choices yet: send the event to a studio tablet.	Noch keine Auswahl: Senden Sie die Veranstaltung an ein Tablet des Studios.
 finished	fertig
-{} of {}	{} von {}
  · photos already on the tablet	 · Fotos schon auf dem Tablet
  · loading the photos, {}%	 · lädt die Fotos, {} %
 Studio tablets	Tablets des Studios
@@ -3158,7 +3468,7 @@ the ones shared by everyone	die für alle gleichen
 The page for phones and tablets is off on this server.	Die Seite für Telefone und Tablets ist auf diesem Server aus.
 Zoom out	Verkleinern
 Zoom in (also with the wheel)	Vergrößern (auch mit dem Mausrad)
-Whole picture	Ganzes Bild
+Fill the frame	Rahmen füllen
 Rotate by 90°	Um 90° drehen
 Freeze	Standbild
 Space	Leertaste
@@ -3171,6 +3481,7 @@ Small window always on top	Kleines Fenster immer im Vordergrund
 Photo of what you see	Foto von dem, was Sie sehen
 Send this framing to the virtual webcam (Zoom, Teams, OBS…): zoom, move and turn here, and viewers follow you	Diesen Ausschnitt an die virtuelle Webcam senden (Zoom, Teams, OBS…): Hier zoomen, verschieben und drehen, die Zuschauer folgen Ihnen
 Pause for viewers: the last picture stays	Pause für Zuschauer: Das letzte Bild bleibt stehen
+Whole picture	Ganzes Bild
 Virtual webcam: the whole picture again	Virtuelle Webcam: wieder das ganze Bild
 the virtual webcam does not start	die virtuelle Webcam startet nicht
 On air as “LanUSB Webcam”: viewers see this framing	Auf Sendung als „LanUSB Webcam“: Zuschauer sehen diesen Ausschnitt
@@ -3191,7 +3502,6 @@ Pen	Stift
 Arrow	Pfeil
 Circle	Kreis
 Measure	Maß
-Colour	Farbe
 Undo	Rückgängig
 Clear all	Alles löschen
 Measure something of known length (a ruler), then type how long it is	Messen Sie etwas mit bekannter Länge (ein Lineal) und geben Sie dann die Länge ein
@@ -3215,6 +3525,18 @@ All the server webcams together, small to stay light. Click one to open it in fu
 Columns	Spalten
 automatic	automatisch
 No webcam available right now.	Derzeit keine Webcam verfügbar.
+The browser blocked the small window	Der Browser hat das kleine Fenster blockiert
+Drop here to print	Zum Drucken hier ablegen
+You cannot print from here	Von hier kann nicht gedruckt werden
+There are no photos or PDFs in there	Darin sind weder Fotos noch PDFs
+Printer not connected	Drucker nicht verbunden
+Disconnected	Getrennt
+Stopped	Gestoppt
+physical USB on this PC	physisches USB an diesem PC
+physical USB on {}	physisches USB an {}
+Paper and inks come from the PC using it: one moment…	Papier und Tinten kommen vom PC, der ihn nutzt: einen Moment…
+This printer does not report paper and inks.	Dieser Drucker meldet Papier und Tinten nicht.
+drop photos, folders or PDFs here	Fotos, Ordner oder PDFs hier ablegen
  · reconnecting…	 · Verbindung wird wiederhergestellt…
 Video not available: 	Video nicht verfügbar: 
 The video stopped	Das Video wurde unterbrochen
@@ -3247,7 +3569,6 @@ New layout…	Neu anordnen…
 Print again	Erneut drucken
 {}: printing	{}: wird gedruckt
 Removed from the server	Vom Server entfernt
-Photo	Foto
 Sheets from the feeder	Blätter aus dem Einzug
 Slides and film	Dias und Film
 Archive (TIFF)	Archiv (TIFF)
@@ -3278,7 +3599,6 @@ Profile name	Profilname
 The scanner did not say what it can do: usual resolutions.	Der Scanner hat nicht angegeben, was er kann: übliche Auflösungen.
 Scanner: up to {} dpi, glass {} × {} cm.	Scanner: bis zu {} dpi, Glas {} × {} cm.
 I cannot find the original: drag on the glass to choose the area.	Vorlage nicht gefunden: Auf dem Glas ziehen, um den Bereich zu wählen.
-scan cancelled	Scan abgebrochen
 Your turn: place the original on the glass.	Sie sind dran: Vorlage auf das Glas legen.
 Queued{}…	In der Warteschlange{}…
 Scanning… {} s	Wird gescannt… {} s
@@ -3301,7 +3621,6 @@ Create PDF ({} page{})	PDF erstellen ({} {2|Seite|Seiten})
 Like a copier: from the scanner to the printer	Wie ein Kopierer: vom Scanner zum Drucker
 Copy…	Kopieren…
 Clear	Leeren
-Rotate	Drehen
 PDF: page {} of {}…	PDF: Seite {} von {}…
 PDF name	PDF-Name
 PDF saved in Downloads: {} pages, {}	PDF in „Downloads“ gespeichert: {} Seiten, {}
@@ -3319,7 +3638,6 @@ It needs the LanUSB window with Microsoft Edge or Google Chrome.	Dafür ist das 
 Which machine	Welche Maschine
 Temperatures	Temperaturen
 Progress	Fortschritt
-Speed	Geschwindigkeit
 Like the RESET button of Arduino and ESP32	Wie die RESET-Taste von Arduino und ESP32
 Restart the board	Platine neu starten
 View	Ansicht
@@ -3364,28 +3682,30 @@ Instant photos with a white frame	Sofortbilder mit weißem Rahmen
 Gentle	Leicht
 Strong	Stark
 photo not improved	Foto nicht verbessert
+Loaded roll: {} {} cm	Eingelegte Rolle: {} {} cm
+{} cm roll	Rolle {} cm
+ to trim	 zum Zuschneiden
+ (glossy only)	 (nur glänzend)
 lights	Lichter
 darks	Schatten
 The quick brown fox jumps	Zwölf Boxkämpfer jagen Viktor quer über den Deich
 ↔ must measure {} mm	↔ muss {} mm messen
 Test sheet.png	Testblatt.png
-Bottom right	Unten rechts
-Bottom left	Unten links
 Top right	Oben rechts
 Top left	Oben links
 Centre, faint	Mitte, blass
-Print photos	Fotos drucken
-Drop the photos here	Fotos hierher ziehen
+Sizes created in Windows	In Windows erstellte Formate
+Driver sizes	Formate des Treibers
+ (set now)	 (jetzt eingestellt)
+Compositions	Kompositionen
 or click to choose them, or paste with Ctrl+V (JPEG, PNG, WebP; many at once too)	oder klicken, um sie auszuwählen, oder mit Strg+V einfügen (JPEG, PNG, WebP; auch viele auf einmal)
+Composition	Komposition
 High, 300 dots per inch	Hoch, 300 Punkte pro Zoll
 Maximum, 600: texts, drawings, small prints	Maximal, 600: Texte, Zeichnungen, kleine Drucke
 Improve the photos	Fotos verbessern
 On by itself for photos sent from phones. The original stays as it is.	Bei Fotos von Handys von selbst an. Das Original bleibt, wie es ist.
 Light, colours, contrast and grain, photo by photo. The original stays as it is.	Licht, Farben, Kontrast und Rauschen, Foto für Foto. Das Original bleibt, wie es ist.
 The colour profile of each photo (Adobe RGB, Display P3…) is honoured and the sheets are sent in sRGB: the printer driver does the rest.	Das Farbprofil jedes Fotos (Adobe RGB, Display P3…) wird berücksichtigt und die Blätter werden in sRGB gesendet: Den Rest erledigt der Druckertreiber.
-Logo or signature	Logo oder Signatur
-Choose a picture…	Bild auswählen…
-Where	Wo
 Best a PNG with a transparent background. It stays saved on this PC for the next prints.	Am besten ein PNG mit transparentem Hintergrund. Es bleibt für die nächsten Drucke auf diesem PC gespeichert.
 Printer test and sizes	Druckertest und Maße
 A sheet with colours, greys, rulers and numbered edges, on the paper chosen above: it shows at once a dirty head, shifted colours and how much is cut off.	Ein Blatt mit Farben, Grautönen, Linealen und nummerierten Rändern auf dem oben gewählten Papier: Es zeigt sofort verschmutzte Köpfe, Farbstiche und wie viel abgeschnitten wird.
@@ -3395,11 +3715,9 @@ Sheet preview	Blattvorschau
 Here you see the sheet as it comes out of the printer	Hier sehen Sie das Blatt, wie es aus dem Drucker kommt
 Previous sheet	Vorheriges Blatt
 Next sheet	Nächstes Blatt
-See how it was	Vorher ansehen
 Drag the photo inside its frame to move it, use the wheel to zoom it.	Foto im Rahmen ziehen, um es zu verschieben, mit dem Mausrad zoomen.
 Copies of each sheet	Kopien von jedem Blatt
 Save the sheets	Blätter speichern
- (set now)	 (jetzt eingestellt)
 In the frame	Im Rahmen
 Photos per strip	Fotos pro Streifen
 Sheets per side	Blätter pro Seite
@@ -3410,8 +3728,6 @@ Large 88 × 107 mm	Groß 88 × 107 mm
 Small 54 × 86 mm	Klein 54 × 86 mm
 White border mm	Weißer Rand mm
 Space between photos mm	Abstand zwischen Fotos mm
-Caption	Beschriftung
-e.g. date or name	z. B. Datum oder Name
 Fill the sheet with the same photo	Blatt mit demselben Foto füllen
 Turn the photos to fill better	Fotos drehen, um besser zu füllen
 Write the file name instead of the caption	Dateinamen statt der Beschriftung schreiben
@@ -3424,59 +3740,56 @@ Sheet {} of {}	Blatt {} von {}
 The chosen size does not fit on this paper.	Die gewählte Größe passt nicht auf dieses Papier.
 Improve this one too	Dieses auch verbessern
 Leave this one as it is	Dieses so lassen
-Improving the photos… {} to go	Fotos werden verbessert… noch {}
+The printer cuts {} cm wide: trim the sides along the marks.	Der Drucker schneidet {} cm breit: die Seiten an den Marken zuschneiden.
+Ribbon {}: two photos at a time, already cut. There are {}: one more avoids wasting half a ribbon panel.	Farbband {}: je zwei Fotos, schon geschnitten. Es sind {}: mit einem mehr geht kein halbes Farbbandfeld verloren.
+Ribbon {}: two photos at a time, already cut.	Farbband {}: je zwei Fotos, schon geschnitten.
+Blacks and colours as this paper can print them ({}). The real sheet also depends on the light.	Schwarz und Farben, wie dieses Papier sie wiedergeben kann ({}). Das echte Blatt hängt auch vom Licht ab.
 Print it, then measure the horizontal ruler and write the number on the left.	Drucken Sie es, messen Sie das waagerechte Lineal und schreiben Sie die Zahl links hin.
 Right size: no correction.	Richtige Größe: keine Korrektur.
 The printer prints at {}%: ID photos and exact sizes are corrected from now on.	Der Drucker druckt mit {} %: Passfotos und exakte Größen werden ab jetzt korrigiert.
 On this paper the ruler is {} mm: check the measure and the chosen paper.	Auf diesem Papier ist das Lineal {} mm lang: Prüfen Sie das Maß und das gewählte Papier.
-One less	Eins weniger
-One more	Eins mehr
-Reading the photos… {} of {}	Fotos werden gelesen… {} von {}
-{}: unreadable image	{}: Bild nicht lesbar
 TIFF files are printed as they are, one per sheet.	TIFF-Dateien werden unverändert gedruckt, eine pro Blatt.
 Remove this format	Dieses Format entfernen
 Save the current layout, paper and options with a name	Aktuelles Layout, Papier und Optionen unter einem Namen speichern
 Save format	Format speichern
-This printer does not have the paper “{}”: check the chosen one	Dieser Drucker hat das Papier „{}“ nicht: gewähltes Papier prüfen
 Name, e.g. ID photos DNP	Name, z. B. Passfotos DNP
-Logo too big to be remembered: it only counts now	Logo zu groß zum Merken: gilt nur jetzt
-Format “{}” set.	Format „{}“ eingestellt.
 Ordered as “{}”: choose paper and layout. If you save them with “Save format” under this name, next time they are set by themselves.	Bestellt als „{}“: Papier und Layout wählen. Wenn Sie sie mit „Format speichern“ unter diesem Namen sichern, werden sie nächstes Mal von selbst eingestellt.
-pasted	eingefügt
-sheet not created	Blatt nicht erstellt
 calendar	kalender
 Sheet {} of {}…	Blatt {} von {}…
 Sheets saved in the Downloads folder	Blätter im Ordner „Downloads“ gespeichert
+Sending {} photos…	{} Fotos werden gesendet…
 Sending sheet {} of {}…	Blatt {} von {} wird gesendet…
-sending stopped	Senden abgebrochen
-Photo queued for printing	Foto in der Druckwarteschlange
 {} sheets queued for printing	{} Blätter in der Druckwarteschlange
-Not sent: 	Nicht gesendet: 
  (the first {} sheets are already queued)	 (die ersten {} Blätter sind schon in der Warteschlange)
 Glossy	Glänzend
 Satin	Seidenmatt
 Matte	Matt
-{} custom length	{} freie Länge
 Maintenance tank: {}% free	Wartungstank: {} % frei
 Tank free	Tank frei
+Roll put back at {}. If it is new, set the paper type and metres in the Epson Maintenance Tool, “Paper Settings”: the printer cannot tell by itself and keeps the previous count.	Rolle um {} wieder eingelegt. Ist sie neu, Papiertyp und Meter im Epson-Wartungsprogramm unter „Papiereinstellungen“ angeben: der Drucker merkt es nicht selbst und zählt mit dem alten Wert weiter.
 Ribbon {}	Farbband {}
 Ribbon	Farbband
 for {} prints	für {} Drucke
+or {} of {}	oder {} von {}
 print left	Druck übrig
 prints left	Drucke übrig
 about {} photos {}	etwa {} Fotos {}
+New roll?	Neue Rolle?
 Paper, inks and formats	Papier, Tinten und Formate
 read just now	gerade gelesen
 read {} minutes ago	vor {} Minuten gelesen
 read on {}	gelesen am {}
-Stopped	Gestoppt
 Inks	Tinten
 and maintenance tank	und Wartungstank
 Loaded paper	Eingelegtes Papier
 left on the roll	auf der Rolle übrig
 already made	bereits gedruckt
+if you print {}	wenn man {} druckt
 with a new ribbon	mit neuem Farbband
 The count is for the ribbon, not the paper: the loaded paper may be a different size.	Gezählt wird das Farbband, nicht das Papier: Das eingelegte Papier kann ein anderes Format haben.
+“Print photos” sends the {} two at a time and the printer cuts them.	„Fotos drucken“ sendet {} paarweise und der Drucker schneidet sie.
+A small window that stays above the others	Ein kleines Fenster, das über den anderen bleibt
+Keep in view	Im Blick behalten
 trimmed	beschnitten
 any length	beliebige Länge
 Sizes ready with this roll	Mit dieser Rolle verfügbare Formate
@@ -3627,6 +3940,65 @@ Restart {}? It is like unplugging the cable and plugging it back in: it stops fo
 {}: restarting…	{}: wird neu gestartet…
 {}: restarted	{}: neu gestartet
 {}: restarted, but the server does not see it yet	{}: neu gestartet, aber der Server sieht es noch nicht
+Photo printer	Fotodrucker
+Multifunction printer	Multifunktionsdrucker
+Large format and plotter	Großformat und Plotter
+Label printer	Etikettendrucker
+Receipt printer	Bondrucker
+Card printer	Kartendrucker
+Workshop	Werkstatt
+3D printer	3D-Drucker
+Laser engraver	Lasergravierer
+CNC mill	CNC-Fräse
+Serial port, Arduino	Serielle Schnittstelle, Arduino
+Document scanner	Dokumentenscanner
+Film scanner	Filmscanner
+Overhead scanner	Buchscanner von oben
+Barcode reader	Barcode-Leser
+Photo and video	Foto und Video
+Mirrorless camera	Spiegellose Kamera
+Action camera	Actionkamera
+Capture card	Capture-Karte
+Video conference bar	Videokonferenzleiste
+PTZ camera	PTZ-Kamera
+USB microscope	USB-Mikroskop
+Medical or dental camera	Medizin- oder Dentalkamera
+Disks and storage	Festplatten und Speicher
+USB stick	USB-Stick
+Portable SSD	Tragbare SSD
+External disk	Externe Festplatte
+SD card reader	SD-Kartenleser
+CD, DVD or Blu‑ray drive	CD-, DVD- oder Blu‑ray-Laufwerk
+Sound	Ton
+Microphone	Mikrofon
+Speakers	Lautsprecher
+Speakerphone	Freisprecheinrichtung
+Audio interface	Audio-Interface
+Mixer	Mischpult
+MIDI keyboard or instrument	MIDI-Keyboard oder -Instrument
+Mice, keyboards and gaming	Mäuse, Tastaturen und Gaming
+Mouse	Maus
+Drawing tablet	Grafiktablett
+Macro keypad	Makro-Tastenfeld
+Presentation remote	Presenter
+Game controller	Gamecontroller
+Wheel, pedals or joystick	Lenkrad, Pedale oder Joystick
+VR headset	VR-Brille
+Network and radio	Netzwerk und Funk
+Wired network adapter	Kabel-Netzwerkadapter
+4G or 5G modem	4G- oder 5G-Modem
+Zigbee, Z‑Wave or SDR radio	Zigbee-, Z‑Wave- oder SDR-Funk
+Security	Sicherheit
+Fingerprint reader	Fingerabdruckleser
+Security key (FIDO)	Sicherheitsschlüssel (FIDO)
+Other	Sonstiges
+Phone or tablet	Telefon oder Tablet
+Colour calibrator	Farbkalibrierer
+UPS	USV
+Docking station	Dockingstation
+USB hub	USB-Hub
+Detected	Erkannt
+Other device	Anderes Gerät
 left\=sinistro	links
 left\=a sinistra	links
 right\=destro	rechts

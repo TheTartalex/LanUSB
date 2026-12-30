@@ -47,7 +47,7 @@ consente.
 - [Rete: ricerca dei server, identità dei PC, abbinamento e approvazione](docs/RETE.md)
 - [Gaming: controller, volanti, VR e streaming di giochi](docs/GAMING.md)
 - [Stampanti 3D, laser e CNC](docs/STAMPANTI_3D_LASER.md)
-- [Homelab: installazione in una riga, Docker, API di automazione e MCP](docs/HOMELAB.md)
+- [Homelab: installazione in una riga, API di automazione e MCP](docs/HOMELAB.md)
 - [Telefoni e tablet: pagina web con file condivisi, webcam e microfono del telefono](docs/TELEFONI.md)
 - [Pacchetto dei log di tutti i PC e invio automatico](docs/LOG.md)
 - [Licenze dei componenti e permessi](docs/LICENZE.md)
@@ -92,6 +92,24 @@ controllate ma vanno provate su un PC Windows. Cosa manca: vedi
 di Windows 11, con l'icona di LanUSB; le finestre dei programmi remoti e di
 «Stampa immagini» non restano più ferme su «Collegamento al server…»: se il
 server non si raggiunge mostrano il motivo e riprovano da sole.
+
+**0.4.28**:
+
+- **Debian**: un solo pacchetto con tutto dentro, si installa senza Internet, e
+  parte davvero su Debian 13 (quello della 0.4.20 chiedeva una libreria più nuova).
+  Un server attaccato alla corrente non va in standby finché LanUSB è acceso.
+- **Stampa foto** rifatta: Rapida, con quattro pulsanti, e Avanzata con le voci del
+  driver; carta a rotolo, due 10×15 su un foglio DNP, Kodak 68xx e 69xx.
+- **Colori**: si stampa una prova, la si legge con lo scanner e la correzione vale
+  per le stampe di LanUSB; controlla anche le misure.
+- **Finestrella della stampante** sempre in vista: ci si trascinano sopra foto e PDF.
+- **Aggiornamenti**: i client seguono il server senza domande continue, c'è
+  «Allinea adesso» e, se il server non ha il loro pacchetto, propongono l'ultima
+  versione ufficiale. Con `lanusb-repair` si ripara l'installazione.
+- **Webcam**: più rapida ad aprirsi, qualità a scelta anche sul PC a cui è collegata,
+  cartella delle registrazioni a scelta.
+- Una sola finestra, 140 modellini, 63 tipi di dispositivo, Diagnostica che mostra i
+  risultati man mano. Tolto il contenitore Docker.
 
 **0.4.20**, funzioni nuove, spiegate in
 [FUNZIONI.md](docs/FUNZIONI.md):
@@ -184,16 +202,18 @@ di sicurezza. Con `--no-desktop` dal prossimo avvio parte senza desktop.
 `sudo lanusb system server-only off` rimette tutto com'era (anche la
 disinstallazione lo fa); `lanusb system server-only` mostra cosa è spento.
 Guarda live: **schermo intero** (pulsante o doppio clic) e **Registra**, che
-chiede dove salvare. «Sul server (SSD interno)» registra le immagini
+chiede dove salvare. Sul PC server si sceglie anche la **cartella delle
+registrazioni** («Registra», poi «Cambia…»): vale per tutte le webcam, e in una
+cartella scelta da te LanUSB non cancella niente da solo. «Sul server (SSD interno)» registra le immagini
 originali della webcam (file MKV, senza ricodifica, quindi senza carico sul
 server); alla fine il file arriva da solo nella cartella Download del client
 e resta nell'elenco «Registrazioni sul server» per scaricarlo di nuovo o
 eliminarlo. La registrazione sul server continua anche chiudendo la
 finestra e si ferma da sola se lo spazio libero scende sotto 1 GB.
-Le registrazioni sul server si eliminano da sole dopo 30 giorni e, quando il
+Nella cartella di LanUSB le registrazioni si eliminano da sole dopo 30 giorni e, quando il
 disco è pieno oltre il 50%, dalle più vecchie finché torna sotto (mai quelle
 in corso o finite da meno di un'ora).
-«Su questo PC» registra ciò che si vede (MP4, o WebM se il sistema non ha
+«Su questo PC» chiede nome e cartella e registra ciò che si vede (MP4, o WebM se il sistema non ha
 l'H.264). Qualità: «Automatica» oppure una risoluzione scelta a mano, che
 resta fissa anche se gli fps calano. «Immagine…» regola luminosità,
 contrasto, saturazione, nitidezza, esposizione e messa a fuoco direttamente
@@ -300,10 +320,14 @@ cargo test
 
 Build per Windows da Linux: `cargo build --release --target x86_64-pc-windows-gnu`.
 
+Serve Rust 1.89 o successivo. La versione è scritta una volta sola in `Cargo.toml`
+(`rust-version`) e la CI compila anche con quella, con le librerie di `Cargo.lock`.
+
 Pacchetti in locale:
 
 ```sh
 makensis -DVERSION=0.1.0 -DBINDIR=../../target/x86_64-pc-windows-gnu/release packaging/windows/lanusb.nsi
-sh packaging/debian/build-deb.sh target/release/lanusb 0.1.0 amd64 dist
+sh packaging/debian/build-tools.sh strumenti        # programmi inclusi (serve docker)
+sh packaging/debian/build-deb.sh target/release/lanusb 0.1.0 amd64 dist strumenti
 sh packaging/macos/build-pkg.sh 0.1.0 dist     # su un Mac
 ```

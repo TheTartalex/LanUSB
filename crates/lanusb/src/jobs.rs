@@ -82,6 +82,8 @@ pub struct JobDevice {
     pub scanner_id: Option<String>,
     pub printer_queue: Option<String>,
     pub print_presets: BTreeMap<String, PrintSettings>,
+    /// La correzione dei colori si applica a tutte le stampe.
+    pub color_fix: bool,
     /// Prestato in USB fisico a una postazione: i lavori aspettano.
     pub paused: bool,
 }
@@ -326,6 +328,10 @@ impl JobsService {
             tracing::info!("stampante «{queue}»: formati non letti ({e})");
             Default::default()
         });
+        for o in &c.options {
+            let l: Vec<String> = o.choices.iter().take(12).map(|x| if o.current.as_ref() == Some(&x.id) { format!("[{}]", x.name) } else { x.name.clone() }).collect();
+            tracing::info!("stampante «{queue}», voce del driver «{}» ({}, {:?}): {}", o.name, o.key, o.kind, l.join(", "));
+        }
         self.papers.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(queue.to_string(), (std::time::Instant::now(), c.clone()));
         c
     }
@@ -427,9 +433,11 @@ impl JobsService {
                 // Nome del documento unico: serve a seguirlo nella coda di sistema.
                 let title = format!("LanUSB {} {name}", &id.0.simple().to_string()[..8]);
                 // CUPS non guarda orientamento e profilo colore delle foto.
-                let ready = if cfg!(windows) { None } else { crate::photo_prep::for_cups(file) };
-                let r = self.sink.submit(&queue, ready.as_deref().unwrap_or(file), &title, settings).map_err(|e| e.to_string());
-                let r = r.and_then(|job_ref| self.watch_print(id, &queue, &job_ref));
+                let fixed = if settings.color_fix.unwrap_or(dev.color_fix) { self.color_fixed(&dev.key.0, &queue, file) } else { None };
+                let ready = if cfg!(windows) || fixed.is_some() { fixed } else { crate::photo_prep::for_cups(file) };
+                let (src, ready_for) = (ready.as_deref().unwrap_or(file), for_printer(&queue, settings));
+                let r = crate::userprint::submit(&queue, src, &title, &ready_for).unwrap_or_else(|| self.sink.submit(&queue, src, &title, &ready_for).map_err(|e| e.to_string()));
+                let r = r.and_then(|job_ref| self.watch_print(id, &queue, &job_ref, settings));
                 self.notes.lock().unwrap_or_else(std::sync::PoisonError::into_inner).remove(&id);
                 let _ = ready.map(std::fs::remove_file);
                 let client = self.get(id).filter(|j| j.state != JobState::Cancelled).map(|j| j.client);
@@ -449,12 +457,67 @@ impl JobsService {
         g.values().any(|e| e.book.get(id).is_some_and(|j| j.state == JobState::Cancelled))
     }
 
+    /// La foto con la correzione dei colori di questa stampante, se ce n'è una
+    /// per la carta montata.
+    fn color_fixed(&self, device: &str, queue: &str, file: &std::path::Path) -> Option<PathBuf> {
+        let all = crate::color_fix::read(self.dir.parent()?);
+        all.get(device)?;
+        let finish = crate::icc::paper_of(queue).finish;
+        let Some(lut) = crate::color_fix::Lut::of(&all, device, finish) else {
+            tracing::info!("coda «{queue}»: nessuna correzione dei colori per la carta montata ({})", finish.unwrap_or("non nota"));
+            return None;
+        };
+        let start = std::time::Instant::now();
+        match crate::color_fix::corrected(file, &lut) {
+            Ok(p) => {
+                tracing::info!("coda «{queue}»: correzione dei colori applicata in {} ms", start.elapsed().as_millis());
+                Some(p)
+            }
+            Err(e) => {
+                tracing::warn!("coda «{queue}»: stampa senza correzione dei colori: {e}");
+                None
+            }
+        }
+    }
+
+    /// Che cosa ferma la stampa: la coda dice solo «errore», il perché sta nel
+    /// registro degli eventi di Windows o nel log della stampante.
+    fn why_stopped(&self, queue: &str, title: &str, s: &PrintSettings) -> Option<String> {
+        if !cfg!(windows) {
+            return None;
+        }
+        let events = crate::userprint::windows_errors();
+        // «LanUSB 1a2b3c4d»: il nome della foto può essere scritto in altro modo.
+        let doc = title.get(..15).unwrap_or(title);
+        for e in events.iter().filter(|e| e.contains(doc)) {
+            tracing::warn!("evento di stampa di Windows: {e}");
+        }
+        if let Some(n) = crate::userprint::windows_error(&events, doc) {
+            return Some(format!("Windows: {}", std::io::Error::from_raw_os_error(n)));
+        }
+        let driver = lanusb_core::spooler::windows_queue_state(queue).map(|q| q.driver).filter(|d| crate::surelab::is_one(d))?;
+        let (r, age) = crate::surelab::status(&driver)?;
+        let m = s.media.as_deref()?;
+        let width = lanusb_core::autoshare::winprint::custom(m).map(|c| f64::from(c.w) / 10.0).or_else(|| {
+            let g = self.papers.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            g.get(queue)?.1.papers.iter().find(|p| p.name == m).map(|p| p.w_mm)
+        });
+        crate::surelab::why(&r, age, width)
+    }
+
+    /// Il motivo per cui è ferma una stampa AutoShare, se si sa.
+    pub fn note(&self, id: JobId) -> Option<String> {
+        self.notes.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(&id).cloned()
+    }
+
     /// Segue la stampa nella coda di sistema finché non è finita. Se si
     /// ferma (carta finita, stampante spenta…) il motivo si vede nella coda
     /// AutoShare e chiunque la può annullare; annullata, si toglie anche
     /// dalla coda di sistema.
-    fn watch_print(&self, id: JobId, queue: &str, job_ref: &str) -> Result<(), String> {
+    fn watch_print(&self, id: JobId, queue: &str, job_ref: &str, settings: &PrintSettings) -> Result<(), String> {
         let start = std::time::Instant::now();
+        // Problema, da quando si vede e perché: si ricontrolla ogni 20 secondi.
+        let mut why: Option<(String, std::time::Instant, Option<String>)> = None;
         loop {
             if self.cancelled(id) {
                 tracing::info!("stampa {job_ref} annullata: tolta dalla coda «{queue}»");
@@ -465,7 +528,15 @@ impl JobsService {
                 Ok(false) => {}
                 Err(e) => return Err(e.to_string()),
             }
-            let problem = self.sink.problem(queue, job_ref).unwrap_or(None);
+            let problem = self.sink.problem(queue, job_ref).unwrap_or(None).map(|p| {
+                if !why.as_ref().is_some_and(|(was, at, _)| *was == p && at.elapsed() < Duration::from_secs(20)) {
+                    why = Some((p.clone(), std::time::Instant::now(), self.why_stopped(queue, job_ref, settings)));
+                }
+                match why.as_ref().and_then(|w| w.2.as_deref()) {
+                    Some(w) => format!("{p}: {w}"),
+                    None => p,
+                }
+            });
             let changed = {
                 let mut n = self.notes.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
                 let before = n.get(&id).cloned();
@@ -581,6 +652,25 @@ pub fn safe_name(name: &str) -> String {
     } else {
         s
     }
+}
+
+/// Quello che serve al driver e che chi stampa non sa: la carta montata nelle
+/// stampanti a rotolo e, nelle DNP, le copie come pagine dello stesso lavoro
+/// (con il nastro doppio ne escono due per volta, già tagliate).
+fn for_printer(queue: &str, s: &PrintSettings) -> PrintSettings {
+    let mut s = s.clone();
+    if !cfg!(windows) {
+        return s;
+    }
+    let Some(driver) = lanusb_core::spooler::windows_queue_state(queue).map(|q| q.driver) else { return s };
+    // Anche con un formato del driver: con il tipo di carta della coda (di
+    // solito lucida) e un altro rotolo montato la SureLab mette il lavoro in
+    // errore.
+    if s.media_type.is_none() && crate::surelab::is_one(&driver) {
+        s.media_type = crate::surelab::status(&driver).and_then(|(r, _)| r.kind);
+    }
+    s.pages |= s.copies <= 100 && crate::dnp::model(&driver).is_some();
+    s
 }
 
 #[cfg(test)]

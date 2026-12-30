@@ -121,7 +121,7 @@ function fly(from) {
 // ------------------------------------------------------------ prova della rete
 
 // Per ogni uso: quanto serve e che cosa si nota se manca.
-function netAdvice(p, down, up, link) {
+function netAdvice(p, down, up, link, who = '') {
   const lossy = p.lost / Math.max(1, p.sent) > 0.02, rows = [];
   const add = (icon, name, ok, text) => rows.push({ icon, name, ok, text });
   const q = (good, fair) => (good ? 2 : fair ? 1 : 0);
@@ -133,7 +133,7 @@ function netAdvice(p, down, up, link) {
   add('💾', L('Dischi e file', 'Disks and files'), q(Math.min(down, up) > 400, Math.min(down, up) > 80), [L(`circa ${num(down / 8, 1)} MB/s: lento con i file grandi`, `about ${num(down / 8, 1)} MB/s: slow with large files`), L(`circa ${num(down / 8)} MB/s`, `about ${num(down / 8)} MB/s`), L(`circa ${num(down / 8)} MB/s: come un disco USB`, `about ${num(down / 8)} MB/s: like a USB disk`)]);
   add('🖨️', L('Stampa e scansione', 'Printing and scanning'), q(up > 30, up > 5), [L('attese lunghe con le foto', 'long waits with photos'), L('bene', 'fine'), L('immediate', 'immediate')]);
   const tips = [];
-  if (link.kind === 'wifi') tips.push(L(`Questo PC è in Wi‑Fi${link.signal ? ` (segnale ${link.signal}%)` : ''}: con il cavo il ritardo scende e resta costante.`, `This PC is on Wi‑Fi${link.signal ? ` (signal ${link.signal}%)` : ''}: with a cable the latency drops and stays steady.`));
+  if (link.kind === 'wifi') tips.push(who ? L(`${who} è in Wi‑Fi${link.signal ? ` (segnale ${link.signal}%)` : ''}: con il cavo il ritardo scende e resta costante.`, `${who} is on Wi‑Fi${link.signal ? ` (signal ${link.signal}%)` : ''}: with a cable the latency drops and stays steady.`) : L(`Questo PC è in Wi‑Fi${link.signal ? ` (segnale ${link.signal}%)` : ''}: con il cavo il ritardo scende e resta costante.`, `This PC is on Wi‑Fi${link.signal ? ` (signal ${link.signal}%)` : ''}: with a cable the latency drops and stays steady.`));
   if (link.kind === 'wired' && link.mbit && link.mbit <= 100) tips.push(L('La presa di rete va a 100 Mbit/s: un cavo Cat 5e e uno switch gigabit la portano a 1000.', 'The network port runs at 100 Mbit/s: a Cat 5e cable and a gigabit switch bring it to 1000.'));
   if (link.kind === 'wired' && link.mbit >= 1000 && down < link.mbit * 0.45) tips.push(L('La scheda è veloce ma i dati arrivano più lenti: il limite può essere il server (processore) o uno switch vecchio.', 'The card is fast but data arrives slower: the limit may be the server (processor) or an old switch.'));
   if (lossy) tips.push(L(`Persi ${p.lost} pacchetti su ${p.sent}: controlla cavo e prese, o avvicinati al router.`, `${p.lost} of ${p.sent} packets lost: check cable and sockets, or move closer to the router.`));
@@ -141,12 +141,28 @@ function netAdvice(p, down, up, link) {
   return { rows, tips };
 }
 
+// Sul PC server la prova verso se stesso non direbbe niente: la fa un client
+// scelto, e i numeri arrivano qui.
+const onServer = () => !!S.current && ((!!S.me.id && S.current.id === S.me.id) || /^(127\.|localhost|\[::1\])/.test(S.current.addr || ''));
 async function netTestDialog() {
-  let stop = false, raf = 0;
+  let stop = false, raf = 0, far = '';
+  const own = onServer();
+  if (own) {
+    const c = await act(() => loc('/nettest', { fresh: true }));
+    if (!c) return;
+    if (!c.ready.length) {
+      await dialog(`<h2>${L('Prova della rete', 'Network test')}</h2><p>${L('Questo è il PC server: la prova misura la rete tra lui e un client, e adesso non c’è nessun client che possa farla.', 'This is the server PC: the test measures the network between it and a client, and no client can run it right now.')}</p>
+        <p class="meta">${c.old.length ? L(`Accesi, ma da aggiornare per questa prova: ${esc(c.old.join(', '))}.`, `On, but to be updated for this test: ${esc(c.old.join(', '))}.`) : L('Accendi un client con LanUSB e riprova.', 'Turn on a client with LanUSB and try again.')}</p>
+        <div class="dlg-actions"><button class="btn p" value="ok">${L('Chiudi', 'Close')}</button></div>`);
+      return;
+    }
+    far = c.ready.find((n) => n === localStorage.getItem('nettest-pc')) || c.ready[0];
+    S.netPcs = c.ready;
+  }
   const R = 92, LEN = Math.PI * R * 1.5;
   // Scala a radice: 100, 1000 e 2500 Mbit/s si distinguono tutti.
   const frac = (v) => Math.min(1, Math.log10(1 + v / 4) / Math.log10(1 + 2500 / 4));
-  await dialog(`<h2>${L('Prova della rete', 'Network test')}</h2><p class="meta">${esc(S.me.name)} ⇄ ${esc(S.current.name)}</p>
+  await dialog(`<h2>${L('Prova della rete', 'Network test')}</h2><p class="meta">${esc(S.current.name)} ⇄ ${own ? `<select id="nt-pc" aria-label="${L('Client', 'Client')}">${S.netPcs.map((n) => `<option ${n === far ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>` : esc(S.me.name)}</p>
     <div class="nt"><div class="nt-g"><svg viewBox="0 0 240 210" aria-hidden="true"><g transform="translate(120 118)"><path class="nt-bg" d="${arc(R)}"/><path class="nt-v" id="nt-v" d="${arc(R)}" stroke-dasharray="${LEN}" stroke-dashoffset="${LEN}"/>${[0, 10, 100, 1000, 2500].map((v) => { const a = (frac(v) * 270 - 225) * Math.PI / 180; return `<text x="${(Math.cos(a) * (R - 20)).toFixed(1)}" y="${(Math.sin(a) * (R - 20) + 3).toFixed(1)}">${v >= 1000 ? num(v / 1000, v % 1000 ? 1 : 0) + 'G' : v}</text>`; }).join('')}</g></svg>
       <div class="nt-n"><b id="nt-n">–</b><span id="nt-u">Mbit/s</span></div></div>
       <ol class="nt-s" id="nt-s">${[['ping', L('Ritardo', 'Latency')], ['down', L('Dal server', 'From the server')], ['up', L('Al server', 'To the server')]].map(([k, n]) => `<li data-k="${k}"><span>${n}</span><b>–</b></li>`).join('')}</ol></div>
@@ -164,19 +180,31 @@ async function netTestDialog() {
     };
     const phase = async (k) => {
       $('#nt-s').querySelectorAll('li').forEach((l) => l.classList.toggle('now', l.dataset.k === k));
-      return call('/api/nettest?phase=' + k, { method: 'POST' });
+      return own ? fromFar(k) : call('/api/nettest?phase=' + k, { method: 'POST' });
+    };
+    let id = '', t0 = 0;
+    const fromFar = async (k) => {
+      for (;;) {
+        const r = await loc('/nettest/' + id, { fresh: true });
+        if (r[k] != null) return k === 'down' || k === 'up' ? { mbit: r[k] } : r[k];
+        if (r.error) throw new Error(r.error);
+        if (stop) throw new Error('');
+        if (Date.now() - t0 > (r.started ? 60000 : 12000)) throw new Error(L(`${far} non risponde: controlla che sia acceso.`, `${far} does not answer: check that it is on.`));
+        await new Promise((ok) => setTimeout(ok, 300));
+      }
     };
     const put = (k, v) => { const l = $(`#nt-s [data-k=${k}]`); l.classList.remove('now'); l.classList.add('done'); l.querySelector('b').textContent = v; };
     async function run() {
-      $('#nt-again').disabled = true;
+      $('#nt-again').disabled = true; if ($('#nt-pc')) $('#nt-pc').disabled = true;
       $('#nt-r').innerHTML = '';
       $('#nt-s').querySelectorAll('li').forEach((l) => { l.className = ''; l.querySelector('b').textContent = '–'; });
       try {
         if (!(await features()).includes('probe')) throw new Error(L('Il server va aggiornato a LanUSB 0.4.4 per questa prova.', 'The server needs LanUSB 0.4.4 for this test.'));
         busy = true; target = 0;
+        if (own) { t0 = Date.now(); id = (await loc('/nettest', { method: 'POST', json: { client: far } })).id; }
         const link = await phase('link').catch(() => ({ kind: '' }));
         const p = await phase('ping');
-        if (p.lost >= p.sent) throw new Error(L('Il server non risponde.', 'The server does not answer.'));
+        if (p.lost >= p.sent) throw new Error(own ? L(`${far} non risponde: controlla che sia acceso.`, `${far} does not answer: check that it is on.`) : L('Il server non risponde.', 'The server does not answer.'));
         put('ping', `${num(p.median, 1)} ms`);
         target = 120;
         const d = (await phase('down')).mbit; target = d; put('down', `${num(d)} Mbit/s`);
@@ -186,16 +214,17 @@ async function netTestDialog() {
         await new Promise((ok) => setTimeout(ok, 700));
         target = Math.min(d, u);
         if (stop) return;
-        const { rows, tips } = netAdvice(p, d, u, link), M = [['✗', 'bad'], ['!', 'warn'], ['✓', 'ok']];
+        const { rows, tips } = netAdvice(p, d, u, link, far), M = [['✗', 'bad'], ['!', 'warn'], ['✓', 'ok']];
         $('#nt-r').innerHTML = `<p class="meta">${link.kind ? (link.kind === 'wifi' ? 'Wi‑Fi' : L('Cavo di rete', 'Network cable')) + (link.mbit ? ` ${num(link.mbit)} Mbit/s` : '') + ' · ' : ''}${L('variazione', 'jitter')} ${num(p.jitter, 1)} ms · ${L('il 95% entro', '95% within')} ${num(p.p95, 1)} ms${p.lost ? ` · ${L('persi', 'lost')} ${p.lost}/${p.sent}` : ''}</p>
           <ul>${rows.map((r, i) => `<li style="--i:${i}"><span>${r.icon}</span><b>${r.name}</b><small>${r.text[r.ok]}</small><span class="pill ${M[r.ok][1]}">${M[r.ok][0]}</span></li>`).join('')}</ul>${tips.map((t) => `<p class="tipb">💡 ${esc(t)}</p>`).join('')}`;
         try { localStorage.setItem('nettest', JSON.stringify({ at: Date.now(), server: S.current.name, ms: p.median, down: d, up: u })); } catch (_) {}
       } catch (e) {
         if (!stop) $('#nt-r').innerHTML = `<p class="bad">${esc(e.message)}</p>`;
         target = 0;
-      } finally { busy = false; if (!stop) $('#nt-again').disabled = false; }
+      } finally { busy = false; if (!stop) { $('#nt-again').disabled = false; if ($('#nt-pc')) $('#nt-pc').disabled = false; } }
     }
     $('#nt-again').onclick = run;
+    if ($('#nt-pc')) $('#nt-pc').onchange = (e) => { far = e.target.value; try { localStorage.setItem('nettest-pc', far); } catch (_) {} run(); };
     tick();
     run();
   } });
@@ -257,7 +286,7 @@ async function pageUsage(main, _arg, alive) {
   const M = METRICS();
   let days = 30, metric = '', by = 'device', only = '';
   main.innerHTML = `<div class="head"><div><h1>${L('Statistiche', 'Statistics')}</h1><p class="sub">${L(`Quanto e da chi sono usati i dispositivi di ${esc(S.current.name)}.`, `How much, and by whom, the devices of ${esc(S.current.name)} are used.`)}</p></div>
-    <div class="actions"><button class="btn" type="button" id="us-cost">${L('Costo delle stampe…', 'Cost of prints…')}</button><button class="btn" type="button" id="us-csv" disabled>${L('Esporta CSV', 'Export CSV')}</button><a class="btn" href="#/attivita">${L('Attività e code', 'Activity and queues')}</a></div></div>
+    <div class="actions"><button class="btn" type="button" id="us-cost">${L('Costo delle stampe…', 'Cost of prints…')}</button><button class="btn" type="button" id="us-csv" disabled>${L('Esporta CSV', 'Export CSV')}</button><a class="btn" href="#/attivita">${L('Attività e code', 'Activity and queues')}</a><a class="btn" href="#/strumenti">${L('Strumenti', 'Tools')}</a></div></div>
     <div class="us-f"><div class="seg" id="us-days">${[[7, L('7 giorni', '7 days')], [30, L('30 giorni', '30 days')], [90, L('3 mesi', '3 months')], [365, L('1 anno', '1 year')]].map(([d, n]) => `<button type="button" data-d="${d}">${n}</button>`).join('')}</div><div class="seg" id="us-m">${Object.entries(M).map(([k, m]) => `<button type="button" data-m="${k}">${m.name}</button>`).join('')}</div></div><div id="us"></div>`;
   if (!(await features()).includes('usage')) { $('#us').innerHTML = `<div class="empty">${L('Il server va aggiornato a LanUSB 0.4.4: da quel momento comincia a contare.', 'The server needs LanUSB 0.4.4: it starts counting from then.')}</div>`; return; }
   let data = null;

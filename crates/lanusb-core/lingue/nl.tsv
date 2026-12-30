@@ -36,6 +36,7 @@ preset “{}” not defined on the server	voorinstelling ‘{}’ niet gedefinie
 copies: from 1 to 999	kopieën: van 1 tot 999
 AutoShare print	AutoShare-afdruk
 on a Windows server AutoShare prints images (JPEG, PNG, TIFF, BMP); for PDFs and documents use the printer shared by the program	op een Windows-server drukt AutoShare afbeeldingen af (JPEG, PNG, TIFF, BMP); gebruik voor PDF’s en documenten de printer die het programma deelt
+the printer driver does not answer	het printerstuurprogramma antwoordt niet
 the printer driver did not accept the job within {} minutes (printer off or driver stuck?)	het printerstuurprogramma nam de taak niet aan binnen {} minuten (printer uit of stuurprogramma vastgelopen?)
 Mirror on the server's desktop	Spiegel op het bureaublad van de server
 Hidden in a session without a screen	Verborgen in een sessie zonder scherm
@@ -56,6 +57,17 @@ to separate the photos choose colour or greyscale	kies kleur of grijstinten om d
 invalid scan area	ongeldig scangebied
 SANE scanner for {}	SANE-scanner voor {}
 the scan cannot be put in a PDF	de scan kan niet in een PDF worden gezet
+printer not found	printer niet gevonden
+the driver does not give its settings	het stuurprogramma geeft zijn instellingen niet
+Resolution	Resolutie
+Colour	Kleur
+Black and white	Zwart-wit
+the driver does not accept this size	het stuurprogramma accepteert dit formaat niet
+the printer does not accept {}×{} cm: the driver offers {}×{}	de printer accepteert {}×{} cm niet: het stuurprogramma biedt {}×{}
+the print queue does not accept the job	de afdrukwachtrij accepteert de taak niet
+the print queue did not take the job	de afdrukwachtrij heeft de taak niet aangenomen
+the printer does not open the page	de printer opent de pagina niet
+the printer does not close the page	de printer sluit de pagina niet af
 usbip-win2 is not installed on this PC{}: open Diagnostics and press “Install” next to usbip-win2, then restart the PC	usbip-win2 is niet op deze pc geïnstalleerd{}: open Diagnose en klik op ‘Installeren’ naast usbip-win2, herstart daarna de pc
 repair tried recently	reparatie onlangs geprobeerd
 installer not included in this copy of LanUSB	installatieprogramma niet inbegrepen in deze LanUSB-kopie
@@ -79,6 +91,8 @@ USB class of the interfaces	usb-klasse van de interfaces
 smart card reader (CCID)	smartcardlezer (CCID)
 USB class of the device	usb-klasse van het apparaat
 no clue: generic type	geen aanwijzing: algemeen type
+chosen by the user	gekozen door de gebruiker
+the print service (CUPS) is not installed or not running	de afdrukdienst (CUPS) is niet geïnstalleerd of draait niet
 invalid key	ongeldige sleutel
 waiting for approval	wacht op goedkeuring
 the key does not match the identifier	de sleutel hoort niet bij de identificatie
@@ -391,13 +405,14 @@ module {} loaded	module {} geladen
 {} installed	{} geïnstalleerd
 repair “{}” not available	reparatie ‘{}’ niet beschikbaar
 missing: needed for	ontbreekt: nodig voor
+no result within {} seconds	geen resultaat binnen {} seconden
 This PC	Deze pc
+Installation	Installatie
 server and client	server en client
 automatic start: client and server	automatisch starten: client en server
 automatic start: client	automatisch starten: client
 automatic start: server	automatisch starten: server
 automatic start: none	automatisch starten: geen
-Installation	Installatie
 not installed: LanUSB was started from the command line	niet geïnstalleerd: LanUSB is vanaf de opdrachtregel gestart
 install LanUSB to get the service, icons and automatic start	installeer LanUSB voor de service, pictogrammen en automatisch starten
 Identity	Identiteit
@@ -450,11 +465,11 @@ needed to use the server's webcams in Zoom, Teams and capture programs	nodig om 
 Paired servers	Gekoppelde servers
 none	geen
 Servers → Search the network → Pair	Servers → Netwerk doorzoeken → Koppelen
+Server “{}”	Server ‘{}’
 Clock	Klok
 in step with the server ({} s)	gelijk met de server ({} s)
 {} s off compared to the server	wijkt {} s af van de server
 it can delay automatic hand-overs by a few seconds	kan automatische overdrachten een paar seconden vertragen
-Server “{}”	Server ‘{}’
 reachable at	bereikbaar op
 slow network: cable is better than Wi-Fi	traag netwerk: kabel is beter dan wifi
 is it on, with LanUSB running, on the same network?	staat hij aan, met LanUSB actief, op hetzelfde netwerk?
@@ -491,6 +506,7 @@ The file manager did not connect the drive (GVfs): connect it by hand with the a
 {} unplugged from the server	{} losgekoppeld van de server
 {}: something moved	{}: er bewoog iets
 log collection	logs verzamelen
+network test with {}	netwerktest met {}
 A customer	Een klant
 {} chose one photo	{} koos één foto
 {} chose {} photos	{} koos {} foto’s
@@ -511,6 +527,14 @@ Recording has started by itself on the server.	De opname is vanzelf gestart op d
 It still prints for now: keep the replacement ready.	Voorlopig print hij nog: houd de vervanging klaar.
 The server's printer needs attention: prints are waiting.	De printer van de server vraagt aandacht: er wachten afdrukken.
 Job failed on {}	Taak mislukt op {}
+unreadable server version	serverversie onleesbaar
+the installation did not finish	de installatie is niet voltooid
+The server has version {}, but it does not have the package for this system, and that version is not on GitHub yet.	De server heeft versie {}, maar niet het pakket voor dit systeem, en die versie staat nog niet op GitHub.
+unsupported system	systeem niet ondersteund
+the server does not have the package for this system	de server heeft het pakket voor dit systeem niet
+package received from the server with a different checksum: discarded	van de server ontvangen pakket met een andere controlesom: verwijderd
+LanUSB {} is available	LanUSB {} is beschikbaar
+The server does not have the update for this PC: you can take the latest official version.	De server heeft de update voor deze pc niet: je kunt de nieuwste officiële versie nemen.
 unplugged from the server	losgekoppeld van de server
 print queue paused	afdrukwachtrij gepauzeerd
 nothing (driver missing?)	niets (stuurprogramma ontbreekt?)
@@ -637,7 +661,6 @@ Saved. It applies within a few seconds, if LanUSB is running.	Opgeslagen. Het ge
 Automation API turned off. To turn it on again: lanusb automation	Automatiserings-API uitgeschakeld. Weer inschakelen: lanusb automation
 Accept	Accepteren
 Refuse	Weigeren
-unsupported system	systeem niet ondersteund
 identity of this PC not available in {} (is LanUSB installed? The service creates it at first start)	identiteit van deze pc niet beschikbaar in {} (is LanUSB geïnstalleerd? De service maakt die bij de eerste start)
 this client is paired with several servers: pick one with --server\n{}	deze client is aan meerdere servers gekoppeld: kies er een met --server\n{}
 no LanUSB server found on the network: is it on, with LanUSB running, on the same network?	geen LanUSB-server gevonden op het netwerk: staat hij aan, met LanUSB actief, op hetzelfde netwerk?
@@ -778,6 +801,7 @@ No log folder of the Epson or Fujifilm drivers.\n	Geen logmap van de stuurprogra
 {}\n  driver: {}\n  port: {}\n	{}\n  stuurprogramma: {}\n  poort: {}\n
   state: {}\n	  status: {}\n
 No DNP, Citizen, Epson or Fujifilm print queue.\n	Geen afdrukwachtrij van DNP, Citizen, Epson of Fujifilm.\n
+\nWindows print errors, last day\n\n	\nAfdrukfouten van Windows, afgelopen dag\n\n
 Print queues not read: {}\n	Afdrukwachtrijen niet gelezen: {}\n
 Not finished in time.\n	Niet op tijd klaar.\n
 Photo printers of this PC\n\nLogs of the Epson and Fujifilm drivers\n\n{}\nPrint queues\n\n{}	Fotoprinters van deze pc\n\nLogboeken van de stuurprogramma’s van Epson en Fujifilm\n\n{}\nAfdrukwachtrijen\n\n{}
@@ -788,6 +812,8 @@ file not found	bestand niet gevonden
 no photos	geen foto’s
 "Print Pictures" only exists on Windows	‘Afbeeldingen afdrukken’ bestaat alleen in Windows
 the "Print Pictures" window did not open	het venster ‘Afbeeldingen afdrukken’ ging niet open
+write the full path of the folder	typ het volledige pad van de map
+LanUSB cannot write in this folder: {}. Choose one on a disk of this PC.	LanUSB kan niet in deze map schrijven: {}. Kies er een op een schijf van deze pc.
 you are already recording this webcam	je neemt deze webcam al op
 time-lapse needs an image stream (MJPEG)	timelapse heeft een beeldenstroom nodig (MJPEG)
 movement is only recognised in an image stream (MJPEG)	beweging wordt alleen herkend in een beeldenstroom (MJPEG)
@@ -845,9 +871,9 @@ port closed: nobody was watching	poort gesloten: niemand keek
 {} is busy: a program on the server is using it	{} is bezet: een programma op de server gebruikt hem
 the device was unplugged	het apparaat is losgekoppeld
 PC identity unreadable: {}	pc-identiteit onleesbaar: {}
-chosen by the user	gekozen door de gebruiker
 outside sharing hours: this device is shared {}	buiten de deeltijden: dit apparaat wordt gedeeld {}
 unknown device	onbekend apparaat
+remote programs are chosen on the server PC	externe programma’s kies je op de server-pc
 the server only allows these changes from its own PC	de server staat deze wijzigingen alleen toe vanaf zijn eigen pc
 this client may not use the device, so it cannot change its settings either	deze client mag het apparaat niet gebruiken, dus ook de instellingen niet wijzigen
 “{}”: remote programs can only be added on the server	‘{}’: externe programma’s kunnen alleen op de server worden toegevoegd
@@ -877,6 +903,9 @@ no print queue set for the device	geen afdrukwachtrij ingesteld voor het apparaa
 print queue not read: {}	afdrukwachtrij niet gelezen: {}
 invalid print settings: {}	ongeldige afdrukinstellingen: {}
 this print is no longer there	deze afdruk is er niet meer
+invalid colour data	ongeldige kleurgegevens
+the printer is with another PC	de printer is bij een andere pc
+invalid printer data	ongeldige printergegevens
 the job is no longer in the queue	de taak staat niet meer in de wachtrij
 the job belongs to another workstation: it can only be deleted when it is stuck	de taak is van een andere client: alleen te verwijderen als hij vastzit
 server operator	serverbeheerder
@@ -957,6 +986,7 @@ challenge expired: try again	uitdaging verlopen: probeer het opnieuw
 unknown client: it must first be paired with the server	onbekende client: hij moet eerst aan de server worden gekoppeld
 waiting for approval on the server (code {})	wacht op goedkeuring op de server (code {})
 this client was refused by the server	deze client is door de server geweigerd
+{} is not on	{} staat niet aan
 log collection already finished	logs verzamelen al voltooid
 package no longer available	pakket niet meer beschikbaar
 no client “{}”	geen client ‘{}’
@@ -1024,6 +1054,9 @@ Light magenta	Lichtmagenta
 Magenta	Magenta
 Black	Zwart
 Maintenance tank	Onderhoudstank
+there is no paper in the printer, load the roll	er zit geen papier in de printer, plaats de rol
+the print is for the {} cm roll, the printer has the {} cm one	de afdruk is voor de rol van {} cm, in de printer zit die van {} cm
+code {}, look at the printer screen	code {}, kijk op het scherm van de printer
 {} is free	{} is vrij
 You can use it now. This alert was for one time only.	Je kunt het nu gebruiken. Deze melding gold maar één keer.
 studio shooting is open with another camera: close it first	studiofotografie is open met een andere camera: sluit die eerst
@@ -1035,18 +1068,20 @@ you are #{} in the queue	je bent nr. {} in de wachtrij
 in use by {}	in gebruik door {}
 working	bezig
 free	vrij
+Open LanUSB	LanUSB openen
+{} more…	Nog {}…
+Disconnect all	Alles loskoppelen
+Shared clipboard	Gedeeld klembord
+Diagnostics	Diagnose
+Settings	Instellingen
+Close LanUSB	LanUSB sluiten
+the server stays on	de server blijft aan
+Close and stop the server	Sluiten en server stoppen
 Close LanUSB and stop the server?\n\nClients will no longer be able to use the devices of this PC. It starts again when you open LanUSB or at the next power on.	LanUSB sluiten en de server stoppen?\n\nClients kunnen de apparaten van deze pc niet meer gebruiken. Hij start weer als je LanUSB opent of de pc de volgende keer aanzet.
 Close and stop	Sluiten en stoppen
 The server did not stop: {}	De server is niet gestopt: {}
 LanUSB · USB devices over the network	LanUSB · usb-apparaten via het netwerk
-Disconnect all	Alles loskoppelen
-Open LanUSB	LanUSB openen
-Shared clipboard	Gedeeld klembord
-Diagnostics	Diagnose
-Settings	Instellingen
-Close LanUSB (the server stays on)	LanUSB sluiten (de server blijft aan)
-Close LanUSB	LanUSB sluiten
-Close LanUSB and stop the server	LanUSB sluiten en server stoppen
+USB devices over the network	USB-apparaten via het netwerk
 USB/IP request not allowed in the tunnel (0x{})	USB/IP-verzoek niet toegestaan in de tunnel (0x{})
 device {} is not assigned to this client	apparaat {} is niet aan deze client toegewezen
 invalid bus id	ongeldige bus-id
@@ -1065,6 +1100,7 @@ USB/IP daemon {} unreachable	USB/IP-daemon {} onbereikbaar
 USB/IP tunnel to {}	USB/IP-tunnel naar {}
 USB/IP tunnel: the PC answering is not the paired server	USB/IP-tunnel: de pc die antwoordt is niet de gekoppelde server
 the server refuses the tunnel: {}	de server weigert de tunnel: {}
+GitHub cannot be reached: the connection is closed or no answer comes. It may be an antivirus, the firewall or the network. LanUSB tries again on its own within an hour.	GitHub is niet bereikbaar: de verbinding wordt verbroken of er komt geen antwoord. Het kan een virusscanner, de firewall of het netwerk zijn. LanUSB probeert het binnen een uur vanzelf opnieuw.
 GitHub does not show the repository {}: the read-only token is missing or expired	GitHub toont de repository {} niet: het alleen-lezen token ontbreekt of is verlopen
 version {} has no SHA256SUMS.txt	versie {} heeft geen SHA256SUMS.txt
 {} without a checksum in SHA256SUMS.txt	{} zonder controlesom in SHA256SUMS.txt
@@ -1075,11 +1111,9 @@ release {} not found	release {} niet gevonden
 no update downloaded	geen update gedownload
 no update ready for this system	geen update klaar voor dit systeem
 the downloaded package was modified: not installing it	het gedownloade pakket is gewijzigd: wordt niet geïnstalleerd
-unreadable server version	serverversie onleesbaar
-the server does not have the package for this system	de server heeft het pakket voor dit systeem niet
-package received from the server with a different checksum: discarded	van de server ontvangen pakket met een andere controlesom: verwijderd
 {} is not in the release	{} zit niet in de release
 {}: checksum differs from the published one, not using it	{}: controlesom wijkt af van de gepubliceerde, wordt niet gebruikt
+the photo did not arrive	de foto is niet aangekomen
 on Windows the virtual webcam is chosen with --to virtual (or virtual2)	op Windows kies je de virtuele webcam met --to virtual (of virtual2)
 no virtual webcam: the v4l2loopback module is needed (Diagnostics → Virtual webcam → Repair)	geen virtuele webcam: de module v4l2loopback is nodig (Diagnose → Virtuele webcam → Repareren)
 virtual webcam not available on this system: you can watch the webcam in the LanUSB window or record it with --record	virtuele webcam niet beschikbaar op dit systeem: je kunt de webcam in het LanUSB-venster bekijken of opnemen met --record
@@ -1180,8 +1214,6 @@ Refresh	Vernieuwen
 Disconnected {} devices; favorites paused	{} apparaten losgekoppeld; favorieten gepauzeerd
 {} devices on {}	{} apparaten op {}
  (this PC)	 (deze pc)
-hide the blocked ones	geblokkeerde verbergen
-show the blocked ones ({})	geblokkeerde tonen ({})
 No device matches this filter.	Geen apparaat met dit filter.
 No shared devices on this server.	Geen gedeelde apparaten op deze server.
 Resume favorites	Favorieten hervatten
@@ -1228,6 +1260,7 @@ use a name you recognise at once, for example “Printer desk 2”.	kies een naa
 What the device is: it decides which buttons its card shows.	Wat het apparaat is: dat bepaalt welke knoppen op de kaart staan.
 detected automatically.	automatisch herkend.
 change it only if it was detected wrongly, for example a printer shown as “Other”.	alleen wijzigen als het verkeerd herkend is, bijvoorbeeld een printer als ‘Overig’.
+Every photo printed by LanUSB goes through the correction found for the loaded paper. Prints from other programs do not change.	Elke foto die LanUSB afdrukt gaat door de correctie die voor het geladen papier is gevonden. Afdrukken van andere programma’s veranderen niet.
 Whether the other PCs can use it.	Of de andere pc’s het kunnen gebruiken.
 clients see it and use it.	de clients zien en gebruiken het.
 only the server keeps it: clients do not see it and every request is refused.	het blijft alleen bij de server: clients zien het niet en elk verzoek wordt geweigerd.
@@ -1628,7 +1661,6 @@ Lay out here instead (ID photos, several per sheet, contact sheets)	Liever hier 
 opening the print window…	afdrukvenster openen…
 Lay out here	Hier opmaken
 Opening settings…	Instellingen openen…
-Detected	Herkend
 Low	Laag
 High	Hoog
 Name	Naam
@@ -1650,6 +1682,12 @@ Scanning	Scannen
 Visible as a network scanner	Zichtbaar als netwerkscanner
 Files	Bestanden
 Read only	Alleen lezen
+from {} to {} out of 100	van {} naar {} van de 100
+{} paper from {} to {} out of 100	papier {} van {} naar {} van de 100
+Colours	Kleuren
+Correct the colours of all LanUSB prints	Kleuren van alle LanUSB-afdrukken corrigeren
+Found with the colour check	Gevonden met de kleurcontrole
+No correction yet. Find one in Tools → Colour check: print a sheet, read it with the scanner and repeat until the score stops rising.	Nog geen correctie. Te vinden bij Hulpmiddelen → Kleurcontrole: druk een vel af, lees het met de scanner en herhaal tot de score niet meer stijgt.
 Alerts	Meldingen
 Ink, ribbon or paper out, errors	Inkt, lint of papier op, fouten
 If there is an error	Bij een fout
@@ -1663,6 +1701,7 @@ e.g. Room 1, Workshop	bijv. Kamer 1, Werkplaats
 Note for everyone	Notitie voor iedereen
 e.g. 6 × 8 in paper loaded	bijv. papier 15 × 20 geladen
 Sharing	Delen
+If you block it, it disappears from every client: it can only be unblocked on the server.	Als je het blokkeert, verdwijnt het van alle clients: deblokkeren kan alleen op de server.
 Can be taken as physical USB	Te gebruiken als fysieke USB
 Only at certain times	Alleen op bepaalde tijden
 Outside these times new requests are refused; whoever is using it can finish.	Buiten deze tijden worden nieuwe aanvragen geweigerd; wie het gebruikt, mag het afmaken.
@@ -1752,6 +1791,12 @@ Encoding in the server video chip: 	Codering in de videochip van de server:
 this PC cannot record video from the window	deze pc kan de video niet vanuit het venster opnemen
 saved to the chosen file	opgeslagen in het gekozen bestand
 saved to the Downloads folder	opgeslagen in de map Downloads
+The LanUSB one	Die van LanUSB
+Recordings folder	Map voor opnamen
+For every webcam, from the next recording. In a folder you choose, LanUSB never deletes anything by itself; in its own it removes old recordings.	Voor alle webcams, vanaf de volgende opname. In een map die jij kiest wist LanUSB nooit iets vanzelf; in de eigen map verwijdert het oude opnamen.
+Browse…	Bladeren…
+Recordings folder saved	Map voor opnamen opgeslagen
+The folder picker does not open on this PC: type the path.	De mapkiezer opent niet op deze pc: typ het pad.
 Brightness	Helderheid
 Saturation	Verzadiging
 Webcam video	Webcamvideo
@@ -1765,10 +1810,13 @@ Picture…	Beeld…
 Taken by the server at the webcam resolution, without notes or zoom	Door de server gemaakt in de resolutie van de webcam, zonder notities of zoom
 Original photo	Originele foto
 Where to record?	Waar opnemen?
+In the recordings folder	In de map voor opnamen
 On the server (internal SSD)	Op de server (interne ssd)
+Original webcam images, no work for the PC; it goes on even if you close the window.	Originele beelden van de webcam, geen werk voor de pc; gaat door ook als je het venster sluit.
 Original webcam images, no work for the server or this PC; it goes on even if you close the window. At the end the file comes to this PC.	Originele webcambeelden, geen werk voor de server of deze pc; het gaat door, ook als je het venster sluit. Aan het eind komt het bestand op deze pc.
-On this PC	Op deze pc
-Records what you see here (with the stream quality and this PC's adjustments), written directly on this PC.	Neemt op wat je hier ziet (met de streamkwaliteit en de aanpassingen van deze pc), rechtstreeks op deze pc geschreven.
+In another file…	In een ander bestand…
+On this PC…	Op deze pc…
+Records what you see here (with the stream quality and this PC's adjustments). You choose the name and folder, right before it starts.	Neemt op wat je hier ziet (met de kwaliteit van de stream en de aanpassingen van deze pc). Naam en map kies je vlak voor het begin.
 Time-lapse on the server…	Timelapse op de server…
 One image every few seconds: hours of 3D printing in a few seconds of video, using almost no disk.	Eén beeld om de paar seconden: uren 3D-printen in enkele seconden video, bijna zonder schijfruimte.
 Only movement, on the server…	Alleen beweging, op de server…
@@ -1776,6 +1824,7 @@ Only writes when something moves, and tells you: to watch over a room or see who
 Original {}p (highest, even with fewer fps)	Origineel {}p (hoogste, ook met minder fps)
 Live from the server, adaptive streaming	Live van de server, adaptieve streaming
 No video yet: is the webcam plugged in and free on the server?	Nog geen video: is de webcam aangesloten en vrij op de server?
+Turning the webcam on… {} s	Webcam wordt ingeschakeld… {} s
 Automatic quality: the highest network, server and PC can handle	Automatische kwaliteit: de hoogste die netwerk, server en pc aankunnen
 Fixed quality: it stays even if fps drop	Vaste kwaliteit: blijft zo, ook als de fps dalen
 Recording	Opname
@@ -1788,9 +1837,12 @@ Time-lapse on the server	Timelapse op de server
 images	beelden
 No movement in all this time.	Al die tijd geen beweging.
 Recording stopped: 	Opname gestopt: 
+Recording of {} ({}) saved in {}	Opname van {} ({}) opgeslagen in {}
 Recording of {} ({}): downloading to this PC, in the Downloads folder. It also stays on the server.	Opname van {} ({}): wordt naar deze pc gedownload, in de map Downloads. Hij blijft ook op de server.
 Recording 	Opname 
 Closing the file on the server…	Bestand op de server afsluiten…
+Folder	Map
+Change…	Wijzigen…
 Recording not started: 	Opname niet gestart: 
 The server watches and records movement: you can close the window.	De server let op beweging en neemt die op: je kunt het venster sluiten.
 Time-lapse running: you can close the window, it goes on at the server.	Timelapse loopt: je kunt het venster sluiten, hij gaat door op de server.
@@ -1902,7 +1954,6 @@ Select all	Alles selecteren
 Clear selection	Selectie wissen
 Read-only	Alleen-lezen
 of	van
-Folder	Map
 Download the folder as a single ZIP file	De map als één ZIP-bestand downloaden
 Rename	Hernoemen
 Empty folder.	Lege map.
@@ -1929,7 +1980,28 @@ Safe removal of {}: data is written and the disk unmounted on the server. Client
 Programs of {} to use from here: the window comes to this PC, mouse and keyboard go back to the server.	Programma’s van {} om hier te gebruiken: het venster komt naar deze pc, muis en toetsenbord gaan terug naar de server.
 for	voor
 Open	Openen
-The server offers no programs to this client. They are added in the device settings on the server.	De server biedt deze client geen programma’s aan. Je voegt ze toe in de apparaatinstellingen op de server.
+The server offers no programs to this PC yet. They are chosen on the server, on this same page.	De server biedt deze pc nog geen programma’s aan. Ze worden op de server gekozen, op dezelfde pagina.
+The programs of this PC that clients can open remotely, without installing them.	De programma’s van deze pc die clients op afstand kunnen openen, zonder ze te installeren.
+Offer a program to the clients	Een programma aan de clients aanbieden
+Click the program to offer. It runs on this PC: the client sees its window and uses it with mouse and keyboard.	Klik op het programma dat je wilt aanbieden. Het draait op deze pc: de client ziet het venster en bedient het met muis en toetsenbord.
+Search a program…	Zoek een programma…
+It is not in the list…	Staat niet in de lijst…
+Reading the programs of this PC…	Programma’s van deze pc lezen…
+First plug a device into this PC.	Sluit eerst een apparaat op deze pc aan.
+Remove “{}” from the clients? It stays installed on this PC.	‘{}’ van de clients verwijderen? Op deze pc blijft het geïnstalleerd.
+Offer “{}”	‘{}’ aanbieden
+Offer a program	Een programma aanbieden
+as the clients read it	zoals de clients hem zien
+the full path of the .exe file	het volledige pad van het .exe-bestand
+For which device	Voor welk apparaat
+the clients that can use this device can open it	clients die dit apparaat mogen gebruiken, kunnen het openen
+Offer to the clients	Aan de clients aanbieden
+“{}” is already offered for {}	‘{}’ wordt al aangeboden voor {}
+“{}” can now be opened from the clients too	‘{}’ is nu ook vanaf de clients te openen
+For your devices	Voor je apparaten
+All the others	Alle andere
+No program with this name.	Geen programma met deze naam.
+No program found: press “It is not in the list…”.	Geen programma gevonden: klik op ‘Staat niet in de lijst…’.
 Program opened in its own window	Programma geopend in een eigen venster
 Opening…	Openen…
 Take control	Bediening overnemen
@@ -2128,12 +2200,15 @@ Install	Installeren
 Ready	Klaar
 Do not switch the PC off.	Zet de pc niet uit.
 LanUSB closed to update itself: open it again from its icon in a minute.	LanUSB is gesloten om te updaten: open het over een minuut opnieuw via het pictogram.
-New versions come from GitHub to the server; clients follow on their own.	Nieuwe versies komen van GitHub naar de server; de clients volgen vanzelf.
-Last check: 	Laatste controle: 
-Never checked	Nooit gecontroleerd
+Checking…	Controleren…
 Available 	Beschikbaar 
 Test version	Testversie
 Up to date	Bijgewerkt
+Not checked yet	Nog niet gecontroleerd
+New versions come from GitHub to the server; clients follow on their own.	Nieuwe versies komen van GitHub naar de server; de clients volgen vanzelf.
+Last check: 	Laatste controle: 
+Never checked	Nooit gecontroleerd
+Downloading the new version	Nieuwe versie wordt gedownload
 You have <b>{}</b>, a test version ahead of the latest official one, <b>{}</b>. When a newer official one comes out LanUSB finds it by itself.	Je hebt <b>{}</b>, een testversie die nieuwer is dan de laatste officiële, <b>{}</b>. Als er een nieuwere officiële versie uitkomt, vindt LanUSB die vanzelf.
 Installing…	Installeren…
 Go back to {}…	Terug naar {}…
@@ -2142,6 +2217,16 @@ Update now	Nu updaten
 Checked	Gecontroleerd
 Go back to the official {}? A full settings backup is saved first. Functions added after {} disappear until you update again; clients that are on go back by themselves. The service restarts: connected clients wait a few minutes.	Terug naar de officiële {}? Eerst wordt een volledige back-up van de instellingen gemaakt. Functies die na {} zijn toegevoegd, verdwijnen tot je weer updatet; clients die aanstaan gaan vanzelf terug. De service herstart: verbonden clients wachten een paar minuten.
 Update now? The service restarts: connected clients wait a few seconds.	Nu updaten? De service herstart: verbonden clients wachten een paar seconden.
+Aligned	Zelfde versie
+Downloading…	Downloaden…
+The server does not answer	De server antwoordt niet
+Update available	Update beschikbaar
+Service stopped	Service gestopt
+Meanwhile you can take the latest official one, <b>{}</b>. When the server has the right package, this PC aligns by itself.	Intussen kun je de nieuwste officiële nemen, <b>{}</b>. Zodra de server het juiste pakket heeft, loopt deze pc vanzelf weer gelijk.
+The LanUSB service does not answer on this PC: restart the PC, or look in Diagnostics.	De LanUSB-service antwoordt niet op deze pc: start de pc opnieuw op of kijk bij Diagnose.
+The client keeps the same version as the server. It checks when you open and close LanUSB, and the server tells it when it updates.	De client houdt dezelfde versie als de server. Hij controleert dit wanneer je LanUSB opent en sluit, en de server meldt het wanneer hij wordt bijgewerkt.
+Align now	Nu gelijkzetten
+Update to {}	Bijwerken naar {}
 Windows will ask for administrator permission.	Windows vraagt om beheerdersrechten.
 The administrator password will be asked.	Er wordt om het beheerderswachtwoord gevraagd.
 macOS will ask for the administrator password.	macOS vraagt om het beheerderswachtwoord.
@@ -2162,6 +2247,9 @@ Also open the LanUSB window	Ook het LanUSB-venster openen
 At every sign-in. Without it only the icon near the clock starts.	Bij elke aanmelding. Anders start alleen het pictogram bij de klok.
 LanUSB is not installed on this PC (started from the command line): automatic start can be chosen after installation.	LanUSB is niet op deze pc geïnstalleerd (gestart vanaf de opdrachtregel): automatisch starten kun je na de installatie kiezen.
 Shortcuts	Snelkoppelingen
+Small printer window	Klein printervenster
+Open it when I take a printer as physical USB	Openen als ik een printer als fysieke USB overneem
+Always in view, with status, paper and inks. It closes by itself when you release the printer. To open it whenever you want: click the paper of the printer, then “Keep in view”.	Altijd in beeld, met status, papier en inkt. Sluit vanzelf wanneer u de printer vrijgeeft. Openen wanneer u wilt: klik op het papier van de printer en dan op ‘In beeld houden’.
 Log package	Logpakket
 Create log package…	Logpakket maken…
 Where to send it…	Waarheen verzenden…
@@ -2200,12 +2288,17 @@ Test notification	Testmelding
 Latency and speed to the server, and what they are enough for	Vertraging en snelheid naar de server, en waarvoor die genoeg zijn
 Test the network	Netwerk testen
 Run checks again	Controles herhalen
-Checking (a few seconds)…	Controleren (een paar seconden)…
 No server connected.	Geen server verbonden.
 Notification not shown: {}	Melding niet getoond: {}
 Notification sent. If it does not appear, check "Do not disturb" in the Windows settings.	Melding verzonden. Verschijnt hij niet, controleer dan ‘Niet storen’ in de Windows-instellingen.
 The agent (notification area icon, notifications, client requests) was not running: started now.	De agent (pictogram, meldingen, clientaanvragen) was niet actief: nu gestart.
+checking…	controleren…
+Asks for administrator rights	Vraagt om beheerdersrechten
 Last check: today {}{} · {}	Laatste controle: vandaag {}{} · {}
+Checking	Bezig met controleren
+{} of {}	{} van {}
+so far {} errors, {} warnings	tot nu toe {} fouten, {} waarschuwingen
+all good so far	tot nu toe alles in orde
 Overall status	Algemene status
 {} problems	{} problemen
 {} warnings	{} waarschuwingen
@@ -2213,10 +2306,9 @@ All good	Alles in orde
 {} checks ok, {} errors, {} warnings	{} controles in orde, {} fouten, {} waarschuwingen
 Network to the server	Netwerk naar de server
 LanUSB version	LanUSB-versie
-Repair all ({})	Alles repareren ({})
 to check	te controleren
 fine	in orde
-Asks for administrator rights	Vraagt om beheerdersrechten
+Repair all ({})	Alles repareren ({})
 Last 24 hours	Afgelopen 24 uur
 uses	keer gebruikt
 jobs	taken
@@ -2224,7 +2316,7 @@ jobs	taken
 No failed jobs	Geen mislukte taken
 Repairing: confirm the administrator request…	Repareren: bevestig de beheerdersvraag…
 Repairing…	Repareren…
-Repaired. Checks run again.	Gerepareerd. Controles herhaald.
+Repaired: running the checks again.	Hersteld: de controles worden herhaald.
 Repair failed	Reparatie mislukt
 Collecting the logs of the PCs that are on… (half a minute at most)	Logs verzamelen van de pc’s die aanstaan… (hoogstens een halve minuut)
 It also contains the logs of the Epson and Fujifilm printer drivers and the status of DNP and Citizen printers. It has PC names, local network addresses and print job names: do not publish it. User names in paths, e-mails and tokens are removed.	Het bevat ook de logboeken van de printerstuurprogramma’s van Epson en Fujifilm en de status van printers van DNP en Citizen. Er staan pc-namen, adressen van het lokale netwerk en namen van afdruktaken in: publiceer het niet. Gebruikersnamen in paden, e-mailadressen en tokens worden verwijderd.
@@ -2311,7 +2403,6 @@ A webcam shared with AutoShare is needed.	Er is een met AutoShare gedeelde webca
 Photos	Foto’s
 What gets printed	Wat er wordt afgedrukt
 Countdown	Aftellen
-Colours	Kleuren
 Design	Ontwerp
 Text	Tekst
 e.g. Christmas party	bijv. Kerstfeest
@@ -2335,7 +2426,6 @@ Show the webcam mirrored (the photo is not)	Webcam gespiegeld tonen (de foto nie
 Sounds	Geluiden
 Backdrop	Achterdoek
 Frame	Kader
-Change…	Wijzigen…
 Choose…	Kiezen…
 Picture too big	Afbeelding te groot
 Unreadable image	Afbeelding onleesbaar
@@ -2367,6 +2457,7 @@ Starting the webcam…	Webcam starten…
 Programs on the phone	Programma’s op de telefoon
 Authorised phones and tablets watch live the window of the programs you choose here. They cannot touch anything.	Toegestane telefoons en tablets kijken live naar het venster van de programma’s die je hier kiest. Ze kunnen niets bedienen.
 The server needs version 0.4.9 for this.	De server heeft hiervoor versie 0.4.9 nodig.
+On this PC	Op deze pc
 Only the window of the chosen programs is sent, never the rest of the screen, and only while someone is watching. On the phone: LanUSB page → Watch → Programs.	Alleen het venster van de gekozen programma’s wordt verzonden, nooit de rest van het scherm, en alleen zolang iemand kijkt. Op de telefoon: LanUSB-pagina → Kijken → Programma’s.
 Open programs: touch the ones to show	Open programma’s: tik op wat je wilt tonen
 If you minimize the program, the phone stays on the last picture: leave it open, even behind other windows.	Als je het programma minimaliseert, blijft de telefoon op het laatste beeld staan: laat het open, ook achter andere vensters.
@@ -2407,6 +2498,108 @@ copied here: no other PC connected	hier gekopieerd: geen andere pc verbonden
 Waiting for another PC	Wachten op een andere pc
 copy something to try	kopieer iets om het te proberen
 turn it on on the other PC too: LanUSB → Shared	zet het ook aan op de andere pc: LanUSB → Gedeeld
+The sizes do not match: the sheet was printed on another size, or the driver fits it to the page.	De maten kloppen niet: het vel is op een ander formaat afgedrukt, of het stuurprogramma past het aan de pagina aan.
+A 10 × 10 mm square comes out {} mm.	Een vierkant van 10 × 10 mm wordt {} mm.
+Everything comes out larger (+{}%): it happens with borderless printing.	Alles wordt groter (+{}%): dat gebeurt bij randloos afdrukken.
+Everything comes out smaller (−{}%).	Alles wordt kleiner (−{}%).
+The image is not stretched.	Het beeld is niet uitgerekt.
+The image is stretched vertically (+{}%).	Het beeld is in de hoogte uitgerekt (+{}%).
+The image is stretched horizontally (+{}%).	Het beeld is in de breedte uitgerekt (+{}%).
+red	rood
+orange	oranje
+yellow	geel
+green	groen
+cyan	cyaan
+blue	blauw
+Same as the reference: the eye cannot tell them apart.	Gelijk aan de referentie: met het oog niet te onderscheiden.
+Very close to the reference: the difference only shows side by side.	Heel dicht bij de referentie: het verschil is alleen naast elkaar te zien.
+Different from the reference: the difference shows.	Anders dan de referentie: het verschil is zichtbaar.
+Very different from the reference.	Heel anders dan de referentie.
+Greys lean towards {}.	Grijstinten neigen naar {}.
+Greys are neutral.	De grijstinten zijn neutraal.
+Shadows lean towards {}.	De schaduwen neigen naar {}.
+Black is not very deep.	Het zwart is niet erg diep.
+Some neighbouring greys look the same: detail is lost in shadows or highlights.	Sommige grijstinten naast elkaar zien er gelijk uit: er gaat detail verloren in schaduwen of hoge lichten.
+Colours are far from the expected ones: check the finish and colour profile in the driver, then correct from here.	De kleuren wijken sterk af van de verwachte: controleer de afwerking en het kleurprofiel in het stuurprogramma en corrigeer dan hier.
+Colours are far from the expected ones: check nozzles, head and the chosen paper type.	De kleuren wijken sterk af: controleer spuitmondjes, kop en gekozen papiersoort.
+Starting the scanner…	Scanner starten…
+scan cancelled	scan geannuleerd
+The scanner is busy: queued…	De scanner is bezet: in de wachtrij…
+Started: the scanner has been reading for {} s, about {} to go.	Gestart: de scanner leest al {} s, nog ongeveer {}.
+Started: the scanner has been reading for {} s.	Gestart: de scanner leest al {} s.
+Almost done: the scanner has been reading for {} s.	Bijna klaar: de scanner leest al {} s.
+Scan finished: receiving the file…	Scan klaar: bestand ontvangen…
+the scan did not arrive	de scan is niet aangekomen
+The server needs version 0.4.21	De server heeft versie 0.4.21 nodig
+Needs an AutoShare printer	Heeft een AutoShare-printer nodig
+Colour check	Kleurcontrole
+LanUSB prints a sheet of colours, reads it with the scanner and tells how the printer is doing. Keeping one sheet as the reference shows drift over time and lets you bring two printers closer to each other.	LanUSB drukt een vel met kleuren af, leest het met de scanner en vertelt hoe de printer ervoor staat. Met één vel als referentie zie je verloop in de tijd en kun je twee printers dichter bij elkaar brengen.
+I already have the scan in a file	Ik heb de scan al in een bestand
+Print the sheet	Druk het vel af
+On 10 × 15 paper or larger, without trimming it. If it is inkjet let it dry for a couple of minutes.	Op papier van 10 × 15 of groter, zonder bij te snijden. Bij inkjet een paar minuten laten drogen.
+Read it	Lees het
+Face down on the glass, any way round. Cover it with a fresh white A4 sheet over the whole glass: the inside of the lid yellows and spoils the reading. Turn off the scanner’s automatic corrections.	Met de bedrukte kant op het glas, in elke richting. Leg er een nieuw wit A4-vel overheen dat het hele glas bedekt: de binnenkant van het deksel vergeelt en verstoort de meting. Zet automatische correcties van de scanner uit.
+Read the sheet	Vel lezen
+{} paper	Papier: {}
+profile {}	profiel {}
+no colour profile found: judged without one	geen kleurprofiel gevonden: beoordeling zonder profiel
+reference of {}	referentie van {}
+ · check	 · controle
+ · sheet {}	 · vel {}
+Colour sheet.png	Kleurenvel.png
+Print corrected sheet no. {}	Gecorrigeerd vel nr. {} afdrukken
+Print the colour sheet	Kleurenvel afdrukken
+sheet {}	vel {}
+at first	in het begin
+Now {}, {} before. It can still get better: print corrected sheet no. {} and read it.	Nu {}, eerst {}. Het kan nog beter: druk gecorrigeerd vel nr. {} af en lees het.
+Correction ready: print corrected sheet no. 1 and read it. It goes on until the score stops rising.	Correctie klaar: druk gecorrigeerd vel nr. 1 af en lees het. Dit gaat door tot de score niet meer stijgt.
+Final value reached: from {} to {}.	Eindwaarde bereikt: van {} naar {}.
+Final value reached: from {} to {}. More sheets do not improve it.	Eindwaarde bereikt: van {} naar {}. Meer vellen verbeteren die niet.
+The correction does not improve this printer: it prints without one.	De correctie verbetert deze printer niet: hij drukt zonder af.
+Applied to all LanUSB prints on this paper.	Toegepast op alle LanUSB-afdrukken op dit papier.
+Apply to all prints	Op alle afdrukken toepassen
+Good enough: keep {}	Goed genoeg: {} houden
+Print a check sheet	Controlevel afdrukken
+Stop applying it	Niet meer toepassen
+Start over	Opnieuw beginnen
+From now on every LanUSB print on this paper comes out corrected.	Vanaf nu komt elke LanUSB-afdruk op dit papier gecorrigeerd uit de printer.
+Start over? The correction found for this paper is deleted.	Opnieuw beginnen? De correctie voor dit papier wordt verwijderd.
+Reading colours and sizes…	Kleuren en maten lezen…
+Image not readable: use a JPEG or PNG file.	Afbeelding niet leesbaar: gebruik een JPEG- of PNG-bestand.
+I cannot find the sheet: check that all four black squares in the corners are visible.	Vel niet gevonden: controleer of alle vier zwarte vierkanten in de hoeken zichtbaar zijn.
+Sizes	Maten
+The sheet is distorted or photographed: sizes need a scan.	Het vel is vervormd of gefotografeerd: voor de maten is een scan nodig.
+What dpi is the scan?	Hoeveel dpi heeft de scan?
+To know whether it comes out larger or smaller too, print a new sheet from here.	Druk hier een nieuw vel af om ook te zien of het groter of kleiner wordt.
+Expected	Verwacht
+Measured	Gemeten
+Difference	Verschil
+Width	Breedte
+Height	Hoogte
+On this format sizes are already corrected in “Print photos”, on this sheet too.	Op dit formaat worden de maten al gecorrigeerd in ‘Foto’s afdrukken’, ook op dit vel.
+Update the size correction	Maatcorrectie bijwerken
+Correct the sizes	Maten corrigeren
+Do not correct sizes	Maten niet corrigeren
+The scanner itself is a few thousandths off: below 0.5% the size is right.	De scanner zelf wijkt enkele duizendsten af: onder 0,5% is de maat goed.
+The correction holds: it was {}, now {}.	De correctie houdt stand: het was {}, nu {}.
+The printer has changed since it was found: it was {}, now {}. Better start over.	De printer is sindsdien veranderd: het was {}, nu {}. Beter opnieuw beginnen.
+This is sheet no. {}: no. {} is needed now.	Dit is vel nr. {}: nu is nr. {} nodig.
+This is the sheet without correction: no. {} is needed now.	Dit is het vel zonder correctie: nu is nr. {} nodig.
+This sheet belongs to a finished search: to look for a new correction print one without it.	Dit vel hoort bij een afgeronde zoektocht: druk er een zonder correctie af om opnieuw te zoeken.
+Around the sheet the scanner sees yellowish: cover it with a white A4 sheet reaching the edges of the glass and read it again.	Rond het vel ziet de scanner iets geligs: dek het af met een wit A4-vel tot aan de glasranden en lees het opnieuw.
+Around the sheet the scanner sees dark: cover it with a white A4 sheet reaching the edges of the glass and read it again.	Rond het vel ziet de scanner iets donkers: dek het af met een wit A4-vel tot aan de glasranden en lees het opnieuw.
+out of 100	van 100
+Colours read from the sheet	Van het vel gelezen kleuren
+Compare with	Vergelijken met
+No reference	Geen referentie
+paper	papier
+Correct to match the reference	Corrigeren naar de referentie
+Correct automatically	Automatisch corrigeren
+Replace the reference	Referentie vervangen
+Keep as the reference	Als referentie bewaren
+A scanner is not a measuring instrument: the score is indicative, comparing sheets read with the same scanner is reliable. The correction applies to this printer and this paper, only for prints that go through LanUSB. Without a reference it fixes casts and colours, not brightness.	Een scanner is geen meetinstrument: de score is een indicatie, vellen vergelijken die met dezelfde scanner zijn gelezen is betrouwbaar. De correctie geldt voor deze printer en dit papier, alleen voor afdrukken via LanUSB. Zonder referentie corrigeert ze kleurzwemen en kleuren, niet de helderheid.
+Reference saved	Referentie opgeslagen
+From now on sizes are corrected in “Print photos” on this format.	Vanaf nu worden de maten gecorrigeerd in ‘Foto’s afdrukken’ op dit formaat.
 One mouse and keyboard for several PCs	Eén muis en toetsenbord voor meerdere pc’s
 The pointer moves from one PC to the next by crossing the screen edge.	De aanwijzer gaat via de schermrand van de ene pc naar de andere.
 The server needs an update for this.	De server moet hiervoor worden bijgewerkt.
@@ -2436,6 +2629,17 @@ Can be controlled	Kan worden bediend
 by	door
 Choose who is next to this PC	Kies wie er naast deze pc staat
 or who can control it	of wie hem mag bedienen
+A very large folder: the first {} photos are taken.	Een zeer grote map: de eerste {} foto’s worden genomen.
+Wrong password: try again with the one of “{}”	Verkeerd wachtwoord: probeer het opnieuw met dat van “{}”
+Password of “{}”	Wachtwoord van “{}”
+{}: the first {} pages of {} are taken.	{}: de eerste {} van {} pagina’s worden genomen.
+{}: page {} of {}…	{}: pagina {} van {}…
+{}: unreadable PDF	{}: onleesbare pdf
+{}: save it as PDF from its program and drop that.	{}: sla het in het eigen programma op als pdf en sleep dat bestand hierheen.
+Close the open window: printing then opens with what you dropped.	Sluit het open venster: daarna opent het afdrukken met wat je hebt neergezet.
+Release {} and print from here? It is attached to this PC as physical USB: for “Print photos” it must go back to the server.	{} vrijgeven en vanaf hier afdrukken? De printer is als fysieke USB met deze pc verbonden: voor ‘Foto’s afdrukken’ moet hij terug naar de server.
+Release and continue	Vrijgeven en doorgaan
+{} is in use by {}: printing starts when they release it.	{} is in gebruik door {}: het afdrukken begint na het vrijgeven.
 Send to a PC	Naar een pc verzenden
 Files, photos, texts and links: they reach the other PC at once with a notification, in Downloads → LanUSB. If it is off, it finds them when it comes back (within 7 days).	Bestanden, foto’s, teksten en links: ze komen meteen met een melding op de andere pc aan, in Downloads → LanUSB. Staat die uit, dan vindt hij ze als hij weer aangaat (binnen 7 dagen).
 Write a text or a link, or drop files here	Schrijf een tekst of link, of sleep bestanden hierheen
@@ -2483,16 +2687,21 @@ about {} MB/s: like a USB disk	ongeveer {} MB/s: als een usb-schijf
 Printing and scanning	Afdrukken en scannen
 long waits with photos	lang wachten bij foto’s
 immediate	direct
+{} is on Wi‑Fi{}: with a cable the latency drops and stays steady.	{} zit op wifi{}: met een kabel daalt de vertraging en blijft die stabiel.
 This PC is on Wi‑Fi{}: with a cable the latency drops and stays steady.	Deze pc zit op wifi{}: met een kabel daalt de vertraging en blijft ze stabiel.
 The network port runs at 100 Mbit/s: a Cat 5e cable and a gigabit switch bring it to 1000.	De netwerkpoort draait op 100 Mbit/s: een Cat 5e-kabel en een gigabit-switch brengen hem op 1000.
 The card is fast but data arrives slower: the limit may be the server (processor) or an old switch.	De kaart is snel maar de gegevens komen trager aan: de grens kan de server (processor) of een oude switch zijn.
 {} of {} packets lost: check cable and sockets, or move closer to the router.	{} van {} pakketten verloren: controleer kabel en aansluitingen, of ga dichter bij de router zitten.
 Latency varies a lot: usually crowded Wi‑Fi (try the 5 GHz band) or a network busy with other downloads.	De vertraging wisselt sterk: meestal druk wifi (probeer de 5GHz-band) of een netwerk dat bezet is door andere downloads.
 Network test	Netwerktest
+This is the server PC: the test measures the network between it and a client, and no client can run it right now.	Dit is de server-pc: de test meet het netwerk tussen deze pc en een client, en op dit moment kan geen enkele client hem uitvoeren.
+On, but to be updated for this test: {}.	Aan, maar bij te werken voor deze test: {}.
+Turn on a client with LanUSB and try again.	Zet een client met LanUSB aan en probeer het opnieuw.
 Latency	Vertraging
 From the server	Van de server
 To the server	Naar de server
 Run again	Opnieuw uitvoeren
+{} does not answer: check that it is on.	{} antwoordt niet: controleer of hij aanstaat.
 The server needs LanUSB 0.4.4 for this test.	De server heeft LanUSB 0.4.4 nodig voor deze test.
 The server does not answer.	De server antwoordt niet.
 Network cable	Netwerkkabel
@@ -2945,12 +3154,14 @@ Change server	Van server wisselen
 Connecting…	Verbinden…
 You are using a test version: {}	Je gebruikt een testversie: {}
 It is ahead of the latest official one, {}. If something is wrong you can go back.	Hij loopt voor op de laatste officiële, {}. Als er iets mis is, kun je terug.
+LanUSB {} is available	LanUSB {} is beschikbaar
+This PC has {}. The server has {} but not the package for this PC: meanwhile you can take the latest official version.	Deze pc heeft {}. De server heeft {} maar niet het pakket voor deze pc: intussen kun je de nieuwste officiële versie nemen.
+Update this PC to {}? LanUSB closes and reopens by itself: the devices in use here are released.	Deze pc bijwerken naar {}? LanUSB sluit en opent vanzelf weer: de apparaten die hier in gebruik zijn worden vrijgegeven.
 New	Nieuw
 There are new things to try	Er zijn nieuwe dingen om te proberen
 Photo booth, studio shooting, customers with a phone, labels, reprint, shared clipboard and one mouse for several PCs.	Fotohokje, studiofotografie, klanten met een telefoon, etiketten, opnieuw afdrukken, gedeeld klembord en één muis voor meerdere pc’s.
 See the tools	Hulpmiddelen bekijken
 Needs an AutoShare webcam	Heeft een AutoShare-webcam nodig
-Needs an AutoShare printer	Heeft een AutoShare-printer nodig
 The server needs version 0.4.9	De server heeft versie 0.4.9 nodig
 The server needs version 0.4.4	De server heeft versie 0.4.4 nodig
 Photos and printing	Foto’s en afdrukken
@@ -2969,12 +3180,111 @@ Files and texts, even if the PC is off right now	Bestanden en teksten, ook als d
 Control room	Regiekamer
 All the webcams together on one screen	Alle webcams samen op één scherm
 Tests and tools	Tests en hulpmiddelen
+Hours of use, prints and costs, by device and by PC	Gebruiksuren, afdrukken en kosten, per apparaat en per pc
 The server’s connection shared with the clients, and its Wi‑Fi	De verbinding van de server gedeeld met de clients, en zijn wifi
+The printer rates itself with the scanner: greys, colours and sizes, and corrects itself automatically	De printer beoordeelt zichzelf met de scanner: grijstinten, kleuren en maten, en corrigeert zich automatisch
 Speed, latency and stability to the server	Snelheid, vertraging en stabiliteit naar de server
 Buttons, sticks, rumble and drift	Knoppen, sticks, trillen en drift
 Keys, rate in Hz, faulty double clicks, bar codes	Toetsen, frequentie in Hz, foute dubbelklikken, streepjescodes
 Arduino, scales and 3D printers, with a chart of the values	Arduino, weegschalen en 3D-printers, met een grafiek van de waarden
 What you can do with the devices of	Wat je kunt doen met de apparaten van
+The server is not connected to the internet	De server is niet verbonden met internet
+{} custom length	{} op maat
+Fast	Snel
+Best quality	Beste kwaliteit
+High quality	Hoge kwaliteit
+Print photos	Foto’s afdrukken
+Mode	Modus
+Quick	Snel
+Paper and size	Papier en formaat
+Fit	Passend
+Speed	Snelheid
+Improve	Verbeteren
+Print preview	Afdrukvoorbeeld
+Drop photos, folders or PDFs here	Sleep foto’s, mappen of pdf’s hierheen
+or click to choose them, or paste with Ctrl+V	of klik om ze te kiezen, of plak met Ctrl+V
+{} roll	rol {}
+to trim	bij te snijden
+{} left	nog {}
+to suit the photo	naar de foto
+different sizes	verschillende formaten
+All: they fill the paper	Alle: vullen het papier
+No: whole photos	Nee: hele foto’s
+As the printer is set	Zoals de printer staat
+The printer decides	De printer beslist
+Other sizes	Andere formaten
+One less	Eén minder
+One more	Eén meer
+On: the photo fills the paper and what is left over is cut. Off: whole photo, with white borders.	Aan: de foto vult het papier en wat uitsteekt wordt afgesneden. Uit: hele foto, met witte randen.
+Few pixels for this size: it may look soft. A smaller size is better.	Weinig pixels voor dit formaat: het kan onscherp worden. Beter een kleiner formaat.
+low resolution	lage resolutie
+Print 1 photo	1 foto afdrukken
+Print {} photos	{} foto’s afdrukken
+Another roll is loaded right now: load the {} cm one.	Er zit nu een andere rol in: plaats die van {} cm.
+{} of paper needed: {} left on the roll.	{} papier nodig: op de rol zit nog {}.
+Uses {} of the roll, out of {}.	Gebruikt {} van de rol, van {}.
+Not enough ribbon: {} prints needed, {} left.	Te weinig lint: {} afdrukken nodig, nog {} over.
+{} prints left on the ribbon after this.	Hierna blijven er {} afdrukken op het lint over.
+They come out two at a time: one more avoids wasting half a panel.	Ze komen per twee uit: met één extra verspilt u geen half lint.
+They come out two at a time, already cut.	Ze komen per twee uit, al gesneden.
+Some have to be trimmed along the marks.	Sommige moeten langs de tekens worden bijgesneden.
+All photos	Alle foto’s
+Only this one	Alleen deze
+Length mm	Lengte mm
+Orientation	Stand
+Portrait	Staand
+Landscape	Liggend
+Driver settings	Driverinstellingen
+They apply to all the photos of this print. The printer keeps its own settings.	Ze gelden voor alle foto’s van deze afdruk. De printer houdt zijn eigen instellingen.
+Photo	Foto
+On the paper	Op het papier
+Whole	Heel
+Rotate	Draaien
+Rotate left	Linksom draaien
+Rotate right	Rechtsom draaien
+Leave this photo as it is	Deze foto laten zoals ze is
+See how it was	Bekijk hoe het was
+See on {} paper	Bekijken op papier: {}
+See on paper	Bekijken op papier
+Colour correction of this printer	Kleurcorrectie van deze printer
+Borders and frames	Randen en kaders
+Border	Rand
+Border colour	Kleur van de rand
+Frame around the photo	Kader om de foto
+Frame colour	Kleur van het kader
+Caption	Bijschrift
+e.g. date or name	bijv. datum of naam
+The file name	De bestandsnaam
+Where	Waar
+Bottom right	Rechtsonder
+Bottom centre	Middenonder
+Bottom left	Linksonder
+Below the photo, on the border	Onder de foto, op de rand
+Colour	Kleur
+Logo or signature	Logo of handtekening
+Choose a picture…	Afbeelding kiezen…
+Several photos on a sheet	Meerdere foto’s op een vel
+Test sheet and sizes	Testvel en maten
+Saved settings	Bewaarde instellingen
+Put everything back	Alles terugzetten
+“{}” saved	‘{}’ bewaard
+This printer does not have the paper “{}”: check the chosen one	Deze printer heeft het papier ‘{}’ niet: controleer het gekozen papier
+Logo too big to be remembered: it only counts now	Logo te groot om te onthouden: geldt alleen nu
+Improving the photos… {} to go	Foto’s verbeteren… nog {}
+Reading the photos… {} of {}	Foto’s lezen… {} van {}
+{}: unreadable image	{}: afbeelding onleesbaar
+pasted	geplakt
+sending stopped	verzenden gestopt
+Preparing photo {} of {}…	Foto {} van {} wordt voorbereid…
+sheet not created	vel niet gemaakt
+Photo queued for printing	Foto in de afdrukwachtrij
+{} photos queued for printing	{} foto’s in de afdrukwachtrij
+Not sent: 	Niet verzonden: 
+ ({} jobs are already queued)	 ({} taken staan al in de wachtrij)
+{} {} cm roll, {} left	{}, rol van {} cm, nog {}
+ribbon {}, {} prints	lint {}, {} afdrukken
+Format “{}” set.	Formaat ‘{}’ ingesteld.
+Ordered as “{}”: choose paper and size.	Besteld als ‘{}’: kies papier en formaat.
 100 × 150 mm (shipping)	100 × 150 mm (verzending)
 Other size…	Ander formaat…
 One at a time (label printer)	Eén voor één (labelprinter)
@@ -3108,7 +3418,6 @@ Each subfolder becomes a group	Elke submap wordt een groep
 Have not chosen yet	Hebben nog niet gekozen
 No choices yet: send the event to a studio tablet.	Nog geen keuzes: stuur het evenement naar een tablet van de studio.
 finished	klaar
-{} of {}	{} van {}
  · photos already on the tablet	 · foto’s al op de tablet
  · loading the photos, {}%	 · foto’s laden, {}%
 Studio tablets	Tablets van de studio
@@ -3135,7 +3444,7 @@ the ones shared by everyone	die voor iedereen
 The page for phones and tablets is off on this server.	De pagina voor telefoons en tablets staat uit op deze server.
 Zoom out	Uitzoomen
 Zoom in (also with the wheel)	Inzoomen (ook met het muiswiel)
-Whole picture	Hele beeld
+Fill the frame	Kader vullen
 Rotate by 90°	90° draaien
 Freeze	Beeld stilzetten
 Space	Spatie
@@ -3148,6 +3457,7 @@ Small window always on top	Klein venster altijd bovenop
 Photo of what you see	Foto van wat je ziet
 Send this framing to the virtual webcam (Zoom, Teams, OBS…): zoom, move and turn here, and viewers follow you	Stuur dit beeldkader naar de virtuele webcam (Zoom, Teams, OBS…): zoom, verschuif en draai hier, en kijkers volgen je
 Pause for viewers: the last picture stays	Pauze voor kijkers: het laatste beeld blijft staan
+Whole picture	Hele beeld
 Virtual webcam: the whole picture again	Virtuele webcam: weer het hele beeld
 the virtual webcam does not start	de virtuele webcam start niet
 On air as “LanUSB Webcam”: viewers see this framing	In de uitzending als ‘LanUSB Webcam’: kijkers zien dit beeldkader
@@ -3167,7 +3477,6 @@ From a file…	Uit een bestand…
 Arrow	Pijl
 Circle	Cirkel
 Measure	Maat
-Colour	Kleur
 Undo	Ongedaan maken
 Clear all	Alles wissen
 Measure something of known length (a ruler), then type how long it is	Meet iets met een bekende lengte (een liniaal) en typ dan hoe lang het is
@@ -3191,6 +3500,18 @@ All the server webcams together, small to stay light. Click one to open it in fu
 Columns	Kolommen
 automatic	automatisch
 No webcam available right now.	Nu geen webcam beschikbaar.
+The browser blocked the small window	De browser heeft het kleine venster geblokkeerd
+Drop here to print	Laat hier los om af te drukken
+You cannot print from here	Hiervandaan kan niet worden afgedrukt
+There are no photos or PDFs in there	Daar zitten geen foto’s of pdf’s in
+Printer not connected	Printer niet verbonden
+Disconnected	Niet verbonden
+Stopped	Gestopt
+physical USB on this PC	fysieke USB op deze pc
+physical USB on {}	fysieke USB op {}
+Paper and inks come from the PC using it: one moment…	Papier en inkt komen van de pc die hem gebruikt: een ogenblik…
+This printer does not report paper and inks.	Deze printer meldt papier en inkt niet.
+drop photos, folders or PDFs here	sleep foto’s, mappen of pdf’s hierheen
  · reconnecting…	 · opnieuw verbinden…
 Video not available: 	Video niet beschikbaar: 
 The video stopped	De video is gestopt
@@ -3223,7 +3544,6 @@ New layout…	Nieuwe indeling…
 Print again	Opnieuw afdrukken
 {}: printing	{}: wordt afgedrukt
 Removed from the server	Van de server verwijderd
-Photo	Foto
 Sheets from the feeder	Vellen uit de invoer
 Slides and film	Dia’s en film
 Archive (TIFF)	Archief (TIFF)
@@ -3255,7 +3575,6 @@ Profile name	Profielnaam
 The scanner did not say what it can do: usual resolutions.	De scanner gaf niet aan wat hij kan: gebruikelijke resoluties.
 Scanner: up to {} dpi, glass {} × {} cm.	Scanner: tot {} dpi, glas {} × {} cm.
 I cannot find the original: drag on the glass to choose the area.	Origineel niet gevonden: sleep op het glas om het gebied te kiezen.
-scan cancelled	scan geannuleerd
 Your turn: place the original on the glass.	Jouw beurt: leg het origineel op het glas.
 Queued{}…	In de wachtrij{}…
 Scanning… {} s	Scannen… {} s
@@ -3278,7 +3597,6 @@ Create PDF ({} page{})	PDF maken ({} {2|pagina|pagina’s})
 Like a copier: from the scanner to the printer	Als een kopieerapparaat: van de scanner naar de printer
 Copy…	Kopiëren…
 Clear	Wissen
-Rotate	Draaien
 PDF: page {} of {}…	PDF: pagina {} van {}…
 PDF name	Naam van de PDF
 PDF saved in Downloads: {} pages, {}	PDF opgeslagen in Downloads: {} pagina’s, {}
@@ -3297,7 +3615,6 @@ Which machine	Welke machine
 Temperatures	Temperaturen
 Position	Positie
 Progress	Voortgang
-Speed	Snelheid
 Port	Poort
 Like the RESET button of Arduino and ESP32	Zoals de RESET-knop van Arduino en ESP32
 Restart the board	Board herstarten
@@ -3342,19 +3659,24 @@ Instant photos with a white frame	Instantfoto’s met wit kader
 Gentle	Licht
 Strong	Sterk
 photo not improved	foto niet verbeterd
+Loaded roll: {} {} cm	Geplaatste rol: {} {} cm
+{} cm roll	Rol van {} cm
+ to trim	 bij te snijden
+ (glossy only)	 (alleen glanzend)
 lights	lichten
 darks	donkere tinten
 The quick brown fox jumps	Pa’s wijze lynx bezag vroom het fikse aquaduct
 ↔ must measure {} mm	↔ moet {} mm zijn
 Test sheet.png	Testvel.png
-Bottom right	Rechtsonder
-Bottom left	Linksonder
 Top right	Rechtsboven
 Top left	Linksboven
 Centre, faint	Midden, licht
-Print photos	Foto’s afdrukken
-Drop the photos here	Sleep de foto’s hierheen
+Sizes created in Windows	In Windows gemaakte formaten
+Driver sizes	Formaten van het stuurprogramma
+ (set now)	 (nu ingesteld)
+Compositions	Composities
 or click to choose them, or paste with Ctrl+V (JPEG, PNG, WebP; many at once too)	of klik om ze te kiezen, of plak met Ctrl+V (JPEG, PNG, WebP; ook veel tegelijk)
+Composition	Compositie
 Layout	Indeling
 High, 300 dots per inch	Hoog, 300 punten per inch
 Maximum, 600: texts, drawings, small prints	Maximaal, 600: teksten, tekeningen, kleine afdrukken
@@ -3362,9 +3684,6 @@ Improve the photos	Foto’s verbeteren
 On by itself for photos sent from phones. The original stays as it is.	Vanzelf aan voor foto’s die met telefoons zijn gestuurd. Het origineel blijft zoals het is.
 Light, colours, contrast and grain, photo by photo. The original stays as it is.	Licht, kleuren, contrast en korrel, foto voor foto. Het origineel blijft zoals het is.
 The colour profile of each photo (Adobe RGB, Display P3…) is honoured and the sheets are sent in sRGB: the printer driver does the rest.	Het kleurprofiel van elke foto (Adobe RGB, Display P3…) wordt gerespecteerd en de vellen gaan in sRGB: het printerstuurprogramma doet de rest.
-Logo or signature	Logo of handtekening
-Choose a picture…	Afbeelding kiezen…
-Where	Waar
 Best a PNG with a transparent background. It stays saved on this PC for the next prints.	Liefst een PNG met transparante achtergrond. Hij blijft op deze pc bewaard voor de volgende afdrukken.
 Printer test and sizes	Printertest en maten
 A sheet with colours, greys, rulers and numbered edges, on the paper chosen above: it shows at once a dirty head, shifted colours and how much is cut off.	Een vel met kleuren, grijzen, linialen en genummerde randen, op het hierboven gekozen papier: je ziet meteen een vuile kop, verschoven kleuren en hoeveel er wordt afgesneden.
@@ -3374,11 +3693,9 @@ Sheet preview	Voorbeeld van het vel
 Here you see the sheet as it comes out of the printer	Hier zie je het vel zoals het uit de printer komt
 Previous sheet	Vorig vel
 Next sheet	Volgend vel
-See how it was	Bekijk hoe het was
 Drag the photo inside its frame to move it, use the wheel to zoom it.	Sleep de foto binnen het kader om hem te verplaatsen, gebruik het wiel om te zoomen.
 Copies of each sheet	Kopieën van elk vel
 Save the sheets	Vellen opslaan
- (set now)	 (nu ingesteld)
 In the frame	In het kader
 Photos per strip	Foto’s per strook
 Sheets per side	Vellen per zijde
@@ -3389,8 +3706,6 @@ Large 88 × 107 mm	Groot 88 × 107 mm
 Small 54 × 86 mm	Klein 54 × 86 mm
 White border mm	Witte rand mm
 Space between photos mm	Ruimte tussen foto’s mm
-Caption	Bijschrift
-e.g. date or name	bijv. datum of naam
 Fill the sheet with the same photo	Het vel met dezelfde foto vullen
 Turn the photos to fill better	Foto’s draaien om beter te vullen
 Write the file name instead of the caption	De bestandsnaam in plaats van het bijschrift schrijven
@@ -3403,59 +3718,56 @@ Sheet {} of {}	Vel {} van {}
 The chosen size does not fit on this paper.	Het gekozen formaat past niet op dit papier.
 Improve this one too	Deze ook verbeteren
 Leave this one as it is	Deze zo laten
-Improving the photos… {} to go	Foto’s verbeteren… nog {}
+The printer cuts {} cm wide: trim the sides along the marks.	De printer snijdt {} cm breed: snijd de zijkanten bij langs de tekens.
+Ribbon {}: two photos at a time, already cut. There are {}: one more avoids wasting half a ribbon panel.	Lint {}: twee foto’s tegelijk, al gesneden. Het zijn er {}: met één erbij gaat er geen half lintpaneel verloren.
+Ribbon {}: two photos at a time, already cut.	Lint {}: twee foto’s tegelijk, al gesneden.
+Blacks and colours as this paper can print them ({}). The real sheet also depends on the light.	Zwart en kleuren zoals dit papier ze kan weergeven ({}). Het echte vel hangt ook van het licht af.
 Print it, then measure the horizontal ruler and write the number on the left.	Druk het af, meet de horizontale liniaal en schrijf het getal links.
 Right size: no correction.	Juiste maat: geen correctie.
 The printer prints at {}%: ID photos and exact sizes are corrected from now on.	De printer drukt af op {}%: pasfoto’s en exacte maten worden vanaf nu gecorrigeerd.
 On this paper the ruler is {} mm: check the measure and the chosen paper.	Op dit papier is de liniaal {} mm: controleer de maat en het gekozen papier.
-One less	Eén minder
-One more	Eén meer
-Reading the photos… {} of {}	Foto’s lezen… {} van {}
-{}: unreadable image	{}: afbeelding onleesbaar
 TIFF files are printed as they are, one per sheet.	TIFF-bestanden worden afgedrukt zoals ze zijn, één per vel.
 Remove this format	Dit formaat verwijderen
 Save the current layout, paper and options with a name	De huidige indeling, het papier en de opties onder een naam opslaan
 Save format	Formaat opslaan
-This printer does not have the paper “{}”: check the chosen one	Deze printer heeft het papier ‘{}’ niet: controleer het gekozen papier
 Name, e.g. ID photos DNP	Naam, bijv. Pasfoto’s DNP
-Logo too big to be remembered: it only counts now	Logo te groot om te onthouden: geldt alleen nu
-Format “{}” set.	Formaat ‘{}’ ingesteld.
 Ordered as “{}”: choose paper and layout. If you save them with “Save format” under this name, next time they are set by themselves.	Besteld als ‘{}’: kies papier en indeling. Sla je ze met ‘Formaat opslaan’ onder deze naam op, dan worden ze de volgende keer vanzelf ingesteld.
-pasted	geplakt
-sheet not created	vel niet gemaakt
 calendar	kalender
 Sheet {} of {}…	Vel {} van {}…
 Sheets saved in the Downloads folder	Vellen opgeslagen in de map Downloads
+Sending {} photos…	{} foto’s worden verzonden…
 Sending sheet {} of {}…	Vel {} van {} verzenden…
-sending stopped	verzenden gestopt
-Photo queued for printing	Foto in de afdrukwachtrij
 {} sheets queued for printing	{} vellen in de afdrukwachtrij
-Not sent: 	Niet verzonden: 
  (the first {} sheets are already queued)	 (de eerste {} vellen staan al in de wachtrij)
 Glossy	Glanzend
 Satin	Zijdeglans
 Matte	Mat
-{} custom length	{} op maat
 Maintenance tank: {}% free	Onderhoudstank: {}% vrij
 Tank free	Tank vrij
+Roll put back at {}. If it is new, set the paper type and metres in the Epson Maintenance Tool, “Paper Settings”: the printer cannot tell by itself and keeps the previous count.	Rol teruggeplaatst om {}. Is hij nieuw, stel dan papiersoort en meters in het Epson-onderhoudsprogramma in, “Papierinstellingen”: de printer merkt het niet zelf en telt door met de oude waarde.
 Ribbon {}	Lint {}
 Ribbon	Lint
 for {} prints	voor {} afdrukken
+or {} of {}	of {} van {}
 print left	afdruk over
 prints left	afdrukken over
 about {} photos {}	ongeveer {} foto’s {}
+New roll?	Nieuwe rol?
 Paper, inks and formats	Papier, inkten en formaten
 read just now	zojuist gelezen
 read {} minutes ago	{} minuten geleden gelezen
 read on {}	gelezen op {}
-Stopped	Gestopt
 Inks	Inkten
 and maintenance tank	en onderhoudstank
 Loaded paper	Geladen papier
 left on the roll	over op de rol
 already made	al gemaakt
+if you print {}	als je {} afdrukt
 with a new ribbon	met een nieuw lint
 The count is for the ribbon, not the paper: the loaded paper may be a different size.	De telling is van het lint, niet van het papier: het geladen papier kan een ander formaat hebben.
+“Print photos” sends the {} two at a time and the printer cuts them.	“Foto’s afdrukken” stuurt de {} per twee en de printer snijdt ze.
+A small window that stays above the others	Een klein venster dat boven de andere blijft
+Keep in view	In beeld houden
 trimmed	bijgesneden
 any length	vrije lengte
 Sizes ready with this roll	Formaten klaar met deze rol
@@ -3604,6 +3916,63 @@ Restart {}? It is like unplugging the cable and plugging it back in: it stops fo
 {}: restarting…	{}: herstarten…
 {}: restarted	{}: herstart
 {}: restarted, but the server does not see it yet	{}: herstart, maar de server ziet het nog niet
+Photo printer	Fotoprinter
+Multifunction printer	Multifunctionele printer
+Large format and plotter	Grootformaat en plotter
+Label printer	Labelprinter
+Receipt printer	Bonprinter
+Card printer	Kaartprinter
+Workshop	Werkplaats
+3D printer	3D-printer
+Laser engraver	Lasergraveerder
+CNC mill	CNC-frees
+Serial port, Arduino	Seriële poort, Arduino
+Document scanner	Documentscanner
+Film scanner	Filmscanner
+Overhead scanner	Bovenscanner
+Barcode reader	Barcodelezer
+Photo and video	Foto en video
+Mirrorless camera	Systeemcamera
+Action camera	Actioncamera
+Capture card	Capturekaart
+Video conference bar	Videoconferentiebalk
+PTZ camera	PTZ-camera
+USB microscope	USB-microscoop
+Medical or dental camera	Medische of dentale camera
+Disks and storage	Schijven en opslag
+USB stick	USB-stick
+Portable SSD	Draagbare SSD
+External disk	Externe schijf
+SD card reader	SD-kaartlezer
+CD, DVD or Blu‑ray drive	Cd-, dvd- of blu‑raystation
+Sound	Geluid
+Microphone	Microfoon
+Speakers	Luidsprekers
+Audio interface	Geluidskaart
+Mixer	Mengpaneel
+MIDI keyboard or instrument	MIDI-keyboard of -instrument
+Mice, keyboards and gaming	Muizen, toetsenborden en games
+Mouse	Muis
+Drawing tablet	Tekentablet
+Macro keypad	Macrotoetsenbord
+Presentation remote	Presentatie-afstandsbediening
+Game controller	Gamecontroller
+Wheel, pedals or joystick	Stuur, pedalen of joystick
+VR headset	VR-bril
+Network and radio	Netwerk en radio
+Wired network adapter	Bekabelde netwerkadapter
+4G or 5G modem	4G- of 5G-modem
+Zigbee, Z‑Wave or SDR radio	Zigbee-, Z‑Wave- of SDR-radio
+Security	Beveiliging
+Fingerprint reader	Vingerafdruklezer
+Security key (FIDO)	Beveiligingssleutel (FIDO)
+Other	Overig
+Phone or tablet	Telefoon of tablet
+Colour calibrator	Kleurkalibrator
+Docking station	Dockingstation
+USB hub	USB-hub
+Detected	Herkend
+Other device	Ander apparaat
 left\=sinistro	links
 left\=a sinistra	links
 right\=destro	rechts

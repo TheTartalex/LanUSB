@@ -34,11 +34,23 @@ pub struct PrintSettings {
     pub fit: Option<FitMode>,
     /// Opzioni specifiche del driver (es. finitura opaca, taglio 2×6).
     pub options: BTreeMap<String, String>,
+    /// Codice del tipo di carta montata, per i formati a misura (lo mette il
+    /// server se lo sa).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub media_type: Option<u32>,
+    /// Copie come pagine dello stesso lavoro: le DNP con il nastro doppio ne
+    /// fanno due per volta e le tagliano (Windows).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub pages: bool,
+    /// Correzione dei colori della stampante: `None` = come nelle impostazioni
+    /// del dispositivo.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub color_fix: Option<bool>,
 }
 
 impl Default for PrintSettings {
     fn default() -> Self {
-        Self { copies: 1, preset: None, media: None, fit: None, options: BTreeMap::new() }
+        Self { copies: 1, preset: None, media: None, fit: None, options: BTreeMap::new(), media_type: None, pages: false, color_fix: None }
     }
 }
 
@@ -59,6 +71,9 @@ impl PrintSettings {
         if self.fit.is_some() {
             out.fit = self.fit;
         }
+        out.media_type = self.media_type.or(out.media_type);
+        out.pages |= self.pages;
+        out.color_fix = self.color_fix.or(out.color_fix);
         out.options.extend(self.options.clone());
         Ok(out)
     }
@@ -88,6 +103,32 @@ pub struct PrintCaps {
     pub papers: Vec<Paper>,
     /// Formato impostato adesso sulla stampante.
     pub default: Option<String>,
+    /// Tipi di carta del driver («Lucida», «Satinata»…).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub types: Vec<MediaType>,
+    /// Misure a scelta, se il driver le accetta (mm): larghezza e altezza
+    /// minime, poi massime.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub limits: Option<[f64; 4]>,
+    /// Formati a misura («mm:102x152») accettati in [`PrintSettings::media`].
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub custom: bool,
+    /// Formati creati dall'utente in Windows che il driver non elenca.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub forms: Vec<Paper>,
+    /// Tutte le altre voci del driver: qualità, colore, finitura, taglio…
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub options: Vec<super::driver::DriverOption>,
+    /// Epson SureLab e simili: carta in rotolo.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub roll: bool,
+}
+
+/// Tipo di carta del driver, con il codice da rimandargli.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MediaType {
+    pub id: u32,
+    pub name: String,
 }
 
 pub trait PrintSink: Send + Sync {
@@ -128,7 +169,7 @@ pub struct CupsSink;
 pub fn lp_args(queue: &str, file: &Path, title: &str, s: &PrintSettings) -> Vec<String> {
     let mut a = vec!["-d".into(), queue.into(), "-n".into(), s.copies.to_string(), "-t".into(), title.into()];
     if let Some(m) = &s.media {
-        a.extend(["-o".into(), format!("media={m}")]);
+        a.extend(["-o".into(), format!("media={}", super::winprint::cups_name(m).unwrap_or_else(|| m.clone()))]);
     }
     if let Some(f) = s.fit {
         let v = match f {
@@ -222,7 +263,7 @@ impl PrintSink for CupsSink {
     }
 
     fn capabilities(&self, queue: &str) -> Result<PrintCaps> {
-        run("lpoptions", &["-p", queue, "-l"]).map(|o| parse_lpoptions(&o))
+        run("lpoptions", &["-p", queue, "-l"]).map(|o| PrintCaps { options: super::driver::from_lpoptions(&o), ..parse_lpoptions(&o) })
     }
 
     fn submit(&self, queue: &str, file: &Path, title: &str, s: &PrintSettings) -> Result<String> {
@@ -264,6 +305,7 @@ try {
     $turn = @{ 2 = 'RotateNoneFlipX'; 3 = 'Rotate180FlipNone'; 4 = 'Rotate180FlipX'; 5 = 'Rotate90FlipX'; 6 = 'Rotate90FlipNone'; 7 = 'Rotate270FlipX'; 8 = 'Rotate270FlipNone' }[[int][BitConverter]::ToUInt16($img.GetPropertyItem(274).Value, 0)]
     if ($turn) { $img.RotateFlip([System.Drawing.RotateFlipType]$turn) }
   }
+  $each = [Math]::Max(1, [int]$env:LANUSB_EACH)
   $st = @{ page = 0; pages = 1 }
   $dim = [System.Drawing.Imaging.FrameDimension]::Page
   if ($img.FrameDimensionsList -contains $dim.Guid) { $st.pages = $img.GetFrameCount($dim) }
@@ -282,7 +324,7 @@ try {
   $fill = $env:LANUSB_FIT -ne 'fit'
   $doc.add_QueryPageSettings({
     param($sender, $e)
-    if ($st.pages -gt 1) { [void]$img.SelectActiveFrame($dim, $st.page) }
+    if ($st.pages -gt 1) { [void]$img.SelectActiveFrame($dim, [Math]::Floor($st.page / $each)) }
     $paper = $e.PageSettings.PaperSize
     $e.PageSettings.Landscape = (($img.Width -gt $img.Height) -ne ($paper.Width -gt $paper.Height))
   })
@@ -312,7 +354,7 @@ try {
     $e.Graphics.DrawImage($src, $pt, (New-Object System.Drawing.RectangleF 0, 0, $src.Width, $src.Height), [System.Drawing.GraphicsUnit]::Pixel, $at)
     if (-not [object]::ReferenceEquals($src, $img)) { $src.Dispose() }
     $st.page++
-    $e.HasMorePages = $st.page -lt $st.pages
+    $e.HasMorePages = $st.page -lt $st.pages * $each
   })
   $doc.Print()
 } finally { $img.Dispose() }
@@ -365,7 +407,23 @@ impl PrintSink for WindowsPrintSink {
     }
 
     fn capabilities(&self, queue: &str) -> Result<PrintCaps> {
-        powershell_env(WINDOWS_PAPERS_SCRIPT, &[("LANUSB_QUEUE", queue.to_string())], 40).map(|o| parse_windows_papers(&o))
+        powershell_env(WINDOWS_PAPERS_SCRIPT, &[("LANUSB_QUEUE", queue.to_string())], 40).map(|o| {
+            #[cfg_attr(not(windows), allow(unused_mut))]
+            let mut c = parse_windows_papers(&o);
+            #[cfg(windows)]
+            {
+                let forms;
+                (c.types, c.limits, forms) = super::winprint::extras(queue);
+                c.custom = true;
+                c.options = super::winprint::options(queue);
+                for f in forms {
+                    if !c.papers.iter().any(|p| p.name == f.name) && c.limits.is_none_or(|l| f.w_mm >= l[0] && f.h_mm >= l[1] && f.w_mm <= l[2] && f.h_mm <= l[3]) {
+                        c.forms.push(f);
+                    }
+                }
+            }
+            c
+        })
     }
 
     fn submit(&self, queue: &str, file: &Path, title: &str, s: &PrintSettings) -> Result<String> {
@@ -376,8 +434,21 @@ impl PrintSink for WindowsPrintSink {
                 stderr: crate::tr!("su un server Windows AutoShare stampa immagini (JPEG, PNG, TIFF, BMP); per PDF e documenti si usa la stampante condivisa dal programma", "on a Windows server AutoShare prints images (JPEG, PNG, TIFF, BMP); for PDFs and documents use the printer shared by the program").into(),
             });
         }
-        if !s.options.is_empty() {
-            tracing::info!("stampa su Windows: opzioni del driver {:?} non applicabili da qui, valgono quelle predefinite della stampante", s.options);
+        // Formati a misura e voci del driver scelte da chi stampa: qui si
+        // scrivono nelle impostazioni del lavoro, .NET non lo permette.
+        #[cfg(windows)]
+        if let Some(size) = super::winprint::size_for(queue, s) {
+            // In un altro thread: un driver bloccato non ferma la coda.
+            let (q, f, t, s) = (queue.to_string(), file.to_path_buf(), title.to_string(), s.clone());
+            let (tx, rx) = std::sync::mpsc::channel();
+            std::thread::spawn(move || tx.send(super::winprint::print(&q, &f, &t, size, &s)));
+            let r = rx.recv_timeout(std::time::Duration::from_secs(WINDOWS_SUBMIT_LIMIT_SECS));
+            let why = match r {
+                Ok(Ok(())) => return Ok(title.to_string()),
+                Ok(Err(e)) => e,
+                Err(_) => crate::tr!("il driver della stampante non risponde", "the printer driver does not answer").into(),
+            };
+            return Err(BackendError::Failed { cmd: crate::tr!("stampa AutoShare", "AutoShare print").into(), code: None, stderr: why });
         }
         powershell_env(
             WINDOWS_PRINT_SCRIPT,
@@ -385,7 +456,8 @@ impl PrintSink for WindowsPrintSink {
                 ("LANUSB_FILE", file.to_string_lossy().into_owned()),
                 ("LANUSB_QUEUE", queue.to_string()),
                 ("LANUSB_TITLE", title.to_string()),
-                ("LANUSB_COPIES", s.copies.to_string()),
+                ("LANUSB_COPIES", if s.pages { 1 } else { s.copies }.to_string()),
+                ("LANUSB_EACH", if s.pages { s.copies } else { 1 }.to_string()),
                 ("LANUSB_MEDIA", s.media.clone().unwrap_or_default()),
                 ("LANUSB_FIT", match s.fit { Some(FitMode::Fit) => "fit".into(), _ => "fill".into() }),
             ],
@@ -450,7 +522,7 @@ impl PrintSink for MockSink {
     }
 
     fn capabilities(&self, _queue: &str) -> Result<PrintCaps> {
-        Ok(parse_windows_papers("P|10x15 cm (4x6)|400|600\nP|15x20 cm (6x8)|600|800\nP|13x18 cm (5x7)|500|700\nP|A4|827|1169\nD|15x20 cm (6x8)"))
+        Ok(PrintCaps { custom: true, ..parse_windows_papers("P|10x15 cm (4x6)|400|600\nP|15x20 cm (6x8)|600|800\nP|13x18 cm (5x7)|500|700\nP|A4|827|1169\nD|15x20 cm (6x8)") })
     }
 
     fn submit(&self, queue: &str, file: &Path, title: &str, s: &PrintSettings) -> Result<String> {

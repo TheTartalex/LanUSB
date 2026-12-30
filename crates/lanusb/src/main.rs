@@ -1227,15 +1227,31 @@ async fn ctrl_c() {
 /// Il programma gira in un thread con una pila ampia: su Windows quella
 /// del thread server è di 1 MB e i comandi più ricchi la superano.
 pub fn main() -> anyhow::Result<()> {
+    lanusb_core::bundled::init();
     lanusb::language::init();
     lanusb::usersession::run_if_asked();
     lanusb::apradio::run_if_asked();
     const STACK: usize = 16 << 20;
-    std::thread::Builder::new()
+    let work = std::thread::Builder::new()
         .name("lanusb-main".into())
         .stack_size(STACK)
-        .spawn(|| tokio::runtime::Builder::new_multi_thread().enable_all().thread_stack_size(8 << 20).build()?.block_on(run()))?
-        .join()
+        .spawn(|| tokio::runtime::Builder::new_multi_thread().enable_all().thread_stack_size(8 << 20).build()?.block_on(run()))?;
+    // Mac, agente: l'icona nella barra dei menu vuole questo thread. Finito
+    // il lavoro si esce comunque, da un terzo thread che lo aspetta.
+    #[cfg(target_os = "macos")]
+    let work = {
+        while std::env::args().nth(1).as_deref() == Some("agent") && !work.is_finished() {
+            if lanusb::tray::mac::wanted() {
+                std::thread::spawn(move || std::process::exit(i32::from(!matches!(work.join(), Ok(Ok(()))))));
+                lanusb::tray::mac::run();
+                // Non si arriva qui: l'icona resta finché il programma vive.
+                return Ok(());
+            }
+            std::thread::sleep(std::time::Duration::from_millis(200));
+        }
+        work
+    };
+    work.join()
         .unwrap_or_else(|_| Err(anyhow::anyhow!("errore interno")))
         .inspect_err(|e| lanusb::logfile::line("ERROR", &format!("uscita con errore: {e:#}")))
 }
@@ -1389,7 +1405,7 @@ async fn run() -> anyhow::Result<()> {
             } else {
                 tokio::select! {
                     _ = connector.maintain(std::future::pending::<()>()) => {}
-                    _ = lanusb::updater::follow_servers(default_data_dir(), std::future::pending::<()>()) => {}
+                    _ = lanusb::follow::run(default_data_dir(), std::future::pending::<()>()) => {}
                     _ = ctrl_c() => {}
                 }
             }
@@ -1560,7 +1576,7 @@ async fn run() -> anyhow::Result<()> {
                 let (k, v) = o.split_once('=').with_context(|| lanusb_core::tr!(format!("opzione «{o}»: serve CHIAVE=VALORE"), format!("option “{o}”: KEY=VALUE needed")))?;
                 opts.insert(k.trim().to_string(), v.trim().to_string());
             }
-            let settings = PrintSettings { copies, preset, media, fit: Some(if fit { FitMode::Fit } else { FitMode::Fill }), options: opts };
+            let settings = PrintSettings { copies, preset, media, fit: Some(if fit { FitMode::Fit } else { FitMode::Fill }), options: opts, ..Default::default() };
             let api = lanusb::net::Connector::system().connect(server.as_deref()).await?;
             let devs = api.devices().await?;
             let d = client::find_device(&devs, &device)?.clone();
@@ -2644,7 +2660,7 @@ async fn run_agent() -> anyhow::Result<()> {
     let (serve, work) = if cfg.role.is_some() { (cfg.starts_server(), cfg.starts_client()) } else { (false, true) };
     let name = client::default_client_name();
     let platform = Platform::current();
-    // Icona nell'area di notifica (Windows): apre la finestra di LanUSB.
+    // Icona vicino all'orologio (Mac: in alto): apre la finestra di LanUSB.
     if serve || work {
         let launcher = exe.with_file_name(if cfg!(windows) { "lanusbw.exe" } else { "lanusb" });
         let (rt, me) = (tokio::runtime::Handle::current(), name.clone());
@@ -2698,10 +2714,13 @@ async fn run_agent() -> anyhow::Result<()> {
     // completata, originale da posizionare) da ogni principale abbinato.
     if work {
         tokio::spawn(watch_events());
+        tokio::spawn(lanusb::follow::tell_offers(default_data_dir()));
     }
     // «Invia a un PC»: file e messaggi per questo PC, da tutti i server.
     if serve || work {
         tokio::spawn(lanusb::post::run(name.clone(), serve));
+        // Nessuno a nessun PC: le stampanti si interrogano di rado.
+        tokio::spawn(lanusb::presence::run(name.clone(), serve));
         // Appunti condivisi, se accesi su questo PC. Il server può essere
         // stato avviato a mano: si prova comunque anche qui.
         tokio::spawn(lanusb::clip::run(true));
@@ -2761,9 +2780,13 @@ async fn run_agent() -> anyhow::Result<()> {
             // finestra non si è potuta mostrare).
             let mut asked: HashMap<String, std::time::Instant> = HashMap::new();
             loop {
-                if let Ok(api) = ApiClient::new("127.0.0.1") {
-                    if let Ok(list) = api.clients().await {
-                        for c in list.into_iter().filter(|c| c.status == lanusb_core::identity::ClientStatus::Pending) {
+                let Ok(api) = ApiClient::new("127.0.0.1") else { return };
+                // Una richiesta sola, che risponde quando qualcuno chiede.
+                let mut idle = false;
+                if let Ok((clients, phones)) = api.agent_pending(55).await {
+                    idle = clients.is_empty() && phones.is_empty();
+                    {
+                        for c in clients {
                             if asked.get(&c.id).is_some_and(|t| t.elapsed() < Duration::from_secs(60)) {
                                 continue;
                             }
@@ -2788,8 +2811,8 @@ async fn run_agent() -> anyhow::Result<()> {
                         }
                     }
                     // Telefoni e tablet della pagina web.
-                    if let Ok(list) = api.phones().await {
-                        for p in list.into_iter().filter(|p| p["status"] == "pending") {
+                    {
+                        for p in phones {
                             let id = p["id"].as_str().unwrap_or_default().to_string();
                             let key = format!("m:{id}");
                             if id.is_empty() || asked.get(&key).is_some_and(|t| t.elapsed() < Duration::from_secs(60)) {
@@ -2814,7 +2837,9 @@ async fn run_agent() -> anyhow::Result<()> {
                         }
                     }
                 }
-                tokio::time::sleep(Duration::from_secs(5)).await;
+                if !idle {
+                    tokio::time::sleep(Duration::from_secs(5)).await;
+                }
             }
         });
     }
@@ -2868,10 +2893,13 @@ async fn run_agent() -> anyhow::Result<()> {
             }
         }
         tokio::select! {
-            _ = tokio::time::sleep(Duration::from_secs(60)) => {}
-            // Impostazioni cambiate: subito, non al prossimo giro.
+            _ = tokio::time::sleep(Duration::from_secs(if serve { 300 } else { 600 })) => {}
+            // Programmi cambiati sul server: lo dice lui.
+            _ = APPS.notified() => {}
+            // Impostazioni cambiate o LanUSB aggiornato: subito, non al
+            // prossimo giro.
             _ = async {
-                while lanusb::config::InstallConfig::load() == cfg {
+                while lanusb::config::InstallConfig::load() == cfg && stamp(&exe) == started {
                     tokio::time::sleep(Duration::from_secs(3)).await;
                 }
             } => {}
@@ -2879,6 +2907,9 @@ async fn run_agent() -> anyhow::Result<()> {
         }
     }
 }
+
+/// Un server ha cambiato i programmi che offre, o i dispositivi collegati.
+static APPS: tokio::sync::Notify = tokio::sync::Notify::const_new();
 
 /// Segue gli avvenimenti dei server abbinati e mostra le notifiche
 /// che riguardano questo client.
@@ -2906,11 +2937,16 @@ async fn watch_events() {
                         loop {
                             // La prima volta solo il punto di partenza: niente
                             // notifiche per quello che è successo prima.
-                            let wait = if since.is_some() { 25 } else { 0 };
+                            let wait = if since.is_some() { 55 } else { 0 };
                             match api.events(since.unwrap_or(u64::MAX), wait).await {
                                 Ok(page) => {
                                     // La lingua può essere cambiata nella finestra.
                                     lanusb::language::refresh();
+                                    use lanusb::events::EventKind as K;
+                                    // Alla prima lettura (server riavviato o ritrovato) si guarda comunque.
+                                    if since.is_none() || page.events.iter().any(|e| matches!(e.kind, K::AppsChanged | K::Plugged | K::Unplugged)) {
+                                        APPS.notify_one();
+                                    }
                                     if since.is_some() {
                                         for e in &page.events {
                                             if let lanusb::events::EventKind::LogRequest { pack } = &e.kind {
@@ -2922,6 +2958,13 @@ async fn watch_events() {
                                                         Err(e) => tracing::warn!("log non mandati al server: {e:#}"),
                                                     }
                                                 });
+                                            }
+                                            if let lanusb::events::EventKind::NetTest { client: to, run } = &e.kind {
+                                                // «Mio» lo dice il server, dal nome con cui è abbinato questo PC.
+                                                if e.mine {
+                                                    let (api, id, to) = (api.clone(), run.clone(), to.clone());
+                                                    tokio::spawn(async move { lanusb::nettest::run_here(&api, &id, &to).await });
+                                                }
                                             }
                                             lanusb::tellfree::seen(e, &api, &host);
                                             if let Some(n) = lanusb::events::notification(e, &host) {

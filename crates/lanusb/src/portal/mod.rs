@@ -279,6 +279,11 @@ impl Portal {
         lock(&self.phones).iter().filter(|r| r.status == Status::Approved && r.expires.is_none_or(|e| e > t)).map(|r| Self::mail_name(&r.name)).collect()
     }
 
+    /// Telefoni che aspettano un sì.
+    pub fn waiting(&self) -> Vec<PhoneView> {
+        self.list().into_iter().filter(|p| p.status == Status::Pending).collect()
+    }
+
     /// Nuova richiesta di accesso: dà il valore del cookie.
     pub fn pair(&self, name: &str, agent: &str, ip: IpAddr) -> Result<(PhoneView, String), String> {
         let name: String = name.trim().chars().filter(|c| !c.is_control()).take(40).collect();
@@ -498,6 +503,7 @@ impl Portal {
                     functions: Vec::new(),
                     special: None,
                     usage: Default::default(),
+                    device_type: None,
                     image: None,
                     group: None,
                     note: None,
@@ -692,6 +698,7 @@ async fn pair(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInfo<Socke
     let agent = headers.get(axum::http::header::USER_AGENT).and_then(|v| v.to_str().ok()).unwrap_or("");
     match s.portal().pair(&b.name, &short_agent(agent), addr.ip()) {
         Ok((view, cookie)) => {
+            s.someone_asks();
             let set = format!("{COOKIE}={cookie}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000");
             ([(axum::http::header::SET_COOKIE, set)], Json(view)).into_response()
         }

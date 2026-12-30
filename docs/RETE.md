@@ -108,7 +108,7 @@ controllo di sempre: un collegamento USB/IP che non è del titolare viene
 staccato.
 
 Un server aggiornato e un client ancora vecchia: il client si
-allinea da sola entro un minuto; nel frattempo non può collegare in USB
+allinea da solo in pochi secondi; nel frattempo non può collegare in USB
 fisico. Un server vecchio (che non offre il tunnel) e un client
 nuova: si usa il collegamento diretto di prima.
 

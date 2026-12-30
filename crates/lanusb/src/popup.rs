@@ -46,7 +46,7 @@ pub fn show(title: &str, text: &str, yes: &str, no: Option<&str>) -> Option<bool
 }
 
 #[cfg(windows)]
-mod win {
+pub(crate) mod win {
     use super::{parts, Part};
     use std::ptr::{null, null_mut};
     use windows_sys::Win32::Foundation::*;
@@ -63,26 +63,26 @@ mod win {
     const WIDTH: i32 = 430;
     const PAD: i32 = 24;
 
-    fn w(s: &str) -> Vec<u16> {
+    pub fn w(s: &str) -> Vec<u16> {
         s.encode_utf16().chain([0]).collect()
     }
 
-    const fn rgb(c: u32) -> COLORREF {
+    pub const fn rgb(c: u32) -> COLORREF {
         (c >> 16 & 0xFF) | (c & 0xFF00) | ((c & 0xFF) << 16)
     }
 
-    struct Theme {
-        panel: u32,
-        line: u32,
-        text: u32,
-        muted: u32,
-        soft: u32,
-        accent: u32,
-        on_accent: u32,
-        code: u32,
+    pub struct Theme {
+        pub panel: u32,
+        pub line: u32,
+        pub text: u32,
+        pub muted: u32,
+        pub soft: u32,
+        pub accent: u32,
+        pub on_accent: u32,
+        pub code: u32,
     }
 
-    fn theme() -> Theme {
+    pub fn theme() -> Theme {
         let (key, name) = (w(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"), w("AppsUseLightTheme"));
         let (mut v, mut n) = (1u32, 4u32);
         // SAFETY: legge un DWORD in una variabile di 4 byte.
@@ -122,15 +122,19 @@ mod win {
         }
     }
 
+    /// `a` sfumato verso `b`.
+    pub fn mix(a: u32, b: u32, t: f32) -> u32 {
+        [16u32, 8, 0].iter().fold(0, |acc, s| acc | (((a >> s & 0xFF) as f32 * (1.0 - t) + (b >> s & 0xFF) as f32 * t).round() as u32) << s)
+    }
+
     /// Rettangolo con gli angoli tondi e il bordo sfumato, senza GDI+.
-    unsafe fn round(dc: HDC, r: RECT, radius: i32, fill: u32, border: u32, behind: u32) {
+    pub unsafe fn round(dc: HDC, r: RECT, radius: i32, fill: u32, border: u32, behind: u32) {
         let (bw, bh) = (r.right - r.left, r.bottom - r.top);
         if bw <= 0 || bh <= 0 {
             return;
         }
         let mut px = vec![0u32; (bw * bh) as usize];
         let (fw, fh, rad) = (bw as f32 / 2.0, bh as f32 / 2.0, radius as f32);
-        let mix = |a: u32, b: u32, t: f32| [16u32, 8, 0].iter().fold(0, |acc, s| acc | (((a >> s & 0xFF) as f32 * (1.0 - t) + (b >> s & 0xFF) as f32 * t).round() as u32) << s);
         for y in 0..bh {
             for x in 0..bw {
                 let dx = ((x as f32 + 0.5 - fw).abs() - (fw - rad)).max(0.0);
@@ -147,7 +151,7 @@ mod win {
         SetDIBitsToDevice(dc, r.left, r.top, bw as u32, bh as u32, 0, 0, 0, bh as u32, px.as_ptr().cast(), &bi, DIB_RGB_COLORS);
     }
 
-    unsafe fn write(dc: HDC, s: &[u16], mut r: RECT, font: HFONT, color: u32, flags: u32) {
+    pub unsafe fn write(dc: HDC, s: &[u16], mut r: RECT, font: HFONT, color: u32, flags: u32) {
         let was = SelectObject(dc, font);
         SetBkMode(dc, TRANSPARENT as i32);
         SetTextColor(dc, rgb(color));

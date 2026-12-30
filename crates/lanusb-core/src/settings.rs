@@ -21,6 +21,9 @@ pub struct DeviceSettings {
     pub mode: Mode,
     /// Tipo scelto dall'utente, se diverso da quello riconosciuto.
     pub kind_override: Option<DeviceKind>,
+    /// Tipo preciso, tra quelli di [`crate::types`] (dalla 0.4.28).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub device_type: Option<String>,
     pub policy: HandoffPolicy,
     /// AutoShare per stampanti: nome della coda di stampa sul server.
     pub printer_queue: Option<String>,
@@ -87,6 +90,10 @@ pub struct DeviceSettings {
     /// (stampanti e scanner).
     #[serde(default, skip_serializing_if = "AlertsTo::is_default")]
     pub alerts: AlertsTo,
+    /// Applica a ogni stampa di LanUSB la correzione trovata con il foglio dei
+    /// colori (stampanti).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub color_fix: bool,
     /// Versione delle regole predefinite con cui è stato salvato (0 = prima
     /// della 0.4.3), per aggiornare solo i valori mai scelti a mano.
     #[serde(default)]
@@ -147,6 +154,7 @@ impl DeviceSettings {
             display_name: None,
             mode: Mode::AutoShare,
             kind_override: None,
+            device_type: None,
             policy: HandoffPolicy::for_kind(kind),
             printer_queue: None,
             busy_processes: Vec::new(),
@@ -168,6 +176,7 @@ impl DeviceSettings {
             note: None,
             hours: None,
             alerts: AlertsTo::default(),
+            color_fix: false,
             policy_rev: POLICY_REV,
         }
     }

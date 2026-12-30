@@ -252,10 +252,11 @@ impl Connector {
         Ok(k)
     }
 
-    /// Servizio della postazione: ogni minuto chiede l'abbinamento ai
+    /// Servizio della postazione: chiede l'abbinamento ai
     /// principali scelti all'installazione (o all'unico trovato in rete,
     /// se non ne è stato scelto nessuno) e tiene aggiornati gli indirizzi.
-    pub async fn maintain_once(&self) {
+    /// `true`: tutti abbinati, non c'è altro da chiedere.
+    pub async fn maintain_once(&self) -> bool {
         let known = self.known();
         let mut to_pair: Vec<String> = self.configured.iter().filter(|c| known.find(c).is_none() && !is_local(c)).cloned().collect();
         if self.configured.is_empty() && known.servers.is_empty() {
@@ -268,6 +269,7 @@ impl Connector {
                 many => tracing::info!("{} server in rete: scegliere quello giusto con «lanusb pair <nome>»", many.len()),
             }
         }
+        let settled = to_pair.is_empty() && !known.servers.is_empty();
         for addr in to_pair {
             match self.request_pairing(&addr).await {
                 Ok((h, r)) => tracing::info!("abbinamento con «{}» ({}): {} · codice {}", h.name, h.id, r.status.label_it(), r.code),
@@ -279,14 +281,20 @@ impl Connector {
                 tracing::debug!("server «{}»: {e:#}", k.name);
             }
         }
+        settled
     }
 
     pub async fn maintain(&self, stop: impl std::future::Future<Output = ()>) {
         tokio::pin!(stop);
+        let mut asked = 0u32;
         loop {
-            self.maintain_once().await;
+            // Ogni minuto solo finché manca un abbinamento, e non per sempre:
+            // un server che cambia indirizzo lo ritrova chi si collega.
+            let settled = self.maintain_once().await;
+            asked = if settled { 0 } else { asked.saturating_add(1) };
+            let pause = if settled { 600 } else if asked < 15 { 60 } else { 300 };
             tokio::select! {
-                _ = tokio::time::sleep(Duration::from_secs(60)) => {}
+                _ = tokio::time::sleep(Duration::from_secs(pause)) => {}
                 _ = &mut stop => return,
             }
         }

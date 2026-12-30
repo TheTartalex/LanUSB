@@ -195,6 +195,21 @@ pub struct QueueView {
     pub can_unblock: bool,
 }
 
+impl QueueView {
+    /// Completa il motivo dei lavori di LanUSB fermi con quello che si sa di loro.
+    pub fn explain(&mut self, note: impl Fn(JobId) -> Option<String>) {
+        let before = self.jobs.iter().position(|j| self.reason.as_deref() == Some(format!("{}: {}", j.document, j.problem_text.as_deref().unwrap_or_default()).as_str()));
+        for j in self.jobs.iter_mut().filter(|j| j.problem.is_some() && !j.stuck) {
+            if let Some(n) = j.lanusb_job.and_then(&note) {
+                j.problem_text = Some(n);
+            }
+        }
+        if let Some(j) = before.map(|i| &self.jobs[i]) {
+            self.reason = Some(format!("{}: {}", j.document, j.problem_text.as_deref().unwrap_or_default()));
+        }
+    }
+}
+
 /// Prime 8 cifre del numero del lavoro AutoShare nel nome del documento
 /// («LanUSB 1a2b3c4d foto.jpg», vedi `jobs::JobsService::execute`).
 pub fn autoshare_prefix(document: &str) -> Option<&str> {
@@ -347,6 +362,19 @@ mod tests {
         // L'operatore del server può tutto.
         let v = view(&mut w, input(jobs, None, &auto));
         assert!(v.jobs.iter().all(|j| j.can_delete));
+    }
+
+    #[test]
+    fn a_stopped_lanusb_job_says_why() {
+        let mut w = Watch::default();
+        let id = JobId(uuid::Uuid::new_v4());
+        let auto: AutoShareJobs = vec![("1a2b3c4d".into(), id, "Banco".into())];
+        let mut v = view(&mut w, input(vec![job(7, "LanUSB 1a2b3c4d foto.jpg", st::ERROR, 1), job(8, "altro.jpg", st::ERROR, 2)], None, &auto));
+        let other = v.jobs[1].problem_text.clone();
+        v.explain(|j| (j == id).then(|| "manca la carta".into()));
+        assert_eq!(v.jobs[0].problem_text.as_deref(), Some("manca la carta"));
+        assert_eq!(v.reason.as_deref(), Some("foto.jpg: manca la carta"));
+        assert_eq!(v.jobs[1].problem_text, other);
     }
 
     #[test]

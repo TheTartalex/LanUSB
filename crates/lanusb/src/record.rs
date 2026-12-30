@@ -14,6 +14,9 @@
 //! **Pulizia automatica**: si cancellano da sole le registrazioni finite
 //! con più di 30 giorni e, quando il disco del server è pieno oltre la
 //! metà, le più vecchie finché torna sotto la metà (mai quelle in corso).
+//!
+//! **Cartella scelta** (dal PC server): le registrazioni nuove vanno lì, e
+//! lì LanUSB non cancella niente da solo.
 
 use crate::video::Viewer;
 use lanusb_core::abr::VideoCodec;
@@ -40,7 +43,7 @@ const JUST_DONE_SECS: i64 = 3600;
 /// l'ora `now` (secondi Unix): quelle troppo vecchie, poi le più vecchie
 /// finché il disco torna pieno al massimo a metà. Mai quelle in corso.
 fn to_clean(list: &[RecView], space: Option<(u64, u64)>, now: i64) -> Vec<String> {
-    let mut done: Vec<&RecView> = list.iter().filter(|r| !r.recording).collect();
+    let mut done: Vec<&RecView> = list.iter().filter(|r| !r.recording && r.folder.is_none()).collect();
     done.sort_by_key(|r| r.started);
     let (old, rest): (Vec<_>, Vec<_>) = done.into_iter().partition(|r| now - r.started > MAX_AGE_DAYS * 86_400);
     let mut out: Vec<String> = old.iter().map(|r| r.id.clone()).collect();
@@ -103,6 +106,10 @@ pub struct RecView {
     pub client: String,
     /// Nome del file.
     pub name: String,
+    /// Cartella scelta in cui sta il file (assente = quella di LanUSB). Ai
+    /// client non si dice.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub folder: Option<PathBuf>,
     /// Inizio (secondi Unix).
     pub started: i64,
     pub seconds: f64,
@@ -164,6 +171,8 @@ impl Rec {
 
 pub struct Recordings {
     dir: PathBuf,
+    /// Cartella scelta al posto di `dir` per quelle nuove.
+    chosen: Mutex<Option<PathBuf>>,
     list: Mutex<Vec<Arc<Rec>>>,
 }
 
@@ -204,6 +213,35 @@ pub fn record_args(codec: VideoCodec, rate: Option<&str>, out: &Path) -> Vec<Str
         .collect()
 }
 
+/// Nella cartella delle registrazioni: quella scelta, se c'è.
+const CHOSEN: &str = "cartella.json";
+
+/// La cartella va bene per il servizio di LanUSB? Si crea e ci si scrive.
+fn usable(dir: &Path) -> Result<(), String> {
+    if !dir.is_absolute() {
+        return Err(lanusb_core::tr!("scrivi il percorso completo della cartella", "write the full path of the folder").into());
+    }
+    let probe = dir.join(format!(".lanusb-{}", new_id()));
+    std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&probe, b"x")).map_err(|e| {
+        lanusb_core::tr!(
+            format!("LanUSB non riesce a scrivere in questa cartella: {e}. Scegline una su un disco di questo PC."),
+            format!("LanUSB cannot write in this folder: {e}. Choose one on a disk of this PC.")
+        )
+    })?;
+    let _ = std::fs::remove_file(&probe);
+    Ok(())
+}
+
+impl RecView {
+    /// La cartella si dice solo al PC server (`home`).
+    pub fn shown(mut self, home: bool) -> Self {
+        if !home {
+            self.folder = None;
+        }
+        self
+    }
+}
+
 impl Recordings {
     /// Le registrazioni nella cartella `dir` (quelle dell'indice con il file
     /// ancora presente).
@@ -212,7 +250,7 @@ impl Recordings {
         let list = index
             .into_iter()
             .filter_map(|mut v| {
-                let path = dir.join(&v.name);
+                let path = v.folder.as_deref().unwrap_or(&dir).join(&v.name);
                 let size = std::fs::metadata(&path).ok()?.len();
                 v.recording = false;
                 v.bytes = size;
@@ -220,7 +258,32 @@ impl Recordings {
                 Some(Arc::new(Rec { view: Mutex::new(v), path, begun: Instant::now(), bytes: AtomicU64::new(size), frames: AtomicU64::new(0), moves: Default::default(), rate: AtomicU64::new(25_000), stop: Default::default(), stopping: AtomicBool::new(true), done }))
             })
             .collect();
-        Self { dir, list: Mutex::new(list) }
+        let chosen = std::fs::read(dir.join(CHOSEN)).ok().and_then(|b| serde_json::from_slice(&b).ok());
+        Self { dir, chosen: Mutex::new(chosen), list: Mutex::new(list) }
+    }
+
+    /// Cartella scelta dal PC server.
+    pub fn chosen(&self) -> Option<PathBuf> {
+        lock(&self.chosen).clone()
+    }
+
+    /// Dove vanno le registrazioni nuove.
+    pub fn target(&self) -> PathBuf {
+        self.chosen().unwrap_or_else(|| self.dir.clone())
+    }
+
+    /// Sceglie la cartella (vuoto = quella di LanUSB). Le registrazioni già
+    /// fatte restano dove sono.
+    pub fn choose(&self, folder: &str) -> Result<(), String> {
+        let t = folder.trim().trim_matches('"').trim();
+        let new = (!t.is_empty()).then(|| PathBuf::from(t)).filter(|p| *p != self.dir);
+        if let Some(d) = &new {
+            usable(d)?;
+        }
+        std::fs::create_dir_all(&self.dir).and_then(|()| lanusb_core::fsutil::write_atomic(&self.dir.join(CHOSEN), &serde_json::to_vec(&new).unwrap_or_default())).map_err(|e| e.to_string())?;
+        tracing::info!("cartella delle registrazioni: {}", new.as_ref().unwrap_or(&self.dir).display());
+        *lock(&self.chosen) = new;
+        Ok(())
     }
 
     pub fn dir(&self) -> &Path {
@@ -320,9 +383,11 @@ impl Recordings {
         if plan.motion.is_some() && viewer.codec() != VideoCodec::Mjpeg {
             return Err(lanusb_core::tr!("i movimenti si riconoscono solo nel video a immagini (MJPEG)", "movement is only recognised in an image stream (MJPEG)").into());
         }
-        std::fs::create_dir_all(&self.dir).map_err(|e| lanusb_core::tr!(format!("cartella delle registrazioni non creata: {e}"), format!("recordings folder not created: {e}")))?;
+        let folder = self.chosen();
+        let dir = folder.clone().unwrap_or_else(|| self.dir.clone());
+        std::fs::create_dir_all(&dir).map_err(|e| lanusb_core::tr!(format!("cartella delle registrazioni non creata: {e}"), format!("recordings folder not created: {e}")))?;
         self.clean();
-        if let Some((_, free)) = crate::storage::space(&self.dir) {
+        if let Some((_, free)) = crate::storage::space(&dir) {
             if free < MIN_FREE * 2 {
                 return Err(lanusb_core::tr!("spazio quasi finito sul disco del server", "the server disk is almost full").into());
             }
@@ -336,10 +401,10 @@ impl Recordings {
             ""
         });
         let mut name = format!("{device_file} {stamp}.mkv");
-        if self.dir.join(&name).exists() {
+        if dir.join(&name).exists() {
             name = format!("{device_file} {stamp} {}.mkv", &new_id()[..4]);
         }
-        let path = self.dir.join(&name);
+        let path = dir.join(&name);
         let (exe, codec, out) = (exe.to_path_buf(), viewer.codec(), path.clone());
         let ffmpeg = move |rate: Option<&str>| -> Result<(tokio::process::Child, tokio::process::ChildStdin), String> {
             let mut cmd = tokio::process::Command::new(&exe);
@@ -354,7 +419,7 @@ impl Recordings {
         };
         // Con i movimenti la cadenza si misura prima.
         let ready = if plan.motion.is_none() { Some(ffmpeg(plan.every.map(|_| LAPSE_FPS))?) } else { None };
-        let view = RecView { id: new_id(), key: key.into(), device: device.into(), client: client.into(), name, started: unix_now(), seconds: 0.0, bytes: 0, recording: true, every: plan.every, frames: plan.every.map(|_| 0), moves: plan.motion.map(|_| 0), video_secs: None, error: None };
+        let view = RecView { id: new_id(), key: key.into(), device: device.into(), client: client.into(), name, folder, started: unix_now(), seconds: 0.0, bytes: 0, recording: true, every: plan.every, frames: plan.every.map(|_| 0), moves: plan.motion.map(|_| 0), video_secs: None, error: None };
         let (done, _) = tokio::sync::watch::channel(false);
         let rec = Arc::new(Rec { view: Mutex::new(view.clone()), path: path.clone(), begun: Instant::now(), bytes: AtomicU64::new(0), frames: AtomicU64::new(0), moves: Default::default(), rate: AtomicU64::new(25_000), stop: Default::default(), stopping: AtomicBool::new(false), done });
         lock(&self.list).push(rec.clone());
@@ -473,7 +538,7 @@ impl Recordings {
                         if n.is_multiple_of(300) {
                             let m = me.clone();
                             let _ = tokio::task::spawn_blocking(move || m.clean()).await;
-                            if let Some((_, free)) = crate::storage::space(&me.dir) {
+                            if let Some((_, free)) = crate::storage::space(&dir) {
                                 if free < MIN_FREE {
                                     error = Some(lanusb_core::tr!("fermata: spazio quasi finito sul disco del server", "stopped: the server disk is almost full").into());
                                     break;
@@ -616,7 +681,7 @@ mod tests {
         const G: u64 = 1 << 30;
         let now = 100 * 86_400;
         let r = |id: &str, hours_ago: i64, gb: u64, recording: bool| RecView {
-            id: id.into(), key: "k".into(), device: "d".into(), client: String::new(), name: format!("{id}.mkv"),
+            id: id.into(), key: "k".into(), device: "d".into(), client: String::new(), name: format!("{id}.mkv"), folder: None,
             started: now - hours_ago * 3600, seconds: 60.0, bytes: gb * G, recording, every: None, frames: None, moves: None, video_secs: None, error: None,
         };
         let list = [r("ieri", 24, 5, false), r("vecchia", 31 * 24, 1, false), r("media", 240, 20, false), r("incorso", 40 * 24, 30, true), r("appena", 1, 9, false)];
@@ -630,6 +695,39 @@ mod tests {
         // Disco sconosciuto: conta solo l'età.
         assert_eq!(to_clean(&list, None, now), ["vecchia"]);
         assert!(to_clean(&list[..1], Some((100 * G, 90 * G)), now).is_empty());
+        // Nella cartella scelta da chi usa il PC non si cancella mai niente.
+        let mine = RecView { folder: Some("/video".into()), ..r("mia", 90 * 24, 60, false) };
+        assert!(to_clean(&[mine], Some((100 * G, G)), now).is_empty());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_folder_can_be_chosen() {
+        let t = tempfile::tempdir().unwrap();
+        let (own, mine) = (t.path().join("r"), t.path().join("Video miei"));
+        let r = Arc::new(Recordings::new(own.clone()));
+        assert_eq!(r.target(), own);
+        assert!(r.choose("Video").is_err(), "serve il percorso completo");
+        std::fs::write(t.path().join("file"), b"").unwrap();
+        assert!(r.choose(&t.path().join("file").join("x").to_string_lossy()).is_err());
+        assert_eq!(r.target(), own, "una scelta che non va non cambia niente");
+        r.choose(&format!(" \"{}\" ", mine.display())).unwrap();
+        assert_eq!(std::fs::read_dir(&mine).unwrap().count(), 0, "la prova non lascia tracce");
+        assert_eq!(Recordings::new(own.clone()).target(), mine, "si ricorda dopo un riavvio");
+        if let Some(exe) = crate::video::find_ffmpeg() {
+            let (push, viewer) = Viewer::fake();
+            let v = r.start(("k", "Webcam", "BANCO-1"), viewer, &exe, Plan::default(), || {}).unwrap();
+            assert_eq!((v.clone().shown(false).folder, v.clone().shown(true).folder), (None, Some(mine.clone())), "a un client il percorso non si dice");
+            for i in 0..20 {
+                push(crate::motion::tests::scene(0, None, i));
+                tokio::time::sleep(Duration::from_millis(40)).await;
+            }
+            let done = r.stop("k", &v.id, None).await.unwrap();
+            assert_eq!((done.folder.as_deref(), done.error), (Some(mine.as_path()), None));
+            assert!(mine.join(&done.name).metadata().unwrap().len() > 0);
+            assert_eq!(Recordings::new(own.clone()).file("k", &v.id, None).unwrap().0, mine.join(&done.name));
+            r.choose("").unwrap();
+            assert_eq!((r.target(), r.file("k", &v.id, None).unwrap().0), (own, mine.join(&done.name)), "quelle di prima restano lì");
+        }
     }
 
     #[test]
@@ -637,7 +735,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("lanusb-rec-{}", new_id()));
         std::fs::create_dir_all(&dir).unwrap();
         let v = |id: &str, days: i64| RecView {
-            id: id.into(), key: "k".into(), device: "d".into(), client: "pc".into(), name: format!("{id}.mkv"),
+            id: id.into(), key: "k".into(), device: "d".into(), client: "pc".into(), name: format!("{id}.mkv"), folder: None,
             started: unix_now() - days * 86_400, seconds: 1.0, bytes: 3, recording: false, every: None, frames: None, moves: None, video_secs: None, error: None,
         };
         // «nuova» è appena finita: resta anche se il disco di prova è pieno.

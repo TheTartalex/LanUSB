@@ -197,8 +197,8 @@ si sceglie, si rifinisce.
   sul server pagina Client oltre alla finestra Accetta/Rifiuta).
 - ✅ **Installazione senza Internet**: l'installer di Windows include
   usbipd-win, usbip-win2, ffmpeg (LGPL), webcam virtuale e schermo
-  virtuale; per Debian 13 c'è `lanusb-offline-debian13_*.tar.gz` con tutte
-  le dipendenze; il pacchetto macOS non ha dipendenze esterne. La
+  virtuale; il `.deb` include i suoi programmi in
+  `/usr/lib/lanusb`; il pacchetto macOS non ha dipendenze esterne. La
   disinstallazione toglie le dipendenze installate da LanUSB (solo quelle),
   provato in CI (Debian 13 senza rete; Windows con gli installer inclusi).
 - Da fare: firma del codice Windows (Azure Trusted Signing o OV/EV) e Apple.

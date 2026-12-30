@@ -4,13 +4,14 @@ Section: net
 Priority: optional
 Architecture: @ARCH@
 Maintainer: LanUSB <noreply@localhost>
-Depends: debconf (>= 0.5) | debconf-2.0, usbip, systemd
-Recommends: sane-utils, cups-client, xdg-user-dirs, libnotify-bin, zenity, ffmpeg, xdotool, xvfb, bluez, bluez-obexd, network-manager, cifs-utils
-Suggests: v4l2loopback-dkms
+Pre-Depends: libc6 (>= @GLIBC@)
+Depends: debconf (>= 0.5) | debconf-2.0, systemd
+Suggests: cups, zenity, bluez, bluez-obexd, network-manager, printer-driver-gutenprint, v4l2loopback-dkms
 Homepage: https://github.com/TheTartalex/USB_SHARE_ON_LAN
 Description: condivisione di dispositivi USB in rete locale
  LanUSB condivide scanner, stampanti, webcam e altri dispositivi USB tra
  il server e i client della rete locale: "USB fisico" (un
  client alla volta, passaggio automatico) o "AutoShare" (più client
  insieme), App remote dei programmi dei produttori, aggiornamenti
- automatici. La rimozione del pacchetto rimette il sistema com'era.
+ automatici. I programmi che usa (ffmpeg, usbip, Xvfb...) sono inclusi in
+ /usr/lib/lanusb: non serve Internet. La rimozione del pacchetto rimette il sistema com'era.

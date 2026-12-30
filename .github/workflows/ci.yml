@@ -1,8 +1,9 @@
 # Prove a ogni modifica: test e controlli su Linux, compilazione su Windows e macOS.
 name: Prove
 on:
+  workflow_call:
   push:
-    branches: ["**"]
+    branches-ignore: [main] # Su main le prove sono chiamate da release.yml
   pull_request:
 jobs:
   linux:
@@ -16,6 +17,24 @@ jobs:
       - run: cargo clippy --all-targets -- -D warnings
       # Avvisi di sicurezza pubblicati sulle librerie che usiamo.
       - run: python3 .github/scripts/avvisi.py
+  # La versione minima di Rust dichiarata in Cargo.toml (una per i tre crate)
+  # compila davvero, con le librerie esatte di Cargo.lock.
+  rust-minimo:
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-latest, windows-latest, macos-latest] }
+    runs-on: ${{ matrix.os }}
+    # I runner macOS a volte non arrivano: non devono bloccare la pubblicazione.
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: rust
+        shell: bash
+        run: sh .github/scripts/rust-minimo.sh >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@master
+        with: { toolchain: "${{ steps.rust.outputs.versione }}" }
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo check --workspace --all-targets --locked
   # GUI: finestre flottanti dei programmi remoti, nel browser.
   gui:
     runs-on: ubuntu-latest
@@ -25,20 +44,11 @@ jobs:
         with: { node-version: 22 }
       - run: npm install --no-save --no-package-lock playwright@1 && npx playwright install --with-deps chromium
       - run: node .github/scripts/lingue.js
+      - run: node .github/scripts/misure.js
+      - run: node .github/scripts/modelli.js
       - run: node .github/scripts/gui-float.js
       - run: sh .github/scripts/check-encoding.sh
-  # Homelab: immagine Docker del server e installazione con un comando.
-  docker:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: sh -n scripts/install.sh && sh -n docker/entrypoint.sh
-      - run: shellcheck -s sh scripts/install.sh docker/entrypoint.sh
-      - run: docker build -f docker/Dockerfile -t lanusb:ci .
-      - run: docker run --rm lanusb:ci --version
-      - name: Server MCP nel container
-        run: echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | docker run --rm -i --entrypoint lanusb lanusb:ci mcp | grep -q '"list_devices"'
-      - run: docker compose -f docker/compose.yaml config -q
+      - run: shellcheck -s sh scripts/install.sh packaging/repair.sh
   windows:
     runs-on: windows-latest
     steps:
@@ -95,6 +105,8 @@ jobs:
       - run: ./.github/scripts/vcam-linux.sh
   macos:
     runs-on: macos-latest
+    # Come sopra. Se su Mac non compila, il pacchetto Mac non esce comunque.
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

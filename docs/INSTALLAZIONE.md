@@ -111,7 +111,12 @@ servizio in esecuzione.
 
 ### Chiudere LanUSB (dalla 0.4.10)
 
-Tasto destro sull'icona vicino all'orologio:
+L'icona di LanUSB sta vicino all'orologio su Windows, nell'area di notifica su
+Debian (KDE, XFCE, Cinnamon, MATE, LXQt; con GNOME serve l'estensione
+«AppIndicator») e nella barra dei menu, in alto, sul Mac. Un clic apre LanUSB: se
+la finestra c'è già torna davanti quella, senza aprirne un'altra. Il menu (tasto
+destro; sul Mac un clic) ha le stesse voci su tutti e tre: i dispositivi con il loro
+stato, Scollega tutto, Appunti condivisi, Diagnostica, Impostazioni e:
 
 * **Chiudi LanUSB**: rilascia i dispositivi presi da questo PC e chiude
   finestra e icona. Su un server il servizio **resta acceso** e i client
@@ -124,7 +129,28 @@ Resta chiuso finché non riapri LanUSB, rientri in Windows o riaccendi il PC.
 
 **Se la finestra resta aperta senza il programma** (aggiornamento, chiusura
 improvvisa), al posto di «Failed to fetch» compare un avviso con «Riapri
-LanUSB»; appena il programma riparte la finestra si ricollega da sola.
+LanUSB»: il pulsante fa ripartire il programma e si ricollega quella stessa
+finestra, senza aprirne un'altra. Vale anche riaprendo LanUSB dalla sua icona.
+
+## Riparare LanUSB
+
+Se LanUSB non parte più, nella sua cartella c'è un file che rimette tutto a posto
+(dalla 0.4.26): scarica da GitHub l'**ultima versione pubblicata**, ne controlla
+l'impronta SHA-256 e la installa sopra. Ruolo, impostazioni e dispositivi restano.
+
+| Sistema | Come |
+|---|---|
+| Windows | doppio clic su `C:\Program Files\LanUSB\repair.bat` |
+| Debian | `lanusb-repair` in un terminale |
+| Mac | `/Applications/LanUSB.app/Contents/Resources/repair.command` |
+
+L'unica cosa chiesta è il permesso di amministratore. Con una versione di prova
+installata torna all'ultima ufficiale, anche se è più vecchia. Da programma, senza
+attese alla fine: `repair.bat /S`.
+
+L'installer di Windows, prima di buttare il programma vecchio, controlla che quello
+nuovo **si apra davvero** su quel PC. Se non parte rimette quello di prima, lo
+riaccende e lo dice.
 
 ## Debian 13
 
@@ -133,36 +159,43 @@ sudo apt install ./lanusb_<versione>_amd64.deb      # o _arm64 / _armhf; chiede 
 sudo sh /usr/share/lanusb/disinstalla.sh            # rimozione completa
 ```
 
-In una riga, con verifica dell'impronta (anche Ubuntu e Raspberry Pi OS),
-oppure con Docker: vedi [HOMELAB](HOMELAB.md).
+In una riga, con verifica dell'impronta (anche Ubuntu e Raspberry Pi OS):
+vedi [HOMELAB](HOMELAB.md).
 
-**Senza Internet**: `lanusb-offline-debian13_<versione>_<architettura>.tar.gz`
-(amd64, arm64 o armhf) contiene il pacchetto e tutte le dipendenze (usbip, ffmpeg, xdotool, Xvfb,
-sane-utils, cups-client…) prese da Debian 13:
+**Senza Internet**: lo stesso `.deb` (amd64, arm64 o armhf) basta da solo.
+ffmpeg, usbip, xdotool, Xvfb, scanimage, gphoto2 e i comandi di stampa sono
+inclusi in `/usr/lib/lanusb`, con le loro librerie: non si scarica niente e
+non si aggiungono altri pacchetti. È una copia a parte, quindi un
+aggiornamento di Debian non cambia le versioni con cui LanUSB è stato
+provato, e i programmi già presenti sul PC non si toccano. Per scanner e
+stampanti si usano prima quelli del sistema, se ci sono, perché i driver dei
+produttori si agganciano a quelli. Versioni e licenze:
+`/usr/share/doc/lanusb/VERSIONI.txt`.
 
-```sh
-tar xzf lanusb-offline-debian13_<versione>_amd64.tar.gz
-sudo sh lanusb-offline-debian13_<versione>_amd64/installa.sh
-```
+Restano del sistema, perché sono servizi o driver del kernel e non programmi
+da portare dietro: CUPS (stampanti in AutoShare; `cups-bsd` non serve), Bluetooth (`bluez`), Wi‑Fi
+condiviso (`network-manager`) e la webcam virtuale (v4l2loopback, che si
+compila per il kernel in uso). Un Debian con il desktop ha già i primi tre;
+se manca qualcosa lo dice Diagnostica, e «Ripara» lo installa (qui serve
+Internet).
 
-**Disinstallare con le dipendenze**: `disinstalla.sh` toglie LanUSB e poi
-i programmi che apt aveva installato *per LanUSB* (dal registro di apt),
-solo se nessun altro programma li usa; quelli che c'erano già prima
-restano. Va bene sia dopo l'installazione normale sia dopo quella senza
-Internet. La webcam virtuale (v4l2loopback, facoltativa) richiede Internet
-perché si compila per il kernel in uso: si attiva da Diagnostica → Ripara.
+**Disinstallare**: `disinstalla.sh` toglie LanUSB con tutto quello che
+contiene. Se arrivi da una versione fino alla 0.4.21 toglie anche i
+programmi che apt aveva installato *per LanUSB*, solo se nessun altro li
+usa.
 
 Installa il programma (`/usr/bin/lanusb`), i servizi systemd `lanusb`
 (tutti i ruoli) e `lanusb-usbipd` (server), l'agente per le sessioni
 grafiche e, se `ufw` o `firewalld` sono attivi, le porte 7340/tcp (e
 7343/tcp e 7341/udp sul server, 7342/udp sul client: vedi
-[RETE.md](RETE.md)). Durante la condivisione: niente sospensione
-(`systemd-inhibit`) e niente sospensione automatica USB sui dispositivi
+[RETE.md](RETE.md)). Un server attaccato alla corrente non va in sospensione
+finché LanUSB è acceso (`systemd-inhibit`: lo si vede con `systemd-inhibit --list`);
+un portatile a batteria solo mentre condivide qualcosa. Durante la condivisione niente sospensione automatica USB sui dispositivi
 condivisi (valore di prima rimesso subito dopo).
 
 La rimozione (`remove` o `purge`) annulla le modifiche annotate e cancella
 `/etc/lanusb`, `/var/lib/lanusb`, icone e dati di tutti gli utenti, le
-risposte di debconf. `disinstalla.sh` toglie anche le dipendenze portate da LanUSB. **Provato**: dopo `dpkg --purge` il confronto del file
+risposte di debconf. **Provato**: dopo `dpkg --purge` il confronto del file
 system con quello di prima dell'installazione non mostra differenze.
 
 ## macOS (M3/M4, anche Intel)
@@ -197,11 +230,20 @@ pacchetto.
   * modalità **chiedi**: finestra "È disponibile LanUSB x.y.z ·
     Aggiornare adesso?", un clic e parte.
 * Le **client si allineano da sole** alla versione del server
-  (anche all'indietro, conta che siano uguali): ogni minuto confrontano la
-  versione, scaricano il pacchetto **dal server** in rete locale (non
+  (anche all'indietro, conta che siano uguali). Non la chiedono di continuo:
+  la confrontano all'accensione, quando apri e quando chiudi la finestra e
+  quando il server torna dopo un aggiornamento (tengono aperta una richiesta
+  sola, e il server li avvisa quando si riavvia); in **Impostazioni →
+  Versione** c'è anche **Allinea adesso**. Se il server non ha il pacchetto per
+  quel sistema e la sua versione non è su GitHub (una versione di prova), il
+  client **propone l'ultima versione ufficiale**, solo se è più nuova della sua:
+  un avviso, una riga in Dispositivi e il pulsante **Aggiorna** in Impostazioni.
+  In alternativa si mette il setup sul server, in
+  `/var/lib/lanusb/updates/VERSIONE/LanUSB-Setup-VERSIONE-x64.exe`, e si riavvia
+  LanUSB (`sudo systemctl restart lanusb`): i client lo prendono da lì. Se è diversa scaricano il pacchetto **dal server** in rete locale (non
   serve internet), verificano l'impronta, lo installano senza finestre; il
   servizio si riavvia e l'agente aperto si rilancia da solo con la nuova
-  versione entro un minuto.
+  versione entro pochi secondi.
 * Su Windows l'installer avviato dall'aggiornamento si rilancia subito come
   attività pianificata temporanea (`LanUSB-Aggiornamento`, si cancella da
   sola): così non viene chiuso insieme al servizio che ferma. Fino alla
