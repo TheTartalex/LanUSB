@@ -2,8 +2,11 @@
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 document.documentElement.classList.add('js');
+/** Ogni parte per conto suo: se una non va (pagina vecchia in memoria, browser strano) le altre funzionano lo stesso. */
+const part = (f) => { try { f(); } catch (e) { console.warn(e); } };
 
 // Il pulsante grande segue il sistema di chi guarda.
+part(() => {
 const get = $('#get'), names = JSON.parse(get.dataset.labels);
 function mine(os, file) {
   get.textContent = names[os];
@@ -50,9 +53,9 @@ fetch('https://api.github.com/repos/TheTartalex/USB_SHARE_ON_LAN/releases/latest
     $('.ver').textContent = $('.ver').dataset.text.replace('%', v);
   })
   .catch(() => {});
-
+});
 // La scena: un dispositivo alla volta, da solo finché nessuno sceglie.
-{
+part(() => {
   const box = $('.scene'), picks = $$('.pick button'), say = $('#say');
   let at = 0, timer = 0, seen = true, chosen = false;
   const show = (k) => {
@@ -71,12 +74,14 @@ fetch('https://api.github.com/repos/TheTartalex/USB_SHARE_ON_LAN/releases/latest
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; next(); }).observe(box);
   document.addEventListener('visibilitychange', next);
   show('print');
-}
+});
+part(() => {
 const sleeper = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('still', !e.isIntersecting)));
 $$('.scene, .way').forEach((x) => sleeper.observe(x));
+});
 
 // Modellini: la striscia col giro si scarica solo quando serve.
-{
+part(() => {
   const base = $('link[rel=icon]').href.replace(/[^/]+$/, 'm3/'), TURN = 30;
   for (const el of $$('.m3')) {
     const img = $('img', el);
@@ -108,7 +113,7 @@ $$('.scene, .way').forEach((x) => sleeper.observe(x));
     el.addEventListener('dragstart', (e) => e.preventDefault());
     img.draggable = false;
   }
-}
+});
 
 // Carta e inchiostri: gli stessi disegni del programma, che scendono con il cursore.
 const hold = {
@@ -132,7 +137,7 @@ const hold = {
     return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><clipPath id="hc"><rect ${band}/></clipPath>${grad('ha', [[0, '#2b3350'], [.28, '#56629a'], [.45, '#8c98cf'], [.7, '#4b5688'], [1, '#262d48']])}${grad('hb', [[0, '#6e7681'], [.35, '#b4bcc6'], [1, '#666e79']])}${grad('hg', [[0, '#8d949e', 0], [.46, '#8d949e', 0], [.72, '#8d949e', .82], [1, '#7f868f', .97]])}${grad('hs', [[0, '#fff', .42], [.22, '#fff', .06], [.75, '#000', 0], [1, '#000', .2]], true)}</defs><g clip-path="url(#hc)">${s}<rect ${band} fill="url(#hg)"/><rect ${band} fill="url(#hs)"/></g>${core(1, wl, 'ha', '#a9b4e2')}${core(W - 1 - wr, wr, 'hb', '#d3d9e0')}</svg>`;
   },
 };
-{
+part(() => {
   const box = $('.hold'), bar = $('input', box), num = new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 1 });
   const put = (k, v) => { $(`[data-h=${k}]`, box).textContent = v; };
   const draw = () => {
@@ -155,10 +160,10 @@ const hold = {
     bar.setAttribute('aria-valuetext', `${num.format(shown)} m, ${r}`);
   };
   bar.addEventListener('input', draw); draw();
-}
+});
 
 // Le foto trascinate sulla finestrella: da sola finché nessuno ci mette le mani.
-{
+part(() => {
   const desk = $('.desk'), T = JSON.parse(desk.dataset.t), mini = $('.d-mini', desk), sheet = $('.d-sheet', desk), cur = $('.d-cur', desk), toast = $('.d-toast', desk), items = $$('.d-f', desk), hint = $('.d-try');
   const num = new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 1 }), EACH = 0.106, wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const count = (l, n) => (n === 1 ? l[0] : l[1].replace('%', n));
@@ -236,10 +241,10 @@ const hold = {
   };
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) play(); }, { threshold: .35 }).observe(desk);
   document.addEventListener('visibilitychange', () => { if (seen) play(); });
-}
+});
 
 // Schede delle funzioni.
-{
+part(() => {
   const tabs = $$('.tabs button'), pans = $$('.panel');
   let cur = -1;
   const pick = (i, focus) => {
@@ -256,23 +261,24 @@ const hold = {
     b.addEventListener('click', () => pick(i));
     b.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); pick((i + d + tabs.length) % tabs.length, true); } });
   });
-  pick(0);
+  pick(0); $('.panels').classList.add('on');
   let x0 = null;
   const area = $('.panels');
   area.addEventListener('touchstart', (e) => { x0 = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
   area.addEventListener('touchend', (e) => { if (!x0) return; const dx = e.changedTouches[0].clientX - x0[0], dy = e.changedTouches[0].clientY - x0[1]; x0 = null; if (Math.abs(dx) > 50 && Math.abs(dx) > 2 * Math.abs(dy)) pick(Math.min(tabs.length - 1, Math.max(0, cur - Math.sign(dx)))); }, { passive: true });
-}
+});
 
 // Menu del telefono e voce della parte che si sta leggendo.
-{
+part(() => {
   const m = $('.menu');
   m.addEventListener('click', (e) => { if (e.target.closest('a')) m.open = false; });
   document.addEventListener('click', (e) => { if (!m.contains(e.target)) m.open = false; });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && m.open) { m.open = false; $('summary', m).focus(); } });
   const look = new IntersectionObserver((es) => es.forEach((e) => { const a = $(`header nav a[href="#${e.target.id}"]`); if (a) a.classList.toggle('at', e.isIntersecting); }), { rootMargin: '-45% 0px -50%' });
   $$('main section[id]').forEach((s) => look.observe(s));
-}
+});
 
+part(() => {
 const b = $('.cmd button');
 b.addEventListener('click', async () => {
   const code = $('.cmd code');
@@ -284,9 +290,10 @@ b.addEventListener('click', async () => {
     getSelection().selectAllChildren(code);
   }
 });
+});
 
 // «Il tuo dispositivo funziona?»: tutte le parole scritte, senza badare ad accenti e trattini.
-{
+part(() => {
   const box = $('#find'), q = $('#q'), all = $('.all', box), none = $('.none', box), flat = (t) => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g, '');
   const rows = [...box.querySelectorAll('li')].map((li) => [li, flat(li.textContent + ' ' + li.dataset.k)]);
   let open = false;
@@ -296,4 +303,4 @@ b.addEventListener('click', async () => {
     none.hidden = n > 0; all.hidden = open || words.length > 0;
   };
   q.oninput = run; all.onclick = () => { open = true; run(); }; run();
-}
+});
