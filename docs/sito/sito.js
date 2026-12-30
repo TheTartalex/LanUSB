@@ -46,9 +46,8 @@ fetch('https://api.github.com/repos/TheTartalex/USB_SHARE_ON_LAN/releases/latest
   .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
   .then((r) => {
     rel = r; links();
-    const v = r.tag_name.replace(/^v/, ''), n = v.split('.').map(Number), out = n[0] > 0 || n[1] > 4 || (n[1] === 4 && n[2] > 2);
+    const v = r.tag_name.replace(/^v/, '');
     $('.ver').textContent = $('.ver').dataset.text.replace('%', v);
-    document.documentElement.classList.toggle('out', out);       // uscita la versione dopo la 0.4.2: via i segni «Presto»
   })
   .catch(() => {});
 
@@ -109,6 +108,53 @@ $$('.scene, .way').forEach((x) => sleeper.observe(x));
     el.addEventListener('dragstart', (e) => e.preventDefault());
     img.draggable = false;
   }
+}
+
+// Carta e inchiostri: gli stessi disegni del programma, che scendono con il cursore.
+const hold = {
+  /** Il rotolo di fianco: la carta è spessa quanto quella rimasta (`f` da 0 a 1). */
+  roll(f) {
+    const R = 11 + 11.5 * Math.sqrt(f); let s = '';
+    for (let r = 10.5; r < R - .6; r += 1.7) s += `<circle cx="24" cy="24" r="${r.toFixed(1)}" fill="none" stroke="#000" stroke-opacity=".1" stroke-width=".5"/>`;
+    return `<svg viewBox="0 0 48 48" aria-hidden="true"><defs><radialGradient id="hr" cx=".38" cy=".3" r=".9"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#cfe0f2"/></radialGradient></defs><circle cx="24" cy="24" r="22.5" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="2 2.4"/><path d="M24 ${(23.7 + R).toFixed(1)}H47v-2.2H30z" fill="#cfe0f2" stroke="#8fa9c4" stroke-width=".5"/><circle cx="24" cy="24" r="${R.toFixed(1)}" fill="url(#hr)" stroke="#8fa9c4" stroke-width=".7"/>${s}<circle cx="24" cy="24" r="8.6" fill="#b98b5a"/><circle cx="24" cy="24" r="6.3" fill="var(--bg)" stroke="#8a6238" stroke-width=".7"/></svg>`;
+  },
+  /** Il nastro passa da un rocchetto all'altro; i colori già usati sfumano nel grigio. */
+  ribbon(u) {
+    const W = 268, H = 78, t = 13, h = 52, pw = 25, n = (v) => v.toFixed(1), size = (v) => 13 + 57 * v ** .7, wl = size(u), wr = size(1 - u), x0 = 1 + wl, x1 = W - 1 - wr;
+    const grad = (id, l, down) => `<linearGradient id="${id}"${down ? ' x2="0" y2="1"' : ''}>${l.map(([o, c, a]) => `<stop offset="${o}" stop-color="${c}"${a === undefined ? '' : ` stop-opacity="${a}"`}/>`).join('')}</linearGradient>`;
+    const core = (x, w, g, top) => {
+      let turns = ''; for (let v = 5; v < w - 3; v += 4.5) turns += `<rect x="${n(x + v)}" y="${t - 3}" width=".7" height="${h + 6}" fill="#000" fill-opacity=".13"/>`;
+      return `<rect x="${n(x + w / 2 - 4)}" y="2" width="8" height="${H - 4}" rx="3" fill="#6b7482"/><rect x="${n(x)}" y="${t - 4}" width="${n(w)}" height="${h + 8}" rx="${n(Math.min(9, w / 3))}" fill="url(#${g})"/>${turns}<ellipse cx="${n(x + w / 2)}" cy="${t - 2}" rx="${n(w / 2 - 1.5)}" ry="3" fill="${top}"/>`;
+    };
+    const cols = ['#ffd21a', '#e4137f', '#00a4e4', '']; let s = '', k = 0;
+    for (let x = x0 - pw + (1 - u) * 400 % pw; x < x1; x += pw, k++) s += `<rect x="${n(x)}" y="${t}" width="${pw}" height="${h}" fill="${cols[k % 4] || '#dde8f2'}"/><rect x="${n(x + pw - .6)}" y="${t}" width="1.2" height="${h}" fill="#1b2430" fill-opacity=".5"/>`;
+    const band = `x="${n(x0)}" y="${t}" width="${n(x1 - x0)}" height="${h}"`;
+    return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><clipPath id="hc"><rect ${band}/></clipPath>${grad('ha', [[0, '#2b3350'], [.28, '#56629a'], [.45, '#8c98cf'], [.7, '#4b5688'], [1, '#262d48']])}${grad('hb', [[0, '#6e7681'], [.35, '#b4bcc6'], [1, '#666e79']])}${grad('hg', [[0, '#8d949e', 0], [.46, '#8d949e', 0], [.72, '#8d949e', .82], [1, '#7f868f', .97]])}${grad('hs', [[0, '#fff', .42], [.22, '#fff', .06], [.75, '#000', 0], [1, '#000', .2]], true)}</defs><g clip-path="url(#hc)">${s}<rect ${band} fill="url(#hg)"/><rect ${band} fill="url(#hs)"/></g>${core(1, wl, 'ha', '#a9b4e2')}${core(W - 1 - wr, wr, 'hb', '#d3d9e0')}</svg>`;
+  },
+};
+{
+  const box = $('.hold'), bar = $('input', box), num = new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 1 });
+  const put = (k, v) => { $(`[data-h=${k}]`, box).textContent = v; };
+  const draw = () => {
+    const used = bar.value / 100, left = 1 - used, m = 65 * left, shown = m < 10 ? Math.round(m * 10) / 10 : Math.round(m);
+    $('.h-roll', box).innerHTML = hold.roll(left);
+    $('.h-rib', box).innerHTML = hold.ribbon(left);
+    put('m', `${num.format(shown)} m`);
+    const n = Math.max(0, Math.floor((m * 100 - 10) / 10.6)); put('f', n >= 100 ? Math.floor(n / 10) * 10 : n);
+    const r = Math.round(180 * left); put('r', r); put('d', r * 2);
+    $('.h-m', box).classList.toggle('low', m <= 3); $('.h-r', box).classList.toggle('low', r <= 20);
+    let low = '';
+    for (const i of $$('.h-ink', box)) {
+      const v = Math.max(0, Math.round(i.dataset.a - i.dataset.b * used)), bad = v <= 10;
+      i.style.setProperty('--l', `${v}%`); i.classList.toggle('low', bad); $('b', i).textContent = `${v}%`;
+      if (bad && !low) low = i.dataset.n;
+    }
+    const say = [low && box.dataset.ink.replace('%', low), m <= 3 && box.dataset.roll].filter(Boolean)[0] || '';
+    $('.h-a', box).textContent = say || box.dataset.ok; $('.h-a', box).classList.toggle('low', !!say);
+    $('.h-b', box).textContent = r <= 20 ? box.dataset.rib : box.dataset.ok; $('.h-b', box).classList.toggle('low', r <= 20);
+    bar.setAttribute('aria-valuetext', `${num.format(shown)} m, ${r}`);
+  };
+  bar.addEventListener('input', draw); draw();
 }
 
 // Schede delle funzioni.
