@@ -983,3 +983,8 @@ main > div:not([class]) > * { margin-block: 0; }
 .mini-d { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 8px; width: 100%; padding: 8px 12px; border: 1px dashed color-mix(in srgb, var(--muted) 55%, var(--line)); border-radius: 8px; background: none; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; }
 .mini-d b { color: var(--accent); font-size: 13px; font-weight: 600; } .mini-d:hover, .mini-d:focus-visible { border-color: var(--accent); background: var(--accent-soft); outline: 0; }
 .mini.over::after { content: attr(data-drop); position: fixed; inset: 8px; z-index: 9; display: grid; place-items: center; border: 2px dashed var(--accent); border-radius: 8px; background: color-mix(in srgb, var(--accent-soft) 94%, transparent); color: var(--accent); font-size: 15px; font-weight: 600; pointer-events: none; }
+/* Programmi da offrire: l'elenco di quelli di questo PC. */
+.pa-top { display: flex; gap: 8px; } .pa-top input { flex: 1; min-width: 0; }
+.pa-list { max-height: 420px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; padding: 4px; } .pa-list > .meta { margin: 12px; } .pa-list h5 { margin: 12px 12px 4px; }
+.pa-list button { display: grid; gap: 2px; width: 100%; padding: 8px 12px; border: 0; border-radius: 4px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; } .pa-list button:hover, .pa-list button:focus-visible { background: var(--accent-soft); }
+.pa-list b { font-weight: 600; } .pa-list small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

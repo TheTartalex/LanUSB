@@ -139,7 +139,7 @@ pub fn show(note: Note) {
 
 /// Esegue l'azione di un pulsante (o dell'indirizzo con cui Windows apre
 /// `lanusbw.exe`).
-/// * `open?page=…&server=…` apre la finestra;
+/// * `open?page=…&server=…` apre la finestra (`again=1`: la chiede una finestra rimasta aperta);
 /// * `release?server=…&session=…` cede subito il dispositivo;
 /// * `extend?server=…&session=…` chiede altro tempo.
 pub async fn handle_url(u: &str) -> anyhow::Result<()> {
@@ -147,7 +147,7 @@ pub async fn handle_url(u: &str) -> anyhow::Result<()> {
     let get = |k: &str| params.iter().find(|(n, _)| n == k).map(|(_, v)| v.clone());
     let server = get("server");
     match action.as_str() {
-        "open" => crate::gui::run(get("page"), server, true, crate::gui::Opened::Print(vec![])).await,
+        "open" => crate::gui::run(get("page"), server, true, if get("again").is_some() { crate::gui::Opened::Again } else { crate::gui::Opened::Print(vec![]) }).await,
         "release" | "extend" => {
             let session = get("session").and_then(|s| uuid::Uuid::parse_str(&s).ok()).context("session")?;
             let api = crate::net::Connector::system().connect(server.as_deref()).await?;

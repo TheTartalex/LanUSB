@@ -138,7 +138,7 @@ const FUNC = L(
 function kindText(d) {
   const f = Array.isArray(d.functions) ? d.functions : [];
   if (f.includes('print') && f.includes('scan')) return L('Multifunzione', 'Multifunction') + ': ' + f.map((x) => FUNC[x] || x).join(' · ');
-  if (f.includes('smart_card')) return L('Lettore di smart card', 'Smart card reader');
+  if (f.includes('smart_card') || (d.kind === 'other' && /controlvault|smart ?card|usbccid/i.test(d.name))) return L('Lettore di smart card', 'Smart card reader');
   if (f.length > 1) return `${KIND[d.kind] || d.kind} (${f.map((x) => FUNC[x] || x).join(' · ')})`;
   return KIND[d.kind] || d.kind;
 }
@@ -1345,7 +1345,7 @@ async function settingsDialog(d) {
   clients = clients.filter((c) => c.status === 'approved');
   const p = st.policy;
   const sel = selectHtml;
-  const kinds = [['', L('Riconosciuto', 'Detected') + ` (${KIND[d.kind] || d.kind})`], ...Object.entries(KIND)];
+  const kinds = [['', L('Riconosciuto', 'Detected') + (st.kind_override ? '' : ` (${KIND[d.kind] || d.kind})`)], ...Object.entries(KIND)];
   const PRIO = [['low', L('Bassa', 'Low')], ['normal', L('Normale', 'Normal')], ['high', L('Alta', 'High')]];
   const progs = [...(st.programs || [])];
   const hidden = [...(st.hidden_programs || [])];
@@ -2711,24 +2711,64 @@ async function pageApps(main, _arg, alive) {
   if (!alive()) return;
   // Sul server i programmi sono già qui: la pagina serve a sceglierli.
   if (S.current && S.current.id === S.me.id) {
-    const devs = (S.devices.length ? S.devices : (S.devices = await srv('/devices'))).filter(isShared); if (!alive()) return;
-    main.innerHTML = `<div class="head"><div><h1>${L('Programmi', 'Programs')}</h1><p class="sub">${L('I programmi di questo PC che i client possono aprire a distanza, senza installarli.', 'The programs of this PC that clients can open remotely, without installing them.')}</p></div></div>
-      ${apps.length ? '<div class="grid">' + apps.map((a) => `<div class="card"><div class="row"><div class="ico">${a.has_icon ? `<img alt="" src="/api/p/s/apps/${enc(a.id)}/icon">` : icon('other')}</div><div style="flex:1;min-width:0"><div class="name">${esc(a.name)}</div><div class="meta">${L('per', 'for')} ${esc(a.device_name)}</div></div></div></div>`).join('') + '</div>' : ''}
-      <section class="card"><h2>${L('Offri un programma ai client', 'Offer a program to the clients')}</h2>
-        <p class="text">${L('Serve per i programmi che funzionano solo sul PC con il dispositivo collegato: quello dello scanner, della stampante o della webcam. Resta aperto qui; sul client si vede la sua finestra e si usa con mouse e tastiera.', 'For programs that only work on the PC the device is plugged into: the one for the scanner, the printer or the webcam. It runs here; the client sees its window and uses it with mouse and keyboard.')}</p>
-        ${devs.length ? `<div class="actions"><select id="pa-dev" aria-label="${L('Dispositivo', 'Device')}">${devs.map((d) => `<option value="${esc(d.key)}">${esc(d.name)}</option>`).join('')}</select><button class="btn p" type="button" id="pa-go">${L('Scegli il programma…', 'Choose the program…')}</button></div>` : `<p class="meta">${L('Prima collega un dispositivo a questo PC.', 'First plug a device into this PC.')}</p>`}</section>`;
-    if ($('#pa-go')) $('#pa-go').onclick = () => {
-      settingsDialog(devs.find((d) => d.key === $('#pa-dev').value)).catch((e) => toast(e.message, true));
-      // Aperta sulla sezione giusta, appena c'è.
-      let n = 0; const t = setInterval(() => { const l = $('#ra-list'); if (l || ++n > 80) clearInterval(t); if (l) { l.closest('details').open = true; if (!l.children.length) $('#ra-add').click(); setTimeout(() => { if ($('#ra-add')) $('#ra-add').scrollIntoView({ block: 'center' }); }, 500); } }, 100);
-    };
-    return;
+    return pageOffer(main, apps, alive);
   }
   main.innerHTML = `<div class="head"><div><h1>${L('Programmi', 'Programs')}</h1><p class="sub">${L(`Programmi di ${esc(S.current.name)} da usare da qui: la finestra arriva su questo PC, mouse e tastiera tornano al server.`, `Programs of ${esc(S.current.name)} to use from here: the window comes to this PC, mouse and keyboard go back to the server.`)}</p></div></div>
-    ${apps.length ? '<div class="grid">' + apps.map((a) => `<div class="card"><div class="row"><div class="ico">${a.has_icon ? `<img alt="" src="/api/p/s/apps/${enc(a.id)}/icon">` : icon('other')}</div>
+    ${apps.length ? '<div class="grid">' + apps.map((a) => `<div class="card"><div class="row"><div class="ico">${a.has_icon ? `<img alt="" data-app src="/api/p/s/apps/${enc(a.id)}/icon">` : icon('other')}</div>
       <div style="flex:1;min-width:0"><div class="name">${esc(a.name)}</div><div class="meta">${L('per', 'for')} ${esc(a.device_name)}</div></div></div>
       <div class="actions"><a class="btn p" href="#/app/${enc(a.id)}">${L('Apri', 'Open')}</a></div></div>`).join('') + '</div>'
       : `<div class="empty">${L('Il server non offre ancora programmi a questo PC. Si scelgono sul server, in questa stessa pagina.', 'The server offers no programs to this PC yet. They are chosen on the server, on this same page.')}</div>`}`;
+}
+
+// Pagina «Programmi» sul server: prima il programma, poi il dispositivo.
+async function pageOffer(main, apps, alive) {
+  const all = await srv('/devices'), devs = (all.devices || all).filter(isShared); if (!alive()) return; S.devices = all.devices || all;
+  const nameOf = (k) => (S.devices.find((d) => d.key === k) || {}).name || k;
+  main.innerHTML = `<div class="head"><div><h1>${L('Programmi', 'Programs')}</h1><p class="sub">${L('I programmi di questo PC che i client possono aprire a distanza, senza installarli.', 'The programs of this PC that clients can open remotely, without installing them.')}</p></div></div>
+    ${apps.length ? `<div class="grid">${apps.map((a, n) => `<div class="card"><div class="row"><div class="ico">${a.has_icon ? `<img alt="" data-app src="/api/p/s/apps/${enc(a.id)}/icon">` : icon('other')}</div><div style="flex:1;min-width:0"><div class="name">${esc(a.name)}</div><div class="meta">${L('per', 'for')} ${esc(a.device_name)}</div></div></div>
+      <div class="actions"><button class="btn" type="button" data-pa-set="${n}">${L('Impostazioni…', 'Settings…')}</button><button class="btn danger" type="button" data-pa-del="${n}">${L('Togli', 'Remove')}</button></div></div>`).join('')}</div>` : ''}
+    <section class="card"><h2>${L('Offri un programma ai client', 'Offer a program to the clients')}</h2>
+      <p class="text">${L('Clicca il programma da offrire. Resta aperto su questo PC: sul client si vede la sua finestra e si usa con mouse e tastiera.', 'Click the program to offer. It runs on this PC: the client sees its window and uses it with mouse and keyboard.')}</p>
+      ${devs.length ? `<div class="pa-top"><input type="search" id="pa-q" placeholder="${L('Cerca un programma…', 'Search a program…')}" aria-label="${L('Cerca un programma…', 'Search a program…')}"><button class="btn" type="button" id="pa-hand">${L('Non è nell’elenco…', 'It is not in the list…')}</button></div>
+      <div class="pa-list" id="pa-list"><p class="meta">${L('Lettura dei programmi di questo PC…', 'Reading the programs of this PC…')}</p></div>` : `<p class="meta">${L('Prima collega un dispositivo a questo PC.', 'First plug a device into this PC.')}</p>`}</section>`;
+  main.querySelectorAll('[data-pa-set]').forEach((b) => (b.onclick = () => {
+    const d = S.devices.find((x) => x.key === apps[+b.dataset.paSet].device_key); if (!d) return;
+    settingsDialog(d).catch((e) => toast(e.message, true));
+    let n = 0; const t = setInterval(() => { const l = $('#ra-list'); if (l || ++n > 80) clearInterval(t); if (l) { l.closest('details').open = true; setTimeout(() => l.scrollIntoView({ block: 'center' }), 300); } }, 100);
+  }));
+  main.querySelectorAll('[data-pa-del]').forEach((b) => (b.onclick = async () => {
+    const a = apps[+b.dataset.paDel];
+    if (!(await sure(L(`Togliere «${a.name}» dai client? Su questo PC resta installato.`, `Remove “${a.name}” from the clients? It stays installed on this PC.`)))) return;
+    const url = `/devices/${enc(a.device_key)}/settings`, ok = await act(async () => { const st = await srv(url, { fresh: true }); st.remote_apps = (st.remote_apps || []).filter((x) => x.name !== a.name); return srv(url, { method: 'PUT', json: st }); });
+    if (ok) route();
+  }));
+  if (!devs.length) return;
+  let list = [], bad = '';
+  const offer = async (p) => {
+    const can = devs.map((d) => [d.key, d.name]), best = p ? devs.findIndex((d) => p.devices.includes(d.key)) : -1; if (best > 0) can.unshift(...can.splice(best, 1));
+    const v = await dialog(`<h3>${p ? L(`Offri «${esc(p.name)}»`, `Offer “${esc(p.name)}”`) : L('Offri un programma', 'Offer a program')}</h3>
+      ${setRow(L('Nome', 'Name'), `<input name="n" maxlength="60" required value="${esc(p ? p.name : '')}" placeholder="Epson Scan">`, L('come lo leggono i client', 'as the clients read it'))}
+      ${p ? '' : setRow(L('Programma', 'Program'), '<input name="x" required placeholder="C:\\Program Files\\…\\app.exe">', L('il percorso completo del file .exe', 'the full path of the .exe file'))}
+      ${setRow(L('Per quale dispositivo', 'For which device'), `<select name="d">${can.map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join('')}</select>`, L('lo aprono i client che possono usare questo dispositivo', 'the clients that can use this device can open it'))}
+      <div class="dlg-actions"><button class="btn" value="" formnovalidate>${L('Annulla', 'Cancel')}</button><button class="btn p" value="ok">${L('Offri ai client', 'Offer to the clients')}</button></div>`);
+    if (v !== 'ok') return;
+    const f = $('#dlg-form').elements, key = f.d.value, name = f.n.value.trim(), exe = p ? p.exe : f.x.value.trim().replace(/^"|"$/g, ''), url = `/devices/${enc(key)}/settings`;
+    if (!name || !exe) return;
+    if (apps.some((a) => a.device_key === key && a.name.toLowerCase() === name.toLowerCase())) return toast(L(`«${name}» è già offerto per ${nameOf(key)}`, `“${name}” is already offered for ${nameOf(key)}`), true);
+    const ok = await act(async () => { const st = await srv(url, { fresh: true }); st.remote_apps = [...(st.remote_apps || []), { name, exe, args: p ? p.args : [] }]; return srv(url, { method: 'PUT', json: st }); });
+    if (ok) { toast(L(`«${name}» adesso si apre anche dai client`, `“${name}” can now be opened from the clients too`)); route(); }
+  };
+  const draw = () => {
+    const box = $('#pa-list'); if (!box) return;
+    const q = $('#pa-q').value.trim().toLowerCase(), hit = list.filter((p) => !q || p.name.toLowerCase().includes(q)), row = (p) => `<button type="button" data-pa="${list.indexOf(p)}"><b>${esc(p.name)}</b><small>${esc(p.devices.length ? L('per', 'for') + ' ' + p.devices.map(nameOf).join(', ') : p.exe)}</small></button>`;
+    const mine = hit.filter((p) => p.devices.length), rest = hit.filter((p) => !p.devices.length);
+    box.innerHTML = hit.length ? (mine.length ? `<h5>${L('Per i tuoi dispositivi', 'For your devices')}</h5>${mine.map(row).join('')}${rest.length ? `<h5>${L('Tutti gli altri', 'All the others')}</h5>` : ''}` : '') + rest.map(row).join('')
+      : `<p class="meta">${esc(bad || (q ? L('Nessun programma con questo nome.', 'No program with this name.') : L('Nessun programma trovato: premi «Non è nell’elenco…».', 'No program found: press “It is not in the list…”.')))}</p>`;
+    box.querySelectorAll('[data-pa]').forEach((b) => (b.onclick = () => offer(list[+b.dataset.pa])));
+  };
+  $('#pa-q').oninput = draw; $('#pa-hand').onclick = () => offer(null);
+  try { list = await srv('/programs/list', { fresh: true }); } catch (e) { bad = e.message; }
+  if (alive()) draw();
 }
 
 // ------------------------------------------------------------ App remota dal vivo
@@ -4170,20 +4210,17 @@ function lost(closed) {
     ${win ? `<div class="actions"><button class="btn p" type="button">${L('Riapri LanUSB', 'Open LanUSB again')}</button></div>` : ''}</div>`;
   document.body.append(b);
   b.showModal();
-  let asked = 0;
   const btn = b.querySelector('button');
-  if (btn) { btn.onclick = () => { asked = Date.now(); btn.disabled = true; btn.textContent = L('Apertura…', 'Opening…'); location.href = 'lanusb://open'; setTimeout(() => { btn.disabled = false; btn.textContent = L('Riapri LanUSB', 'Open LanUSB again'); }, 8000); }; btn.focus(); }
-  const t = setInterval(async () => {
-    if (!(await isAlive())) return;
-    clearInterval(t);
-    // Riaperto con il pulsante: c'è già la finestra nuova.
-    if (asked) window.close();
-    setTimeout(() => location.reload(), asked ? 400 : 0);
-  }, 1500);
+  if (btn) { btn.onclick = () => { btn.disabled = true; btn.textContent = L('Apertura…', 'Opening…'); location.href = 'lanusb://open?again=1'; setTimeout(() => { btn.disabled = false; btn.textContent = L('Riapri LanUSB', 'Open LanUSB again'); }, 8000); }; btn.focus(); }
+  // LanUSB riparte dallo stesso indirizzo: questa finestra si ricollega.
+  let back = false;
+  const look = async () => { if (back || !(await isAlive()) || back) return; back = true; location.reload(); };
+  setInterval(look, 700); document.addEventListener('visibilitychange', look);
 }
 // Foto del dispositivo che non arriva: torna il modellino del tipo.
 document.addEventListener('error', (e) => {
   const t = e.target;
+  if (t && t.tagName === 'IMG' && t.dataset.app === '' && t.parentNode) t.outerHTML = icon('other');
   if (t && t.tagName === 'IMG' && t.dataset.kind && t.parentNode) {
     t.parentNode.classList.replace('photo', 'model');
     t.outerHTML = M3.html({ kind: t.dataset.kind });

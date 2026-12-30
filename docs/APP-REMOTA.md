@@ -256,8 +256,15 @@ dispositivo: i client ne aprono la finestra e lo usano con il loro mouse e la lo
 tastiera, senza installarlo.
 
 1. Sul **server**: pagina **Programmi**, riquadro «Offri un programma ai client».
-2. Si sceglie il dispositivo a cui serve e si preme «Scegli il programma…».
+2. L'elenco mostra i programmi di quel PC: quelli del menu Start (su Debian del menu
+   delle applicazioni) e quelli installati. In cima ci sono quelli fatti per i
+   dispositivi collegati. Si clicca il programma, si conferma il nome e per quale
+   dispositivo serve. Se non c'è, «Non è nell'elenco…» accetta il percorso del file.
 3. Sul **client**: pagina **Programmi**, un clic sul programma e si apre.
+
+Dalla stessa pagina «Togli» lo leva dai client; sul server resta installato.
+Prompt dei comandi, PowerShell e gli altri strumenti di Windows non compaiono
+nell'elenco.
 
 ## Icone sui client
 

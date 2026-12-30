@@ -91,6 +91,7 @@ USB class of the interfaces	usb-klasse van de interfaces
 smart card reader (CCID)	smartcardlezer (CCID)
 USB class of the device	usb-klasse van het apparaat
 no clue: generic type	geen aanwijzing: algemeen type
+chosen by the user	gekozen door de gebruiker
 invalid key	ongeldige sleutel
 waiting for approval	wacht op goedkeuring
 the key does not match the identifier	de sleutel hoort niet bij de identificatie
@@ -864,9 +865,9 @@ port closed: nobody was watching	poort gesloten: niemand keek
 {} is busy: a program on the server is using it	{} is bezet: een programma op de server gebruikt hem
 the device was unplugged	het apparaat is losgekoppeld
 PC identity unreadable: {}	pc-identiteit onleesbaar: {}
-chosen by the user	gekozen door de gebruiker
 outside sharing hours: this device is shared {}	buiten de deeltijden: dit apparaat wordt gedeeld {}
 unknown device	onbekend apparaat
+remote programs are chosen on the server PC	externe programma’s kies je op de server-pc
 the server only allows these changes from its own PC	de server staat deze wijzigingen alleen toe vanaf zijn eigen pc
 this client may not use the device, so it cannot change its settings either	deze client mag het apparaat niet gebruiken, dus ook de instellingen niet wijzigen
 “{}”: remote programs can only be added on the server	‘{}’: externe programma’s kunnen alleen op de server worden toegevoegd
@@ -1960,15 +1961,31 @@ Uploads in progress	Lopende uploads
 Name of the new folder:	Naam van de nieuwe map:
 Safe removal of {}: data is written and the disk unmounted on the server. Clients will not see the files until it is plugged in again. Continue?	{} veilig verwijderen: de gegevens worden weggeschreven en de schijf wordt op de server ontkoppeld. Clients zien de bestanden pas weer als hij opnieuw wordt aangesloten. Doorgaan?
 {}: it can be unplugged from the server	{}: kan van de server worden losgekoppeld
-The programs of this PC that clients can open remotely, without installing them.	De programma’s van deze pc die clients op afstand kunnen openen, zonder ze te installeren.
-for	voor
-Offer a program to the clients	Een programma aan de clients aanbieden
-For programs that only work on the PC the device is plugged into: the one for the scanner, the printer or the webcam. It runs here; the client sees its window and uses it with mouse and keyboard.	Voor programma’s die alleen werken op de pc waarop het apparaat is aangesloten: dat van de scanner, de printer of de webcam. Het draait hier; de client ziet het venster en bedient het met muis en toetsenbord.
-Choose the program…	Programma kiezen…
-First plug a device into this PC.	Sluit eerst een apparaat op deze pc aan.
 Programs of {} to use from here: the window comes to this PC, mouse and keyboard go back to the server.	Programma’s van {} om hier te gebruiken: het venster komt naar deze pc, muis en toetsenbord gaan terug naar de server.
+for	voor
 Open	Openen
 The server offers no programs to this PC yet. They are chosen on the server, on this same page.	De server biedt deze pc nog geen programma’s aan. Ze worden op de server gekozen, op dezelfde pagina.
+The programs of this PC that clients can open remotely, without installing them.	De programma’s van deze pc die clients op afstand kunnen openen, zonder ze te installeren.
+Offer a program to the clients	Een programma aan de clients aanbieden
+Click the program to offer. It runs on this PC: the client sees its window and uses it with mouse and keyboard.	Klik op het programma dat je wilt aanbieden. Het draait op deze pc: de client ziet het venster en bedient het met muis en toetsenbord.
+Search a program…	Zoek een programma…
+It is not in the list…	Staat niet in de lijst…
+Reading the programs of this PC…	Programma’s van deze pc lezen…
+First plug a device into this PC.	Sluit eerst een apparaat op deze pc aan.
+Remove “{}” from the clients? It stays installed on this PC.	‘{}’ van de clients verwijderen? Op deze pc blijft het geïnstalleerd.
+Offer “{}”	‘{}’ aanbieden
+Offer a program	Een programma aanbieden
+as the clients read it	zoals de clients hem zien
+the full path of the .exe file	het volledige pad van het .exe-bestand
+For which device	Voor welk apparaat
+the clients that can use this device can open it	clients die dit apparaat mogen gebruiken, kunnen het openen
+Offer to the clients	Aan de clients aanbieden
+“{}” is already offered for {}	‘{}’ wordt al aangeboden voor {}
+“{}” can now be opened from the clients too	‘{}’ is nu ook vanaf de clients te openen
+For your devices	Voor je apparaten
+All the others	Alle andere
+No program with this name.	Geen programma met deze naam.
+No program found: press “It is not in the list…”.	Geen programma gevonden: klik op ‘Staat niet in de lijst…’.
 Program opened in its own window	Programma geopend in een eigen venster
 Opening…	Openen…
 Take control	Bediening overnemen

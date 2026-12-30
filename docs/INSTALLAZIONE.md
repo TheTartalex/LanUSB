@@ -129,7 +129,8 @@ Resta chiuso finché non riapri LanUSB, rientri in Windows o riaccendi il PC.
 
 **Se la finestra resta aperta senza il programma** (aggiornamento, chiusura
 improvvisa), al posto di «Failed to fetch» compare un avviso con «Riapri
-LanUSB»; appena il programma riparte la finestra si ricollega da sola.
+LanUSB»: il pulsante fa ripartire il programma e si ricollega quella stessa
+finestra, senza aprirne un'altra. Vale anche riaprendo LanUSB dalla sua icona.
 
 ## Riparare LanUSB
 

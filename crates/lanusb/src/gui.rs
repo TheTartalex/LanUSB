@@ -137,6 +137,12 @@ fn instance_file() -> PathBuf {
     user_dir().join("gui.json")
 }
 
+/// L'istanza chiusa per ultima: riaprendo si riparte dalla stessa porta e una
+/// finestra rimasta aperta si ricollega.
+fn last_file() -> PathBuf {
+    user_dir().join("gui-ultima.json")
+}
+
 /// Cartella di LanUSB dell'utente (finestra aperta, preferiti).
 pub fn user_dir() -> PathBuf {
     if cfg!(windows) {
@@ -214,6 +220,9 @@ fn enc(s: &str) -> String {
 pub enum Opened {
     Print(Vec<PathBuf>),
     Send(Vec<PathBuf>),
+    /// «Riapri LanUSB» premuto in una finestra rimasta aperta: si ricollega
+    /// quella, senza aprirne un'altra.
+    Again,
 }
 
 /// Apre l'interfaccia (sulla pagina `page`, es. "app/ID"), riusando
@@ -222,9 +231,11 @@ pub async fn run(page: Option<String>, server: Option<String>, open_window: bool
     crate::mem::start_trimmer();
     crate::closed::came_back();
     // «Stampa con LanUSB» dal menu dei file: la pagina di stampa con le foto.
+    let reuse = matches!(with, Opened::Again);
     let (print, what) = match with {
         Opened::Print(f) => (f, "stampa"),
         Opened::Send(f) => (f, "invia"),
+        Opened::Again => (vec![], ""),
     };
     let print = if print.is_empty() { None } else { Some(crate::printmenu::real_files(&print)?) };
     let print_id = print.as_ref().map(|_| lanusb_core::identity::random_nonce());
@@ -242,11 +253,11 @@ pub async fn run(page: Option<String>, server: Option<String>, open_window: bool
         (None, Some(s)) => Some(format!("dispositivi?server={}", enc(s))),
         _ => page,
     };
-    // Chiusa male (aggiornamento, crash): porta e chiave restano le stesse,
+    // Riaperta, o chiusa male (aggiornamento, crash): porta e chiave restano le stesse,
     // così le finestre rimaste aperte si ricollegano da sole.
     let mut again: Option<Instance> = None;
     // Già aperta: un'altra finestra sulla stessa istanza.
-    if let Ok(t) = std::fs::read_to_string(instance_file()) {
+    if let Ok(t) = std::fs::read_to_string(instance_file()).or_else(|_| std::fs::read_to_string(last_file())) {
         if let Ok(i) = serde_json::from_str::<Instance>(&t) {
             let answer = reqwest::Client::new()
                 .get(format!("http://127.0.0.1:{}/api/alive", i.port))
@@ -268,6 +279,10 @@ pub async fn run(page: Option<String>, server: Option<String>, open_window: bool
                     .is_ok_and(|r| r.status().is_success()),
                 _ => alive,
             };
+            // Ripartita nel frattempo: la finestra che l'ha chiesto si ricollega.
+            if alive && reuse {
+                return Ok(());
+            }
             // C'è già una finestra: si porta davanti quella, sulla pagina
             // chiesta. Una nuova solo per una stampa, un invio, un programma.
             if alive && print.is_none() && !page.as_deref().is_some_and(|p| p.starts_with("float/")) && show_running(&i, page.as_deref()).await {
@@ -285,6 +300,7 @@ pub async fn run(page: Option<String>, server: Option<String>, open_window: bool
         Some(i) => tokio::net::TcpListener::bind(("127.0.0.1", i.port)).await.ok().map(|l| (l, i.token.clone())),
         None => None,
     };
+    let (back, plain) = (same.is_some(), print.is_none());
     let (listener, token) = match same {
         Some(s) => s,
         None => (tokio::net::TcpListener::bind("127.0.0.1:0").await?, lanusb_core::identity::random_nonce()),
@@ -319,7 +335,9 @@ pub async fn run(page: Option<String>, server: Option<String>, open_window: bool
     let url = page_url(port, &token, page.as_deref());
     tracing::info!("interfaccia su http://127.0.0.1:{port}/");
     crate::winicon::keep();
-    if open_window {
+    if open_window && back && plain && !page.as_deref().is_some_and(|p| p.starts_with("float/")) {
+        tokio::spawn(come_back(gui.clone(), url, page, reuse));
+    } else if open_window {
         open_browser_window(&url);
     } else {
         println!("{url}");
@@ -376,9 +394,25 @@ pub async fn run(page: Option<String>, server: Option<String>, open_window: bool
         let _ = tokio::time::timeout(Duration::from_secs(10), u.child.wait()).await;
     }
     if std::fs::read_to_string(&file).is_ok_and(|t| t.contains(&token)) {
-        let _ = std::fs::remove_file(&file);
+        let _ = std::fs::rename(&file, last_file());
     }
     Ok(())
+}
+
+/// Ripartiti sulla stessa porta: se c'è una finestra rimasta aperta si aspetta
+/// che si ricolleghi; se non c'è, o non risponde, se ne apre una.
+async fn come_back(g: Arc<Gui>, url: String, page: Option<String>, reuse: bool) {
+    let left = tokio::task::spawn_blocking(crate::winicon::to_front).await.unwrap_or(false);
+    let until = Instant::now() + Duration::from_secs(if reuse { 8 } else { 3 });
+    while (left || reuse) && Instant::now() < until {
+        let main = g.windows.lock().unwrap_or_else(std::sync::PoisonError::into_inner).main().cloned();
+        if let Some(w) = main {
+            let _ = g.show.send((w, format!("show:{}", page.unwrap_or_default())));
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    open_browser_window(&url);
 }
 
 pub(crate) fn restrict_to_user(p: &std::path::Path) {

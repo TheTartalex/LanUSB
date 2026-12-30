@@ -92,6 +92,7 @@ USB class of the interfaces	clase USB de las interfaces
 smart card reader (CCID)	lector de tarjetas inteligentes (CCID)
 USB class of the device	clase USB del dispositivo
 no clue: generic type	sin pistas: tipo genérico
+chosen by the user	elegido por el usuario
 invalid key	clave no válida
 waiting for approval	esperando aprobación
 the key does not match the identifier	la clave no coincide con el identificador
@@ -879,9 +880,9 @@ port closed: nobody was watching	puerto cerrado: nadie lo miraba
 {} is busy: a program on the server is using it	{} está ocupado: lo usa un programa del servidor
 the device was unplugged	se desconectó el dispositivo
 PC identity unreadable: {}	identidad del PC ilegible: {}
-chosen by the user	elegido por el usuario
 outside sharing hours: this device is shared {}	fuera del horario: este dispositivo se comparte {}
 unknown device	dispositivo desconocido
+remote programs are chosen on the server PC	los programas remotos se eligen en el PC servidor
 the server only allows these changes from its own PC	el servidor solo permite estos cambios desde su propio PC
 this client may not use the device, so it cannot change its settings either	este equipo no puede usar el dispositivo, así que tampoco cambiar sus ajustes
 “{}”: remote programs can only be added on the server	«{}»: los programas remotos solo se añaden en el servidor
@@ -1989,15 +1990,31 @@ Uploads in progress	Subidas en curso
 Name of the new folder:	Nombre de la carpeta nueva:
 Safe removal of {}: data is written and the disk unmounted on the server. Clients will not see the files until it is plugged in again. Continue?	Extracción segura de {}: se escriben los datos y se desmonta el disco en el servidor. Los equipos no verán los archivos hasta que se vuelva a conectar. ¿Continuar?
 {}: it can be unplugged from the server	{}: ya se puede desconectar del servidor
-The programs of this PC that clients can open remotely, without installing them.	Los programas de este PC que los clientes pueden abrir a distancia, sin instalarlos.
-for	para
-Offer a program to the clients	Ofrecer un programa a los clientes
-For programs that only work on the PC the device is plugged into: the one for the scanner, the printer or the webcam. It runs here; the client sees its window and uses it with mouse and keyboard.	Para los programas que solo funcionan en el PC donde está conectado el dispositivo: el del escáner, la impresora o la webcam. Se ejecuta aquí; el cliente ve su ventana y la usa con ratón y teclado.
-Choose the program…	Elegir el programa…
-First plug a device into this PC.	Primero conecta un dispositivo a este PC.
 Programs of {} to use from here: the window comes to this PC, mouse and keyboard go back to the server.	Programas de {} para usar desde aquí: la ventana llega a este PC, el ratón y el teclado vuelven al servidor.
+for	para
 Open	Abrir
 The server offers no programs to this PC yet. They are chosen on the server, on this same page.	El servidor aún no ofrece programas a este PC. Se eligen en el servidor, en esta misma página.
+The programs of this PC that clients can open remotely, without installing them.	Los programas de este PC que los clientes pueden abrir a distancia, sin instalarlos.
+Offer a program to the clients	Ofrecer un programa a los clientes
+Click the program to offer. It runs on this PC: the client sees its window and uses it with mouse and keyboard.	Haz clic en el programa que quieres ofrecer. Se ejecuta en este PC: el cliente ve su ventana y la usa con ratón y teclado.
+Search a program…	Buscar un programa…
+It is not in the list…	No está en la lista…
+Reading the programs of this PC…	Leyendo los programas de este PC…
+First plug a device into this PC.	Primero conecta un dispositivo a este PC.
+Remove “{}” from the clients? It stays installed on this PC.	¿Quitar «{}» de los clientes? Sigue instalado en este PC.
+Offer “{}”	Ofrecer «{}»
+Offer a program	Ofrecer un programa
+as the clients read it	como lo leen los clientes
+the full path of the .exe file	la ruta completa del archivo .exe
+For which device	Para qué dispositivo
+the clients that can use this device can open it	lo abren los clientes que pueden usar este dispositivo
+Offer to the clients	Ofrecer a los clientes
+“{}” is already offered for {}	«{}» ya se ofrece para {}
+“{}” can now be opened from the clients too	«{}» ya se puede abrir también desde los clientes
+For your devices	Para tus dispositivos
+All the others	Todos los demás
+No program with this name.	Ningún programa con ese nombre.
+No program found: press “It is not in the list…”.	No se encontró ningún programa: pulsa «No está en la lista…».
 Program opened in its own window	Programa abierto en su propia ventana
 Opening…	Abriendo…
 Take control	Tomar el control

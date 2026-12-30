@@ -17,7 +17,7 @@ use axum::{Json, Router};
 use lanusb_core::api::*;
 use lanusb_core::arbiter::{Action, Arbiter, PollStatus, RequestId, RequestOutcome, SessionId};
 use lanusb_core::backend::HostBackend;
-use lanusb_core::classify::classify;
+use lanusb_core::classify::{classify, kind_of};
 use lanusb_core::special::{detect as detect_special, effective_policy, effective_usage, Special, Usage};
 use lanusb_core::model::{DeviceKey, DeviceKind, Mode, UsbDeviceInfo};
 use lanusb_core::recognize::{self, DeviceProfile, HostFacts};
@@ -422,6 +422,7 @@ impl Server {
             .route("/api/v1/devices/{key}/profile", get(device_profile))
             .route("/api/v1/programs", get(programs_status))
             .route("/api/v1/programs/rescan", post(programs_rescan))
+            .route("/api/v1/programs/list", get(programs_list))
             .route("/api/v1/requests/{id}", get(poll).delete(cancel))
             .route("/api/v1/sessions/{id}/heartbeat", post(heartbeat))
             .route("/api/v1/sessions/{id}/extend", post(extend))
@@ -674,18 +675,16 @@ impl Server {
                         e.online = true;
                     }
                     None => {
-                        let (detected, reason) = classify(&info);
-                        let settings = match inner.store.get_or_create(&key, detected) {
+                        let detected = classify(&info).0;
+                        let mut settings = match inner.store.get_or_create(&key, detected) {
                             Ok(s) => s,
                             Err(e) => {
                                 tracing::error!("salvataggio impostazioni non riuscito: {e}");
                                 DeviceSettings::for_kind(detected)
                             }
                         };
-                        let (kind, kind_reason) = match settings.kind_override {
-                            Some(k) => (k, lanusb_core::tr!("scelto dall'utente", "chosen by the user").to_string()),
-                            None => (detected, reason.to_string()),
-                        };
+                        let (kind, kind_reason) = kind_of(&info, &mut settings.kind_override);
+                        let kind_reason = kind_reason.to_string();
                         let special = detect_special(&info, kind);
                         tracing::info!("nuovo dispositivo {} ({}) {key}: {}{}, {}", info.description, info.busid, kind.label_it(), special.map(|s| format!(" · {}", s.label())).unwrap_or_default(), settings.mode.label_it());
                         let mut e = DeviceEntry { info, kind, kind_reason, settings, arbiter: Arbiter::new(Mode::Disabled, Default::default()), online: true, gone: now, special, physical: self.cfg.backend.physical() };
@@ -1302,6 +1301,41 @@ async fn programs_rescan(State(s): State<Arc<Server>>) -> Json<serde_json::Value
     Json(s.programs_status())
 }
 
+/// Un programma di questo PC da offrire ai client.
+#[derive(serde::Serialize)]
+struct Offerable {
+    #[serde(flatten)]
+    program: software::Program,
+    /// Dispositivi per cui è fatto, secondo il catalogo.
+    devices: Vec<DeviceKey>,
+}
+
+/// I programmi che si aprono da questo PC. Solo per chi è davanti al server:
+/// i client non devono sapere che cosa c'è installato.
+async fn programs_list(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInfo<SocketAddr>, who: Option<axum::Extension<AuthClient>>) -> ApiResult<Vec<Offerable>> {
+    if !s.at_server(&addr, &who) {
+        return err(StatusCode::FORBIDDEN, lanusb_core::tr!("i programmi remoti si scelgono dal PC server", "remote programs are chosen on the server PC"));
+    }
+    if !s.cfg.gather_facts {
+        return Ok(Json(vec![]));
+    }
+    tokio::task::spawn_blocking(move || {
+        let known = load_programs(&s.cfg.data_dir).map(|p| p.0).unwrap_or_default();
+        let keys: Vec<DeviceKey> = s.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner).devices.keys().cloned().collect();
+        // Per ogni dispositivo, i nomi dei programmi fatti per lui.
+        let made: Vec<(DeviceKey, Vec<String>)> = keys.into_iter().filter_map(|k| s.profile(&k).map(|p| (k, p.apps.into_iter().filter(|a| a.installed).flat_map(|a| a.processes).collect()))).collect();
+        let list = software::startable(&known).into_iter().map(|program| {
+            let file = program.exe.rsplit(['\\', '/']).next().unwrap_or_default();
+            let file = file.to_lowercase().trim_end_matches(".exe").to_string();
+            let devices = made.iter().filter(|(_, names)| names.iter().any(|n| lanusb_core::catalog::glob_match(n.to_lowercase().trim_end_matches(".exe"), &file))).map(|(k, _)| k.clone()).collect();
+            Offerable { program, devices }
+        });
+        Json(list.collect())
+    })
+    .await
+    .map_err(|e| api_err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))
+}
+
 async fn get_settings(State(s): State<Arc<Server>>, Path(key): Path<String>) -> ApiResult<DeviceSettings> {
     let g = s.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     match g.devices.get(&DeviceKey(key)) {
@@ -1403,7 +1437,7 @@ async fn put_settings(
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
     who: Option<axum::Extension<AuthClient>>,
     Path(key): Path<String>,
-    Json(new): Json<DeviceSettings>,
+    Json(mut new): Json<DeviceSettings>,
 ) -> ApiResult<DeviceView> {
     let remote = may_manage(&s, &addr, &who)?;
     let key = DeviceKey(key);
@@ -1429,17 +1463,10 @@ async fn put_settings(
                 effects.push(Effect::ResumeQueue(q.clone()));
             }
         }
-        match new.kind_override {
-            Some(k) => {
-                e.kind = k;
-                e.kind_reason = lanusb_core::tr!("scelto dall'utente", "chosen by the user").into();
-            }
-            None if e.settings.kind_override.is_some() => {
-                let (k, r) = classify(&e.info);
-                e.kind = k;
-                e.kind_reason = r.into();
-            }
-            None => {}
+        if new.kind_override.is_some() || e.settings.kind_override.is_some() {
+            let (k, r) = kind_of(&e.info, &mut new.kind_override);
+            e.kind = k;
+            e.kind_reason = r.into();
         }
         e.special = detect_special(&e.info, e.kind);
         e.settings = DeviceSettings { mode: new.mode.normalized(), ..new };

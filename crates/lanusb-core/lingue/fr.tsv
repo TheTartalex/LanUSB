@@ -92,6 +92,7 @@ USB class of the interfaces	classe USB des interfaces
 smart card reader (CCID)	lecteur de cartes à puce (CCID)
 USB class of the device	classe USB de l’appareil
 no clue: generic type	aucun indice : type générique
+chosen by the user	choisi par l’utilisateur
 invalid key	clé non valide
 waiting for approval	en attente d’approbation
 the key does not match the identifier	la clé ne correspond pas à l’identifiant
@@ -863,9 +864,9 @@ port closed: nobody was watching	port fermé : personne ne regardait
 {} is busy: a program on the server is using it	{} est occupé : un programme du serveur l’utilise
 the device was unplugged	l’appareil a été débranché
 PC identity unreadable: {}	identité du PC illisible : {}
-chosen by the user	choisi par l’utilisateur
 outside sharing hours: this device is shared {}	hors des heures de partage : cet appareil est partagé {}
 unknown device	appareil inconnu
+remote programs are chosen on the server PC	les programmes à distance se choisissent sur le PC serveur
 the server only allows these changes from its own PC	le serveur n’autorise ces modifications que depuis son propre PC
 this client may not use the device, so it cannot change its settings either	ce poste ne peut pas utiliser l’appareil, donc pas non plus changer ses paramètres
 “{}”: remote programs can only be added on the server	« {} » : les programmes à distance ne s’ajoutent que sur le serveur
@@ -1957,15 +1958,31 @@ Uploads in progress	Envois en cours
 Name of the new folder:	Nom du nouveau dossier :
 Safe removal of {}: data is written and the disk unmounted on the server. Clients will not see the files until it is plugged in again. Continue?	Retrait sécurisé de {} : les données sont écrites et le disque démonté sur le serveur. Les postes ne verront plus les fichiers tant qu’il ne sera pas rebranché. Continuer ?
 {}: it can be unplugged from the server	{} : peut être débranché du serveur
-The programs of this PC that clients can open remotely, without installing them.	Les programmes de ce PC que les clients peuvent ouvrir à distance, sans les installer.
-for	pour
-Offer a program to the clients	Proposer un programme aux clients
-For programs that only work on the PC the device is plugged into: the one for the scanner, the printer or the webcam. It runs here; the client sees its window and uses it with mouse and keyboard.	Pour les programmes qui ne fonctionnent que sur le PC où l’appareil est branché : celui du scanner, de l’imprimante ou de la webcam. Il tourne ici ; le client voit sa fenêtre et l’utilise avec la souris et le clavier.
-Choose the program…	Choisir le programme…
-First plug a device into this PC.	Branche d’abord un appareil sur ce PC.
 Programs of {} to use from here: the window comes to this PC, mouse and keyboard go back to the server.	Programmes de {} à utiliser d’ici : la fenêtre arrive sur ce PC, la souris et le clavier repartent vers le serveur.
+for	pour
 Open	Ouvrir
 The server offers no programs to this PC yet. They are chosen on the server, on this same page.	Le serveur ne propose pas encore de programmes à ce PC. Ils se choisissent sur le serveur, sur cette même page.
+The programs of this PC that clients can open remotely, without installing them.	Les programmes de ce PC que les clients peuvent ouvrir à distance, sans les installer.
+Offer a program to the clients	Proposer un programme aux clients
+Click the program to offer. It runs on this PC: the client sees its window and uses it with mouse and keyboard.	Clique sur le programme à proposer. Il reste ouvert sur ce PC : le client voit sa fenêtre et l’utilise avec la souris et le clavier.
+Search a program…	Chercher un programme…
+It is not in the list…	Il n’est pas dans la liste…
+Reading the programs of this PC…	Lecture des programmes de ce PC…
+First plug a device into this PC.	Branche d’abord un appareil sur ce PC.
+Remove “{}” from the clients? It stays installed on this PC.	Retirer « {} » des clients ? Il reste installé sur ce PC.
+Offer “{}”	Proposer « {} »
+Offer a program	Proposer un programme
+as the clients read it	comme le lisent les clients
+the full path of the .exe file	le chemin complet du fichier .exe
+For which device	Pour quel périphérique
+the clients that can use this device can open it	les clients qui peuvent utiliser ce périphérique peuvent l’ouvrir
+Offer to the clients	Proposer aux clients
+“{}” is already offered for {}	« {} » est déjà proposé pour {}
+“{}” can now be opened from the clients too	« {} » s’ouvre maintenant aussi depuis les clients
+For your devices	Pour tes périphériques
+All the others	Tous les autres
+No program with this name.	Aucun programme de ce nom.
+No program found: press “It is not in the list…”.	Aucun programme trouvé : clique sur « Il n’est pas dans la liste… ».
 Program opened in its own window	Programme ouvert dans sa propre fenêtre
 Opening…	Ouverture…
 Take control	Prendre la main
