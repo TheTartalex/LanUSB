@@ -510,6 +510,8 @@ impl Portal {
                     hours: None,
                     closed: false,
                     pool: false,
+                    pool_id: None,
+                    pool_mix: false,
                     pool_roll: None,
                     mini: false,
                 }

@@ -97,10 +97,14 @@ async function labLook(p) {
   const f = await fetch(`/api/faces?w=${c.width}&h=${c.height}`, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/octet-stream' }, body: g.getImageData(0, 0, c.width, c.height).data });
   return f.ok ? f.json() : [];
 }
-/** Smistamento della coda: questa stampante e quelle uguali che lavorano con lei. */
-const poolOf = (d) => [d, ...(d.pool && d.vid ? S.devices.filter((x) => x.pool && x.key !== d.key && x.kind === 'printer' && x.online && !holderOf(x) && x.vid === d.vid && x.pid === d.pid && servicesOf(x).includes('print')) : [])];
-/** Le stesse divise per carta: chi ha la stessa sta insieme. La prima è quella di `d`;
- * chi non dice che carta ha resta fuori. */
+/** Stesso modello: stesso driver, stessi formati, stessi colori. */
+const twinOf = (a, b) => !!a.vid && a.vid === b.vid && a.pid === b.pid;
+/** Smistamento della coda: questa stampante e quelle del suo gruppo, prima le uguali. */
+const poolId = (x) => (x.pool ? x.pool_id || `${x.vid}:${x.pid}` : '');
+const poolOf = (d) => [d, ...(d.pool ? S.devices.filter((x) => x.key !== d.key && poolId(x) === poolId(d) && x.kind === 'printer' && x.online && !holderOf(x) && servicesOf(x).includes('print')).sort((a, b) => twinOf(b, d) - twinOf(a, d)) : [])];
+/** Le stesse divise per carta: chi ha la stessa sta insieme, ma modelli diversi solo se
+ * lo si è chiesto (i colori cambiano un po'); se no la fa la prima. La prima è quella
+ * di `d`; chi non dice che carta ha resta fuori. */
 function labSources(pool, sups) {
   const raw = pool.map((d, i) => { const r = rollOf(sups[i]), w = d.pool_roll; return { d, sup: sups[i], roll: w ? (r && Math.abs(r.width_mm - w) <= 2 ? r : { width_mm: w, left_cm: null, finish: '' }) : r, rib: ribbonOf(sups[i]) }; });
   const twin = (x) => { const a = x.sup && x.sup.paper; return !!a && a.guess && !x.d.pool_roll && raw.some((y) => y !== x && y.sup && y.sup.paper && y.sup.paper.width_mm === a.width_mm && y.sup.paper.left_cm === a.left_cm); };
@@ -108,7 +112,8 @@ function labSources(pool, sups) {
   const add = (a, b, k) => (a && b ? { ...a, [k]: a[k] == null || b[k] == null ? null : a[k] + b[k] } : a), out = [];
   raw.forEach((x, i) => {
     if (i && (twin(x) || (!x.roll && !x.rib))) return; const s = out.find((y) => same(y, x));
-    if (s) { s.units.push(x.d); s.roll = add(s.roll, x.roll, 'left_cm'); s.rib = add(s.rib, x.rib, 'left'); } else out.push({ units: [x.d], roll: x.roll, rib: x.rib, info: null, mid: '' });
+    if (s && !pool[0].pool_mix && !twinOf(s.units[0], x.d)) return;
+    if (s) { s.units.push(x.d); s.roll = add(s.roll, x.roll, 'left_cm'); s.rib = add(s.rib, x.rib, 'left'); } else out.push({ units: [x.d], roll: x.roll, rib: x.rib, info: null, mid: '', mate: i > 0 && !twinOf(x.d, pool[0]) });
   });
   return out;
 }
@@ -124,8 +129,10 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   let papers = PAPERS_STD().map(([name, label, w, h]) => ({ name, label, w, h, id: label })), caps = null, speed = null, roll = null, rib = null, paperIs = null, correct = null, sup = null, near = 0, alone = false;
   o.paper = papers[0];
   // Con lo smistamento della coda, una voce per ogni carta montata nel gruppo; se no solo la prima.
-  const pool = feats.includes('pool') ? poolOf(d) : [d], supsWait = Promise.all(pool.slice(1).map((x) => srv(`/devices/${enc(x.key)}/supplies`).catch(() => null)));
+  // Di un altro modello servono anche i formati e le voci del suo driver.
+  const pool = feats.includes('pool') ? poolOf(d) : [d], other = new Map(), mateDrv = {}, othersWait = Promise.all(pool.slice(1).filter((x) => !twinOf(x, d)).map((x) => srv(`/devices/${enc(x.key)}/print-caps?client=${enc(S.me.name)}`).then((c) => other.set(x.key, c)).catch(() => null))), supsWait = Promise.all(pool.slice(1).map((x) => srv(`/devices/${enc(x.key)}/supplies`).catch(() => null)));
   let sups = [], srcs = [{ units: [d], roll: null, rib: null, info: null, mid: '' }];
+  const capsOf = (x) => (x.mate ? x.caps : caps), dOf = (x) => (x.mate ? x.drv : drv), linesOf = (x) => (capsOf(x) || {}).options || [], speedOf = (x) => (x.mate ? x.speed : speed);
   const srcOf = (q) => (q && srcs.includes(q.src) ? q.src : srcs[0]), srcIs = (p) => srcOf(opts(p).paper), infoOf = (p) => { const x = srcIs(p); return x === srcs[0] ? paperIs : x.info; }, finOf = (p) => { const x = srcIs(p).roll; return (x && x.finish) || ''; };
   /** Le carte delle foto che si stampano: di solito una sola. */
   const inUse = () => [...new Set(photos.map(srcIs))], cs = () => (adv && one && now() ? srcIs(now()) : inUse()[0] || srcOf(o.paper));
@@ -147,9 +154,9 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   const grid = $('#lab-grid'), stage = $('#lab-stage'), view = stage.querySelector('canvas'), side = $('#lab-side'), alive = () => !closed && document.contains(grid), msg = (t) => { if (alive()) $('#lab-msg').textContent = t; };
   const idOf = (p) => p.id || p.name || p.label;
   /** Bianco e nero chiesto al driver: si vede anche qui. */
-  const mono = () => ((caps && caps.options) || []).some((x) => x.kind === 'color' && (/mono|gr[ae]y/i.test(drv[x.key] || '') || x.key === 'dm:color' && drv[x.key] === '1'));
+  const mono = (at) => linesOf(at).some((x) => x.kind === 'color' && (/mono|gr[ae]y/i.test(dOf(at)[x.key] || '') || x.key === 'dm:color' && dOf(at)[x.key] === '1'));
   /** Quello che vale per una foto: le scelte di tutte, poi le sue. */
-  const opts = (p) => { const x = { ...o, ...(p ? p.set : {}) }; if (p && x.names) x.caption = p.name.replace(/\.[^.]+$/, ''); if (mono()) x.bw = true; return x; };
+  const opts = (p) => { const x = { ...o, ...(p ? p.set : {}) }; if (p && x.names) x.caption = p.name.replace(/\.[^.]+$/, ''); if (mono(srcOf(x.paper))) x.bw = true; return x; };
   const sheetOf = (p) => { const s = paginate(opts(p), [Object.create(p, { count: { value: 1 } })])[0]; s.items.forEach((i) => { i.photo = p; }); return s; };
   const now = () => photos[Math.min(cur, photos.length - 1)] || null;
   const remember = () => localStorage.setItem(memKey, JSON.stringify({ ...jsonOf(memKey, {}), fit: o.fit, paper: idOf(o.paper), [autoKey]: o.auto, speed: speed ? drv[speed.key] || '' : mem.speed }));
@@ -158,11 +165,11 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
     const p = now(); if (adv && one && p) p.set[k] = v; else { o[k] = v; const all = k !== 'paper' || photos.every((x) => x.extra); photos.forEach((x) => { if (all || !x.extra) delete x.set[k]; }); if (['fit', 'paper'].includes(k)) remember(); }
   }
   // Nastro doppio: due stampe per pannello, tagliate dalla stampante.
-  const isHalf = (q) => { const h = halfOf(srcOf(q).rib); if (!h || !caps || !caps.custom) return false; const a = Math.min(q.w, q.h), b = Math.max(q.w, q.h); return Math.abs(b - h[0]) < 7 && a > h[1] && a < h[2]; };
+  const isHalf = (q) => { const x = srcOf(q), h = halfOf(x.rib); if (!h || !(capsOf(x) || {}).custom) return false; const a = Math.min(q.w, q.h), b = Math.max(q.w, q.h); return Math.abs(b - h[0]) < 7 && a > h[1] && a < h[2]; };
   /** Solo le voci diverse da come è già impostata la stampante. */
-  const picks = (x = srcs[0]) => { const m = media(), v = (y) => (y === m && x !== srcs[0] ? x.mid : drv[y.key]); return Object.fromEntries(((caps && caps.options) || []).filter((y) => v(y) && v(y) !== y.current).map((y) => [y.key, v(y)])); };
+  const picks = (x = srcs[0]) => { const m = media(x), v = (y) => (y === m && x !== srcs[0] ? x.mid : dOf(x)[y.key]); return Object.fromEntries(linesOf(x).filter((y) => v(y) && v(y) !== y.current).map((y) => [y.key, v(y)])); };
   /** Il tipo di carta è di ogni rotolo, le altre voci di tutta la stampa. */
-  const setDrv = (k, v) => { const m = media(), x = cs(); if (m && m.key === k && x !== srcs[0]) x.mid = v; else if (v) drv[k] = v; else delete drv[k]; };
+  const setDrv = (k, v) => { const m = media(), x = cs(); if (m && m.key === k && x !== srcs[0]) x.mid = v; else if (v) dOf(x)[k] = v; else delete dOf(x)[k]; };
   const dpiNow = () => { const r = ((caps && caps.options) || []).find((x) => x.kind === 'resolution'), m = r && /^(\d+)x(\d+)$/.exec(drv[r.key] || ''); return m && Math.min(+m[1], +m[2]) >= 600 ? 600 : roller ? 360 : 300; };
 
   // ---- i pulsanti della Rapida
@@ -175,8 +182,8 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
     return p.free ? L('secondo la foto', 'to suit the photo') : `${cm(Math.min(p.w, p.h))}×${cm(Math.max(p.w, p.h))} cm`;
   }
   const choose = (list, opt) => [...new Set(list.map((p) => p.group || ''))].map((g) => { const r = list.filter((p) => (p.group || '') === g).map(opt).join(''); return g ? `<optgroup label="${esc(g)}">${r}</optgroup>` : r; }).join('');
-  const drvOf = (x) => (x === media() && cs() !== srcs[0] ? cs().mid : drv[x.key]) || x.current || '';
-  const media = () => ((caps && caps.options) || []).find((x) => (x.kind === 'media' || x.kind === 'finish') && x.choices.length > 1);
+  const drvOf = (x) => (x === media() && cs() !== srcs[0] ? cs().mid : dOf(cs())[x.key]) || x.current || '';
+  const media = (at = cs()) => linesOf(at).find((x) => (x.kind === 'media' || x.kind === 'finish') && x.choices.length > 1);
   /** La voce del driver per la carta che la stampante dice di avere montata; con
    * più voci possibili non si tira a indovinare. */
   const loaded = (m, roll = cs().roll) => { const l = m && roll && roll.finish ? m.choices.filter((c) => labFinish(c.name) === roll.finish) : []; const low = (t) => (t || '').toLowerCase(), n = low(roll && roll.name); return (n && l.find((c) => low(c.name).startsWith(n))) || (l.length === 1 ? l[0] : null) || l.find((c) => c.id === m.current) || null; };
@@ -189,7 +196,8 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
     if (m) v('media', mixed ? L('Quella montata in ognuna', 'The one loaded in each') : !mc ? L('Come la stampante', 'As the printer is set') : other ? L(`${labMedia(m, mc)} · montata: ${labMedia(m, in_).toLowerCase()}`, `${labMedia(m, mc)} · loaded: ${labMedia(m, in_).toLowerCase()}`) : in_ ? L(`${labMedia(m, mc)} · quella montata`, `${labMedia(m, mc)} · the loaded one`) : labMedia(m, mc));
     const n = photos.filter((p) => opts(p).fit === 'fill').length, all = photos.length ? n === photos.length : o.fit === 'fill';
     v('fit', all ? L('Tutte: riempiono la carta', 'All: they fill the paper') : n ? L(`${n} su ${photos.length}`, `${n} of ${photos.length}`) : L('No: foto intere', 'No: whole photos')); on('fit', all); b('fit').classList.toggle('some', !all && n > 0);
-    const c = speed && speed.choices.find((x) => x.id === drvOf(speed)); v('speed', speed ? (c ? c.name : L('Come la stampante', 'As the printer is set')) : L('La decide la stampante', 'The printer decides')); b('speed').disabled = !speed;
+    // Modelli diversi hanno velocità diverse: per cambiarle c'è l'Avanzata, foto per foto.
+    const sp = speedOf(cs()), c = sp && sp.choices.find((x) => x.id === drvOf(sp)), each = inUse().length > 1 && inUse().some((x) => x.mate); v('speed', each ? L('Ognuna la sua', 'Each its own') : sp ? (c ? c.name : L('Come la stampante', 'As the printer is set')) : L('La decide la stampante', 'The printer decides')); b('speed').disabled = !sp || each;
     v('better', o.auto ? L('Acceso', 'On') + (o.auto === 'normal' ? '' : ` · ${BETTER().find((x) => x[0] === o.auto)[1].toLowerCase()}`) : L('Spento', 'Off')); on('better', !!o.auto);
     for (const k of ['paper', 'speed', 'media']) b(k).setAttribute('aria-expanded', pop === k);
   }
@@ -205,7 +213,7 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
     pop = pop === k ? '' : k; const box = $('#lab-pop'); box.hidden = !pop; box.dataset.at = pop;
     if (pop === 'paper') box.innerHTML = tiles();
     if (pop === 'media') { const m = media(), in_ = loaded(m); box.innerHTML = `<div class="lab-sp">${m.choices.map((c) => { const n = labMedia(m, c), sub = [n === c.name ? '' : c.name, in_ === c ? L('montata adesso', 'loaded now') : ''].filter(Boolean); return `<button type="button" class="lab-size${c.id === drvOf(m) ? ' on' : ''}" data-drv="${esc(m.key)}" data-id="${esc(c.id)}" aria-pressed="${c.id === drvOf(m)}"><b>${esc(n)}</b>${sub.map((t) => `<small>${esc(t)}</small>`).join('')}</button>`; }).join('')}</div>`; }
-    if (pop === 'speed') box.innerHTML = `<div class="lab-sp">${speed.choices.map((c) => `<button type="button" class="lab-size${c.id === drvOf(speed) ? ' on' : ''}" data-drv="${esc(speed.key)}" data-id="${esc(c.id)}" aria-pressed="${c.id === drvOf(speed)}"><b>${esc(c.name)}</b>${c.note ? `<small>${esc(c.note)}</small>` : ''}</button>`).join('')}</div>`;
+    const speed = speedOf(cs()); if (pop === 'speed') box.innerHTML = `<div class="lab-sp">${speed.choices.map((c) => `<button type="button" class="lab-size${c.id === drvOf(speed) ? ' on' : ''}" data-drv="${esc(speed.key)}" data-id="${esc(c.id)}" aria-pressed="${c.id === drvOf(speed)}"><b>${esc(c.name)}</b>${c.note ? `<small>${esc(c.note)}</small>` : ''}</button>`).join('')}</div>`;
     buttons();
   }
   /** Clic e scelte uguali nei riquadri della Rapida e nel pannello dell'Avanzata. */
@@ -401,8 +409,8 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   function panel() {
     const p = now(), x = { ...opts(one ? p : null), bw: (one && p && 'bw' in p.set ? p.set.bw : o.bw) }, q = x.paper, seg = (n, list) => `<span class="lab-seg">${list.map(([v, t]) => `<button type="button" data-k="${n}" data-val="${v}" class="${String(x[n]) === String(v) ? 'on' : ''}" aria-pressed="${String(x[n]) === String(v)}">${t}</button>`).join('')}</span>`;
     const row = (t, c) => `<div class="lab-line"><span>${t}</span>${c}</div>`, sld = (n, t, a, b, u = '%', st = 1) => `<label class="lab-r"><span>${t}</span><output>${dec(x[n])}${u}</output><input type="range" data-r="${n}" data-u="${u}" min="${a}" max="${b}" step="${st}" value="${x[n]}"></label>`, col = (n) => `<input type="color" data-c="${n}" value="${x[n]}">`;
-    const list = (caps && caps.options) || [], m = media(), sp = speed && list.find((z) => z.key === speed.key), rest = list.filter((z) => z !== m && z !== sp), pres = jsonOf('lanusb-print-presets', []).filter((z) => z.layout === 'one');
-    const chk = (a, on, t) => `<label class="chk"><input type="checkbox" ${a} ${on ? 'checked' : ''}> ${t}</label>`, part = (t, body) => `<section class="lab-sec">${t ? `<h4>${t}</h4>` : ''}${body}</section>`, moved = (l) => l.some((z) => drv[z.key] && drv[z.key] !== z.current);
+    const list = linesOf(cs()), m = media(), sp = speedOf(cs()) && list.find((z) => z.key === speedOf(cs()).key), mixed = srcs.some((z) => z.mate), rest = list.filter((z) => z !== m && z !== sp), pres = jsonOf('lanusb-print-presets', []).filter((z) => z.layout === 'one');
+    const chk = (a, on, t) => `<label class="chk"><input type="checkbox" ${a} ${on ? 'checked' : ''}> ${t}</label>`, part = (t, body) => `<section class="lab-sec">${t ? `<h4>${t}</h4>` : ''}${body}</section>`, moved = (l) => l.some((z) => dOf(cs())[z.key] && dOf(cs())[z.key] !== z.current);
     const TABS = [['carta', 'paper', L('Carta', 'Paper'), !!(x.orient || x.len)], ['foto', 'foto', L('Foto', 'Photo'), !!p && (p.zoom > 1.005 || !!p.mine || p.rot > 0)], ['colore', 'colore', L('Colore', 'Colour'), !!(o.auto || x.bw || x.bri !== 100 || x.con !== 100 || x.sat !== 100)], ['bordi', 'bordi', L('Bordi e testo', 'Borders and text'), !!(x.border || x.frame || x.caption || x.names || o.logo)], ['driver', 'driver', L('Stampante', 'Printer'), moved(rest)], ['altro', 'altro', L('Altro', 'More'), false]];
     if (!TABS.some((t) => t[0] === tab)) tab = 'carta'; const same = side.dataset.tab === tab, old = side.querySelector('.lab-body'), top = same && old ? old.scrollTop : 0; side.dataset.tab = tab;
     const body = {
@@ -416,7 +424,7 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
       bordi: () => part(L('Bordi e riquadri', 'Borders and frames'), sld('border', L('Bordo', 'Border'), 0, 40, ' mm') + row(L('Colore del bordo', 'Border colour'), col('bg')) + sld('frame', L('Riquadro attorno alla foto', 'Frame around the photo'), 0, 8, ' mm', .5) + row(L('Colore del riquadro', 'Frame colour'), col('frameColor')))
         + part(L('Scritta', 'Caption'), `<input type="text" data-t="caption" maxlength="60" value="${esc(x.names ? '' : x.caption)}" ${x.names ? 'disabled' : ''} placeholder="${L('es. data o nome', 'e.g. date or name')}" aria-label="${L('Scritta', 'Caption')}">` + chk('data-b="names"', x.names, L('Il nome del file', 'The file name')) + row(L('Dove', 'Where'), `<select data-s="capAt">${[['br', L('In basso a destra', 'Bottom right')], ['bc', L('In basso al centro', 'Bottom centre')], ['bl', L('In basso a sinistra', 'Bottom left')], ['under', L('Sotto la foto, sul bordo', 'Below the photo, on the border')]].map(([v, t]) => `<option value="${v}" ${v === x.capAt ? 'selected' : ''}>${t}</option>`).join('')}</select>`) + sld('capSize', L('Grandezza', 'Size'), 2, 20, ' mm', .5) + row(L('Colore', 'Colour'), col('capColor')))
         + part(L('Logo o firma', 'Logo or signature'), `<div class="lab-comps"><label class="btn">${L('Scegli immagine…', 'Choose a picture…')}<input type="file" data-logo accept="image/png,image/webp,image/jpeg,image/svg+xml" hidden></label>${o.logo ? `<button type="button" class="btn" data-nologo>${L('Togli', 'Remove')}</button>` : ''}</div>` + (o.logo ? row(L('Dove', 'Where'), `<select data-s="logoAt">${LOGO_AT().map(([v, t]) => `<option value="${v}" ${v === o.logoAt ? 'selected' : ''}>${t}</option>`).join('')}</select>`) + sld('logoSize', L('Grandezza', 'Size'), 8, 60) : '')),
-      driver: () => (pool.length > 1 ? part(L('Smistamento della coda', 'Queue sorting'), chk('data-pool', !alone, L('Smista tra le stampanti uguali', 'Sort between the identical printers')) + `<p class="meta">${esc(pool.map((u) => u.name).join(' · '))}</p>`) : '') + part('', (rest.length ? rest.map(line).join('') : '') + `<p class="meta">${rest.length ? L('Valgono per tutte le foto di questa stampa. La stampante resta impostata com’è.', 'They apply to all the photos of this print. The printer keeps its own settings.') : L('Il driver di questa stampante non offre altre scelte.', 'The driver of this printer offers no other choices.')}</p>`),
+      driver: () => (pool.length > 1 ? part(L('Smistamento della coda', 'Queue sorting'), chk('data-pool', !alone, L('Smista tra queste stampanti', 'Sort between these printers')) + `<p class="meta">${esc(pool.map((u) => u.name).join(' · '))}</p>`) : '') + part(mixed ? esc(srcWho(cs())) : '', (rest.length ? rest.map(line).join('') : '') + `<p class="meta">${rest.length ? mixed ? L('Valgono per le foto che stampa lei. Per le altre stampanti scegli una loro foto e «Solo questa».', 'They apply to the photos it prints. For the other printers choose one of their photos and “Only this one”.') : L('Valgono per tutte le foto di questa stampa. La stampante resta impostata com’è.', 'They apply to all the photos of this print. The printer keeps its own settings.') : L('Il driver di questa stampante non offre altre scelte.', 'The driver of this printer offers no other choices.')}</p>`),
       altro: () => part(L('Più foto su un foglio', 'Several photos on a sheet'), `<div class="lab-comps">${LAYOUTS().filter(([v]) => (photoPrinter ? LAB_LAYOUTS.includes(v) : v !== 'one')).map(([v, t]) => `<button type="button" class="btn" data-comp="${v}">${esc(t)}</button>`).join('')}<button type="button" class="btn" data-comp="one">${L('Foglio di prova e misure', 'Test sheet and sizes')}</button></div>`)
         + part(L('Impostazioni salvate', 'Saved settings'), `${pres.length ? `<div class="lab-comps">${pres.map((z) => `<span class="chip-b"><button type="button" data-pre="${esc(z.name)}">${esc(z.name)}</button><button type="button" data-prex="${esc(z.name)}" aria-label="${L('Togli', 'Remove')} ${esc(z.name)}">×</button></span>`).join('')}</div>` : ''}<div class="lab-save"><input type="text" data-prename maxlength="30" placeholder="${L('Nome', 'Name')}" aria-label="${L('Nome', 'Name')}"><button type="button" class="btn" data-save>${L('Salva', 'Save')}</button></div>`)
         + part('', `<button type="button" class="btn" data-zero>${L('Rimetti tutto com’era', 'Put everything back')}</button>`),
@@ -439,7 +447,7 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
     const b = e.target.closest('button'); if (!b) return; const D = b.dataset, p = now(); if (common(e)) return;
     if (D.tab) { tab = D.tab; localStorage.setItem('lanusb-lab-tab', tab); panel(); const f = side.querySelector('.lab-tabs .on'); return f && f.focus(); }
     if (D.k) set(D.k, D.val); else if ('one' in D) one = !!D.one; else if (D.turn) (one ? [p] : photos).forEach((x) => { x.rot = (x.rot + +D.turn) % 360; x.dx = x.dy = 0; x.mine = false; });
-    else if ('zero' in D) { Object.assign(o, LAB_ZERO, { fit: 'fill' }); Object.keys(drv).forEach((k) => delete drv[k]); photos.forEach((x) => { x.set = {}; Object.assign(x, { rot: 0, zoom: 1, dx: 0, dy: 0, mine: false, asis: false }); }); remember(); } else if ('nologo' in D) { localStorage.removeItem('lanusb-print-logo'); o.logo = null; } else if (D.pre) usePreset(D.pre); else if (D.prex) localStorage.setItem('lanusb-print-presets', JSON.stringify(jsonOf('lanusb-print-presets', []).filter((x) => x.name !== D.prex)));
+    else if ('zero' in D) { Object.assign(o, LAB_ZERO, { fit: 'fill' }); for (const z of [drv, ...Object.values(mateDrv)]) Object.keys(z).forEach((k) => delete z[k]); photos.forEach((x) => { x.set = {}; Object.assign(x, { rot: 0, zoom: 1, dx: 0, dy: 0, mine: false, asis: false }); }); remember(); } else if ('nologo' in D) { localStorage.removeItem('lanusb-print-logo'); o.logo = null; } else if (D.pre) usePreset(D.pre); else if (D.prex) localStorage.setItem('lanusb-print-presets', JSON.stringify(jsonOf('lanusb-print-presets', []).filter((x) => x.name !== D.prex)));
     else if ('save' in D) { const name = side.querySelector('[data-prename]').value.trim(); if (!name) return side.querySelector('[data-prename]').focus(); const x = { name, layout: 'one', paperName: o.paper.name || o.paper.label, fit: o.fit, auto: o.auto, drv: { ...drv } }; for (const k of LAB_SET) if (k !== 'paper') x[k] = o[k]; localStorage.setItem('lanusb-print-presets', JSON.stringify([...jsonOf('lanusb-print-presets', []).filter((q) => q.name !== name), x].slice(-24))); toast(L(`«${name}» salvato`, `“${name}” saved`)); }
     else if (D.comp) { const f = photos.map((x) => Object.assign(x.file, { copies: x.count || 1 })); next = () => printStudio(d, f, { compose: D.comp, from }); return closeDialog(''); } else return;
     refresh();
@@ -535,12 +543,14 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
 
   /** Le carte montate e i loro formati: all'inizio, e quando si accende o si spegne lo smistamento. */
   function build() {
-    const c = caps, was = o.paper && labName(o.paper), all = labSources(alone ? [d] : pool, [sup, ...sups]); srcs = all; ({ roll, rib } = srcs[0]);
-    for (const x of srcs.slice(1)) { const m = media(), l = m && loaded(m, x.roll); x.mid = l ? l.id : ''; if (feats.includes('print-paper')) paperInfo(x.units[0]).then((r) => { if (!alive()) return; x.info = r; if (correct === null && r.fix) correct = r.auto_fix; }).catch(() => {}); }
+    const c = caps, was = o.paper && labName(o.paper), all = labSources(alone ? [d] : pool, [sup, ...sups]); for (const x of all) if (x.mate) { const k = x.units[0].key; x.caps = other.get(k); x.drv = mateDrv[k] = mateDrv[k] || {}; x.speed = labSpeed((x.caps || {}).options); }
+    // Un altro modello di cui non si sanno i formati resta fuori.
+    srcs = all.filter((x) => !x.mate || (x.caps && (x.caps.known && x.caps.papers.length || x.caps.roll))); ({ roll, rib } = srcs[0]);
+    for (const x of srcs.slice(1)) { const m = media(x), l = m && loaded(m, x.roll); x.mid = l ? l.id : ''; if (feats.includes('print-paper')) paperInfo(x.units[0]).then((r) => { if (!alive()) return; x.info = r; if (correct === null && r.fix) correct = r.auto_fix; }).catch(() => {}); }
     if (c && (c.known && c.papers.length || c.roll)) {
       papers = photoPapers(c, roll, near).filter((p) => !p.off || !srcs.some((x, i) => i && x.roll && Math.abs(x.roll.width_mm - p.roll) <= 2));
       // Dalle altre solo quello che esce con la loro carta; il resto è già nell'elenco.
-      srcs.forEach((x, i) => { if (!i) return; const l = photoPapers(c, x.roll); papers.push(...(x.roll ? l.filter((p) => p.here) : labReady(l, null, x.rib)).map((p) => ({ ...p, id: `${idOf(p)}@${x.units[0].key}`, src: x, group: `${srcName(x)} · ${srcWho(x)}` }))); });
+      srcs.forEach((x, i) => { if (!i) return; const l = photoPapers(capsOf(x), x.roll); papers.push(...(x.roll ? l.filter((p) => p.here) : labReady(l, null, x.rib)).map((p) => ({ ...p, id: `${idOf(p)}@${x.units[0].key}`, src: x, group: `${srcName(x)} · ${srcWho(x)}` }))); });
     }
     $('#lab-m').textContent = srcs.length > 1 || srcs[0].units.length > 1 ? L('Smistamento: ', 'Sorting: ') + srcs.map((x) => `${srcWho(x)} (${srcName(x).toLowerCase()})`).join(' · ') : [d.name, roll ? (roll.left_cm == null ? srcName(srcs[0]) : L(`carta ${finishText(roll.finish).toLowerCase()} da ${cm(roll.width_mm)} cm, restano ${metres(roll.left_cm)}`, `${finishText(roll.finish).toLowerCase()} ${cm(roll.width_mm)} cm roll, ${metres(roll.left_cm)} left`)) : rib ? L(`nastro ${rib.size || ''}, ${rib.left} stampe`, `ribbon ${rib.size || ''}, ${rib.left} prints`) : ''].filter(Boolean).join(' · ');
     // I formati scelti si ritrovano nell'elenco nuovo; quelli che non ci sono più tornano a quello di tutte.
@@ -548,7 +558,7 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
     for (const p of photos) if (p.set.paper) { const q = find(p.set.paper); if (q) p.set.paper = q; else { delete p.set.paper; p.extra = false; } }
     if (was) o.paper = find(o.paper) || readyAll()[0] || papers[0];
   }
-  Promise.all([capsWait, supWait, supsWait]).then(([c, s, l]) => {
+  Promise.all([capsWait, supWait, supsWait, othersWait]).then(([c, s, l]) => {
     if (!alive()) return; caps = c; sup = s; sups = l; speed = labSpeed(c && c.options); if (speed && mem.speed && speed.choices.some((x) => x.id === mem.speed)) drv[speed.key] = mem.speed;
     // Il rotolo dell'ultima volta: se adesso la stampante non lo dice si parte da quello, o da quello del suo driver.
     const r = rollOf(s), set = c && c.papers.find((p) => p.name === c.default); if (r) localStorage.setItem(memKey, JSON.stringify({ ...jsonOf(memKey, {}), roll: r.width_mm }));

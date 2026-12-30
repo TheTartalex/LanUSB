@@ -60,10 +60,12 @@ const M3 = (() => {
     const id = /^([0-9a-f]{4})-([0-9a-f]{4})-/.exec(String(d.key || '')) || [];
     const n = `${BRANDS[id[1]] || ''} ${d.name || ''} ${d.product || ''} ${id[1] ? `${id[1]}:${id[2]}` : ''}`.toLowerCase().trim();
     if (String(d.key || '').startsWith('tel-')) return 'phone';
-    const special = d.special && (pick(d.special, n) || (NAMES.includes(d.special) ? d.special : ''));
+    // Rinominata («Banco 2») si riconosce ancora dal nome che dà lei, o dalla sua coda.
+    const own = `${n} ${d.description || ''} ${d.printer_queue || ''}`.toLowerCase();
+    const special = d.special && (pick(d.special, n) || pick(d.special, own) || (NAMES.includes(d.special) ? d.special : ''));
     if (special) return special;
     if (devTypes()[d.device_type]) return devTypes()[d.device_type].model;
-    const m = pick(d.kind, n) || (NAMES.includes(d.kind) ? '' : pick('other', n)); if (m) return m;
+    const m = pick(d.kind, n) || pick(d.kind, own) || (NAMES.includes(d.kind) ? '' : pick('other', n)); if (m) return m;
     return d.kind === 'storage' ? 'disk' : d.kind === 'input' ? 'keyboard' : NAMES.includes(d.kind) ? d.kind : 'other';
   }
 

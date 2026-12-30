@@ -1265,9 +1265,9 @@ What the device is: it decides which buttons its card shows.	Ce qu’est l’app
 detected automatically.	détecté automatiquement.
 change it only if it was detected wrongly, for example a printer shown as “Other”.	à changer seulement s’il a été mal reconnu, par exemple une imprimante vue comme « Autre ».
 Every photo printed by LanUSB goes through the correction found for the loaded paper. Prints from other programs do not change.	Chaque photo imprimée par LanUSB passe par la correction trouvée pour le papier chargé. Les impressions des autres programmes ne changent pas.
-Identical printers work as one: each photo goes to the one with the right paper for its size. If several have the same paper the photos are shared out, and whichever finishes first takes those waiting for the others.	Les imprimantes identiques travaillent comme une seule : chaque photo va à celle qui a le bon papier pour son format. Si plusieurs ont le même papier, les photos sont réparties, et la première qui finit prend celles qui attendent chez les autres.
+Several printers work as one, even of different models and makers: each photo goes to the one with the right paper for its size. Two identical ones with the same paper share out the photos, and whichever finishes first takes those waiting for the other.	Plusieurs imprimantes travaillent comme une seule, même de modèles et de marques différents : chaque photo va à celle qui a le bon papier pour son format. Deux identiques avec le même papier se partagent les photos, et la première qui finit prend celles en attente chez l’autre.
 off: each printer only does its own.	désactivé : chaque imprimante ne fait que les siennes.
-turn it on if you have two identical printers with different rolls, or with the same roll to finish sooner.	activez-le si vous avez deux imprimantes identiques avec des rouleaux différents, ou avec le même rouleau pour finir plus vite.
+turn it on if you have several printers with different papers, or two with the same paper to finish sooner.	à activer si vous avez plusieurs imprimantes avec des papiers différents, ou deux avec le même papier pour finir plus vite.
 When LanUSB opens, the small window of this printer appears too, always in view: status, paper, inks, and you can drop photos on it. It applies to every PC that can use it, the server included.	À l’ouverture de LanUSB, la petite fenêtre de cette imprimante apparaît aussi, toujours visible : état, papier, encres, et on peut y déposer des photos. Cela vaut pour chaque PC qui peut l’utiliser, serveur compris.
 Whether the other PCs can use it.	Si les autres PC peuvent l’utiliser.
 clients see it and use it.	les postes le voient et l’utilisent.
@@ -1698,8 +1698,11 @@ Alert nobody	Ne prévenir personne
 Open its small window at start-up	Ouvrir sa petite fenêtre au démarrage
 On every PC, server and clients.	Sur tous les PC, serveur et clients.
 Queue sorting	Répartition de la file
-Work together with the identical printers	Travailler avec les imprimantes identiques
-Each photo goes to the one with the right paper; with the same paper they share them.	Chaque photo va à celle qui a le bon papier ; avec le même papier, elles se les partagent.
+Work together with other printers	Travailler avec d’autres imprimantes
+Each photo goes to the one with the right paper. Choose which ones:	Chaque photo va à celle qui a le bon papier. Choisissez lesquelles :
+another model	autre modèle
+Share the photos with the other models too	Partager les photos aussi avec les autres modèles
+With the same paper it is faster, but the colours vary a little from one to the other. Off, another model only takes over when this one is stopped.	Avec le même papier c’est plus rapide, mais les couleurs varient un peu de l’une à l’autre. Désactivé, un autre modèle ne prend le relais que si celle-ci est arrêtée.
 Loaded roll	Rouleau chargé
 The printer says	L’imprimante l’indique
 Choose it by hand only if LanUSB cannot read it, and remember to change it with the roll.	Choisissez-le à la main seulement si LanUSB ne peut pas le lire, et pensez à le changer avec le rouleau.
@@ -3231,6 +3234,7 @@ As the printer is set	Selon le réglage de l’imprimante
 {} · the loaded one	{} · celui chargé
 All: they fill the paper	Toutes : elles remplissent le papier
 No: whole photos	Non : photos entières
+Each its own	Chacune la sienne
 The printer decides	L’imprimante décide
 Other sizes	Autres formats
 Finish	Finition
@@ -3299,7 +3303,8 @@ Bottom left	En bas à gauche
 Below the photo, on the border	Sous la photo, sur le bord
 Logo or signature	Logo ou signature
 Choose a picture…	Choisir une image…
-Sort between the identical printers	Répartir entre les imprimantes identiques
+Sort between these printers	Répartir entre ces imprimantes
+They apply to the photos it prints. For the other printers choose one of their photos and “Only this one”.	Elles valent pour les photos qu’elle imprime. Pour les autres imprimantes, choisissez une de leurs photos et « Celle-ci seulement ».
 They apply to all the photos of this print. The printer keeps its own settings.	Ils valent pour toutes les photos de cette impression. L’imprimante garde ses propres réglages.
 The driver of this printer offers no other choices.	Le pilote de cette imprimante n’offre pas d’autres choix.
 Several photos on a sheet	Plusieurs photos sur une feuille

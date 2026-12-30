@@ -1082,6 +1082,8 @@ impl Server {
             hours: e.settings.hours,
             closed: e.settings.hours.is_some_and(|h| { let (d, m) = crate::favorites::local_clock(); !h.contains(d, m) }),
             pool: e.settings.pool && e.kind == DeviceKind::Printer,
+            pool_id: Self::pool_group(e),
+            pool_mix: e.settings.pool_mix,
             pool_roll: e.settings.pool_roll,
             mini: e.settings.mini && e.kind == DeviceKind::Printer,
         }
@@ -2147,13 +2149,6 @@ type Routed = (JobDevice, lanusb_core::model::Priority, lanusb_core::autoshare::
 /// Per smistare la carta montata si rilegge se è più vecchia di così.
 const POOL_FRESH: Duration = Duration::from_secs(15);
 
-/// Misure in mm di un formato: a misura («mm:152x102») o del driver.
-fn media_size(media: &str, caps: &lanusb_core::autoshare::print::PrintCaps) -> Option<(f64, f64)> {
-    lanusb_core::autoshare::winprint::custom(media)
-        .map(|c| (f64::from(c.w) / 10.0, f64::from(c.h) / 10.0))
-        .or_else(|| caps.papers.iter().find(|p| p.name == media).map(|p| (p.w_mm, p.h_mm)))
-}
-
 impl Server {
     fn job_device(key: &DeviceKey, e: &DeviceEntry) -> JobDevice {
         JobDevice {
@@ -2241,16 +2236,25 @@ impl Server {
         done.await.unwrap_or_else(|e| Err(api_err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string())))
     }
 
-    /// Le stampanti che lavorano insieme a `key`: stesso modello, smistamento
-    /// acceso su tutte. `key` è la prima; da sola il gruppo è vuoto.
+    /// Il gruppo di stampanti con cui lavora questa, se lo smistamento è acceso:
+    /// quello scelto o, senza, quelle dello stesso modello.
+    fn pool_group(e: &DeviceEntry) -> Option<String> {
+        if !e.settings.pool || e.kind != DeviceKind::Printer {
+            return None;
+        }
+        e.settings.pool_id.clone().filter(|g| !g.trim().is_empty()).or_else(|| Some(format!("{:04x}:{:04x}", e.info.vid?, e.info.pid?)))
+    }
+
+    /// Le stampanti che lavorano insieme a `key`. `key` è la prima; da sola il
+    /// gruppo è vuoto.
     fn pool_of(&self, key: &DeviceKey, client: Option<&str>) -> Vec<JobDevice> {
         let g = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        let on = |e: &DeviceEntry| e.settings.pool && e.kind == DeviceKind::Printer && e.settings.mode == Mode::AutoShare && e.settings.printer_queue.is_some();
-        let Some(me) = g.devices.get(key).filter(|e| on(e) && e.info.vid.is_some() && e.info.pid.is_some()) else { return vec![] };
+        let on = |e: &DeviceEntry| Self::pool_group(e).filter(|_| e.settings.mode == Mode::AutoShare && e.settings.printer_queue.is_some());
+        let Some((me, group)) = g.devices.get(key).and_then(|e| Some((e, on(e)?))) else { return vec![] };
         let mut v: Vec<JobDevice> = g
             .devices
             .iter()
-            .filter(|(k, e)| *k != key && on(e) && (e.info.vid, e.info.pid) == (me.info.vid, me.info.pid) && client.is_none_or(|c| self.may_use(&e.settings, c)))
+            .filter(|(k, e)| *k != key && on(e).as_ref() == Some(&group) && client.is_none_or(|c| self.may_use(&e.settings, c)))
             .map(|(k, e)| Self::job_device(k, e))
             .collect();
         if v.is_empty() {
@@ -2265,9 +2269,9 @@ impl Server {
     async fn seats(&self, pool: &[JobDevice], age: Duration) -> Vec<crate::pool::Seat> {
         let mut found = Vec::new();
         for d in pool {
-            let (online, roll) = {
+            let (online, roll, model) = {
                 let g = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-                g.devices.get(&d.key).map_or((false, None), |e| (e.online, e.settings.pool_roll))
+                g.devices.get(&d.key).map_or((false, None, None), |e| (e.online, e.settings.pool_roll, e.info.vid.zip(e.info.pid)))
             };
             let away = !online || d.paused;
             let st = match &d.printer_queue {
@@ -2275,7 +2279,7 @@ impl Server {
                 _ => None,
             };
             let (load, stuck) = self.jobs.load(&d.key);
-            found.push((crate::pool::Seat { loaded: roll.map(|w| crate::pool::Loaded::roll(w, None)), away, blocked: stuck || st.as_ref().is_some_and(crate::pool::blocked), load }, st.and_then(|s| s.paper)));
+            found.push((crate::pool::Seat { model, unfit: false, loaded: roll.map(|w| crate::pool::Loaded::roll(w, None)), away, blocked: stuck || st.as_ref().is_some_and(crate::pool::blocked), load }, st.and_then(|s| s.paper)));
         }
         let papers: Vec<Option<crate::supplies::Paper>> = found.iter().map(|f| f.1.clone()).collect();
         let twin = |i: usize, p: &crate::supplies::Paper| p.guess && papers.iter().enumerate().any(|(j, o)| j != i && o.as_ref().is_some_and(|o| (o.width_mm, o.left_cm) == (p.width_mm, p.left_cm)));
@@ -2298,23 +2302,30 @@ impl Server {
         use lanusb_core::autoshare::driver::Kind;
         let pool = self.pool_of(&first.0.key, Some(client));
         let resolved = settings.resolve(&first.0.print_presets).ok().filter(|_| pool.len() > 1)?;
-        let seats = self.seats(&pool, POOL_FRESH).await;
-        let (s, queue) = (self.clone(), first.0.printer_queue.clone()?);
-        // I nomi dei formati e delle voci li sa il driver (può metterci).
-        let caps = tokio::task::spawn_blocking(move || s.jobs.print_caps(&queue)).await.unwrap_or_default();
-        let size = resolved.media.as_deref().and_then(|m| media_size(m, &caps));
-        let to = crate::pool::choose(&seats, size, resolved.copies.max(1));
+        let mut seats = self.seats(&pool, POOL_FRESH).await;
+        // I nomi dei formati e delle voci li sa ogni driver (può metterci).
+        let caps = self.pool_caps(&pool, &seats).await;
+        let own = &caps[0];
+        let size = resolved.media.as_deref().and_then(|m| crate::pool::size_of(m, own));
+        // Per un altro modello la stampa va ridetta come vuole il suo driver.
+        let mut said: Vec<Option<lanusb_core::autoshare::print::PrintSettings>> = Vec::new();
+        for i in 0..seats.len() {
+            let st = if i == 0 || seats[i].twin(&seats[0]) { None } else { crate::pool::refit(&resolved, own, &caps[i], seats[i].loaded.as_ref()) };
+            seats[i].unfit = i > 0 && st.is_none() && !seats[i].twin(&seats[0]);
+            said.push(st);
+        }
+        let to = crate::pool::choose(&seats, size, resolved.copies.max(1), self.pool_mix(&first.0.key));
         let routed: Vec<Routed> = to
             .into_iter()
             .map(|(i, copies)| {
-                let mut st = lanusb_core::autoshare::print::PrintSettings { copies, ..resolved.clone() };
-                if i != 0 {
+                let mut st = lanusb_core::autoshare::print::PrintSettings { copies, ..said[i].clone().unwrap_or_else(|| resolved.clone()) };
+                if i != 0 && said[i].is_none() {
                     st.preset = None;
                     // Un'altra superficie: il tipo di carta è quello che ha sotto lei.
                     let same = seats[0].loaded.as_ref().zip(seats[i].loaded.as_ref()).is_some_and(|(a, b)| a.finish == b.finish);
                     if !same {
                         st.media_type = None;
-                        for o in caps.options.iter().filter(|o| matches!(o.kind, Kind::Media)) {
+                        for o in own.options.iter().filter(|o| matches!(o.kind, Kind::Media)) {
                             st.options.remove(&o.key);
                         }
                     }
@@ -2330,6 +2341,26 @@ impl Server {
             tracing::info!("smistamento: {} chiesta a «{}» va a {}", resolved.media.as_deref().unwrap_or("stampa"), first.0.name, who.join(", "));
         }
         Some(routed)
+    }
+
+    /// Modelli diversi con la stessa carta si dividono le foto?
+    fn pool_mix(&self, key: &DeviceKey) -> bool {
+        self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner).devices.get(key).is_some_and(|e| e.settings.pool_mix)
+    }
+
+    /// Che cosa offre il driver di ogni stampante del gruppo. Le uguali alla
+    /// prima hanno le stesse cose: non si chiede.
+    async fn pool_caps(self: &Arc<Self>, pool: &[JobDevice], seats: &[crate::pool::Seat]) -> Vec<lanusb_core::autoshare::print::PrintCaps> {
+        let ask: Vec<Option<String>> = pool.iter().zip(seats).enumerate().map(|(i, (d, x))| d.printer_queue.clone().filter(|_| i == 0 || !x.twin(&seats[0]))).collect();
+        let (s, n) = (self.clone(), ask.len());
+        tokio::task::spawn_blocking(move || ask.iter().map(|q| q.as_deref().map(|q| s.caps_of(q)).unwrap_or_default()).collect()).await.unwrap_or_else(|_| vec![Default::default(); n])
+    }
+
+    /// Formati e voci di una coda, e se la carta è in rotolo (chiede al driver).
+    fn caps_of(&self, queue: &str) -> lanusb_core::autoshare::print::PrintCaps {
+        let mut c = self.jobs.print_caps(queue);
+        c.roll |= lanusb_core::spooler::windows_queue_state(queue).is_some_and(|q| crate::surelab::is_one(&q.driver));
+        c
     }
 
     /// Smistamento: chi non ha niente da fare prende le stampe che aspettano
@@ -2350,9 +2381,19 @@ impl Server {
                         continue;
                     }
                     let seats = s.seats(&pool, POOL_FRESH).await;
-                    for (dev, seat) in pool.iter().zip(&seats).skip(1).filter(|(_, x)| !x.away && !x.blocked && x.load == 0) {
+                    let me = &seats[0];
+                    // Un altro modello solo se può dividere, o se questa è ferma.
+                    let any = me.away || me.blocked || s.pool_mix(from);
+                    let idle: Vec<usize> = (1..pool.len()).filter(|&i| { let x = &seats[i]; !x.away && !x.blocked && x.load == 0 && x.loaded.is_some() && (any || x.twin(me)) }).collect();
+                    if idle.is_empty() {
+                        continue;
+                    }
+                    let caps = s.pool_caps(&pool, &seats).await;
+                    for i in idle {
+                        let (dev, seat) = (&pool[i], &seats[i]);
                         let Some(have) = &seat.loaded else { continue };
-                        if let Some(id) = s.jobs.take_over(dev, have, from, seats[0].away) {
+                        let refit = |st: &lanusb_core::autoshare::print::PrintSettings| if seat.twin(me) { Some(st.clone()) } else { crate::pool::refit(st, &caps[0], &caps[i], Some(have)) };
+                        if let Some(id) = s.jobs.take_over(dev, have, from, me.away, &refit) {
                             tracing::info!("smistamento: il lavoro {} passa da «{}» a «{}», che è libera", id.0, pool[0].name, dev.name);
                         }
                     }
@@ -3143,11 +3184,7 @@ async fn print_caps(State(s): State<Arc<Server>>, who: Option<axum::Extension<Au
     let client = requester(&who, q.client.as_deref()).unwrap_or_default();
     let (dev, _) = s.job_target(&key, &client, JobKind::Print)?;
     let Some(queue) = dev.printer_queue else { return Ok(Json(Default::default())) };
-    let caps = tokio::task::spawn_blocking(move || {
-        let mut c = s.jobs.print_caps(&queue);
-        c.roll = lanusb_core::spooler::windows_queue_state(&queue).is_some_and(|q| crate::surelab::is_one(&q.driver));
-        c
-    });
+    let caps = tokio::task::spawn_blocking(move || s.caps_of(&queue));
     Ok(Json(caps.await.unwrap_or_default()))
 }
 

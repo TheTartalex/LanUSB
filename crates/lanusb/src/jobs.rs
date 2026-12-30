@@ -236,14 +236,21 @@ impl JobsService {
 
     /// `dev` non ha niente da fare e monta `have`: prende la prima stampa in
     /// attesa adatta di `from`, una stampante occupata (o ferma, se `away`).
-    pub fn take_over(&self, dev: &JobDevice, have: &crate::pool::Loaded, from: &DeviceKey, away: bool) -> Option<JobId> {
+    /// `refit` la ridice per il driver di `dev`, o dice che non si può.
+    pub fn take_over(&self, dev: &JobDevice, have: &crate::pool::Loaded, from: &DeviceKey, away: bool, refit: &dyn Fn(&PrintSettings) -> Option<PrintSettings>) -> Option<JobId> {
         let mut g = self.books.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if g.get(&(dev.key.clone(), JobKind::Print)).is_some_and(|e| e.book.active_count() > 0) {
             return None;
         }
         let e = g.get_mut(&(from.clone(), JobKind::Print)).filter(|e| away || e.book.running().is_some())?;
-        let id = e.book.listing().into_iter().find(|j| j.state == JobState::Queued && matches!(&j.spec, JobSpec::Print { paper: Some(p), .. } if p.same(have)))?.id;
-        let job = e.book.take(id)?;
+        let (id, st) = e.book.listing().into_iter().find_map(|j| match &j.spec {
+            JobSpec::Print { paper: Some(p), settings, .. } if j.state == JobState::Queued && p.same(have) => Some((j.id, refit(settings)?)),
+            _ => None,
+        })?;
+        let mut job = e.book.take(id)?;
+        if let JobSpec::Print { settings, .. } = &mut job.spec {
+            *settings = st;
+        }
         let to = g.entry((dev.key.clone(), JobKind::Print)).or_insert_with(|| Entry { book: JobBook::default(), name: dev.name.clone() });
         to.book.put(job);
         drop(g);

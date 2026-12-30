@@ -1,9 +1,9 @@
-//! Smistamento della coda: due stampanti uguali lavorano come una sola.
+//! Smistamento della coda: più stampanti, uguali o no, lavorano come una sola.
 
 use lanusb::client::ApiClient;
 use lanusb::server::{self, Server, ServerConfig};
 use lanusb_core::autoshare::jobs::JobState;
-use lanusb_core::autoshare::print::{PrintSettings, PrintSink};
+use lanusb_core::autoshare::print::{Paper, PrintCaps, PrintSettings, PrintSink};
 use lanusb_core::autoshare::scan::MockScanner;
 use lanusb_core::backend::mock::MockBackend;
 use lanusb_core::backend::Result;
@@ -33,13 +33,21 @@ impl PrintSpooler for NoSpooler {
 struct Sink {
     busy: Mutex<Vec<String>>,
     got: Mutex<Vec<(String, String, u32)>>,
+    media: Mutex<Vec<(String, String)>>,
 }
 impl PrintSink for Sink {
     fn name(&self) -> &'static str {
         "prova"
     }
+    /// «C» è di un'altra marca: i suoi formati hanno altri nomi.
+    fn capabilities(&self, queue: &str) -> Result<PrintCaps> {
+        let paper = |name: &str, w_mm: f64, h_mm: f64| Paper { name: name.into(), w_mm, h_mm };
+        Ok(if queue == "C" { PrintCaps { known: true, papers: vec![paper("15x20 Fuji", 152.0, 203.0), paper("20x30 Fuji", 203.0, 305.0)], ..Default::default() } } else { PrintCaps::default() })
+    }
     fn submit(&self, queue: &str, _: &std::path::Path, title: &str, s: &PrintSettings) -> Result<String> {
         // «LanUSB 1a2b3c4d nome.jpg» → «nome.jpg».
+        let name = title.splitn(3, ' ').last().unwrap_or_default().to_string();
+        self.media.lock().unwrap().push((name, s.media.clone().unwrap_or_default()));
         self.got.lock().unwrap().push((queue.into(), title.splitn(3, ' ').last().unwrap_or_default().into(), s.copies));
         Ok(title.into())
     }
@@ -48,10 +56,19 @@ impl PrintSink for Sink {
     }
 }
 
+/// Se la prova fallisce le code finte finiscono lo stesso, se no non si esce più.
+struct Free(Arc<Sink>);
+impl Drop for Free {
+    fn drop(&mut self) {
+        self.0.busy.lock().unwrap().clear();
+    }
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn two_equal_printers_work_as_one() {
     let dir = tempfile::tempdir().unwrap();
     let sink = Arc::new(Sink::default());
+    let _free = Free(sink.clone());
     let usb = |busid: &str, pid: u16, serial: &str| UsbDeviceInfo { busid: busid.into(), vid: Some(0x04b8), pid: Some(pid), serial: Some(serial.into()), description: "EPSON SureLab SL-D800".into(), interface_classes: vec![7], ..Default::default() };
     let srv = Server::new(ServerConfig {
         name: "PC-SERVER".into(),
@@ -115,6 +132,20 @@ async fn two_equal_printers_work_as_one() {
             panic!("la stampa non finisce: {:?}", api.job(id).await.unwrap());
         }
     };
+    // Tutte ferme: anche le copie fatte dall'altra stampante sono finite.
+    let quiet = || async {
+        for _ in 0..200 {
+            let mut left = 0;
+            for k in [&a, &b, &c] {
+                left += api.jobs(k).await.unwrap().iter().filter(|j| !j.state.is_finished()).count();
+            }
+            if left == 0 {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        panic!("le code non si svuotano");
+    };
     let names = |q: &str| sink.got.lock().unwrap().iter().filter(|g| g.0 == q).map(|g| g.1.clone()).collect::<Vec<_>>();
 
     // Spento su una delle due: ognuna fa le sue, anche col formato sbagliato.
@@ -138,7 +169,7 @@ async fn two_equal_printers_work_as_one() {
     done(j.id).await;
 
     // A è occupata: quello che aspetta lo prende B, appena è libera.
-    tokio::time::sleep(Duration::from_millis(500)).await;
+    quiet().await;
     sink.busy.lock().unwrap().extend(["A".to_string(), "B".to_string()]);
     let mut all = vec![];
     for i in 0..6 {
@@ -152,4 +183,45 @@ async fn two_equal_printers_work_as_one() {
     assert_eq!(names("A").iter().filter(|n| n.starts_with("serie")).count(), 1);
     sink.busy.lock().unwrap().clear();
     done(all[0].id).await;
+
+    // Un gruppo con un'altra marca: C ha il 20, e il formato lo dice a modo suo.
+    let join = |k: String, roll: u32, mix: bool| {
+        let api = &api;
+        async move {
+            let mut p = api.settings(&k).await.unwrap();
+            (p.pool, p.pool_id, p.pool_mix, p.pool_roll) = (true, Some("g-1".into()), mix, Some(roll));
+            api.put_settings(&k, &p).await.unwrap();
+        }
+    };
+    let media = |n: &str| sink.media.lock().unwrap().iter().find(|m| m.0 == n).map(|m| m.1.clone()).unwrap_or_default();
+    join(a.clone(), 152, false).await;
+    // B è rimasta nel gruppo di quelle uguali.
+    join(c.clone(), 203, false).await;
+    let j = print(&a, "20x30.jpg", "mm:203x305", 1).await;
+    assert_eq!(j.device, c);
+    done(j.id).await;
+    assert_eq!(media("20x30.jpg"), "20x30 Fuji");
+    // Un formato che il suo driver non ha non ci va.
+    assert_eq!(print(&a, "20x25.jpg", "mm:203x254", 1).await.device, a);
+
+    // Stessa carta: due modelli diversi si dividono le copie solo se lo si chiede.
+    join(c.clone(), 152, false).await;
+    let j = print(&a, "colori.jpg", "mm:152x203", 20).await;
+    assert_eq!((j.device.clone(), j.parts.len()), (a.clone(), 0));
+    done(j.id).await;
+    join(a.clone(), 152, true).await;
+    join(c.clone(), 152, true).await;
+    let j = print(&a, "insieme.jpg", "mm:152x203", 20).await;
+    assert_eq!(j.parts.len(), 2, "{j:?}");
+    done(j.id).await;
+    // Quella in attesa dietro ad A la prende C, ridetta per lei.
+    quiet().await;
+    sink.busy.lock().unwrap().extend(["A".to_string(), "C".to_string()]);
+    let (one, two, three) = (print(&a, "uno.jpg", "mm:152x203", 1).await, print(&a, "due.jpg", "mm:152x203", 1).await, print(&a, "tre.jpg", "mm:152x203", 2).await);
+    let (busy, waits) = if three.device == a { (a.clone(), "C") } else { (c.clone(), "A") };
+    assert_ne!(one.device, two.device);
+    sink.busy.lock().unwrap().retain(|q| q != waits);
+    let last = done(three.id).await;
+    assert_ne!(last.device, busy);
+    assert_eq!(media("tre.jpg"), if last.device == c { "15x20 Fuji" } else { "mm:152x203" });
 }

@@ -94,10 +94,18 @@ pub struct DeviceSettings {
     /// colori (stampanti).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub color_fix: bool,
-    /// Smistamento della coda (dalla 0.4.30): questa stampante lavora insieme a
-    /// quelle dello stesso modello che ce l'hanno acceso.
+    /// Smistamento della coda (dalla 0.4.30): questa stampante lavora insieme
+    /// alle altre dello stesso gruppo.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub pool: bool,
+    /// Il gruppo, che può avere modelli diversi. Senza: quelle dello stesso
+    /// modello.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pool_id: Option<String>,
+    /// Con la stessa carta si dividono le foto anche modelli diversi, che
+    /// danno colori un po' diversi.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pool_mix: bool,
     /// Rotolo montato (mm) detto a mano, se la stampante non lo dice.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pool_roll: Option<u32>,
@@ -189,6 +197,8 @@ impl DeviceSettings {
             alerts: AlertsTo::default(),
             color_fix: false,
             pool: false,
+            pool_id: None,
+            pool_mix: false,
             pool_roll: None,
             mini: false,
             policy_rev: POLICY_REV,

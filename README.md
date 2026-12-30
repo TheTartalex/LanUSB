@@ -97,9 +97,9 @@ server non si raggiunge mostrano il motivo e riprovano da sole.
 mette da solo sui **volti**; Avanzata rifatta a schede, senza voci nascoste; tutti i menu a
 tendina con la grafica di LanUSB. La finestrella della stampante ha una barra tutta sua:
 icona, nome e chiusura, senza quella del browser né il suo menu; ogni stampante può avere la
-sua, aperta da sola all'avvio su tutti i PC. **Smistamento della coda**: due stampanti uguali
-lavorano come una, ogni foto va a quella col rotolo giusto o, a parità di carta, se le
-dividono; e la stessa foto si stampa in più formati in un ordine solo.
+sua, aperta da sola all'avvio su tutti i PC. **Smistamento della coda**: più stampanti
+lavorano come una, anche di marche diverse (una Fuji con una Epson): ogni foto va a quella
+col rotolo giusto e, a parità di carta, due uguali se le dividono; e la stessa foto si stampa in più formati in un ordine solo.
 
 **0.4.29**: la finestrella della stampante è una finestra a sé (niente indirizzo in alto,
 resta aperta chiudendo LanUSB, misura giusta, menu delle stampanti rifatto); in «Stampa

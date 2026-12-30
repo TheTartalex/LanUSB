@@ -622,13 +622,20 @@ stampa 3D. Per i programmi (Arduino IDE, PrusaSlicer, LightBurn) serve invece
   - Rotolo nuovo: la stampante riconosce la larghezza, non i metri né il tipo. Vanno
     messi nello Strumento di manutenzione Epson. Se il rotolo è stato tolto e rimesso
     senza farlo, LanUSB lo segnala.
-- **Smistamento della coda** (dalla 0.4.30): due o più stampanti dello stesso modello
-  lavorano come una. Si accende nelle Impostazioni del dispositivo, scegliendo le
-  compagne.
+- **Smistamento della coda** (dalla 0.4.30): più stampanti lavorano come una, uguali o di
+  modelli e marche diverse (una D700 con una D800, una Fuji con una Epson). Si accende
+  nelle Impostazioni del dispositivo, scegliendo le compagne.
   - Carte diverse (una col 10, una col 15): «Stampa foto» mostra i formati di tutte, e
     ogni foto va a quella col rotolo giusto. In fondo c'è scritto quante ne fa ognuna.
-  - Stessa carta: le foto si dividono. Le serie da 12 copie in su vanno a metà, e chi
-    finisce prima prende quelle in attesa delle altre.
+  - Stessa carta, stesso modello: le foto si dividono. Le serie da 12 copie in su vanno a
+    metà, e chi finisce prima prende quelle in attesa delle altre.
+  - Stessa carta, modelli diversi: i colori cambiano un po' da una all'altra, quindi
+    stampa quella scelta e l'altra la sostituisce solo quando è ferma. Per dividerle
+    comunque c'è «Dividi le foto anche con gli altri modelli».
+  - Ogni modello usa i formati, le voci del driver e la correzione dei colori suoi. Se il
+    suo driver non ha quel formato, la foto non ci va. Con foto su modelli diversi la
+    velocità si cambia in Avanzata, scegliendo una foto e «Solo questa».
+  - Tra modelli diversi si possono scegliere solo le stampanti da foto.
   - Una stampante spenta, in errore o presa in USB fisico viene saltata. Un lavoro già
     partito non si sposta.
   - Se LanUSB non legge il rotolo di una delle due, lo si sceglie a mano nella stessa
@@ -637,6 +644,7 @@ stampa 3D. Per i programmi (Arduino IDE, PrusaSlicer, LightBurn) serve invece
   - Il foglio di prova dei colori resta sempre sulla stampante scelta.
 
   ![Una foto in due formati, su due stampanti uguali](img/pc-stampa-smistamento.png)
+  ![Tre formati su tre stampanti, due Epson e una Fuji](img/pc-stampa-marche.png)
   ![Smistamento della coda e finestrella all'avvio nelle Impostazioni](img/pc-imp-smistamento.png)
 
 - **Finestrella della stampante**: «Tieni in vista» nella finestra della carta apre un
