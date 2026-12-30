@@ -113,10 +113,10 @@ $$('.scene, .way').forEach((x) => sleeper.observe(x));
 // Carta e inchiostri: gli stessi disegni del programma, che scendono con il cursore.
 const hold = {
   /** Il rotolo di fianco: la carta è spessa quanto quella rimasta (`f` da 0 a 1). */
-  roll(f) {
+  roll(f, id = 'hr') {
     const R = 11 + 11.5 * Math.sqrt(f); let s = '';
     for (let r = 10.5; r < R - .6; r += 1.7) s += `<circle cx="24" cy="24" r="${r.toFixed(1)}" fill="none" stroke="#000" stroke-opacity=".1" stroke-width=".5"/>`;
-    return `<svg viewBox="0 0 48 48" aria-hidden="true"><defs><radialGradient id="hr" cx=".38" cy=".3" r=".9"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#cfe0f2"/></radialGradient></defs><circle cx="24" cy="24" r="22.5" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="2 2.4"/><path d="M24 ${(23.7 + R).toFixed(1)}H47v-2.2H30z" fill="#cfe0f2" stroke="#8fa9c4" stroke-width=".5"/><circle cx="24" cy="24" r="${R.toFixed(1)}" fill="url(#hr)" stroke="#8fa9c4" stroke-width=".7"/>${s}<circle cx="24" cy="24" r="8.6" fill="#b98b5a"/><circle cx="24" cy="24" r="6.3" fill="var(--bg)" stroke="#8a6238" stroke-width=".7"/></svg>`;
+    return `<svg viewBox="0 0 48 48" aria-hidden="true"><defs><radialGradient id="${id}" cx=".38" cy=".3" r=".9"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#cfe0f2"/></radialGradient></defs><circle cx="24" cy="24" r="22.5" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="2 2.4"/><path d="M24 ${(23.7 + R).toFixed(1)}H47v-2.2H30z" fill="#cfe0f2" stroke="#8fa9c4" stroke-width=".5"/><circle cx="24" cy="24" r="${R.toFixed(1)}" fill="url(#${id})" stroke="#8fa9c4" stroke-width=".7"/>${s}<circle cx="24" cy="24" r="8.6" fill="#b98b5a"/><circle cx="24" cy="24" r="6.3" fill="var(--bg)" stroke="#8a6238" stroke-width=".7"/></svg>`;
   },
   /** Il nastro passa da un rocchetto all'altro; i colori già usati sfumano nel grigio. */
   ribbon(u) {
@@ -155,6 +155,87 @@ const hold = {
     bar.setAttribute('aria-valuetext', `${num.format(shown)} m, ${r}`);
   };
   bar.addEventListener('input', draw); draw();
+}
+
+// Le foto trascinate sulla finestrella: da sola finché nessuno ci mette le mani.
+{
+  const desk = $('.desk'), T = JSON.parse(desk.dataset.t), mini = $('.d-mini', desk), sheet = $('.d-sheet', desk), cur = $('.d-cur', desk), toast = $('.d-toast', desk), items = $$('.d-f', desk), hint = $('.d-try');
+  const num = new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 1 }), EACH = 0.106, wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const count = (l, n) => (n === 1 ? l[0] : l[1].replace('%', n));
+  let metres = 54, mine = false, seen = false, playing = false, ready = 0, busy = 0;
+  if (matchMedia('(pointer: coarse)').matches) hint.textContent = hint.dataset.tap;
+  const paper = () => {
+    if (metres < 6) metres = 54;
+    const f = Math.floor((metres * 100 - 10) / 10.6);
+    $('.h-roll', desk).innerHTML = hold.roll(metres / 65, 'dr');
+    $('[data-d=m]', desk).textContent = `${num.format(metres)} m`; $('[data-d=f]', desk).textContent = f >= 100 ? Math.floor(f / 10) * 10 : f;
+  };
+  const at = (el) => { const a = el.getBoundingClientRect(), b = desk.getBoundingClientRect(); return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height }; };
+  const ghostOf = (el) => { const g = document.createElement('span'), p = at($('span', el)); g.className = 'd-ghost'; g.append($('span svg', el).cloneNode(true)); Object.assign(g.style, { left: `${p.x}px`, top: `${p.y}px`, width: `${p.w}px`, height: `${p.h}px` }); if (el.dataset.n > 1) g.dataset.n = el.dataset.n; desk.append(g); return g; };
+  /** Lasciate sulla finestrella: si apre «Stampa foto» con le foto dentro. */
+  const open = (el, focus) => {
+    ready = +el.dataset.n; mini.classList.remove('over');
+    const box = $('.d-pics', sheet), pics = ready > 1 ? items.filter((x) => x.dataset.n === '1') : [el];
+    box.replaceChildren(...pics.map((x) => $('span svg', x).cloneNode(true))); box.classList.toggle('many', ready > 1);
+    if (ready > 1) { const m = document.createElement('b'); m.textContent = `+${ready - pics.length}`; box.append(m); }
+    $('.d-use', sheet).textContent = T.use.replace('%', num.format(ready * EACH)); $('.d-go', sheet).textContent = count(T.go, ready);
+    sheet.hidden = false; if (focus) $('.d-go', sheet).focus({ preventScroll: true });
+  };
+  const shut = () => { sheet.hidden = true; };
+  const print = async () => {
+    const n = ready; if (!n) return; ready = 0;
+    const out = $('.d-pics svg', sheet).cloneNode(true); shut(); busy += 1;
+    mini.classList.add('busy'); $('.d-st', mini).textContent = T.busy; toast.textContent = count(T.done, n); toast.classList.add('is');
+    const slot = document.createElement('span'); slot.className = 'd-out'; slot.append(out); $('.d-pr', mini).append(slot);
+    metres -= n * EACH; paper(); await wait(2200); slot.remove(); busy -= 1;
+    if (!busy) { mini.classList.remove('busy'); $('.d-st', mini).textContent = T.ready; toast.classList.remove('is'); }
+  };
+  const take = () => { if (mine) return; mine = true; cur.classList.remove('is'); $$('.d-ghost', desk).forEach((g) => g.remove()); mini.classList.remove('over'); shut(); };
+  $('.d-go', sheet).addEventListener('click', () => { mine = true; cur.classList.remove('is'); print(); });
+  $('.d-no', sheet).addEventListener('click', () => { take(); ready = 0; shut(); });
+  desk.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) { take(); ready = 0; shut(); } });
+
+  // Con le dita o con il mouse.
+  for (const el of items) {
+    let g = null, from = null, moved = false;
+    const inside = (e) => { const r = mini.getBoundingClientRect(); return e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom; };
+    el.addEventListener('pointerdown', (e) => { if (e.button) return; take(); from = [e.clientX, e.clientY]; moved = false; });
+    el.addEventListener('pointermove', (e) => {
+      if (!from) return; const dx = e.clientX - from[0], dy = e.clientY - from[1];
+      if (!g) { if (Math.hypot(dx, dy) < 6) return; moved = true; g = ghostOf(el); g.classList.add('up'); el.setPointerCapture(e.pointerId); }
+      g.style.transform = `translate(${dx}px, ${dy}px) rotate(-3deg)`; mini.classList.toggle('over', inside(e));
+    });
+    const end = (e) => {
+      if (!from) return; from = null; if (!g) return; const x = g; g = null; mini.classList.remove('over');
+      if (e.type === 'pointerup' && inside(e)) { x.remove(); open(el, true); } else { x.classList.add('back'); x.style.transform = ''; setTimeout(() => x.remove(), 300); }
+    };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    el.addEventListener('click', () => { if (moved) { moved = false; return; } take(); open(el, true); });
+  }
+
+  // Da sola: prende una foto, la porta sulla finestrella, stampa; poi la cartella.
+  const go = async (el, x, y, ms) => { if (mine) throw 0; const a = el.animate([{}, { left: `${x}px`, top: `${y}px` }], { duration: ms, easing: 'cubic-bezier(.45, 0, .2, 1)', fill: 'forwards' }); await a.finished; a.commitStyles(); a.cancel(); if (mine) throw 0; };
+  const play = async () => {
+    if (playing || mine || calm.matches) return; playing = true;
+    try {
+      for (let k = 0; seen && !mine && !document.hidden; k++) {
+        const el = items[[2, 0, 5, 3][k % 4]], a = at($('span', el));
+        cur.style.left = `${a.x + a.w + 60}px`; cur.style.top = `${a.y + a.h + 50}px`; cur.classList.add('is');
+        await wait(500); await go(cur, a.x + a.w * .55, a.y + a.h * .55, 700); await wait(200); if (mine) break;
+        const g = ghostOf(el), z = at($('.d-zone', mini)); g.classList.add('up');
+        const tx = z.x + z.w / 2 - a.w * .55, ty = z.y - a.h * .8;
+        setTimeout(() => { if (!mine) mini.classList.add('over'); }, 750);
+        await Promise.all([go(g, tx, ty, 1200), go(cur, tx + a.w * .55, ty + a.h * .55, 1200)]);
+        await wait(450); g.remove(); if (mine) break; open(el);
+        await wait(700); const b = at($('.d-go', sheet)); await go(cur, b.x + b.w * .6, b.y + b.h * .6, 700);
+        $('.d-go', sheet).classList.add('press'); await wait(220); $('.d-go', sheet).classList.remove('press'); if (mine) break;
+        cur.classList.remove('is'); await print(); await wait(1600);
+      }
+    } catch (_) { /* ci ha messo le mani qualcuno */ }
+    cur.classList.remove('is'); $$('.d-ghost:not(.up)', desk).forEach((g) => g.remove()); if (!mine) { $$('.d-ghost', desk).forEach((g) => g.remove()); mini.classList.remove('over'); shut(); } playing = false;
+  };
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) play(); }, { threshold: .35 }).observe(desk);
+  document.addEventListener('visibilitychange', () => { if (seen) play(); });
 }
 
 // Schede delle funzioni.
