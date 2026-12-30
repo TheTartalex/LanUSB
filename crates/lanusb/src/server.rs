@@ -595,7 +595,14 @@ impl Server {
                         // spegnimento dei dispositivi USB (solo con dispositivi veri).
                         if me.cfg.gather_facts {
                             let shared = me.shared_busids();
-                            sleep_guard.update(!shared.is_empty());
+                            // Un Debian con il desktop si sospende da solo anche alla corrente:
+                            // da server deve restare raggiungibile, dispositivi o no. Su
+                            // Windows lo decide la scelta fatta nell'installer.
+                            #[cfg(target_os = "linux")]
+                            let always = lanusb_core::power::on_mains();
+                            #[cfg(not(target_os = "linux"))]
+                            let always = false;
+                            sleep_guard.update(always || !shared.is_empty());
                             usb_power.update(&shared);
                         }
                         last_refresh = Some(std::time::Instant::now());

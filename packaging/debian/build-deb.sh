@@ -32,8 +32,16 @@ mkdir -p "$STAGE/usr/lib/lanusb"
 cp -r "$TOOLS/." "$STAGE/usr/lib/lanusb/"
 mv "$STAGE/usr/lib/lanusb/doc" "$STAGE/usr/lib/lanusb/VERSIONI.txt" "$STAGE/usr/share/doc/lanusb/"
 
+# La glibc più nuova che il pacchetto chiede. Oltre quella di Debian 13 (2.41) il
+# programma non partirebbe: meglio nessun pacchetto. Va anche nel control, così
+# dpkg si ferma prima di toccare la versione che funziona.
+GLIBC="$(find "$STAGE/usr" -type f \( -perm -100 -o -name '*.so*' \) -exec sh -c 'for f; do readelf -V "$f" 2>/dev/null; done' sh {} + | grep -o 'Name: GLIBC_[0-9.]*' | sed 's/.*_//' | sort -Vu | tail -1)"
+[ -n "$GLIBC" ] || { echo "Non trovo la versione della glibc richiesta (manca readelf?)" >&2; exit 1; }
+[ "$(printf '%s\n2.41\n' "$GLIBC" | sort -V | tail -1)" = 2.41 ] || { echo "Il pacchetto chiede la glibc $GLIBC, Debian 13 ha la 2.41: va compilato su un sistema più vecchio" >&2; exit 1; }
+echo "glibc richiesta: $GLIBC"
+
 mkdir -p "$STAGE/DEBIAN"
-sed -e "s/@VERSION@/$VERSION/" -e "s/@ARCH@/$ARCH/" "$HERE/control.in" > "$STAGE/DEBIAN/control"
+sed -e "s/@GLIBC@/$GLIBC/" -e "s/@VERSION@/$VERSION/" -e "s/@ARCH@/$ARCH/" "$HERE/control.in" > "$STAGE/DEBIAN/control"
 echo "Installed-Size: $(du -sk "$STAGE/usr" | cut -f1)" >> "$STAGE/DEBIAN/control"
 install -m644 "$HERE/templates" "$STAGE/DEBIAN/templates"
 for s in config postinst prerm postrm; do install -m755 "$HERE/$s" "$STAGE/DEBIAN/$s"; done

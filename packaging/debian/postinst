@@ -19,7 +19,14 @@ configure)
         /usr/bin/lanusb "$@" || echo "LanUSB: configurazione completata con avvisi" >&2
     else
         # Aggiornamento: stesso ruolo, si riavvia il servizio con la nuova versione.
-        systemctl try-restart lanusb.service >/dev/null 2>&1 || true
+        # Se era fermo per un errore (il programma di prima non partiva) riparte
+        # con quello nuovo; se l'ha fermato qualcuno resta fermo.
+        case "$(systemctl is-active lanusb.service 2>/dev/null)" in
+        active | activating | reloading | failed)
+            systemctl reset-failed lanusb.service >/dev/null 2>&1 || true
+            systemctl restart lanusb.service >/dev/null 2>&1 || true
+            ;;
+        esac
     fi
     ;;
 esac

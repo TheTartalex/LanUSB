@@ -188,8 +188,9 @@ Installa il programma (`/usr/bin/lanusb`), i servizi systemd `lanusb`
 (tutti i ruoli) e `lanusb-usbipd` (server), l'agente per le sessioni
 grafiche e, se `ufw` o `firewalld` sono attivi, le porte 7340/tcp (e
 7343/tcp e 7341/udp sul server, 7342/udp sul client: vedi
-[RETE.md](RETE.md)). Durante la condivisione: niente sospensione
-(`systemd-inhibit`) e niente sospensione automatica USB sui dispositivi
+[RETE.md](RETE.md)). Un server attaccato alla corrente non va in sospensione
+finché LanUSB è acceso (`systemd-inhibit`: lo si vede con `systemd-inhibit --list`);
+un portatile a batteria solo mentre condivide qualcosa. Durante la condivisione niente sospensione automatica USB sui dispositivi
 condivisi (valore di prima rimesso subito dopo).
 
 La rimozione (`remove` o `purge`) annulla le modifiche annotate e cancella

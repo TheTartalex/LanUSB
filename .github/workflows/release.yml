@@ -72,10 +72,13 @@ jobs:
     strategy:
       matrix:
         include:
-          - { arch: amd64, os: ubuntu-latest, target: x86_64-unknown-linux-gnu }
+          # Mai «ubuntu-latest»: il programma chiede la glibc del sistema dove è
+          # compilato, e quella dev'essere più vecchia di quella di Debian 13
+          # (la 0.4.20 non partiva per questo). Lo controlla build-deb.sh.
+          - { arch: amd64, os: ubuntu-24.04, target: x86_64-unknown-linux-gnu }
           - { arch: arm64, os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu }
           # Raspberry Pi OS / Debian a 32 bit: compilato sul runner x64.
-          - { arch: armhf, os: ubuntu-latest, target: armv7-unknown-linux-gnueabihf, cross: arm-linux-gnueabihf, platform: linux/arm/v7 }
+          - { arch: armhf, os: ubuntu-24.04, target: armv7-unknown-linux-gnueabihf, cross: arm-linux-gnueabihf, platform: linux/arm/v7 }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
