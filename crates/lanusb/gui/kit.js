@@ -46,7 +46,7 @@ async function pageKit(main, _arg, alive) {
       ['choice', 'LanChoice', L('I tuoi eventi: i clienti scelgono le foto sui tablet dello studio', 'Your events: customers choose photos on the studio’s tablets'), '#/lanchoice', has('choice') ? '' : L('Il server va aggiornato alla 0.4.15', 'The server needs version 0.4.15')],
       ['guests', L('Clienti con il telefono', 'Customers with a phone'), L('Un QR sul banco: ti mandano le foto da stampare', 'A QR on the counter: they send you photos to print'), '#/clienti', has('guests') ? '' : old],
       ['labels', L('Etichette', 'Labels'), L('Con QR e codici a barre, anche in serie da una tabella', 'With QR and bar codes, also in series from a table'), '#/etichette', n('print') ? '' : prn],
-      ['reprint', L('Ristampa', 'Reprint'), L('Le ultime stampe con l’anteprima, da rifare con un clic', 'The last prints with a preview, to print again with one click'), '#/attivita/ristampa', has('reprint') ? '' : old]]],
+      ['reprint', L('Ristampa', 'Reprint'), L('Le ultime stampe con l’anteprima, da rifare con un clic', 'The last prints with a preview, to print again with one click'), '#/attivita/ristampa', !has('reprint') ? old : n('print') ? '' : prn]]],
     [L('Tra i PC', 'Between PCs'), 'b', [
       ['clip', L('Appunti condivisi', 'Shared clipboard'), L('Copi su un PC, incolli su un altro: testo, immagini e file', 'Copy on one PC, paste on another: text, images and files'), '#/condivisi/appunti', has('clip') ? '' : old],
       ['mouse', L('Un mouse e una tastiera per più PC', 'One mouse and keyboard for several PCs'), L('Il puntatore passa dal bordo dello schermo', 'The pointer crosses the screen edge'), '#/mouse', has('desk') ? '' : old],
@@ -63,5 +63,10 @@ async function pageKit(main, _arg, alive) {
       ['serial', L('Console seriale', 'Serial console'), L('Arduino, bilance e stampanti 3D, con il grafico dei valori', 'Arduino, scales and 3D printers, with a chart of the values'), () => { const d = devs.find((x) => x.online && isShared(x) && servicesOf(x).includes('serial')); return serialDialog(d || null, !!d); }, '']]],
   ];
   main.innerHTML = `<div class="head"><div><h1>${L('Strumenti', 'Tools')}</h1><p class="sub">${L('Quello che puoi fare con i dispositivi di', 'What you can do with the devices of')} ${esc(S.current.name)}</p></div></div>${groups.map(([t, c, list], g) => `<h2 class="kit-h">${t}</h2><div class="kit ${c}">${list.map(([i, name, text, to, why], k) => { const inner = `<span class="kit-ic">${'<svg viewBox="0 0 24 24" aria-hidden="true">'}${KIT_IC[i]}</svg></span><span><b>${name}</b><small>${text}</small>${why ? `<em>${why}</em>` : ''}</span>`; return typeof to === 'string' ? `<a class="kit-c${why ? ' off' : ''}" href="${to}">${inner}</a>` : `<button type="button" class="kit-c${why ? ' off' : ''}" data-k="${g}:${k}">${inner}</button>`; }).join('')}</div>`).join('')}`;
+  // Internet del server: la prova può durare qualche secondo, la pagina non aspetta.
+  srv(`/network?client=${enc(S.me.name)}`).then((st) => {
+    const c = alive() && st.online === false && main.querySelector('.kit-c[href="#/rete"]');
+    if (c) { c.classList.add('off'); c.lastElementChild.insertAdjacentHTML('beforeend', `<em>${L('Il server non è connesso a internet', 'The server is not connected to the internet')}</em>`); }
+  }).catch(() => {});
   main.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => { const [g, k] = b.dataset.k.split(':'); groups[g][2][k][3](); }));
 }

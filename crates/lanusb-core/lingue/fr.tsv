@@ -3137,6 +3137,7 @@ Buttons, sticks, rumble and drift	Boutons, sticks, vibration et dérive
 Keys, rate in Hz, faulty double clicks, bar codes	Touches, fréquence en Hz, doubles clics défectueux, codes-barres
 Arduino, scales and 3D printers, with a chart of the values	Arduino, balances et imprimantes 3D, avec un graphique des valeurs
 What you can do with the devices of	Ce que vous pouvez faire avec les appareils de
+The server is not connected to the internet	Le serveur n’est pas connecté à Internet
 {} custom length	{} sur mesure
 Fast	Rapide
 Best quality	Qualité maximale

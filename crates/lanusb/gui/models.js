@@ -66,7 +66,11 @@ const M3 = (() => {
     return d.kind === 'storage' ? 'disk' : d.kind === 'input' ? 'keyboard' : NAMES.includes(d.kind) ? d.kind : 'other';
   }
 
-  const html = (d, cls = '') => { const n = which(d); return `<span class="m3 ${cls}" data-m3="${n}"><img src="/m3/${n}.webp" alt="" draggable="false"></span>`; };
+  // Di quanto spostare ogni modellino (% di larghezza e altezza) perché stia al
+  // centro del riquadro. Lo scrive packaging/grafica/centro.py.
+  const CENTER = 'action_cam 3.3 6.8,adata_rugged -0.3 2.6,agfa_scan -6.7 0.9,arcade_stick 0.9 0,at2020 6.9 4.5,audio 2.8 4.3,barcode_gun -5.1 -0.5,blue_yeti 0 1,bluetooth 2.9 5.6,brother_laser -0.9 1.4,bt_nano -2.3 0.9,canon_dr 1.5 0.3,canon_large 2 2.2,canon_laser 0.2 1.2,canon_lide -7 -0.8,canon_pro 5.1 3.5,canon_scan9000 -2.1 0.8,canon_selphy 3.6 1.8,capture -6.6 -1.1,card_printer -0.7 4.2,card_reader -2 3.7,citizen_photo 1.7 5.7,cnc -0.5 -0.5,color_probe 4.9 6.4,controller -0.5 4.7,crucial_x6 0 2.1,crucial_x9 -1 1.5,dac 0.6 3.4,disk -2.2 0.9,dnp 1.1 5.4,dock -3 2.8,dvd_drive -1.1 1.5,elgato_facecam -6.4 6.1,elgato_wave -1.2 -1,epson_a3 0 1.3,epson_doc 1.5 0.8,epson_ecotank 3.8 2.9,epson_large 1.5 3,epson_photo 2.3 3,epson_v600 -2.1 0.6,ethernet_adapter -7.2 -0.4,film_digitizer 3.6 1.1,flight_stick -0.5 -3.5,fuji_lab 3.7 4.6,hdd_dock 0.2 1.9,headset 12.4 7.9,hiti_photo 1.2 5.6,hp_designjet 2.2 1.5,hp_inkjet 4.2 3.5,hp_laser -1.9 0.9,hp_mfp -0.5 1.9,hp_scanjet -1.3 -1.1,keyboard 1.7 1.9,kingston_xs -1.6 2.6,kodak68 1.2 3.7,kodak69 2.6 5.7,lab_printer 4.6 4.4,label_printer 1.4 3.9,lacie_rugged -1.3 2.6,lacie_ssd -1.3 2.3,laser 0.2 1.3,lexar_sl -1.6 1.2,license_key -7.1 2.1,logi_brio -5.1 5.4,logi_c920 1 5.7,medical_camera -3.8 -2,meeting_bar 3.7 6.9,microphone 0 0.3,microscope 5.5 0.5,midi_keys 1.2 1.9,mirrorless 9 7.8,mitsubishi_photo 1.7 5.2,mouse -2.7 7.4,network 0.5 1.8,nikon_coolscan 1.3 4.2,noritsu_hs -0.2 0.5,noritsu_ls 2.1 3.1,nvme_box -2.6 1.2,office_copier -0.9 2.1,other -0.2 2.2,overhead_scan -6.5 0,pen_display 1.7 1,pen_tablet 1.2 0.7,phone 1.1 2.4,photo_printer 1.9 6,plustek_film 2 1.7,portable_scan -1.5 3.5,presenter -2 0,printer 4.2 4.7,printer3d -0.5 0.7,ps4 -1.7 4.2,ps5 -1 3.4,ptz_cam 5.1 -0.7,quadcast 0 0.5,razer_kiyo -3.2 -1.2,receipt_printer -1.8 -2.6,rode_nt -1.2 4.8,samsung_shield -1.5 1.7,samsung_t7 -1.2 1.4,samsung_t9 -1.2 1.8,sandisk_extreme -2 1.5,sandisk_pro -2 1,scanner -2.2 0.7,scansnap 1.5 0.3,sdr_stick 7.3 1.5,seagate_desktop -2.3 1.2,seagate_expansion -1.6 0.9,seagate_onetouch -1.4 1.4,seagate_ssd -1.5 1.7,security_key -0.7 1.5,serial -0.2 -3.3,shure_mv5 0 3.5,shure_mv7 -6.7 3.6,sim_rig -4.9 -2.6,sinfonia_photo 1.1 5.5,smartcard_reader -5.5 2.4,snowball 1.4 1.9,speakerphone 8.7 0.5,still_camera 8.3 8.3,storage -3.4 1.5,stream_deck 1.7 3.1,streamcam -2.7 1.1,surelab 3.4 5,switch_pro -1.7 3.9,toshiba_canvio -1 2,transcend_storejet -1.3 2.3,ups -2.5 1.2,usb_hub -4.4 4.2,usb_mixer 0.4 1.3,usb_speakers 0.2 5,vr -6.3 -1.3,wd_elements -1.2 1.4,wd_game -1.8 1.1,wd_mybook -3 1.1,wd_passport -1.6 1.4,wd_passport_ssd -1.7 1.4,webcam 1 2,wifi_stick -4.2 1,xbox_elite -2.7 4.5,xbox_one -2 3.2';
+  const center = Object.fromEntries(CENTER.split(',').map((r) => { const [n, x, y] = r.split(' '); return [n, [x, y]]; }));
+  const html = (d, cls = '') => { const n = which(d), [x, y] = center[n] || [0, 0]; return `<span class="m3 ${cls}" data-m3="${n}" style="--mx:${x}%;--my:${y}%"><img src="/m3/${n}.webp" alt="" draggable="false"></span>`; };
 
   // Striscia del giro: si scarica la prima volta che serve.
   const strips = {};
@@ -117,5 +121,5 @@ const M3 = (() => {
     img = await strip(el.dataset.m3).catch(() => null);
     if (img) show(el, img, k);
   });
-  return { html, which, spin, names: NAMES };
+  return { html, which, spin, center, names: NAMES };
 })();
