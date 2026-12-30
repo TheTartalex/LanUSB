@@ -812,6 +812,8 @@ file not found	bestand niet gevonden
 no photos	geen foto’s
 "Print Pictures" only exists on Windows	‘Afbeeldingen afdrukken’ bestaat alleen in Windows
 the "Print Pictures" window did not open	het venster ‘Afbeeldingen afdrukken’ ging niet open
+write the full path of the folder	typ het volledige pad van de map
+LanUSB cannot write in this folder: {}. Choose one on a disk of this PC.	LanUSB kan niet in deze map schrijven: {}. Kies er een op een schijf van deze pc.
 you are already recording this webcam	je neemt deze webcam al op
 time-lapse needs an image stream (MJPEG)	timelapse heeft een beeldenstroom nodig (MJPEG)
 movement is only recognised in an image stream (MJPEG)	beweging wordt alleen herkend in een beeldenstroom (MJPEG)
@@ -1789,6 +1791,12 @@ Encoding in the server video chip: 	Codering in de videochip van de server:
 this PC cannot record video from the window	deze pc kan de video niet vanuit het venster opnemen
 saved to the chosen file	opgeslagen in het gekozen bestand
 saved to the Downloads folder	opgeslagen in de map Downloads
+The LanUSB one	Die van LanUSB
+Recordings folder	Map voor opnamen
+For every webcam, from the next recording. In a folder you choose, LanUSB never deletes anything by itself; in its own it removes old recordings.	Voor alle webcams, vanaf de volgende opname. In een map die jij kiest wist LanUSB nooit iets vanzelf; in de eigen map verwijdert het oude opnamen.
+Browse…	Bladeren…
+Recordings folder saved	Map voor opnamen opgeslagen
+The folder picker does not open on this PC: type the path.	De mapkiezer opent niet op deze pc: typ het pad.
 Brightness	Helderheid
 Saturation	Verzadiging
 Webcam video	Webcamvideo
@@ -1802,10 +1810,13 @@ Picture…	Beeld…
 Taken by the server at the webcam resolution, without notes or zoom	Door de server gemaakt in de resolutie van de webcam, zonder notities of zoom
 Original photo	Originele foto
 Where to record?	Waar opnemen?
+In the recordings folder	In de map voor opnamen
 On the server (internal SSD)	Op de server (interne ssd)
+Original webcam images, no work for the PC; it goes on even if you close the window.	Originele beelden van de webcam, geen werk voor de pc; gaat door ook als je het venster sluit.
 Original webcam images, no work for the server or this PC; it goes on even if you close the window. At the end the file comes to this PC.	Originele webcambeelden, geen werk voor de server of deze pc; het gaat door, ook als je het venster sluit. Aan het eind komt het bestand op deze pc.
-On this PC	Op deze pc
-Records what you see here (with the stream quality and this PC's adjustments), written directly on this PC.	Neemt op wat je hier ziet (met de streamkwaliteit en de aanpassingen van deze pc), rechtstreeks op deze pc geschreven.
+In another file…	In een ander bestand…
+On this PC…	Op deze pc…
+Records what you see here (with the stream quality and this PC's adjustments). You choose the name and folder, right before it starts.	Neemt op wat je hier ziet (met de kwaliteit van de stream en de aanpassingen van deze pc). Naam en map kies je vlak voor het begin.
 Time-lapse on the server…	Timelapse op de server…
 One image every few seconds: hours of 3D printing in a few seconds of video, using almost no disk.	Eén beeld om de paar seconden: uren 3D-printen in enkele seconden video, bijna zonder schijfruimte.
 Only movement, on the server…	Alleen beweging, op de server…
@@ -1826,9 +1837,12 @@ Time-lapse on the server	Timelapse op de server
 images	beelden
 No movement in all this time.	Al die tijd geen beweging.
 Recording stopped: 	Opname gestopt: 
+Recording of {} ({}) saved in {}	Opname van {} ({}) opgeslagen in {}
 Recording of {} ({}): downloading to this PC, in the Downloads folder. It also stays on the server.	Opname van {} ({}): wordt naar deze pc gedownload, in de map Downloads. Hij blijft ook op de server.
 Recording 	Opname 
 Closing the file on the server…	Bestand op de server afsluiten…
+Folder	Map
+Change…	Wijzigen…
 Recording not started: 	Opname niet gestart: 
 The server watches and records movement: you can close the window.	De server let op beweging en neemt die op: je kunt het venster sluiten.
 Time-lapse running: you can close the window, it goes on at the server.	Timelapse loopt: je kunt het venster sluiten, hij gaat door op de server.
@@ -1940,7 +1954,6 @@ Select all	Alles selecteren
 Clear selection	Selectie wissen
 Read-only	Alleen-lezen
 of	van
-Folder	Map
 Download the folder as a single ZIP file	De map als één ZIP-bestand downloaden
 Rename	Hernoemen
 Empty folder.	Lege map.
@@ -2413,7 +2426,6 @@ Show the webcam mirrored (the photo is not)	Webcam gespiegeld tonen (de foto nie
 Sounds	Geluiden
 Backdrop	Achterdoek
 Frame	Kader
-Change…	Wijzigen…
 Choose…	Kiezen…
 Picture too big	Afbeelding te groot
 Unreadable image	Afbeelding onleesbaar
@@ -2445,6 +2457,7 @@ Starting the webcam…	Webcam starten…
 Programs on the phone	Programma’s op de telefoon
 Authorised phones and tablets watch live the window of the programs you choose here. They cannot touch anything.	Toegestane telefoons en tablets kijken live naar het venster van de programma’s die je hier kiest. Ze kunnen niets bedienen.
 The server needs version 0.4.9 for this.	De server heeft hiervoor versie 0.4.9 nodig.
+On this PC	Op deze pc
 Only the window of the chosen programs is sent, never the rest of the screen, and only while someone is watching. On the phone: LanUSB page → Watch → Programs.	Alleen het venster van de gekozen programma’s wordt verzonden, nooit de rest van het scherm, en alleen zolang iemand kijkt. Op de telefoon: LanUSB-pagina → Kijken → Programma’s.
 Open programs: touch the ones to show	Open programma’s: tik op wat je wilt tonen
 If you minimize the program, the phone stays on the last picture: leave it open, even behind other windows.	Als je het programma minimaliseert, blijft de telefoon op het laatste beeld staan: laat het open, ook achter andere vensters.
@@ -3431,7 +3444,7 @@ the ones shared by everyone	die voor iedereen
 The page for phones and tablets is off on this server.	De pagina voor telefoons en tablets staat uit op deze server.
 Zoom out	Uitzoomen
 Zoom in (also with the wheel)	Inzoomen (ook met het muiswiel)
-Whole picture	Hele beeld
+Fill the frame	Kader vullen
 Rotate by 90°	90° draaien
 Freeze	Beeld stilzetten
 Space	Spatie
@@ -3444,6 +3457,7 @@ Small window always on top	Klein venster altijd bovenop
 Photo of what you see	Foto van wat je ziet
 Send this framing to the virtual webcam (Zoom, Teams, OBS…): zoom, move and turn here, and viewers follow you	Stuur dit beeldkader naar de virtuele webcam (Zoom, Teams, OBS…): zoom, verschuif en draai hier, en kijkers volgen je
 Pause for viewers: the last picture stays	Pauze voor kijkers: het laatste beeld blijft staan
+Whole picture	Hele beeld
 Virtual webcam: the whole picture again	Virtuele webcam: weer het hele beeld
 the virtual webcam does not start	de virtuele webcam start niet
 On air as “LanUSB Webcam”: viewers see this framing	In de uitzending als ‘LanUSB Webcam’: kijkers zien dit beeldkader

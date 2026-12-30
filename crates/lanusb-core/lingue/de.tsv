@@ -822,6 +822,8 @@ file not found	Datei nicht gefunden
 no photos	keine Fotos
 "Print Pictures" only exists on Windows	„Bilder drucken“ gibt es nur unter Windows
 the "Print Pictures" window did not open	das Fenster „Bilder drucken“ hat sich nicht geöffnet
+write the full path of the folder	geben Sie den vollständigen Pfad des Ordners ein
+LanUSB cannot write in this folder: {}. Choose one on a disk of this PC.	LanUSB kann in diesen Ordner nicht schreiben: {}. Wählen Sie einen auf einem Laufwerk dieses PCs.
 you are already recording this webcam	diese Webcam wird bereits von Ihnen aufgezeichnet
 time-lapse needs an image stream (MJPEG)	Zeitraffer braucht einen Bilderstream (MJPEG)
 movement is only recognised in an image stream (MJPEG)	Bewegung wird nur in einem Bilderstream (MJPEG) erkannt
@@ -1806,6 +1808,12 @@ Encoding in the server video chip: 	Kodierung im Videochip des Servers:
 this PC cannot record video from the window	dieser PC kann das Video nicht aus dem Fenster aufnehmen
 saved to the chosen file	in der gewählten Datei gespeichert
 saved to the Downloads folder	im Ordner Downloads gespeichert
+The LanUSB one	Der von LanUSB
+Recordings folder	Ordner für Aufnahmen
+For every webcam, from the next recording. In a folder you choose, LanUSB never deletes anything by itself; in its own it removes old recordings.	Gilt für alle Webcams, ab der nächsten Aufnahme. In einem von Ihnen gewählten Ordner löscht LanUSB nie etwas von selbst; im eigenen entfernt es alte Aufnahmen.
+Browse…	Durchsuchen…
+Recordings folder saved	Ordner für Aufnahmen gespeichert
+The folder picker does not open on this PC: type the path.	Die Ordnerauswahl öffnet sich auf diesem PC nicht: Geben Sie den Pfad ein.
 Brightness	Helligkeit
 Contrast	Kontrast
 Saturation	Sättigung
@@ -1820,10 +1828,13 @@ Picture…	Bild…
 Taken by the server at the webcam resolution, without notes or zoom	Vom Server in der Auflösung der Webcam aufgenommen, ohne Notizen oder Zoom
 Original photo	Originalfoto
 Where to record?	Wo aufnehmen?
+In the recordings folder	Im Ordner für Aufnahmen
 On the server (internal SSD)	Auf dem Server (interne SSD)
+Original webcam images, no work for the PC; it goes on even if you close the window.	Originalbilder der Webcam, keine Arbeit für den PC; läuft weiter, auch wenn Sie das Fenster schließen.
 Original webcam images, no work for the server or this PC; it goes on even if you close the window. At the end the file comes to this PC.	Originalbilder der Webcam, keine Arbeit für den Server oder diesen PC; läuft weiter, auch wenn Sie das Fenster schließen. Am Ende kommt die Datei auf diesen PC.
-On this PC	Auf diesem PC
-Records what you see here (with the stream quality and this PC's adjustments), written directly on this PC.	Nimmt auf, was Sie hier sehen (mit der Qualität der Übertragung und den Bildanpassungen dieses PCs), direkt auf diesen PC geschrieben.
+In another file…	In eine andere Datei…
+On this PC…	Auf diesem PC…
+Records what you see here (with the stream quality and this PC's adjustments). You choose the name and folder, right before it starts.	Nimmt auf, was Sie hier sehen (mit der Qualität der Übertragung und den Einstellungen dieses PCs). Name und Ordner wählen Sie direkt vor dem Start.
 Time-lapse on the server…	Zeitraffer auf dem Server…
 One image every few seconds: hours of 3D printing in a few seconds of video, using almost no disk.	Ein Bild alle paar Sekunden: Stunden 3D-Druck in wenigen Sekunden Video, fast ohne Speicherplatz.
 Only movement, on the server…	Nur Bewegung, auf dem Server…
@@ -1844,9 +1855,12 @@ Time-lapse on the server	Zeitraffer auf dem Server
 images	Bilder
 No movement in all this time.	In dieser ganzen Zeit keine Bewegung.
 Recording stopped: 	Aufnahme beendet: 
+Recording of {} ({}) saved in {}	Aufnahme von {} ({}) gespeichert in {}
 Recording of {} ({}): downloading to this PC, in the Downloads folder. It also stays on the server.	Aufnahme von {} ({}): wird auf diesen PC in den Ordner Downloads heruntergeladen. Sie bleibt auch auf dem Server.
 Recording 	Aufnahme 
 Closing the file on the server…	Datei auf dem Server wird abgeschlossen…
+Folder	Ordner
+Change…	Ändern…
 Recording not started: 	Aufnahme nicht gestartet: 
 The server watches and records movement: you can close the window.	Der Server achtet auf Bewegung und nimmt sie auf: Sie können das Fenster schließen.
 Time-lapse running: you can close the window, it goes on at the server.	Zeitraffer läuft: Sie können das Fenster schließen, er läuft auf dem Server weiter.
@@ -1959,7 +1973,6 @@ Select all	Alles auswählen
 Clear selection	Auswahl aufheben
 Read-only	Schreibgeschützt
 of	von
-Folder	Ordner
 Download the folder as a single ZIP file	Ordner als eine einzige ZIP-Datei herunterladen
 Rename	Umbenennen
 Empty folder.	Leerer Ordner.
@@ -2431,7 +2444,6 @@ Show the webcam mirrored (the photo is not)	Webcam gespiegelt zeigen (das Foto n
 Sounds	Töne
 Backdrop	Hintergrundbild
 Frame	Rahmen
-Change…	Ändern…
 Choose…	Auswählen…
 Picture too big	Bild zu groß
 Unreadable image	Bild nicht lesbar
@@ -2463,6 +2475,7 @@ Starting the webcam…	Webcam wird gestartet…
 Programs on the phone	Programme auf dem Handy
 Authorised phones and tablets watch live the window of the programs you choose here. They cannot touch anything.	Zugelassene Handys und Tablets sehen live das Fenster der Programme, die Sie hier auswählen. Sie können nichts bedienen.
 The server needs version 0.4.9 for this.	Der Server braucht dafür Version 0.4.9.
+On this PC	Auf diesem PC
 Only the window of the chosen programs is sent, never the rest of the screen, and only while someone is watching. On the phone: LanUSB page → Watch → Programs.	Übertragen wird nur das Fenster der gewählten Programme, nie der restliche Bildschirm, und nur solange jemand zusieht. Am Handy: LanUSB-Seite → Ansehen → Programme.
 Open programs: touch the ones to show	Geöffnete Programme: die zu zeigenden antippen
 If you minimize the program, the phone stays on the last picture: leave it open, even behind other windows.	Wenn Sie das Programm minimieren, bleibt am Handy das letzte Bild stehen: Lassen Sie es offen, auch hinter anderen Fenstern.
@@ -3455,7 +3468,7 @@ the ones shared by everyone	die für alle gleichen
 The page for phones and tablets is off on this server.	Die Seite für Telefone und Tablets ist auf diesem Server aus.
 Zoom out	Verkleinern
 Zoom in (also with the wheel)	Vergrößern (auch mit dem Mausrad)
-Whole picture	Ganzes Bild
+Fill the frame	Rahmen füllen
 Rotate by 90°	Um 90° drehen
 Freeze	Standbild
 Space	Leertaste
@@ -3468,6 +3481,7 @@ Small window always on top	Kleines Fenster immer im Vordergrund
 Photo of what you see	Foto von dem, was Sie sehen
 Send this framing to the virtual webcam (Zoom, Teams, OBS…): zoom, move and turn here, and viewers follow you	Diesen Ausschnitt an die virtuelle Webcam senden (Zoom, Teams, OBS…): Hier zoomen, verschieben und drehen, die Zuschauer folgen Ihnen
 Pause for viewers: the last picture stays	Pause für Zuschauer: Das letzte Bild bleibt stehen
+Whole picture	Ganzes Bild
 Virtual webcam: the whole picture again	Virtuelle Webcam: wieder das ganze Bild
 the virtual webcam does not start	die virtuelle Webcam startet nicht
 On air as “LanUSB Webcam”: viewers see this framing	Auf Sendung als „LanUSB Webcam“: Zuschauer sehen diesen Ausschnitt

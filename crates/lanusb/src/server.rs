@@ -468,6 +468,7 @@ impl Server {
             .route("/api/v1/devices/{key}/video/modes", get(video_modes))
             .route("/api/v1/devices/{key}/video/controls", get(video_controls).post(video_set_control))
             .route("/api/v1/devices/{key}/video/mode", post(video_set_mode))
+            .route("/api/v1/recordings/folder", get(rec_folder_get).put(rec_folder_put))
             .route("/api/v1/devices/{key}/recordings", get(recordings_list).post(recording_start))
             .route("/api/v1/devices/{key}/recordings/{id}/stop", post(recording_stop))
             .route("/api/v1/devices/{key}/recordings/{id}/file", get(recording_file))
@@ -4210,7 +4211,8 @@ async fn watch_blocking(s: &Arc<Server>, key: &str, who: &Option<axum::Extension
 async fn video_stream(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInfo<SocketAddr>, who: Option<axum::Extension<AuthClient>>, Path(key): Path<String>, Query(q): Query<VideoQuery>) -> axum::response::Response {
     let client = requester(&who, q.client.as_deref());
     // Dallo stesso PC (127.0.0.1 col nome del server): niente rete da
-    // risparmiare, si manda l'originale senza ricodificare.
+    // risparmiare, si manda l'originale senza ricodificare. La finestra (che
+    // ha un `sid`) può comunque scegliere una qualità più bassa.
     let same_pc = addr.ip().is_loopback() && client.as_deref().is_none_or(|c| c.eq_ignore_ascii_case(&s.cfg.name));
     let viewer = match watch_blocking(&s, &key, &who, client.clone()).await {
         Ok(v) => v,
@@ -4219,14 +4221,15 @@ async fn video_stream(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectIn
     let adaptive = !matches!(q.adaptive.as_deref(), Some("0" | "false" | "no"));
     // La fotocamera (mirino dal vivo) resta com'è.
     let still = s.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner).devices.get(&DeviceKey(key.clone())).is_some_and(|e| e.kind == DeviceKind::StillCamera);
-    if still || !adaptive || same_pc {
+    if still || !adaptive || (same_pc && q.sid.is_none()) {
         return mjpeg_response(viewer, q.fps);
     }
     let (accept, accept_sw) = q.accept.as_deref().map(lanusb_core::abr::VideoCodec::parse_accept).unwrap_or_default();
     let opts = crate::video::SendOpts {
-        accept,
-        accept_sw,
-        wanted: s.video_codec_setting(&key),
+        accept: if same_pc { Vec::new() } else { accept },
+        accept_sw: if same_pc { Vec::new() } else { accept_sw },
+        wanted: if same_pc { None } else { s.video_codec_setting(&key) },
+        home: same_pc,
         max_height: q.max_h.filter(|h| *h > 0),
         max_fps: q.fps.filter(|f| *f > 0),
         sid: q.sid.map(|sid| format!("{}|{sid}", client.as_deref().unwrap_or(""))),
@@ -4470,14 +4473,35 @@ struct RecQuery {
     motion: Option<u8>,
 }
 
-async fn recordings_list(State(s): State<Arc<Server>>, who: Option<axum::Extension<AuthClient>>, Path(key): Path<String>, Query(q): Query<RecQuery>) -> axum::response::Response {
+async fn recordings_list(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInfo<SocketAddr>, who: Option<axum::Extension<AuthClient>>, Path(key): Path<String>, Query(q): Query<RecQuery>) -> axum::response::Response {
     let client = requester(&who, q.client.as_deref());
-    let dir = s.recordings.dir().to_path_buf();
+    let dir = s.recordings.target();
     let free = tokio::task::spawn_blocking(move || crate::storage::space(&dir).or_else(|| dir.parent().and_then(crate::storage::space))).await.ok().flatten();
-    Json(serde_json::json!({ "recordings": s.recordings.list(&key, client.as_deref()), "free": free.map(|f| f.1), "max_days": crate::record::MAX_AGE_DAYS, "max_used": crate::record::MAX_USED_PERCENT })).into_response()
+    let home = admin_only(&addr, &who).is_ok();
+    let list: Vec<_> = s.recordings.list(&key, client.as_deref()).into_iter().map(|r| r.shown(home)).collect();
+    Json(serde_json::json!({ "recordings": list, "free": free.map(|f| f.1), "max_days": if s.recordings.list(&key, None).iter().all(|r| r.folder.is_some()) { 0 } else { crate::record::MAX_AGE_DAYS }, "max_used": crate::record::MAX_USED_PERCENT })).into_response()
 }
 
-async fn recording_start(State(s): State<Arc<Server>>, who: Option<axum::Extension<AuthClient>>, Path(key): Path<String>, Query(q): Query<RecQuery>) -> axum::response::Response {
+/// Cartella delle registrazioni: la sceglie solo il PC server.
+async fn rec_folder_get(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInfo<SocketAddr>, who: Option<axum::Extension<AuthClient>>) -> Result<Json<serde_json::Value>, ApiErr> {
+    admin_only(&addr, &who)?;
+    Ok(Json(serde_json::json!({ "folder": s.recordings.chosen(), "default": s.recordings.dir() })))
+}
+
+#[derive(serde::Deserialize)]
+struct RecFolder {
+    #[serde(default)]
+    folder: String,
+}
+
+async fn rec_folder_put(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInfo<SocketAddr>, who: Option<axum::Extension<AuthClient>>, Json(b): Json<RecFolder>) -> Result<Json<serde_json::Value>, ApiErr> {
+    admin_only(&addr, &who)?;
+    let r = s.recordings.clone();
+    tokio::task::spawn_blocking(move || r.choose(&b.folder)).await.map_err(|e| api_err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?.map_err(|e| api_err(StatusCode::BAD_REQUEST, e))?;
+    Ok(Json(serde_json::json!({ "folder": s.recordings.chosen(), "default": s.recordings.dir() })))
+}
+
+async fn recording_start(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInfo<SocketAddr>, who: Option<axum::Extension<AuthClient>>, Path(key): Path<String>, Query(q): Query<RecQuery>) -> axum::response::Response {
     let client = requester(&who, q.client.as_deref());
     let (name, _, _) = match s.webcam_target(&key, client.as_deref()) {
         Ok(t) => t,
@@ -4500,15 +4524,15 @@ async fn recording_start(State(s): State<Arc<Server>>, who: Option<axum::Extensi
         }
     };
     match s.recordings.start((&key, &name, client.as_deref().unwrap_or("")), viewer, &exe, crate::record::Plan::new(q.every, q.minutes).with_motion(q.motion), on_move) {
-        Ok(v) => Json(v).into_response(),
+        Ok(v) => Json(v.shown(admin_only(&addr, &who).is_ok())).into_response(),
         Err(e) => api_err(StatusCode::CONFLICT, e).into_response(),
     }
 }
 
-async fn recording_stop(State(s): State<Arc<Server>>, who: Option<axum::Extension<AuthClient>>, Path((key, id)): Path<(String, String)>, Query(q): Query<RecQuery>) -> axum::response::Response {
+async fn recording_stop(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInfo<SocketAddr>, who: Option<axum::Extension<AuthClient>>, Path((key, id)): Path<(String, String)>, Query(q): Query<RecQuery>) -> axum::response::Response {
     let client = requester(&who, q.client.as_deref());
     match s.recordings.stop(&key, &id, client.as_deref()).await {
-        Some(v) => Json(v).into_response(),
+        Some(v) => Json(v.shown(admin_only(&addr, &who).is_ok())).into_response(),
         None => api_err(StatusCode::NOT_FOUND, lanusb_core::tr!("registrazione sconosciuta", "unknown recording")).into_response(),
     }
 }

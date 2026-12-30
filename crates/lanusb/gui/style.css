@@ -166,6 +166,8 @@ td .actions { margin: 0; }
 .cam-q { display: flex; gap: 8px; align-items: center; font-size: 13px; }
 .cam-where { display: grid; grid-template-columns: max-content 1fr; gap: 8px 12px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 8px; margin: 8px 0; }
 .cam-where p { grid-column: 1 / -1; margin: 0; }
+.cam-where code { overflow-wrap: anywhere; } .cam-where #cam-dir .btn { margin-left: 4px; }
+.rd-row { display: flex; gap: 8px; } .rd-row input { flex: 1; min-width: 0; }
 .cam-adj { padding: 12px; border: 1px solid var(--line); border-radius: 8px; margin: 8px 0; }
 .cam-adj input[type=range] { width: 100%; }
 .cam-mode { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; margin-bottom: 8px; }

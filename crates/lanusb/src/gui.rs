@@ -451,6 +451,7 @@ pub fn router(gui: Arc<Gui>) -> Router {
         .route("/api/internet", get(internet_state).post(internet_set))
         .route("/api/server/restart", post(restart_local_server))
         .route("/api/open-dir", post(open_dir))
+        .route("/api/pick-dir", post(pick_dir))
         .route("/api/front", post(to_front))
         .route("/api/settings/autostart", post(set_autostart))
         .route("/api/settings/window", post(set_window))
@@ -1279,6 +1280,7 @@ fn operation(method: &axum::http::Method, path: &str) -> Option<String> {
         "stage" => "file preparato (stampa o invio)",
         _ if has("/recordings") && download => "scarica una registrazione",
         _ if has("/recordings") && del => "elimina una registrazione",
+        _ if has("/recordings/folder") => "cartella delle registrazioni",
         _ if has("/recordings") && p.ends_with("/stop") => "ferma la registrazione",
         _ if has("/recordings") => "avvia la registrazione",
         _ if p.ends_with("/video/controls") => "regolazione della webcam",
@@ -1434,6 +1436,44 @@ async fn to_front() -> StatusCode {
 #[derive(Deserialize)]
 struct OpenDir {
     dir: String,
+}
+
+/// Finestra del sistema per scegliere una cartella. `folder` vuoto se si
+/// annulla; `able` falso se questo PC non la sa aprire (si scrive a mano).
+async fn pick_dir(Json(r): Json<OpenDir>) -> Json<serde_json::Value> {
+    let mut cmd = if cfg!(windows) {
+        // Il percorso di partenza passa dall'ambiente: niente da citare.
+        let script = "Add-Type -AssemblyName System.Windows.Forms; [Console]::OutputEncoding=New-Object System.Text.UTF8Encoding $false; $o=New-Object System.Windows.Forms.Form; $o.TopMost=$true; $o.ShowInTaskbar=$false; $o.Opacity=0; $o.Show(); $o.Activate(); $d=New-Object System.Windows.Forms.FolderBrowserDialog; $d.SelectedPath=$env:LANUSB_PICK; if($d.ShowDialog($o) -eq 'OK'){[Console]::Out.Write($d.SelectedPath)}; $o.Close()";
+        let mut c = tokio::process::Command::new("powershell.exe");
+        c.args(["-NoProfile", "-NonInteractive", "-STA", "-ExecutionPolicy", "Bypass", "-Command", script]).env("LANUSB_PICK", &r.dir);
+        c
+    } else if cfg!(target_os = "macos") {
+        let mut c = tokio::process::Command::new("osascript");
+        c.args(["-e", "POSIX path of (choose folder)"]);
+        c
+    } else {
+        let mut c = tokio::process::Command::new("zenity");
+        c.args(["--file-selection", "--directory"]).arg(format!("--filename={}/", r.dir.trim_end_matches('/')));
+        c
+    };
+    #[cfg(windows)]
+    cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    cmd.stdin(std::process::Stdio::null()).kill_on_drop(true);
+    match cmd.output().await {
+        Ok(o) => {
+            let folder = lanusb_core::text::decode(&o.stdout).trim().to_string();
+            // Annullare non scrive niente; un errore vero sì.
+            let able = !folder.is_empty() || o.status.success() || (!cfg!(windows) && o.status.code() == Some(1));
+            if !able {
+                tracing::warn!("scelta della cartella: {}", lanusb_core::text::decode(&o.stderr).trim());
+            }
+            Json(serde_json::json!({ "folder": folder, "able": able }))
+        }
+        Err(e) => {
+            tracing::info!("scelta della cartella non disponibile: {e}");
+            Json(serde_json::json!({ "folder": "", "able": false }))
+        }
+    }
 }
 
 /// Apre una cartella del server (pagina «Server») nella sessione

@@ -1812,6 +1812,32 @@ async function localRecorder(canvas, baseName) {
   };
 }
 
+/** Sceglie la cartella delle registrazioni (sul PC server). */
+async function recFolder(f) {
+  const own = L('Quella di LanUSB', 'The LanUSB one');
+  const d = document.createElement('dialog'); d.className = 'askb rec-dir'; d.setAttribute('aria-labelledby', 'rd-t');
+  d.innerHTML = `<form method="dialog"><h3 id="rd-t">${L('Cartella delle registrazioni', 'Recordings folder')}</h3>
+    <p>${L('Vale per tutte le webcam, dalla prossima registrazione. In una cartella scelta da te LanUSB non cancella niente da solo; nella sua toglie le registrazioni vecchie.', 'For every webcam, from the next recording. In a folder you choose, LanUSB never deletes anything by itself; in its own it removes old recordings.')}</p>
+    <div class="rd-row"><input type="text" name="v" spellcheck="false" autocomplete="off" aria-label="${L('Cartella delle registrazioni', 'Recordings folder')}" value="${esc(f.folder || f.default)}"><button class="btn" type="button" data-pick>${L('Sfoglia…', 'Browse…')}</button></div><p class="bad" role="alert" hidden></p>
+    <div class="dlg-actions">${f.folder ? `<button class="btn" type="button" data-own>${own}</button>` : ''}<span class="grow"></span><button class="btn" value="">${L('Annulla', 'Cancel')}</button><button class="btn p" type="button" data-ok>${L('Salva', 'Save')}</button></div></form>`;
+  document.body.append(d);
+  const i = d.querySelector('input'), bad = d.querySelector('.bad'), say = (t) => { bad.textContent = t; bad.hidden = !t; };
+  d.addEventListener('keydown', (e) => e.stopPropagation());
+  return new Promise((done) => {
+    let saved = false;
+    const save = async (folder) => { say(''); try { await srv('/recordings/folder', { method: 'PUT', json: { folder } }); saved = true; d.close(); toast(L('Cartella delle registrazioni salvata', 'Recordings folder saved')); } catch (e) { say(e.message); } };
+    d.querySelector('[data-ok]').onclick = () => save(i.value);
+    i.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); save(i.value); } };
+    if (f.folder) d.querySelector('[data-own]').onclick = () => save('');
+    d.querySelector('[data-pick]').onclick = async (e) => {
+      e.target.disabled = true; const r = await call('/api/pick-dir', { method: 'POST', json: { dir: i.value } }).catch(() => ({ able: false })); e.target.disabled = false;
+      if (r.folder) i.value = r.folder; else if (!r.able) { say(L('Su questo PC non si apre la scelta delle cartelle: scrivi il percorso.', 'The folder picker does not open on this PC: type the path.')); i.focus(); }
+    };
+    d.onclose = () => { d.remove(); done(saved); };
+    d.showModal(); i.focus();
+  });
+}
+
 // Regolazioni fatte solo su questo PC (server senza regolazioni della webcam).
 const LOCAL_ADJ = [['brightness', L('Luminosità', 'Brightness')], ['contrast', L('Contrasto', 'Contrast')], ['saturate', L('Saturazione', 'Saturation')]];
 
@@ -1846,10 +1872,10 @@ async function webcamDialog(d) {
     </div>
     <div class="cam-where" id="cam-where" hidden>
       <p><b>${L('Dove registrare?', 'Where to record?')}</b></p>
-      <button class="btn p" type="button" id="cam-rec-server">${L('Sul server (SSD interno)', 'On the server (internal SSD)')}</button>
-      <span class="meta">${L('Immagini originali della webcam, nessun lavoro per il server né per questo PC; continua anche chiudendo la finestra. Alla fine il file arriva su questo PC.', 'Original webcam images, no work for the server or this PC; it goes on even if you close the window. At the end the file comes to this PC.')}</span>
-      <button class="btn" type="button" id="cam-rec-local">${L('Su questo PC', 'On this PC')}</button>
-      <span class="meta">${L('Registra quello che vedi qui (con la qualità della trasmissione e le regolazioni di questo PC), scritto direttamente su questo PC.', 'Records what you see here (with the stream quality and this PC\'s adjustments), written directly on this PC.')}</span>
+      <button class="btn p" type="button" id="cam-rec-server">${S.local ? L('Nella cartella delle registrazioni', 'In the recordings folder') : L('Sul server (SSD interno)', 'On the server (internal SSD)')}</button>
+      <span class="meta">${S.local ? L('Immagini originali della webcam, senza lavoro per il PC; continua anche chiudendo la finestra.', 'Original webcam images, no work for the PC; it goes on even if you close the window.') : L('Immagini originali della webcam, nessun lavoro per il server né per questo PC; continua anche chiudendo la finestra. Alla fine il file arriva su questo PC.', 'Original webcam images, no work for the server or this PC; it goes on even if you close the window. At the end the file comes to this PC.')}<span id="cam-dir"></span></span>
+      <button class="btn" type="button" id="cam-rec-local">${S.local ? L('In un altro file…', 'In another file…') : L('Su questo PC…', 'On this PC…')}</button>
+      <span class="meta">${L('Registra quello che vedi qui (con la qualità della trasmissione e le regolazioni di questo PC). Nome e cartella li scegli tu, subito prima di cominciare.', 'Records what you see here (with the stream quality and this PC\'s adjustments). You choose the name and folder, right before it starts.')}</span>
       <button class="btn" type="button" id="cam-lapse" hidden>${L('Time-lapse sul server…', 'Time-lapse on the server…')}</button>
       <span class="meta" id="cam-lapse-note" hidden>${L('Un\'immagine ogni tot secondi: ore di stampa 3D in pochi secondi di video, quasi senza occupare disco.', 'One image every few seconds: hours of 3D printing in a few seconds of video, using almost no disk.')}</span>
       <button class="btn" type="button" id="cam-mot" hidden>${L('Solo i movimenti, sul server…', 'Only movement, on the server…')}</button>
@@ -1935,7 +1961,8 @@ async function webcamDialog(d) {
         rec = null; clearTimeout(recTimer); showRec(false);
         if (r.moves === 0 && !r.error) { msg(L('Nessun movimento in tutto questo tempo.', 'No movement in all this time.')); srv(`/devices/${enc(d.key)}/recordings/${enc(r.id)}?${q}`, { method: 'DELETE' }).catch(() => {}).then(() => drawRecs()); return; }
         if (r.error) msg(L('Registrazione fermata: ', 'Recording stopped: ') + r.error);
-        if (r.bytes > 0) {
+        if (r.bytes > 0 && r.folder) msg(L(`Registrazione di ${clock(r.seconds)} (${size(r.bytes)}) salvata in ${r.folder}`, `Recording of ${clock(r.seconds)} (${size(r.bytes)}) saved in ${r.folder}`) + (r.error ? ' · ' + r.error : ''));
+        else if (r.bytes > 0) {
           downloadUrl(`${base}/recordings/${enc(r.id)}/file?${q}`, r.name);
           msg(L(`Registrazione di ${clock(r.seconds)} (${size(r.bytes)}): la sto scaricando su questo PC, nella cartella Download. Resta anche sul server.`, `Recording of ${clock(r.seconds)} (${size(r.bytes)}): downloading to this PC, in the Downloads folder. It also stays on the server.`) + (r.error ? ' · ' + r.error : ''));
         }
@@ -1957,7 +1984,14 @@ async function webcamDialog(d) {
           finishServer(v);
         } catch (e) { msg(e.message); }
       };
-      recBtn.onclick = () => { if (rec) stopRec(); else { const w = $('#cam-where'); w.hidden = !w.hidden; if (!w.hidden) seeAll(w); } };
+      recBtn.onclick = () => { if (rec) stopRec(); else { const w = $('#cam-where'); w.hidden = !w.hidden; if (!w.hidden) { seeAll(w); drawDir(); } } };
+      // Solo sul PC server: dove vanno le registrazioni, con «Cambia…».
+      const drawDir = async () => {
+        const f = S.local && (await srv('/recordings/folder', { fresh: true }).catch(() => null)), box = $('#cam-dir');
+        if (!f || !box || closed) return;
+        box.innerHTML = `<br>${L('Cartella', 'Folder')}: <code>${esc(f.folder || f.default)}</code> <button class="btn" type="button">${L('Cambia…', 'Change…')}</button>`;
+        box.querySelector('button').onclick = async () => { if (await recFolder(f)) drawDir(); };
+      };
       $('#cam-hud-rec-stop').onclick = stopRec;
       $('#cam-rec-cancel').onclick = () => { $('#cam-where').hidden = true; };
       $('#cam-rec-server').onclick = async () => {

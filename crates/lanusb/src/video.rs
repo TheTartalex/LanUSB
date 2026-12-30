@@ -1637,6 +1637,9 @@ pub struct SendOpts {
     pub sid: Option<String>,
     /// false = sempre il flusso originale.
     pub adaptive: bool,
+    /// Chi guarda è sullo stesso PC: in automatico sempre l'originale, senza
+    /// ricodificare; i gradini servono solo se si sceglie la qualità a mano.
+    pub home: bool,
     /// Per il registro.
     pub client: String,
 }
@@ -1697,8 +1700,9 @@ async fn send_adaptive(hubs: &Arc<VideoHubs>, base_key: &str, mut base: Viewer, 
     let (sw, sh) = abr::jpeg_size(&first.data).unwrap_or((0, 0));
     base.first.push_front(first);
     let mut source_fps = 30.0;
-    // Quanto fa la webcam: misurato nel primo mezzo secondo.
-    {
+    // Quanto fa la webcam: misurato nel primo mezzo secondo (sullo stesso PC
+    // si parte subito).
+    if !o.home {
         let n0 = base.produced();
         tokio::time::sleep(Duration::from_millis(500)).await;
         let n = base.produced() - n0;
@@ -1737,13 +1741,19 @@ async fn send_adaptive(hubs: &Arc<VideoHubs>, base_key: &str, mut base: Viewer, 
     let mut manual: Option<usize> = None;
     // Il server non ci è riuscito poco fa con questa webcam: subito le
     // originali, senza fargli provare di nuovo a ridurle.
-    let remembered = o.adaptive && ladder[0].passthrough && weak_server(base_key);
+    let remembered = o.adaptive && !o.home && ladder[0].passthrough && weak_server(base_key);
     if remembered {
         abr = abr::Abr::new(ladder.len(), 0);
         abr.set_free_top(true);
         abr.pin(0);
         why = ";originale".into();
         tracing::info!("video {base_key} → {}: immagini originali (il server non è riuscito a ridurle poco fa)", o.client);
+    }
+    if o.home && ladder[0].passthrough {
+        abr = abr::Abr::new(ladder.len(), 0);
+        abr.set_free_top(true);
+        abr.pin(0);
+        why.clear();
     }
     let open = |r: &Rendition| -> Result<Current, String> {
         let viewer = if r.passthrough { base.resubscribe().ok_or("fine del flusso")? } else { hubs.rendition(base_key, r)? };
@@ -1890,9 +1900,11 @@ async fn send_adaptive(hubs: &Arc<VideoHubs>, base_key: &str, mut base: Viewer, 
                             None => {
                                 abr.unpin();
                                 why.clear();
-                                if ladder[0].passthrough && weak_server(base_key) {
+                                if ladder[0].passthrough && (o.home || weak_server(base_key)) {
                                     abr.pin(0);
-                                    why = ";originale".into();
+                                    if !o.home {
+                                        why = ";originale".into();
+                                    }
                                 }
                                 abr.rung()
                             }
