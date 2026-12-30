@@ -541,9 +541,12 @@ The server's printer needs attention: prints are waiting.	Drukarka serwera wymag
 Job failed on {}	Zadanie nie powiodło się: {}
 unreadable server version	nie można odczytać wersji serwera
 the installation did not finish	instalacja nie została ukończona
+The server has version {}, but it does not have the package for this system, and that version is not on GitHub yet.	Serwer ma wersję {}, ale nie ma pakietu dla tego systemu, a tej wersji nie ma jeszcze na GitHubie.
 unsupported system	system nieobsługiwany
 the server does not have the package for this system	serwer nie ma pakietu dla tego systemu
 package received from the server with a different checksum: discarded	pakiet z serwera ma inną sumę kontrolną: odrzucono
+LanUSB {} is available	LanUSB {} jest dostępny
+The server does not have the update for this PC: you can take the latest official version.	Serwer nie ma aktualizacji dla tego komputera: możesz pobrać najnowszą oficjalną wersję.
 unplugged from the server	odłączone od serwera
 print queue paused	kolejka wydruku wstrzymana
 nothing (driver missing?)	nic (brak sterownika?)
@@ -2244,10 +2247,13 @@ Update now? The service restarts: connected clients wait a few seconds.	Zaktuali
 Aligned	Ta sama wersja
 Downloading…	Pobieranie…
 The server does not answer	Serwer nie odpowiada
+Update available	Dostępna aktualizacja
 Service stopped	Usługa zatrzymana
+Meanwhile you can take the latest official one, <b>{}</b>. When the server has the right package, this PC aligns by itself.	Tymczasem możesz pobrać najnowszą oficjalną, <b>{}</b>. Gdy serwer będzie miał właściwy pakiet, ten komputer wyrówna się sam.
 The LanUSB service does not answer on this PC: restart the PC, or look in Diagnostics.	Usługa LanUSB nie odpowiada na tym komputerze: uruchom go ponownie lub zajrzyj do Diagnostyki.
 The client keeps the same version as the server. It checks when you open and close LanUSB, and the server tells it when it updates.	Klient utrzymuje tę samą wersję co serwer. Sprawdza to przy otwieraniu i zamykaniu LanUSB, a serwer powiadamia go o swojej aktualizacji.
 Align now	Wyrównaj teraz
+Update to {}	Aktualizuj do {}
 Windows will ask for administrator permission.	Windows poprosi o uprawnienia administratora.
 The administrator password will be asked.	Pojawi się prośba o hasło administratora.
 macOS will ask for the administrator password.	macOS poprosi o hasło administratora.
@@ -3180,6 +3186,9 @@ Change server	Zmień serwer
 Connecting…	Łączenie…
 You are using a test version: {}	Używasz wersji testowej: {}
 It is ahead of the latest official one, {}. If something is wrong you can go back.	Wyprzedza ostatnią oficjalną, {}. Jeśli coś nie działa, możesz się cofnąć.
+LanUSB {} is available	LanUSB {} jest dostępny
+This PC has {}. The server has {} but not the package for this PC: meanwhile you can take the latest official version.	Ten komputer ma {}. Serwer ma {}, ale nie ma pakietu dla tego komputera: tymczasem możesz pobrać najnowszą oficjalną wersję.
+Update this PC to {}? LanUSB closes and reopens by itself: the devices in use here are released.	Zaktualizować ten komputer do {}? LanUSB sam się zamknie i otworzy ponownie: używane tu urządzenia zostaną zwolnione.
 New	Nowości
 There are new things to try	Są nowe rzeczy do wypróbowania
 Photo booth, studio shooting, customers with a phone, labels, reprint, shared clipboard and one mouse for several PCs.	Fotobudka, zdjęcia studyjne, klienci z telefonem, etykiety, ponowny wydruk, wspólny schowek i jedna mysz do kilku komputerów.

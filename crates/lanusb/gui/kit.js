@@ -28,6 +28,24 @@ async function betaLine(box) {
   box.innerHTML = `<div class="news"><p><b>${L(`Stai usando una versione di prova: ${esc(mine)}`, `You are using a test version: ${esc(mine)}`)}</b><span>${L(`È più avanti dell’ultima ufficiale, la ${esc(v(st.official))}. Se qualcosa non va puoi tornare indietro.`, `It is ahead of the latest official one, ${esc(v(st.official))}. If something is wrong you can go back.`)}</span></p><a class="btn" href="#/aggiornamenti">${L('Aggiornamenti', 'Updates')}</a><button type="button" class="btn x" aria-label="${L('Chiudi', 'Close')}">✕</button></div>`;
   box.querySelector('.x').onclick = () => { localStorage.setItem('lanusb-beta', mine); box.innerHTML = ''; };
 }
+/** Su un client: il server non ha il setup per questo PC, si propone l'ultima versione ufficiale. */
+async function offerLine(box, alive) {
+  if (!box || S.local) return;
+  // All'apertura il servizio sta ancora guardando la versione del server.
+  let r;
+  for (let i = 0; i < 15; i++) {
+    r = await call('/api/align', { fresh: true }).catch(() => null);
+    if (!r || !alive() || !/^(checking|downloading)$/.test(r.phase)) break;
+    await fxSleep(1500);
+  }
+  if (!r || !alive() || !box.isConnected || r.phase !== 'offer' || localStorage.getItem('lanusb-offer') === r.offer) return;
+  box.innerHTML = `<div class="news"><p><b>${L(`È disponibile LanUSB ${esc(r.offer)}`, `LanUSB ${esc(r.offer)} is available`)}</b><span>${L(`Qui c’è la ${esc(r.own)}. Il server ha la ${esc(r.server)} ma non il pacchetto per questo PC: intanto puoi prendere l’ultima versione ufficiale.`, `This PC has ${esc(r.own)}. The server has ${esc(r.server)} but not the package for this PC: meanwhile you can take the latest official version.`)}</span></p><button class="btn p" type="button">${L(`Aggiorna alla ${esc(r.offer)}`, `Update to ${esc(r.offer)}`)}</button><button type="button" class="btn x" aria-label="${L('Chiudi', 'Close')}">✕</button></div>`;
+  box.querySelector('.x').onclick = () => { localStorage.setItem('lanusb-offer', r.offer); box.innerHTML = ''; };
+  box.querySelector('.btn.p').onclick = async () => { if (await takeOffer(r.offer)) location.hash = '#/impostazioni'; };
+}
+async function takeOffer(v) {
+  return (await sure(L(`Aggiornare questo PC alla ${v}? LanUSB si chiude e si riapre da solo: i dispositivi in uso qui vengono rilasciati.`, `Update this PC to ${v}? LanUSB closes and reopens by itself: the devices in use here are released.`))) && !!(await act(() => call('/api/align/offer', { method: 'POST' })));
+}
 function newsLine(box) {
   if (!newsNew()) return;
   const a = $('.nav a[data-r=strumenti]'); if (a && !a.querySelector('.dot-new')) a.insertAdjacentHTML('beforeend', `<i class="dot-new" title="${L('Novità', 'New')}"></i>`);

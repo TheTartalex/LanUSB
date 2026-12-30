@@ -7,7 +7,7 @@
 //! accorge comunque.
 
 use crate::client::ApiClient;
-use crate::updater::{package_from_github, spawn_installer};
+use crate::updater::{offer_from_github, package_from_github, spawn_installer};
 use lanusb_core::update::{self, PackageTarget, Version};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -36,6 +36,8 @@ pub enum Phase {
     /// Il server non risponde (o non ce n'è uno abbinato).
     Offline,
     Failed,
+    /// Il pacchetto della versione del server non si trova: c'è `offer`.
+    Offer,
 }
 
 /// Quello che la finestra mostra in «Versione».
@@ -47,6 +49,9 @@ pub struct Status {
     pub server_name: Option<String>,
     pub phase: Phase,
     pub error: Option<String>,
+    /// Versione ufficiale più nuova di questa, da proporre al posto di quella
+    /// del server quando il suo pacchetto non si trova.
+    pub offer: Option<String>,
     /// Ultimo controllo riuscito (secondi dal 1970).
     pub at: u64,
 }
@@ -65,6 +70,16 @@ enum Todo {
 struct Tries {
     started: Option<(Version, Instant)>,
     failed: Option<(Version, Instant)>,
+    /// Pacchetto del server introvabile (né lì né su GitHub), con quello che
+    /// si propone: GitHub non si richiede prima di un'ora.
+    missing: Option<(Version, Instant, Option<Version>)>,
+}
+
+/// Dopo un controllo: aspettare un po', o restare in linea con il server
+/// (al massimo per il tempo indicato).
+enum Next {
+    Rest(Duration),
+    Hold(Option<Duration>),
 }
 
 impl Tries {
@@ -114,6 +129,8 @@ struct Follow {
     status: Mutex<Status>,
     now: tokio::sync::Notify,
     forced: AtomicBool,
+    /// Premuto «Aggiorna» sulla versione proposta.
+    accepted: AtomicBool,
 }
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -133,14 +150,18 @@ impl Follow {
         }
     }
 
-    /// Un controllo. `Ok(None)`: versione uguale, si può restare in attesa.
-    async fn check(&self, data_dir: &Path, tries: &mut Tries) -> anyhow::Result<(ApiClient, Option<Duration>)> {
+    /// Un controllo.
+    async fn check(&self, data_dir: &Path, tries: &mut Tries) -> anyhow::Result<(ApiClient, Next)> {
         let forced = self.forced.swap(false, Ordering::SeqCst);
         // Il server predefinito, ritrovato anche se ha cambiato indirizzo.
         let api = crate::net::Connector::system().connect(None).await?;
         let info = api.info().await?;
         let server = Version::parse(&info.version).ok_or_else(|| anyhow::anyhow!("{}", lanusb_core::tr!("versione del server illeggibile", "unreadable server version")))?;
         let own = Version::current();
+        let accepted = self.accepted.swap(false, Ordering::SeqCst).then(|| lock(&self.status).offer.as_deref().and_then(Version::parse)).flatten();
+        if let Some(v) = accepted {
+            return Ok((api.clone(), self.take_offer(&api, data_dir, v, server, tries).await));
+        }
         self.set(|s| {
             s.server = Some(server.to_string());
             s.server_name = Some(info.name.clone());
@@ -148,8 +169,8 @@ impl Follow {
         });
         match tries.decide(own, server, forced, Instant::now()) {
             Todo::Nothing => {
-                self.set(|s| (s.phase, s.error) = (Phase::Aligned, None));
-                Ok((api, None))
+                self.set(|s| (s.phase, s.error, s.offer) = (Phase::Aligned, None, None));
+                Ok((api, Next::Hold(None)))
             }
             Todo::Later(t) => {
                 let failed = tries.failed.is_some();
@@ -161,24 +182,75 @@ impl Follow {
                         s.phase = Phase::Installing;
                     }
                 });
-                Ok((api, Some(t)))
+                Ok((api, Next::Rest(t)))
             }
             Todo::Install => {
                 tracing::info!("versione del server diversa (qui {own}, server {server}): mi allineo");
                 self.set(|s| (s.phase, s.error) = (Phase::Downloading, None));
-                match fetch_and_install(&api, data_dir, server).await {
+                let known = tries.missing.filter(|(v, t, _)| *v == server && !forced && t.elapsed() < AFTER_FAILURE);
+                match fetch_and_install(&api, data_dir, server, known.is_none()).await {
                     Ok(()) => {
                         tries.started = Some((server, Instant::now()));
                         self.set(|s| s.phase = Phase::Installing);
-                        Ok((api, Some(INSTALL_LIMIT)))
+                        Ok((api, Next::Rest(INSTALL_LIMIT)))
                     }
-                    Err(e) => {
+                    Err(Miss::Nowhere(repo)) => {
+                        let (at, offer) = match known {
+                            Some((_, t, o)) => (t, o),
+                            None => {
+                                let o = match PackageTarget::current() {
+                                    Some(t) => offer_from_github(&repo, t).await.unwrap_or_default(),
+                                    None => None,
+                                };
+                                tracing::warn!("il server ha la {server} ma non il pacchetto per questo sistema, e su GitHub non c'è; da proporre: {}", o.map_or("niente".into(), |v| v.to_string()));
+                                (Instant::now(), o)
+                            }
+                        };
+                        tries.missing = Some((server, at, offer));
+                        self.set(|s| {
+                            s.phase = if offer.is_some() { Phase::Offer } else { Phase::Failed };
+                            s.offer = offer.map(|v| v.to_string());
+                            s.error = Some(lanusb_core::tr!(
+                                format!("Il server ha la versione {server}, ma non ha il pacchetto per questo sistema, e su GitHub quella versione non c'è ancora."),
+                                format!("The server has version {server}, but it does not have the package for this system, and that version is not on GitHub yet.")
+                            ));
+                        });
+                        // Quando il server riparte (magari con il pacchetto) lo si sa subito.
+                        Ok((api, Next::Hold(Some(AFTER_FAILURE.saturating_sub(at.elapsed()).max(Duration::from_secs(60))))))
+                    }
+                    Err(Miss::Broken(e)) => {
                         tracing::warn!("allineamento alla versione {server}: {e:#}");
                         self.set(|s| (s.phase, s.error) = (Phase::Failed, Some(format!("{e:#}"))));
                         // Rete caduta a metà: si ritenta presto, non all'infinito.
-                        Ok((api, Some(Duration::from_secs(300))))
+                        Ok((api, Next::Rest(Duration::from_secs(300))))
                     }
                 }
+            }
+        }
+    }
+
+    /// Installa la versione proposta: la sceglie sempre il servizio, la
+    /// finestra ha detto solo di sì.
+    async fn take_offer(&self, api: &ApiClient, data_dir: &Path, v: Version, server: Version, tries: &mut Tries) -> Next {
+        tracing::info!("aggiornamento proposto accettato: installo la {v}");
+        self.set(|s| (s.phase, s.error) = (Phase::Downloading, None));
+        let done = async {
+            let target = PackageTarget::current().ok_or_else(unsupported)?;
+            let repo = repo_of(api.update_status().await.ok().as_ref());
+            install(data_dir, target, v, &package_from_github(&repo, v, target).await?)
+        };
+        match done.await {
+            Ok(()) => {
+                // Finché l'installazione è in corso non si ricomincia da capo.
+                tries.started = Some((server, Instant::now()));
+                self.set(|s| s.phase = Phase::Installing);
+                Next::Rest(INSTALL_LIMIT)
+            }
+            Err(e) => {
+                tracing::warn!("aggiornamento proposto alla {v}: {e:#}");
+                // La proposta resta: si può ripremere.
+                self.set(|s| (s.phase, s.error) = (Phase::Offer, Some(format!("{e:#}"))));
+                Next::Rest(Duration::from_secs(300))
             }
         }
     }
@@ -202,13 +274,13 @@ async fn follow(f: &Follow, data_dir: &Path) {
     let mut misses = 0;
     loop {
         match f.check(data_dir, &mut tries).await {
-            Ok((_, Some(t))) => {
+            Ok((_, Next::Rest(t))) => {
                 misses = 0;
                 f.rest(t).await;
             }
-            Ok((api, None)) => {
+            Ok((api, Next::Hold(limit))) => {
                 misses = 0;
-                hold(f, &api).await;
+                let _ = tokio::time::timeout(limit.unwrap_or(Duration::MAX), hold(f, &api)).await;
             }
             Err(e) => {
                 misses += 1;
@@ -246,16 +318,42 @@ async fn hold(f: &Follow, api: &ApiClient) {
     }
 }
 
+/// Perché il pacchetto non c'è.
+enum Miss {
+    /// Il server non ce l'ha e su GitHub (questo repository) la versione non
+    /// esiste: ritentare subito non serve.
+    Nowhere(String),
+    Broken(anyhow::Error),
+}
+
+fn unsupported() -> anyhow::Error {
+    anyhow::anyhow!("{}", lanusb_core::tr!("sistema non supportato", "unsupported system"))
+}
+
+fn repo_of(status: Option<&update::UpdateStatus>) -> String {
+    status.and_then(|s| s.settings.as_ref()).map(|s| s.repo.trim()).filter(|r| !r.is_empty()).unwrap_or(update::DEFAULT_REPO).to_string()
+}
+
+fn install(data_dir: &Path, target: PackageTarget, v: Version, bytes: &[u8]) -> anyhow::Result<()> {
+    let dir = data_dir.join("updates");
+    std::fs::create_dir_all(&dir)?;
+    let path = dir.join(target.asset_name(v));
+    std::fs::write(&path, bytes)?;
+    spawn_installer(target, &path)
+}
+
 /// Pacchetto della versione `v`: prima dal server; se non riesce (pacchetto
-/// mancante, rete lenta, impronta diversa) la stessa versione da GitHub.
-async fn fetch_and_install(api: &ApiClient, data_dir: &Path, v: Version) -> anyhow::Result<()> {
-    let target = PackageTarget::current().ok_or_else(|| anyhow::anyhow!("{}", lanusb_core::tr!("sistema non supportato", "unsupported system")))?;
+/// mancante, rete lenta, impronta diversa) la stessa versione da GitHub, a
+/// meno che non si sappia già che non c'è (`github` falso).
+async fn fetch_and_install(api: &ApiClient, data_dir: &Path, v: Version, github: bool) -> Result<(), Miss> {
+    let target = PackageTarget::current().ok_or_else(|| Miss::Broken(unsupported()))?;
     let mut repo = update::DEFAULT_REPO.to_string();
+    // Anche con gli aggiornamenti spenti sul server il pacchetto non c'è.
+    let mut absent = true;
     let from_server = async {
         let status = api.update_status().await?;
-        if let Some(r) = status.settings.as_ref().map(|s| s.repo.trim()).filter(|r| !r.is_empty()) {
-            repo = r.to_string();
-        }
+        repo = repo_of(Some(&status));
+        absent = !status.packages.contains_key(&target);
         let (_, sha) = status.packages.get(&target).cloned().ok_or_else(|| anyhow::anyhow!("{}", lanusb_core::tr!("il server non ha il pacchetto per questo sistema", "the server does not have the package for this system")))?;
         let bytes = api.update_package(target).await?;
         if update::sha256_hex(&bytes) != sha {
@@ -266,15 +364,42 @@ async fn fetch_and_install(api: &ApiClient, data_dir: &Path, v: Version) -> anyh
     let bytes = match from_server.await {
         Ok(b) => b,
         Err(e) => {
+            if absent && !github {
+                return Err(Miss::Nowhere(repo));
+            }
             tracing::warn!("allineamento: dal server non riuscito ({e:#}), scarico la versione {v} da GitHub");
-            package_from_github(&repo, v, target).await.map_err(|g| anyhow::anyhow!("server: {e:#}; GitHub: {g:#}"))?
+            match package_from_github(&repo, v, target).await {
+                Ok(b) => b,
+                Err(g) if absent && not_there(&g) => return Err(Miss::Nowhere(repo)),
+                Err(g) => return Err(Miss::Broken(anyhow::anyhow!("server: {e:#}; GitHub: {g:#}"))),
+            }
         }
     };
-    let dir = data_dir.join("updates");
-    std::fs::create_dir_all(&dir)?;
-    let path = dir.join(target.asset_name(v));
-    std::fs::write(&path, &bytes)?;
-    spawn_installer(target, &path)
+    install(data_dir, target, v, &bytes).map_err(Miss::Broken)
+}
+
+/// GitHub ha risposto che quella versione non c'è (non è la rete).
+fn not_there(e: &anyhow::Error) -> bool {
+    e.downcast_ref::<reqwest::Error>().and_then(|e| e.status()) == Some(reqwest::StatusCode::NOT_FOUND)
+}
+
+/// Agente dell'utente: una notifica, una volta per versione, quando c'è un
+/// aggiornamento da proporre. Chiede solo al servizio di questo PC.
+pub async fn tell_offers(data_dir: PathBuf) {
+    let mut told: Option<String> = None;
+    loop {
+        tokio::time::sleep(Duration::from_secs(120)).await;
+        let Some(v) = ask(&data_dir, false, false).await.ok().filter(|s| s.phase == Phase::Offer).and_then(|s| s.offer) else { continue };
+        if told.as_ref() != Some(&v) {
+            crate::language::refresh();
+            crate::notify::show(crate::notify::Note {
+                title: lanusb_core::tr!(format!("LanUSB {v} è disponibile"), format!("LanUSB {v} is available")),
+                body: lanusb_core::tr!("Il server non ha l'aggiornamento per questo PC: puoi prendere l'ultima versione ufficiale.", "The server does not have the update for this PC: you can take the latest official version.").into(),
+                actions: vec![crate::notify::NoteAction { label: lanusb_core::tr!("Apri", "Open").into(), url: crate::notify::url("open", &[("page", "impostazioni")]) }],
+            });
+            told = Some(v);
+        }
+    }
 }
 
 // ------------------------------------------------- la finestra chiede al servizio
@@ -285,7 +410,8 @@ struct DoorFile {
 }
 
 /// Porta solo locale: da qui la finestra legge lo stato e chiede un
-/// controllo. Non si può scegliere cosa installare: solo «guarda adesso».
+/// controllo. Non si può scegliere cosa installare: solo «guarda adesso» o
+/// «va bene quella che proponi».
 async fn door(f: Arc<Follow>, data_dir: PathBuf) {
     use axum::routing::{get, post};
     let l = match tokio::net::TcpListener::bind(("127.0.0.1", 0)).await {
@@ -301,6 +427,10 @@ async fn door(f: Arc<Follow>, data_dir: PathBuf) {
             post(move |b: String| async move {
                 if b == "force" {
                     h.forced.store(true, Ordering::SeqCst);
+                }
+                if b == "offer" {
+                    h.accepted.store(true, Ordering::SeqCst);
+                    h.set(|s| s.phase = Phase::Downloading);
                 }
                 h.set(|s| {
                     if s.phase != Phase::Downloading && (b == "force" || s.phase != Phase::Installing) {
@@ -327,10 +457,22 @@ async fn door(f: Arc<Follow>, data_dir: PathBuf) {
 /// Stato del servizio di questo PC; con `check` gli si chiede di controllare
 /// adesso (`force`: anche una versione che prima non si era installata).
 pub async fn ask(data_dir: &Path, check: bool, force: bool) -> anyhow::Result<Status> {
+    knock(data_dir, check.then_some(if force { "force" } else { "" })).await
+}
+
+/// Sì alla versione proposta.
+pub async fn accept(data_dir: &Path) -> anyhow::Result<Status> {
+    knock(data_dir, Some("offer")).await
+}
+
+async fn knock(data_dir: &Path, post: Option<&'static str>) -> anyhow::Result<Status> {
     let d: DoorFile = serde_json::from_slice(&std::fs::read(data_dir.join(DOOR))?)?;
     let http = reqwest::Client::builder().no_proxy().timeout(Duration::from_secs(3)).build()?;
     let base = format!("http://127.0.0.1:{}", d.port);
-    let r = if check { http.post(format!("{base}/check")).body(if force { "force" } else { "" }) } else { http.get(format!("{base}/status")) };
+    let r = match post {
+        Some(b) => http.post(format!("{base}/check")).body(b),
+        None => http.get(format!("{base}/status")),
+    };
     Ok(serde_json::from_str(&r.header(HEADER, "1").send().await?.error_for_status()?.text().await?)?)
 }
 
@@ -375,6 +517,9 @@ mod tests {
         f.set(|s| s.phase = Phase::Aligned);
         assert_eq!(ask(dir.path(), false, false).await.unwrap().phase, Phase::Aligned);
         assert_eq!(ask(dir.path(), true, true).await.unwrap().phase, Phase::Checking);
+        assert!(!f.accepted.load(Ordering::SeqCst));
+        assert_eq!(accept(dir.path()).await.unwrap().phase, Phase::Downloading);
+        assert!(f.accepted.load(Ordering::SeqCst));
         tokio::time::timeout(Duration::from_secs(1), f.now.notified()).await.expect("svegliato");
         assert!(f.forced.load(Ordering::SeqCst));
         let d: DoorFile = serde_json::from_slice(&std::fs::read(dir.path().join(DOOR)).unwrap()).unwrap();

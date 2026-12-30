@@ -2714,6 +2714,7 @@ async fn run_agent() -> anyhow::Result<()> {
     // completata, originale da posizionare) da ogni principale abbinato.
     if work {
         tokio::spawn(watch_events());
+        tokio::spawn(lanusb::follow::tell_offers(default_data_dir()));
     }
     // «Invia a un PC»: file e messaggi per questo PC, da tutti i server.
     if serve || work {

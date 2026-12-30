@@ -364,7 +364,7 @@ const hotOf = (d) => (S.hot && S.current ? S.hot.find((h) => h.key === d.key && 
 async function pageDevices(main, _arg, alive) {
   if (!(await ensureConnected())) return needServer(main);
   main.innerHTML = `<div class="head"><div><h1>${L('Dispositivi', 'Devices')}</h1><p class="sub" id="dev-sub"></p></div><div class="actions"><span id="dev-fav"></span><select id="dev-filter" aria-label="${L('Filtra', 'Filter')}">${[['', L('Tutti', 'All')], ['free', L('Liberi', 'Free')], ['mine', L('In uso qui', 'In use here')], ['printer', L('Stampanti', 'Printers')], ['scanner', L('Scanner', 'Scanners')], ['webcam', L('Webcam', 'Webcams')], ['storage', L('Dischi', 'Disks')], ['fav', L('Preferiti', 'Favorites')]].map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select><button class="btn" type="button" id="dev-disc" title="${L('Rilascia i dispositivi presi da questo PC e mette in pausa i preferiti (combinazione di tasti nelle Impostazioni)', 'Releases the devices taken by this PC and pauses favorites (key combination in Settings)')}">${L('Scollega tutto', 'Disconnect all')}</button><button class="btn" type="button" id="dev-refresh">${L('Aggiorna', 'Refresh')}</button></div></div><div id="dev-news"></div><div id="dev-beta"></div><div class="grid" id="devs"></div><div class="recent" id="dev-recent" hidden></div>`;
-  newsLine($('#dev-news')); betaLine($('#dev-beta'));
+  newsLine($('#dev-news')); betaLine($('#dev-beta')); offerLine($('#dev-beta'), alive);
   $('#dev-filter').value = S.filter || '';
   $('#dev-filter').onchange = (e) => { S.filter = e.target.value; draw(); };
   $('#dev-refresh').onclick = () => draw();
@@ -3740,13 +3740,15 @@ async function alignCard(box, alive, now) {
   const r = await call('/api/align', now ? { method: 'POST' } : { fresh: true }).catch(() => null);
   if (!r || !alive() || !document.contains(box)) return;
   const busy = /^(checking|downloading|installing)$/.test(r.phase), apart = r.server && r.server !== r.own;
-  const [kind, text] = { aligned: ['ok', L('Allineato', 'Aligned')], checking: ['', L('Controllo…', 'Checking…')], downloading: ['', L('Scarico…', 'Downloading…')], installing: ['', L('Installo…', 'Installing…')], offline: ['warn', L('Il server non risponde', 'The server does not answer')], failed: ['bad', L('Non riuscito', 'Failed')], off: ['warn', L('Servizio fermo', 'Service stopped')] }[r.phase] || ['', ''];
+  const [kind, text] = { aligned: ['ok', L('Allineato', 'Aligned')], checking: ['', L('Controllo…', 'Checking…')], downloading: ['', L('Scarico…', 'Downloading…')], installing: ['', L('Installo…', 'Installing…')], offline: ['warn', L('Il server non risponde', 'The server does not answer')], failed: ['bad', L('Non riuscito', 'Failed')], offer: ['warn', L('Aggiornamento disponibile', 'Update available')], off: ['warn', L('Servizio fermo', 'Service stopped')] }[r.phase] || ['', ''];
   box.innerHTML = `<div class="row"><div class="name" style="flex:1">${L('Versione', 'Version')}</div><span class="pill ${kind}" role="status">${text}</span></div>
     <p class="meta">${L('Questo PC', 'This PC')}: <b>${esc(r.own)}</b>${r.server ? ` · ${esc(r.server_name || 'Server')}: <b>${esc(r.server)}</b>` : ''}</p>
-    ${r.phase === 'failed' && r.error ? `<p class="bad">${esc(r.error)}</p>` : ''}
+    ${/^(failed|offer)$/.test(r.phase) && r.error ? `<p class="${r.phase === 'offer' ? 'meta' : 'bad'}">${esc(r.error)}</p>` : ''}
+    ${r.phase === 'offer' ? `<p>${L(`Intanto puoi prendere l’ultima ufficiale, la <b>${esc(r.offer)}</b>. Quando il server avrà il pacchetto giusto, questo PC si allinea da solo.`, `Meanwhile you can take the latest official one, <b>${esc(r.offer)}</b>. When the server has the right package, this PC aligns by itself.`)}</p>` : ''}
     <p class="meta">${r.phase === 'off' ? L('Il servizio di LanUSB non risponde su questo PC: riavvia il PC, o guarda in Diagnostica.', 'The LanUSB service does not answer on this PC: restart the PC, or look in Diagnostics.') : L('Il client tiene la stessa versione del server. Lo controlla quando apri e chiudi LanUSB, e il server lo avvisa quando si aggiorna.', 'The client keeps the same version as the server. It checks when you open and close LanUSB, and the server tells it when it updates.')}</p>
-    <div class="actions"><button class="btn ${apart ? 'p' : ''}" type="button" ${busy || r.phase === 'off' ? 'disabled' : ''}>${L('Allinea adesso', 'Align now')}</button></div>`;
-  box.querySelector('button').onclick = (e) => { e.target.disabled = true; alignCard(box, alive, true); };
+    <div class="actions"><button class="btn ${apart && r.phase !== 'offer' ? 'p' : ''}" id="al-now" type="button" ${busy || r.phase === 'off' ? 'disabled' : ''}>${L('Allinea adesso', 'Align now')}</button>${r.phase === 'offer' ? `<button class="btn p" id="al-offer" type="button">${L(`Aggiorna alla ${esc(r.offer)}`, `Update to ${esc(r.offer)}`)}</button>` : ''}</div>`;
+  if ($('#al-offer')) $('#al-offer').onclick = async () => { if (await takeOffer(r.offer)) alignCard(box, alive); };
+  $('#al-now').onclick = (e) => { e.target.disabled = true; alignCard(box, alive, true); };
   if (busy) setTimeout(() => alive() && document.contains(box) && alignCard(box, alive), 1000);
 }
 

@@ -529,9 +529,12 @@ The server's printer needs attention: prints are waiting.	De printer van de serv
 Job failed on {}	Taak mislukt op {}
 unreadable server version	serverversie onleesbaar
 the installation did not finish	de installatie is niet voltooid
+The server has version {}, but it does not have the package for this system, and that version is not on GitHub yet.	De server heeft versie {}, maar niet het pakket voor dit systeem, en die versie staat nog niet op GitHub.
 unsupported system	systeem niet ondersteund
 the server does not have the package for this system	de server heeft het pakket voor dit systeem niet
 package received from the server with a different checksum: discarded	van de server ontvangen pakket met een andere controlesom: verwijderd
+LanUSB {} is available	LanUSB {} is beschikbaar
+The server does not have the update for this PC: you can take the latest official version.	De server heeft de update voor deze pc niet: je kunt de nieuwste officiële versie nemen.
 unplugged from the server	losgekoppeld van de server
 print queue paused	afdrukwachtrij gepauzeerd
 nothing (driver missing?)	niets (stuurprogramma ontbreekt?)
@@ -2204,10 +2207,13 @@ Update now? The service restarts: connected clients wait a few seconds.	Nu updat
 Aligned	Zelfde versie
 Downloading…	Downloaden…
 The server does not answer	De server antwoordt niet
+Update available	Update beschikbaar
 Service stopped	Service gestopt
+Meanwhile you can take the latest official one, <b>{}</b>. When the server has the right package, this PC aligns by itself.	Intussen kun je de nieuwste officiële nemen, <b>{}</b>. Zodra de server het juiste pakket heeft, loopt deze pc vanzelf weer gelijk.
 The LanUSB service does not answer on this PC: restart the PC, or look in Diagnostics.	De LanUSB-service antwoordt niet op deze pc: start de pc opnieuw op of kijk bij Diagnose.
 The client keeps the same version as the server. It checks when you open and close LanUSB, and the server tells it when it updates.	De client houdt dezelfde versie als de server. Hij controleert dit wanneer je LanUSB opent en sluit, en de server meldt het wanneer hij wordt bijgewerkt.
 Align now	Nu gelijkzetten
+Update to {}	Bijwerken naar {}
 Windows will ask for administrator permission.	Windows vraagt om beheerdersrechten.
 The administrator password will be asked.	Er wordt om het beheerderswachtwoord gevraagd.
 macOS will ask for the administrator password.	macOS vraagt om het beheerderswachtwoord.
@@ -3135,6 +3141,9 @@ Change server	Van server wisselen
 Connecting…	Verbinden…
 You are using a test version: {}	Je gebruikt een testversie: {}
 It is ahead of the latest official one, {}. If something is wrong you can go back.	Hij loopt voor op de laatste officiële, {}. Als er iets mis is, kun je terug.
+LanUSB {} is available	LanUSB {} is beschikbaar
+This PC has {}. The server has {} but not the package for this PC: meanwhile you can take the latest official version.	Deze pc heeft {}. De server heeft {} maar niet het pakket voor deze pc: intussen kun je de nieuwste officiële versie nemen.
+Update this PC to {}? LanUSB closes and reopens by itself: the devices in use here are released.	Deze pc bijwerken naar {}? LanUSB sluit en opent vanzelf weer: de apparaten die hier in gebruik zijn worden vrijgegeven.
 New	Nieuw
 There are new things to try	Er zijn nieuwe dingen om te proberen
 Photo booth, studio shooting, customers with a phone, labels, reprint, shared clipboard and one mouse for several PCs.	Fotohokje, studiofotografie, klanten met een telefoon, etiketten, opnieuw afdrukken, gedeeld klembord en één muis voor meerdere pc’s.

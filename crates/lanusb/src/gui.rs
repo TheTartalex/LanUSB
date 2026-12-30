@@ -476,6 +476,7 @@ pub fn router(gui: Arc<Gui>) -> Router {
         .route("/api/backup", get(backup_get).post(backup_post))
         .route("/api/import", get(import_get).post(import_post))
         .route("/api/align", get(align_get).post(align_now))
+        .route("/api/align/offer", post(align_offer))
         .route("/api/nettest", post(nettest))
         .route("/api/wake", get(wake_known).post(wake_server))
         .route("/api/improve", post(improve_photo).layer(axum::extract::DefaultBodyLimit::max(IMPROVE_MOST * 4 + 16384)))
@@ -1097,9 +1098,18 @@ async fn align_now(State(g): State<Arc<Gui>>) -> Json<serde_json::Value> {
     align(&g, true).await
 }
 
+/// «Aggiorna»: sì alla versione proposta al posto di quella del server.
+async fn align_offer(State(g): State<Arc<Gui>>) -> Json<serde_json::Value> {
+    align_json(crate::follow::accept(&g.connector.data_dir).await)
+}
+
 async fn align(g: &Gui, now: bool) -> Json<serde_json::Value> {
+    align_json(crate::follow::ask(&g.connector.data_dir, now, now).await)
+}
+
+fn align_json(r: anyhow::Result<crate::follow::Status>) -> Json<serde_json::Value> {
     let own = lanusb_core::update::Version::current().to_string();
-    match crate::follow::ask(&g.connector.data_dir, now, now).await {
+    match r {
         Ok(s) => Json(serde_json::json!(s)),
         Err(e) => {
             tracing::debug!("servizio del client: {e:#}");

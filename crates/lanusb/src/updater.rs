@@ -409,7 +409,23 @@ pub(crate) fn save_secret(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
 /// Pacchetto della versione `version` per `target` dalla release pubblica di
 /// GitHub, verificato con SHA256SUMS.txt della stessa release.
 pub(crate) async fn package_from_github(repo: &str, version: Version, target: PackageTarget) -> anyhow::Result<Vec<u8>> {
-    package_from_github_at("https://api.github.com", repo, version, target).await
+    package_from_github_at(&github_api(), repo, version, target).await
+}
+
+/// Indirizzo dell'API di GitHub; nelle prove se ne usa uno finto.
+fn github_api() -> String {
+    #[cfg(debug_assertions)]
+    if let Ok(u) = std::env::var("LANUSB_PROVA_GITHUB") {
+        return u;
+    }
+    "https://api.github.com".into()
+}
+
+/// La versione ufficiale più nuova di questa con il pacchetto per `target`.
+pub(crate) async fn offer_from_github(repo: &str, target: PackageTarget) -> anyhow::Result<Option<Version>> {
+    let http = reqwest::Client::builder().user_agent("LanUSB-updater").timeout(Duration::from_secs(20)).build()?;
+    let r = http.get(format!("{}/repos/{repo}/releases?per_page=20", github_api())).header("Accept", "application/vnd.github+json").header("X-GitHub-Api-Version", "2022-11-28").send().await?;
+    Ok(update::offer_instead(&r.error_for_status()?.text().await?, Version::current(), target))
 }
 
 /// Come [`package_from_github`], con l'indirizzo dell'API (per le prove).

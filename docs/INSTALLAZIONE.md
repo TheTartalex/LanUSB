@@ -234,7 +234,13 @@ pacchetto.
   la confrontano all'accensione, quando apri e quando chiudi la finestra e
   quando il server torna dopo un aggiornamento (tengono aperta una richiesta
   sola, e il server li avvisa quando si riavvia); in **Impostazioni →
-  Versione** c'è anche **Allinea adesso**. Se è diversa scaricano il pacchetto **dal server** in rete locale (non
+  Versione** c'è anche **Allinea adesso**. Se il server non ha il pacchetto per
+  quel sistema e la sua versione non è su GitHub (una versione di prova), il
+  client **propone l'ultima versione ufficiale**, solo se è più nuova della sua:
+  un avviso, una riga in Dispositivi e il pulsante **Aggiorna** in Impostazioni.
+  In alternativa si mette il setup sul server, in
+  `/var/lib/lanusb/updates/VERSIONE/LanUSB-Setup-VERSIONE-x64.exe`, e si riavvia
+  LanUSB (`sudo systemctl restart lanusb`): i client lo prendono da lì. Se è diversa scaricano il pacchetto **dal server** in rete locale (non
   serve internet), verificano l'impronta, lo installano senza finestre; il
   servizio si riavvia e l'agente aperto si rilancia da solo con la nuova
   versione entro pochi secondi.

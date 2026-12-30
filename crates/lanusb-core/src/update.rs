@@ -266,6 +266,14 @@ pub fn server_decision(settings: &UpdateSettings, current: Version, latest: Opti
     }
 }
 
+/// Il server non ha il pacchetto per questo sistema e la sua versione non è
+/// su GitHub (di solito è una versione di prova): che cosa proporre invece.
+/// La più recente ufficiale con il pacchetto giusto, solo se è più nuova.
+pub fn offer_instead(json: &str, own: Version, target: PackageTarget) -> Option<Version> {
+    let has = |r: &ReleaseInfo| r.assets.iter().any(|a| a.name == target.asset_name(r.version));
+    all_releases(json, false).into_iter().filter(has).map(|r| r.version).max().filter(|v| *v > own)
+}
+
 /// La postazione deve allinearsi al principale? Sì se la versione è
 /// diversa (anche più vecchia: conta che siano uguali), a meno che non
 /// abbia appena provato quella versione senza riuscirci.
@@ -315,6 +323,18 @@ mod tests {
       {"tag_name":"v0.2.0","prerelease":false,"draft":false,"body":"","assets":[]},
       {"tag_name":"v9.9.9","prerelease":false,"draft":true,"body":"","assets":[]}
     ]"#;
+
+    #[test]
+    fn a_newer_official_version_is_offered_when_the_server_has_no_package() {
+        let rel = |v: &str, pre: bool, files: &[&str]| serde_json::json!({ "tag_name": format!("v{v}"), "prerelease": pre, "assets": files.iter().map(|f| serde_json::json!({ "name": f, "url": "u" })).collect::<Vec<_>>() });
+        let j = serde_json::json!([rel("0.4.30", true, &["LanUSB-Setup-0.4.30-x64.exe"]), rel("0.4.21", false, &["lanusb_0.4.21_amd64.deb"]), rel("0.4.20", false, &["LanUSB-Setup-0.4.20-x64.exe"])]).to_string();
+        let w = PackageTarget::WindowsX64;
+        assert_eq!(offer_instead(&j, Version(0, 4, 2), w), Some(Version(0, 4, 20)), "ufficiale e con il pacchetto giusto");
+        assert_eq!(offer_instead(&j, Version(0, 4, 20), w), None);
+        assert_eq!(offer_instead(&j, Version(0, 4, 28), w), None, "mai indietro");
+        assert_eq!(offer_instead(&j, Version(0, 4, 2), PackageTarget::DebianAmd64), Some(Version(0, 4, 21)));
+        assert_eq!(offer_instead("{}", Version(0, 4, 2), w), None);
+    }
 
     #[test]
     fn versions_and_releases() {
