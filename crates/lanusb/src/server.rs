@@ -1290,7 +1290,12 @@ async fn devices(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInfo<So
     let here = s.at_server(&addr, &who);
     let mut v: Vec<DeviceView> = {
         let g = s.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        g.devices.iter().filter(|(_, e)| here || e.settings.mode != Mode::Disabled).map(|(k, e)| s.device_view(k, e, now)).collect()
+        g.devices.iter().filter(|(_, e)| here || e.settings.mode != Mode::Disabled).map(|(k, e)| {
+            let mut d = s.device_view(k, e, now);
+            // La finestrella all'avvio solo su chi può usarla.
+            d.mini &= who.as_ref().is_none_or(|w| s.may_use(&e.settings, &w.name));
+            d
+        }).collect()
     };
     // Fotocamere e microfoni dei telefoni collegati alla pagina web.
     v.extend(s.portal.device_views());

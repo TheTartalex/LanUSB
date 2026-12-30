@@ -535,7 +535,7 @@ mod tests {
 
     #[test]
     fn only_the_page_is_left() {
-        let p = |outer, inner, scale| super::Page { outer, inner, scale }.rect();
+        let p = |outer, inner, scale| super::Page { outer, inner, scale, n: 1 }.rect();
         assert_eq!(p([356.0, 330.0], [340.0, 291.0], 1.0), Some([8, 31, 348, 322]));
         assert_eq!(p([356.0, 330.0], [340.0, 291.0], 1.5), Some([12, 47, 522, 483]));
         assert_eq!(p([356.0, 330.0], [356.0, 330.0], 1.0), Some([0, 0, 356, 330]), "senza barra");
