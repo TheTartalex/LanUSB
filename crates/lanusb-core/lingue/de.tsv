@@ -3222,6 +3222,7 @@ Quick	Schnell
 Paper and size	Papier und Format
 Fit	Anpassen
 Speed	Geschwindigkeit
+Paper type	Papiertyp
 Improve	Verbessern
 Print preview	Druckvorschau
 Drop photos, folders or PDFs here	Fotos, Ordner oder PDFs hier ablegen
@@ -3231,11 +3232,15 @@ to trim	zuzuschneiden
 {} left	noch {}
 to suit the photo	passend zum Foto
 different sizes	verschiedene Formate
+As the printer is set	Wie am Drucker eingestellt
+{} · loaded: {}	{} · eingelegt: {}
+{} · the loaded one	{} · das eingelegte
 All: they fill the paper	Alle: füllen das Papier
 No: whole photos	Nein: ganze Fotos
-As the printer is set	Wie am Drucker eingestellt
 The printer decides	Der Drucker entscheidet
 Other sizes	Andere Formate
+Finish	Oberfläche
+loaded now	jetzt eingelegt
 One less	Eins weniger
 One more	Eins mehr
 On: the photo fills the paper and what is left over is cut. Off: whole photo, with white borders.	Ein: Das Foto füllt das Papier, der Überstand wird abgeschnitten. Aus: ganzes Foto mit weißen Rändern.
@@ -3529,11 +3534,13 @@ The browser blocked the small window	Der Browser hat das kleine Fenster blockier
 Drop here to print	Zum Drucken hier ablegen
 You cannot print from here	Von hier kann nicht gedruckt werden
 There are no photos or PDFs in there	Darin sind weder Fotos noch PDFs
-Printer not connected	Drucker nicht verbunden
+LanUSB is not responding: open it and try again.	LanUSB antwortet nicht: Öffnen Sie es und versuchen Sie es erneut.
 Disconnected	Getrennt
 Stopped	Gestoppt
 physical USB on this PC	physisches USB an diesem PC
 physical USB on {}	physisches USB an {}
+Printer not connected	Drucker nicht verbunden
+Change printer	Drucker wechseln
 Paper and inks come from the PC using it: one moment…	Papier und Tinten kommen vom PC, der ihn nutzt: einen Moment…
 This printer does not report paper and inks.	Dieser Drucker meldet Papier und Tinten nicht.
 drop photos, folders or PDFs here	Fotos, Ordner oder PDFs hier ablegen

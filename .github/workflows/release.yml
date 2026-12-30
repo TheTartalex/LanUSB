@@ -51,6 +51,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo build --release -p lanusb -p lanusb-shell
+      # Deve aprirsi anche su un Windows appena installato.
+      - run: python .github/scripts/importazioni.py --base target/release/lanusb.exe target/release/lanusbw.exe target/release/lanusb_shell.dll
+        env: { PYTHONUTF8: "1" }
       # Menu breve di Windows 11: pacchetto «sparse» firmato con un certificato nuovo.
       # Se non riesce, l'installer esce lo stesso (senza il menu breve).
       - continue-on-error: true

@@ -3238,6 +3238,7 @@ Quick	Rápido
 Paper and size	Papel y tamaño
 Fit	Ajustar
 Speed	Velocidad
+Paper type	Tipo de papel
 Improve	Mejorar
 Print preview	Vista previa de impresión
 Drop photos, folders or PDFs here	Arrastra aquí fotos, carpetas o PDF
@@ -3247,11 +3248,15 @@ to trim	para recortar
 {} left	quedan {}
 to suit the photo	según la foto
 different sizes	tamaños distintos
+As the printer is set	Como esté la impresora
+{} · loaded: {}	{} · cargado: {}
+{} · the loaded one	{} · el cargado
 All: they fill the paper	Todas: llenan el papel
 No: whole photos	No: fotos enteras
-As the printer is set	Como esté la impresora
 The printer decides	Lo decide la impresora
 Other sizes	Otros tamaños
+Finish	Acabado
+loaded now	cargado ahora
 One less	Una menos
 One more	Una más
 On: the photo fills the paper and what is left over is cut. Off: whole photo, with white borders.	Activado: la foto llena el papel y se corta lo que sobra. Desactivado: foto entera, con bordes blancos.
@@ -3545,11 +3550,13 @@ The browser blocked the small window	El navegador ha bloqueado la ventanita
 Drop here to print	Suelta aquí para imprimir
 You cannot print from here	Desde aquí no se puede imprimir
 There are no photos or PDFs in there	Ahí no hay fotos ni PDF
-Printer not connected	Impresora no conectada
+LanUSB is not responding: open it and try again.	LanUSB no responde: ábrelo y vuelve a intentarlo.
 Disconnected	Desconectada
 Stopped	Detenida
 physical USB on this PC	USB físico en este PC
 physical USB on {}	USB físico en {}
+Printer not connected	Impresora no conectada
+Change printer	Cambiar de impresora
 Paper and inks come from the PC using it: one moment…	El papel y las tintas llegan del PC que la usa: un momento…
 This printer does not report paper and inks.	Esta impresora no informa del papel ni de las tintas.
 drop photos, folders or PDFs here	arrastra aquí fotos, carpetas o PDF

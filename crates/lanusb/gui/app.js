@@ -295,7 +295,7 @@ function needServer(main) {
 
 // ------------------------------------------------------------ navigazione
 
-const PAGES = { strumenti: pageKit, scatto: pageTether, clienti: pageGuests, lanchoice: pageLanChoice, etichette: pageLabels, mouse: pageDesk, trasmetti: pageCast, cabina: pageBooth, condivisi: pageShared, dispositivi: pageDevices, programmi: pageApps, app: pageViewer, float: pageFloat, stampa: pagePrint, invia: pageSendFiles, attivita: pageActivity, principali: pageServers, postazioni: pageClients, aggiornamenti: pageUpdates, impostazioni: pageSettings, diagnostica: pageDoctor, disco: pageDisk, bluetooth: pageBluetooth, rete: pageNetwork, regia: pageRegia, statistiche: pageUsage };
+const PAGES = { strumenti: pageKit, scatto: pageTether, clienti: pageGuests, lanchoice: pageLanChoice, etichette: pageLabels, mouse: pageDesk, trasmetti: pageCast, cabina: pageBooth, condivisi: pageShared, dispositivi: pageDevices, programmi: pageApps, app: pageViewer, float: pageFloat, stampa: pagePrint, invia: pageSendFiles, attivita: pageActivity, principali: pageServers, postazioni: pageClients, aggiornamenti: pageUpdates, impostazioni: pageSettings, diagnostica: pageDoctor, disco: pageDisk, bluetooth: pageBluetooth, rete: pageNetwork, regia: pageRegia, statistiche: pageUsage, mini: pageMini };
 
 function parseHash() {
   const h = location.hash.replace(/^#\/?/, '');
@@ -4206,8 +4206,9 @@ ping();
 // quando il browser ne ferma i timer, e alla finestra se LanUSB si chiude.
 let leaving = false, lostBox = null, checking = false;
 function lifeline() {
-  const ws = new WebSocket(`ws://${location.host}/api/window?w=${WIN}&main=${!document.documentElement.classList.contains('float') && !document.body.classList.contains('float')}`);
+  const ws = new WebSocket(`ws://${location.host}/api/window?w=${WIN}&main=${!document.documentElement.classList.contains('float') && !document.body.classList.contains('float')}&mini=${parseHash().page === 'mini'}`);
   ws.onmessage = (e) => {
+    if (e.data.startsWith('mini:')) return void miniWindow(e.data.slice(7), e.data[5] === '1');
     if (e.data.startsWith('show:')) return comeForward(e.data.slice(5));
     // Ce n'è una nuova: questa si chiude, se non c'è niente a metà.
     if (e.data === 'leave') { if (!document.querySelector('dialog[open], main video') && !S.viewer) window.close(); return; }
@@ -4317,4 +4318,4 @@ async function preload() {
   // L'elenco dei programmi remoti e la rete solo con un server collegato.
   if (S.current) await Promise.all([quiet(srv(`/apps?client=${enc(S.me.name)}`)), quiet(srv(`/network?client=${enc(S.me.name)}`))]);
 }
-splashEnd(loadState().then(() => { const p = parseHash().page; const r = route(); if (!/^(float|app|stampa)$/.test(p)) r.then(() => setTimeout(preload, 50)); return r; }).catch((e) => ($('#view').innerHTML = `<div class="empty">${esc(e.message)}</div>`)));
+splashEnd(loadState().then(() => { const p = parseHash().page; const r = route(); if (!/^(float|app|stampa|mini)$/.test(p)) r.then(() => { MINI_BC.postMessage({ t: 'ready' }); setTimeout(preload, 50); }); return r; }).catch((e) => ($('#view').innerHTML = `<div class="empty">${esc(e.message)}</div>`)));

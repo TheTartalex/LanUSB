@@ -3199,6 +3199,7 @@ Quick	Snel
 Paper and size	Papier en formaat
 Fit	Passend
 Speed	Snelheid
+Paper type	Papiersoort
 Improve	Verbeteren
 Print preview	Afdrukvoorbeeld
 Drop photos, folders or PDFs here	Sleep foto’s, mappen of pdf’s hierheen
@@ -3208,11 +3209,15 @@ to trim	bij te snijden
 {} left	nog {}
 to suit the photo	naar de foto
 different sizes	verschillende formaten
+As the printer is set	Zoals de printer staat
+{} · loaded: {}	{} · geplaatst: {}
+{} · the loaded one	{} · het geplaatste
 All: they fill the paper	Alle: vullen het papier
 No: whole photos	Nee: hele foto’s
-As the printer is set	Zoals de printer staat
 The printer decides	De printer beslist
 Other sizes	Andere formaten
+Finish	Afwerking
+loaded now	nu geplaatst
 One less	Eén minder
 One more	Eén meer
 On: the photo fills the paper and what is left over is cut. Off: whole photo, with white borders.	Aan: de foto vult het papier en wat uitsteekt wordt afgesneden. Uit: hele foto, met witte randen.
@@ -3504,11 +3509,13 @@ The browser blocked the small window	De browser heeft het kleine venster geblokk
 Drop here to print	Laat hier los om af te drukken
 You cannot print from here	Hiervandaan kan niet worden afgedrukt
 There are no photos or PDFs in there	Daar zitten geen foto’s of pdf’s in
-Printer not connected	Printer niet verbonden
+LanUSB is not responding: open it and try again.	LanUSB reageert niet: open het en probeer het opnieuw.
 Disconnected	Niet verbonden
 Stopped	Gestopt
 physical USB on this PC	fysieke USB op deze pc
 physical USB on {}	fysieke USB op {}
+Printer not connected	Printer niet verbonden
+Change printer	Andere printer kiezen
 Paper and inks come from the PC using it: one moment…	Papier en inkt komen van de pc die hem gebruikt: een ogenblik…
 This printer does not report paper and inks.	Deze printer meldt papier en inkt niet.
 drop photos, folders or PDFs here	sleep foto’s, mappen of pdf’s hierheen

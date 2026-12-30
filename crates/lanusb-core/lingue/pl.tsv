@@ -3244,6 +3244,7 @@ Quick	Szybki
 Paper and size	Papier i format
 Fit	Dopasuj
 Speed	Prędkość
+Paper type	Rodzaj papieru
 Improve	Popraw
 Print preview	Podgląd wydruku
 Drop photos, folders or PDFs here	Przeciągnij tu zdjęcia, foldery lub pliki PDF
@@ -3253,11 +3254,15 @@ to trim	do przycięcia
 {} left	zostało {}
 to suit the photo	według zdjęcia
 different sizes	różne formaty
+As the printer is set	Jak w drukarce
+{} · loaded: {}	{} · założony: {}
+{} · the loaded one	{} · ten założony
 All: they fill the paper	Wszystkie: wypełniają papier
 No: whole photos	Nie: całe zdjęcia
-As the printer is set	Jak w drukarce
 The printer decides	Decyduje drukarka
 Other sizes	Inne formaty
+Finish	Wykończenie
+loaded now	teraz założony
 One less	Jedno mniej
 One more	Jedno więcej
 On: the photo fills the paper and what is left over is cut. Off: whole photo, with white borders.	Włączone: zdjęcie wypełnia papier, nadmiar zostaje obcięty. Wyłączone: całe zdjęcie z białymi marginesami.
@@ -3551,11 +3556,13 @@ The browser blocked the small window	Przeglądarka zablokowała małe okno
 Drop here to print	Upuść tutaj, aby wydrukować
 You cannot print from here	Stąd nie można drukować
 There are no photos or PDFs in there	Nie ma tam zdjęć ani plików PDF
-Printer not connected	Drukarka niepodłączona
+LanUSB is not responding: open it and try again.	LanUSB nie odpowiada: otwórz go i spróbuj ponownie.
 Disconnected	Odłączona
 Stopped	Zatrzymano
 physical USB on this PC	fizyczne USB na tym komputerze
 physical USB on {}	fizyczne USB na {}
+Printer not connected	Drukarka niepodłączona
+Change printer	Zmień drukarkę
 Paper and inks come from the PC using it: one moment…	Papier i tusze podaje komputer, który jej używa: chwileczkę…
 This printer does not report paper and inks.	Ta drukarka nie podaje stanu papieru ani tuszy.
 drop photos, folders or PDFs here	przeciągnij tu zdjęcia, foldery lub pliki PDF

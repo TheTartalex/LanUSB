@@ -25,14 +25,18 @@ conosce ancora semplicemente non compare.
 ogni pezzo di carta: si vede ogni stampa come esce. Si passa dalla modalità
 Rapida all'Avanzata con un clic, le foto restano dove sono.
 
-**Rapida**: quattro pulsanti e le foto.
+**Rapida**: cinque pulsanti e le foto.
 
 - **Carta e formato**: i formati che escono con il rotolo o il nastro montati, con
-  quante stampe restano, e la finitura se il driver la offre;
+  quante stampe restano. Sui rotoli il primo numero è la larghezza del rotolo
+  («15×10» su quello da 15,2);
 - **Adatta**: come in Windows, la foto riempie la carta e quello che avanza si taglia.
   Un clic vale per tutte; l'interruttore sotto ogni foto (o un clic sulla foto) vale
   solo per quella. Spento, la foto esce intera con i bordi bianchi;
 - **Velocità**: le qualità o le risoluzioni che ha il driver, dalla più svelta;
+- **Tipo carta**: tutti i tipi che dichiara il driver, due o dieci che siano; se non ce
+  n'è da scegliere il pulsante non compare. È già scelto quello che la stampante dice di
+  avere montato; se ne scegli un altro il pulsante lo segnala;
 - **Migliora**: la correzione di LanUSB, accesa e spenta con un clic.
 
 ![Stampa foto, Avanzata](img/pc-stampa-avanzata.png)
@@ -607,8 +611,10 @@ stampa 3D. Per i programmi (Arduino IDE, PrusaSlicer, LightBurn) serve invece
 - **Finestrella della stampante**: «Tieni in vista» nella finestra della carta apre un
   riquadro sempre in primo piano con stato, chi la usa, carta, nastro e inchiostri. Si
   apre da sola quando si prende una stampante in USB fisico, e si chiude quando la si
-  rilascia (la spunta in basso la disattiva). Sempre in primo piano con Chrome ed Edge; con gli
-  altri browser è una finestra normale. Trascinandoci sopra foto, una cartella o un PDF
+  rilascia (si disattiva nelle Impostazioni). È una finestra a sé: resta anche chiudendo
+  quella grande, e si riapre dove l'avevi messa. Cliccando sul nome si passa a un'altra
+  stampante (dalla 0.4.29). Su Mac la apre il browser, e si chiude con quella grande.
+  Trascinandoci sopra foto, una cartella o un PDF
   (dalla 0.4.26) si apre la pagina di stampa di quella stampante con i file già dentro; il
   pulsante «Stampa» della finestrella fa lo stesso scegliendo i file.
 - **PDF in Stampa foto** (dalla 0.4.26): ogni pagina diventa un foglio, a 300 punti per

@@ -93,6 +93,11 @@ di Windows 11, con l'icona di LanUSB; le finestre dei programmi remoti e di
 «Stampa immagini» non restano più ferme su «Collegamento al server…»: se il
 server non si raggiunge mostrano il motivo e riprovano da sole.
 
+**0.4.29**: la finestrella della stampante è una finestra a sé (niente indirizzo in alto,
+resta aperta chiudendo LanUSB, misura giusta, menu delle stampanti rifatto); in «Stampa
+foto» il **tipo di carta** ha il suo pulsante, già su quella montata, e sui rotoli il primo
+numero è la larghezza («15×10»); il setup di Windows ha dentro le librerie Visual C++.
+
 **0.4.28**:
 
 - **Debian**: un solo pacchetto con tutto dentro, si installa senza Internet, e

@@ -205,7 +205,10 @@ struct Instance {
 }
 
 fn page_url(port: u16, token: &str, page: Option<&str>) -> String {
-    let mut u = format!("http://127.0.0.1:{port}/?t={token}");
+    // Il browser ricorda misura e posto di una finestra dal suo indirizzo: con
+    // uno solo per tutte la finestrella si apriva grande come quella grande.
+    let kind = page.and_then(|p| ["mini", "float"].into_iter().find(|k| p.strip_prefix(k).is_some_and(|r| r.starts_with('/')))).unwrap_or_default();
+    let mut u = format!("http://127.0.0.1:{port}/{kind}?t={token}");
     if let Some(p) = page {
         u.push_str("&p=");
         u.push_str(&enc(p));
@@ -467,6 +470,8 @@ pub fn router(gui: Arc<Gui>) -> Router {
         .route("/api/hot-folders", get(get_hot_folders).post(set_hot_folder))
         .route("/api/shortcuts", get(get_shortcuts).post(set_shortcuts))
         .route("/api/float", post(open_float))
+        .route("/api/mini", post(open_mini))
+        .route("/api/mini/main", post(mini_main))
         .route("/api/received", get(received).post(received_act))
         .route("/api/clip", get(clip_get).put(clip_put))
         .route("/api/qr", post(qr_many))
@@ -492,6 +497,8 @@ pub fn router(gui: Arc<Gui>) -> Router {
         .layer(axum::middleware::from_fn_with_state(gui.clone(), guard));
     Router::new()
         .route("/", get(index))
+        .route("/mini", get(index))
+        .route("/float", get(index))
         .route("/app.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], APP_JS) }))
         .route("/player.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], PLAYER_JS) }))
         .route("/style.css", get(|| async { ([(header::CONTENT_TYPE, "text/css; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], themed(STYLE, theme())) }))
@@ -639,6 +646,8 @@ struct Windows {
     /// Quelle con il menu a sinistra (non un programma remoto), l'ultima
     /// aperta in fondo.
     mains: Vec<String>,
+    /// La finestrella della stampante.
+    mini: Option<String>,
     ever: bool,
     empty_since: Option<Instant>,
 }
@@ -682,6 +691,10 @@ impl Windows {
         self.mains.iter().rev().find(|w| self.open.contains_key(*w))
     }
 
+    fn mini(&self) -> Option<&String> {
+        self.mini.as_ref().filter(|w| self.open.contains_key(*w))
+    }
+
     fn woke(&mut self) {
         self.seen.values_mut().for_each(|t| *t = Instant::now());
     }
@@ -704,6 +717,8 @@ struct WindowQuery {
     /// La finestra principale, con il menu.
     #[serde(default)]
     main: bool,
+    #[serde(default)]
+    mini: bool,
 }
 
 async fn ping(State(g): State<Arc<Gui>>, Query(q): Query<WindowQuery>) -> StatusCode {
@@ -721,6 +736,9 @@ async fn window_line(State(g): State<Arc<Gui>>, Query(q): Query<WindowQuery>, ws
             l.connected(&q.w);
             if q.main && !l.mains.contains(&q.w) {
                 l.mains.push(q.w.clone());
+            }
+            if q.mini {
+                l.mini = Some(q.w.clone());
             }
         }
         let mut leaving = g.leaving.subscribe();
@@ -2313,6 +2331,47 @@ async fn open_float(State(g): State<Arc<Gui>>, Json(r): Json<FloatReq>) -> Statu
     StatusCode::NO_CONTENT
 }
 
+#[derive(Deserialize)]
+struct MiniReq {
+    key: String,
+    /// Aperta da sola: si chiude quando la stampante torna libera.
+    #[serde(default)]
+    auto: bool,
+    w: u32,
+    h: u32,
+    x: i32,
+    y: i32,
+}
+
+/// Finestrella di una stampante in una finestra tutta sua: niente indirizzo in
+/// alto, e resta aperta anche chiudendo quella grande. `own` falso se qui non
+/// si può tenere sopra alle altre (Mac): ci pensa la pagina, col browser.
+async fn open_mini(State(g): State<Arc<Gui>>, Json(r): Json<MiniReq>) -> Json<serde_json::Value> {
+    if cfg!(target_os = "macos") || app_browsers().is_empty() {
+        return Json(serde_json::json!({ "own": false }));
+    }
+    let open = g.windows.lock().unwrap_or_else(std::sync::PoisonError::into_inner).mini().cloned();
+    if let Some(w) = open {
+        let _ = g.show.send((w, format!("mini:{}:{}", u8::from(r.auto), r.key)));
+        tokio::task::spawn_blocking(crate::winicon::keep_mini_above);
+    } else {
+        let url = page_url(g.port, &g.token, Some(&format!("mini/{}{}", enc(&r.key), if r.auto { "?auto=1" } else { "" })));
+        tokio::task::spawn_blocking(move || {
+            open_browser_window_at(&url, (r.w.clamp(200, 1200), r.h.clamp(160, 1200)), Some((r.x, r.y)));
+            crate::winicon::keep_mini_above();
+        });
+    }
+    Json(serde_json::json!({ "own": true }))
+}
+
+/// Foto lasciate sulla finestrella con la finestra grande chiusa: la si apre.
+async fn mini_main(State(g): State<Arc<Gui>>) -> StatusCode {
+    let main = g.windows.lock().unwrap_or_else(std::sync::PoisonError::into_inner).main().is_some();
+    let url = page_url(g.port, &g.token, None);
+    tokio::task::spawn_blocking(move || if main { crate::winicon::to_front(); } else { open_browser_window(&url) });
+    StatusCode::NO_CONTENT
+}
+
 /// Foto scelte con «Stampa con LanUSB», in attesa di essere stampate.
 #[derive(Clone)]
 struct Staged {
@@ -2546,6 +2605,14 @@ mod tests {
     }
 
     #[test]
+    fn every_kind_of_window_has_its_address() {
+        assert_eq!(page_url(5, "k", None), "http://127.0.0.1:5/?t=k");
+        assert_eq!(page_url(5, "k", Some("strumenti")), "http://127.0.0.1:5/?t=k&p=strumenti");
+        assert!(page_url(5, "k", Some("mini/a?auto=1")).starts_with("http://127.0.0.1:5/mini?t=k&p=mini"));
+        assert!(page_url(5, "k", Some("float/a/main")).starts_with("http://127.0.0.1:5/float?t=k&p=float"));
+    }
+
+    #[test]
     fn interface_stays_while_a_window_is_open() {
         let started = Instant::now();
         let mut w = Windows::default();
@@ -2571,6 +2638,16 @@ mod tests {
         w.seen.insert("d".into(), Instant::now() - NO_WINDOW);
         w.woke();
         assert!(!w.gone(started));
+        // Chiusa quella grande, la finestrella della stampante tiene acceso LanUSB.
+        let mut w = Windows::default();
+        w.connected("grande");
+        w.mains.push("grande".into());
+        w.connected("mini");
+        w.mini = Some("mini".into());
+        w.bye("grande");
+        assert!(w.main().is_none() && w.mini().is_some() && !w.gone(started));
+        w.bye("mini");
+        assert!(w.mini().is_none());
         // Timer fermi ma collegamento aperto: la finestra c'è.
         w.connected("d");
         w.seen.insert("d".into(), Instant::now() - NO_WINDOW);

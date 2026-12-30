@@ -6,6 +6,8 @@ ingresso…»), e Wine non se ne accorge: è successo alla 0.4.25. L'elenco di
 quelle controllate è in importazioni.txt: una nuova va prima cercata nella
 documentazione (da che Windows esiste, in quale libreria) e poi aggiunta con
     importazioni.py --aggiorna file.exe…
+Con --base (in CI, dove il compilatore è un altro e l'elenco cambia) si guarda
+solo quello che su un Windows appena installato non c'è.
 """
 import struct
 import sys
@@ -48,16 +50,19 @@ def imports(path):
 
 
 def main(args):
-    update = args[:1] == ["--aggiorna"]
+    update, base = args[:1] == ["--aggiorna"], args[:1] == ["--base"]
     known = {tuple(x.split()) for x in LIST.read_text().splitlines() if x and x[0] != "#"} if LIST.exists() else set()
     found, bad = set(), 0
-    for f in args[1 if update else 0:]:
+    for f in args[1 if update or base else 0:]:
         for lib, name in sorted(imports(f)):
             found.add((lib, name))
             if lib == "comctl32.dll" and name not in OLD_COMCTL:
                 print(f"{f}: {name} c'è solo nella comctl32 6: senza manifesto il programma non parte")
                 bad += 1
-            elif not update and (lib, name) not in known:
+            elif lib.startswith(("vcruntime", "msvcp")):
+                print(f"{f}: chiede {lib}, che su un Windows appena installato non c'è")
+                bad += 1
+            elif not update and not base and (lib, name) not in known:
                 print(f"{f}: {lib} {name}: nuova, da controllare")
                 bad += 1
     if bad:

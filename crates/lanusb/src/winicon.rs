@@ -10,6 +10,29 @@ fn is_ours(class: &str, title: &str) -> bool {
     class.starts_with("Chrome_WidgetWin_") && title == "LanUSB"
 }
 
+/// La finestrella di una stampante: «LanUSB · nome della stampante» (un
+/// programma remoto è «titolo · LanUSB»).
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+fn is_mini(title: &str) -> bool {
+    title.starts_with("LanUSB · ")
+}
+
+/// La finestrella, appena compare, resta sopra a tutte le altre finestre.
+/// Il browser non lo permette a una pagina: lo si chiede al sistema.
+pub fn keep_mini_above() {
+    #[cfg(any(windows, target_os = "linux"))]
+    for _ in 0..100 {
+        #[cfg(windows)]
+        let done = win::mini_above();
+        #[cfg(target_os = "linux")]
+        let done = x11::mini_above().unwrap_or(false);
+        if done {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(150));
+    }
+}
+
 /// La finestra grande davanti alle altre, anche se era ridotta a icona. Falso
 /// se non si trova o se qui non si può (Wayland).
 pub fn to_front() -> bool {
@@ -42,19 +65,32 @@ mod x11 {
     use x11rb::protocol::xproto::{AtomEnum, ClientMessageEvent, ConnectionExt, EventMask};
 
     pub fn to_front() -> Option<bool> {
+        // «2»: lo chiede l'utente, non il programma di sua iniziativa.
+        ask(|t| t == "LanUSB", "_NET_ACTIVE_WINDOW", |_| Some([2, 0, 0, 0, 0]))
+    }
+
+    pub fn mini_above() -> Option<bool> {
+        // «1»: aggiungi lo stato «sopra».
+        ask(super::is_mini, "_NET_WM_STATE", |atom| Some([1, atom("_NET_WM_STATE_ABOVE")?, 0, 2, 0]))
+    }
+
+    type Atoms<'a> = &'a dyn Fn(&str) -> Option<u32>;
+
+    /// Manda una richiesta al gestore delle finestre per l'ultima finestra
+    /// aperta con quel titolo.
+    fn ask(is: fn(&str) -> bool, what: &str, data: fn(Atoms) -> Option<[u32; 5]>) -> Option<bool> {
         let (c, screen) = x11rb::connect(None).ok()?;
         let root = c.setup().roots.get(screen)?.root;
         let atom = |n: &str| Some(c.intern_atom(false, n.as_bytes()).ok()?.reply().ok()?.atom);
-        let (list, name, active) = (atom("_NET_CLIENT_LIST")?, atom("_NET_WM_NAME")?, atom("_NET_ACTIVE_WINDOW")?);
+        let (list, name, kind) = (atom("_NET_CLIENT_LIST")?, atom("_NET_WM_NAME")?, atom(what)?);
         let windows = c.get_property(false, root, list, AtomEnum::WINDOW, 0, 4096).ok()?.reply().ok()?;
         // L'ultima aperta è in fondo.
         let ours = windows.value32()?.collect::<Vec<_>>().into_iter().rev().find(|w| {
             let title = c.get_property(false, *w, name, AtomEnum::ANY, 0, 256).ok().and_then(|x| x.reply().ok());
-            title.is_some_and(|t| t.value == b"LanUSB")
+            title.is_some_and(|t| is(&String::from_utf8_lossy(&t.value)))
         });
         let Some(w) = ours else { return Some(false) };
-        // «2»: lo chiede l'utente, non il programma di sua iniziativa.
-        let ask = ClientMessageEvent::new(32, w, active, [2, 0, 0, 0, 0]);
+        let ask = ClientMessageEvent::new(32, w, kind, data(&atom)?);
         c.send_event(false, root, EventMask::SUBSTRUCTURE_NOTIFY | EventMask::SUBSTRUCTURE_REDIRECT, ask).ok()?.check().ok()?;
         Some(true)
     }
@@ -153,8 +189,11 @@ pub mod win {
         let text = |n: i32, b: &[u16]| String::from_utf16_lossy(&b[..n.max(0) as usize]);
         if IsWindowVisible(hwnd) != 0 {
             let class = text(GetClassNameW(hwnd, b.as_mut_ptr(), 128), &b);
-            if class.starts_with("Chrome") && super::is_ours(&class, &text(GetWindowTextW(hwnd, b.as_mut_ptr(), 128), &b)) {
-                (*(l as *mut Vec<HWND>)).push(hwnd);
+            if class.starts_with("Chrome_WidgetWin_") {
+                let title = text(GetWindowTextW(hwnd, b.as_mut_ptr(), 128), &b);
+                if super::is_ours(&class, &title) || super::is_mini(&title) {
+                    (*(l as *mut Vec<(HWND, bool)>)).push((hwnd, super::is_mini(&title)));
+                }
             }
         }
         1
@@ -176,18 +215,37 @@ pub mod win {
         }
     }
 
+    /// Le finestre di LanUSB aperte adesso; vero per la finestrella.
+    fn ours() -> Vec<(HWND, bool)> {
+        let mut v: Vec<(HWND, bool)> = Vec::new();
+        // SAFETY: `v` vive più della chiamata, che è sincrona.
+        unsafe { EnumWindows(Some(each), &mut v as *mut Vec<(HWND, bool)> as LPARAM) };
+        v
+    }
+
+    pub fn mini_above() -> bool {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{IsIconic, IsZoomed, SetWindowPos, ShowWindowAsync, HWND_TOPMOST, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SW_RESTORE};
+        let Some((h, _)) = ours().into_iter().find(|w| w.1) else { return false };
+        // SAFETY: richieste a una finestra di un altro processo, senza attesa.
+        unsafe {
+            // Né ridotta a icona né a tutto schermo: la misura giusta la dà la pagina.
+            if IsIconic(h) != 0 || IsZoomed(h) != 0 {
+                ShowWindowAsync(h, SW_RESTORE);
+            }
+            SetWindowPos(h, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS) != 0
+        }
+    }
+
     /// La finestra grande davanti alle altre, anche se era ridotta a icona.
     /// Windows non lascia prendere il fuoco a un programma in secondo piano:
     /// alzarla sì, quindi un attimo sopra a tutte e poi di nuovo normale.
     pub fn to_front() -> bool {
         use windows_sys::Win32::UI::WindowsAndMessaging::{GetWindowLongW, IsIconic, SetForegroundWindow, SetWindowPos, ShowWindowAsync, GWL_EXSTYLE, HWND_NOTOPMOST, HWND_TOPMOST, SWP_ASYNCWINDOWPOS, SWP_NOMOVE, SWP_NOSIZE, SW_RESTORE, WS_EX_TOPMOST};
-        let mut v: Vec<HWND> = Vec::new();
-        // SAFETY: `v` vive più della chiamata, che è sincrona; le altre sono
-        // richieste a finestre di un altro processo, senza attesa.
+        let v = ours();
+        // SAFETY: richieste a finestre di un altro processo, senza attesa.
         unsafe {
-            EnumWindows(Some(each), &mut v as *mut Vec<HWND> as LPARAM);
-            // La finestrella ha lo stesso titolo ma sta sempre sopra.
-            let Some(h) = v.into_iter().find(|h| GetWindowLongW(*h, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST == 0) else { return false };
+            // Una finestra del browser sempre sopra non è quella grande.
+            let Some((h, _)) = v.into_iter().find(|(h, mini)| !mini && GetWindowLongW(*h, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST == 0) else { return false };
             if IsIconic(h) != 0 {
                 ShowWindowAsync(h, SW_RESTORE);
             }
@@ -207,10 +265,7 @@ pub mod win {
         // All'inizio spesso: la finestra appare e subito dopo arriva l'icona della pagina.
         let mut n = 0u32;
         loop {
-            let mut v: Vec<HWND> = Vec::new();
-            // SAFETY: `v` vive più della chiamata, che è sincrona.
-            unsafe { EnumWindows(Some(each), &mut v as *mut Vec<HWND> as LPARAM) };
-            v.into_iter().for_each(|h| dress(h, &ico, &mut made));
+            ours().into_iter().for_each(|(h, _)| dress(h, &ico, &mut made));
             std::thread::sleep(std::time::Duration::from_millis(if n < 60 { 250 } else { 2000 }));
             n = n.saturating_add(1);
         }
@@ -219,7 +274,7 @@ pub mod win {
 
 #[cfg(test)]
 mod tests {
-    use super::{at, is_ours};
+    use super::{at, is_mini, is_ours};
 
     #[test]
     fn the_icon_comes_out_at_any_size() {
@@ -243,5 +298,7 @@ mod tests {
         assert!(!is_ours("Chrome_WidgetWin_1", "LanUSB - Microsoft Edge"), "una scheda del browser");
         assert!(!is_ours("Chrome_WidgetWin_1", "Paint · LanUSB"), "un programma remoto");
         assert!(!is_ours("Notepad", "LanUSB"));
+        assert!(is_mini("LanUSB · Epson SureLab SL-D800") && !is_ours("Chrome_WidgetWin_1", "LanUSB · Epson SureLab SL-D800"));
+        assert!(!is_mini("LanUSB") && !is_mini("Paint · LanUSB"), "quella grande e i programmi non vanno sopra a tutto");
     }
 }

@@ -1,5 +1,5 @@
 // LanUSB: «Stampa foto». Due modi, un clic per passare dall'uno all'altro.
-// Rapida: quattro pulsanti (carta e formato, Adatta, velocità, Migliora) e le
+// Rapida: i pulsanti (carta e formato, Adatta, velocità, tipo carta, Migliora) e le
 // foto, ognuna con il suo «Adatta» e le sue copie. Avanzata: la foto grande e
 // tutte le impostazioni, comprese quelle che offre il driver della stampante.
 // Ogni pezzo di carta è una foto; più foto insieme stanno in studio.js.
@@ -10,11 +10,14 @@ const isLab = (d) => LAB_MODELS.has(M3.which(d)) || !!(SUPPLIES[d.key] && SUPPLI
 const LAB_LAYOUTS = ['id', 'strip', 'collage', 'pola', 'cal', 'proof', 'card'];
 // Formati da negozio: il driver ne dà di un poco più grandi, per l'abbondanza.
 const LAB_NAMES = [[89, 127, '9×13'], [102, 152, '10×15'], [127, 178, '13×18'], [152, 203, '15×20'], [152, 229, '15×23'], [203, 254, '20×25'], [203, 305, '20×30'], [152, 152, '15×15'], [127, 127, '13×13'], [203, 203, '20×20'], [210, 297, 'A4']];
+/** Sul rotolo il primo numero è la larghezza del rotolo («15×10»), come lo si
+ * vede uscire; sugli altri il lato corto. */
 function labName(p) {
   if (p.free || !p.h) return L(`${cm(p.w)} a misura`, `${cm(p.w)} custom length`);
   if (p.pola) return `Polaroid ${cm(p.w)}×${cm(p.h)}`;
   const a = p.trim || p.w, x = Math.min(a, p.h), y = Math.max(a, p.h), k = LAB_NAMES.find(([w, h]) => Math.abs(w - x) < 7 && Math.abs(h - y) < 7 && Math.abs((w / h) / (x / y) - 1) < .04);
-  return k ? k[2] : `${cm(x)}×${cm(y)}`;
+  const n = k ? k[2] : `${cm(x)}×${cm(y)}`;
+  return p.roll && a > p.h ? n.split('×').reverse().join('×') : n;
 }
 /** Formati da mostrare subito: quelli che escono con la carta o il nastro montati. */
 function labReady(papers, roll, rib) {
@@ -27,6 +30,13 @@ function labReady(papers, roll, rib) {
   }
   const seen = new Set(); return l.filter((p) => { const n = labName(p); if (seen.has(n)) return false; seen.add(n); return true; }).slice(0, 8);
 }
+/** Finitura detta dal nome che il driver dà alla carta («… Luster [Family]»). */
+const labFinish = (t) => (/semi.?gloss|lust(er|re)|satin|pearl|silk|seta|perla/i.test(t) ? 'satin' : /gloss|lucid|brillant|glänz|brillo/i.test(t) ? 'gloss' : /matt|opac|\bmat\b/i.test(t) ? 'matte' : '');
+/** Come si chiama qui una carta del driver: «Lucida», «Satinata», «Opaca» se
+ * bastano a distinguerle tutte; con sei o sette tipi diversi i nomi del driver. */
+function labMedia(m, c) {
+  const all = m.choices.map((x) => labFinish(x.name)); return all.every(Boolean) && new Set(all).size === all.length ? finishText(labFinish(c.name)) : c.name;
+}
 /** «Velocità»: la qualità come la chiama il driver o, se non c'è, le sue risoluzioni dalla più svelta. */
 function labSpeed(list) {
   const q = (list || []).find((x) => x.kind === 'quality') || (list || []).find((x) => x.kind === 'resolution'); if (!q) return null;
@@ -37,6 +47,7 @@ function labSpeed(list) {
 const dec = (v) => String(v).replace('.', DOT);
 const LAB_ICON = {
   paper: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>', fit: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="8" y="8" width="8" height="8" rx="1"/>',
+  media: '<rect x="4" y="8" width="13" height="13" rx="1.5"/><path d="M8 8V4.5A1.5 1.5 0 0 1 9.5 3H19a1.5 1.5 0 0 1 1.5 1.5V15a1.5 1.5 0 0 1-1.5 1.5h-2M7.5 17.5l6-6"/>',
   speed: '<path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 16 4-6"/>', better: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16v4M17 18h4"/>',
 };
 const LAB_SET = ['paper', 'len', 'fit', 'orient', 'border', 'bg', 'frame', 'frameColor', 'caption', 'names', 'capAt', 'capSize', 'capColor', 'bri', 'con', 'sat', 'bw'];
@@ -54,7 +65,7 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   const four = (k, t) => `<button type="button" class="lab-b" data-four="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${LAB_ICON[k]}</svg><span><b>${t}</b><small data-v="${k}"></small></span></button>`;
   const here = { key: d.key, add: (l) => { if (closed || sending) return false; add(l); return true; } }; PRINT_NOW = here;
   const done = dialog(`<header class="lab-h"><div><h3>${L('Stampa foto', 'Print photos')}</h3><p class="meta" id="lab-m">${esc(d.name)}</p></div><span class="grow"></span><span class="lab-seg" role="group" aria-label="${L('Modalità', 'Mode')}"><button type="button" data-mode="">${L('Rapida', 'Quick')}</button><button type="button" data-mode="1">${L('Avanzata', 'Advanced')}</button></span></header>
-    <section class="lab-four" id="lab-four">${four('paper', L('Carta e formato', 'Paper and size'))}${four('fit', L('Adatta', 'Fit'))}${four('speed', L('Velocità', 'Speed'))}${four('better', L('Migliora', 'Improve'))}<div class="lab-pop" id="lab-pop" hidden></div></section>
+    <section class="lab-four" id="lab-four">${four('paper', L('Carta e formato', 'Paper and size'))}${four('fit', L('Adatta', 'Fit'))}${four('speed', L('Velocità', 'Speed'))}${four('media', L('Tipo carta', 'Paper type'))}${four('better', L('Migliora', 'Improve'))}<div class="lab-pop" id="lab-pop" hidden></div></section>
     <div class="lab-main" id="lab-main"><div class="lab-left"><div class="lab-stage" id="lab-stage" hidden><canvas aria-label="${L('Anteprima della stampa', 'Print preview')}"></canvas></div><div class="lab-grid" id="lab-grid"></div>
       <label class="drop lab-drop" id="lab-drop"><b>${L('Trascina qui foto, cartelle o PDF', 'Drop photos, folders or PDFs here')}</b><span class="meta">${L('oppure clic per sceglierle, o incolla con Ctrl+V', 'or click to choose them, or paste with Ctrl+V')}</span><input type="file" id="lab-files" accept="image/*,application/pdf" multiple></label></div><aside class="lab-side" id="lab-side" hidden></aside></div>
     <footer class="lab-f"><div><b id="lab-sum"></b><p class="meta" id="lab-msg" role="status"></p></div><span class="grow"></span><button class="btn" value="" formnovalidate>${L('Annulla', 'Cancel')}</button><button class="btn p lab-go" type="button" id="lab-go" disabled>${L('Stampa', 'Print')}</button></footer>`, { wide: true, cls: 'dlg-lab' });
@@ -77,7 +88,7 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   const picks = () => Object.fromEntries(((caps && caps.options) || []).filter((x) => drv[x.key] && drv[x.key] !== x.current).map((x) => [x.key, drv[x.key]]));
   const dpiNow = () => { const r = ((caps && caps.options) || []).find((x) => x.kind === 'resolution'), m = r && /^(\d+)x(\d+)$/.exec(drv[r.key] || ''); return m && Math.min(+m[1], +m[2]) >= 600 ? 600 : roller ? 360 : 300; };
 
-  // ---- i quattro pulsanti
+  // ---- i pulsanti della Rapida
   function sizeNote(p) {
     if (p.off) return L(`rotolo da ${cm(p.roll)}`, `${cm(p.roll)} roll`);
     if (p.trim) return L('da rifilare', 'to trim');
@@ -87,26 +98,34 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   }
   const choose = (list, opt) => [...new Set(list.map((p) => p.group || ''))].map((g) => { const r = list.filter((p) => (p.group || '') === g).map(opt).join(''); return g ? `<optgroup label="${esc(g)}">${r}</optgroup>` : r; }).join('');
   const drvOf = (x) => drv[x.key] || x.current || '';
-  const media = () => ((caps && caps.options) || []).find((x) => x.kind === 'media' || x.kind === 'finish');
+  const media = () => ((caps && caps.options) || []).find((x) => (x.kind === 'media' || x.kind === 'finish') && x.choices.length > 1);
+  /** La voce del driver per la carta che la stampante dice di avere montata; con
+   * più voci possibili non si tira a indovinare. */
+  const loaded = (m) => { const l = m && roll && roll.finish ? m.choices.filter((c) => labFinish(c.name) === roll.finish) : []; const low = (t) => (t || '').toLowerCase(), n = low(roll && roll.name); return (n && l.find((c) => low(c.name).startsWith(n))) || (l.length === 1 ? l[0] : null) || l.find((c) => c.id === m.current) || null; };
   function buttons() {
     const v = (k, t) => { $(`#lab-four [data-v="${k}"]`).textContent = t; }, b = (k) => $(`#lab-four [data-four="${k}"]`), on = (k, x) => { b(k).classList.toggle('on', x); b(k).setAttribute('aria-pressed', x); };
     const m = media(), mc = m && m.choices.find((c) => c.id === drvOf(m)), kinds = new Set(photos.map((p) => idOf(opts(p).paper)));
-    v('paper', [kinds.size > 1 ? L('formati diversi', 'different sizes') : labName(photos.length ? opts(photos[0]).paper : o.paper), roll ? finishText(roll.finish).toLowerCase() : mc ? mc.name : ''].filter(Boolean).join(' · '));
+    v('paper', [kinds.size > 1 ? L('formati diversi', 'different sizes') : labName(photos.length ? opts(photos[0]).paper : o.paper), m || !roll ? '' : finishText(roll.finish).toLowerCase()].filter(Boolean).join(' · '));
+    // Il tipo di carta è già quello montato; se se ne sceglie un altro lo si dice.
+    const in_ = loaded(m), other = !!in_ && !!mc && in_ !== mc; $('#lab-four').classList.toggle('five', !!m); b('media').hidden = !m; if (m) b('media').querySelector('b').textContent = lineName(m); b('media').classList.toggle('odd', other);
+    if (m) v('media', !mc ? L('Come la stampante', 'As the printer is set') : other ? L(`${labMedia(m, mc)} · montata: ${labMedia(m, in_).toLowerCase()}`, `${labMedia(m, mc)} · loaded: ${labMedia(m, in_).toLowerCase()}`) : in_ ? L(`${labMedia(m, mc)} · quella montata`, `${labMedia(m, mc)} · the loaded one`) : labMedia(m, mc));
     const n = photos.filter((p) => opts(p).fit === 'fill').length, all = photos.length ? n === photos.length : o.fit === 'fill';
     v('fit', all ? L('Tutte: riempiono la carta', 'All: they fill the paper') : n ? L(`${n} su ${photos.length}`, `${n} of ${photos.length}`) : L('No: foto intere', 'No: whole photos')); on('fit', all); b('fit').classList.toggle('some', !all && n > 0);
     const c = speed && speed.choices.find((x) => x.id === drvOf(speed)); v('speed', speed ? (c ? c.name : L('Come la stampante', 'As the printer is set')) : L('La decide la stampante', 'The printer decides')); b('speed').disabled = !speed;
     v('better', o.auto ? L('Acceso', 'On') + (o.auto === 'normal' ? '' : ` · ${BETTER().find((x) => x[0] === o.auto)[1].toLowerCase()}`) : L('Spento', 'Off')); on('better', !!o.auto);
-    for (const k of ['paper', 'speed']) b(k).setAttribute('aria-expanded', pop === k);
+    for (const k of ['paper', 'speed', 'media']) b(k).setAttribute('aria-expanded', pop === k);
   }
   function tiles() {
     const ready = labReady(papers, roll, rib), used = new Set((adv && one && now() ? [now()] : photos).map((p) => idOf(opts(p).paper))); if (!used.size) used.add(idOf(o.paper));
     const list = ready.length ? ready : papers.slice(0, 6), all = [...list, ...papers.filter((p) => used.has(idOf(p)) && !list.includes(p))], top = Math.max(...all.map((p) => Math.max(p.w, p.h || p.w * 1.5)));
-    return `<div class="lab-sizes">${all.map((p) => { const w = p.trim || p.w, h = p.h || p.w * 1.5, k = 46 / top, on = used.has(idOf(p)); return `<button type="button" class="lab-size${on ? ' on' : ''}${p.off ? ' off' : ''}" data-size="${papers.indexOf(p)}" aria-pressed="${on}"><i><s style="width:${Math.round(Math.min(w, h) * k)}px;height:${Math.round(Math.max(w, h) * k)}px"></s></i><b>${esc(labName(p))}</b><small>${esc(sizeNote(p))}</small></button>`; }).join('')}</div>${papers.length > all.length ? `<label class="lab-more">${L('Altri formati', 'Other sizes')} <select data-other><option value="">${L('Scegli…', 'Choose…')}</option>${choose(papers.filter((p) => !all.includes(p)), (p) => `<option value="${papers.indexOf(p)}">${esc(p.label)}</option>`)}</select></label>` : ''}`;
+    return `<div class="lab-sizes">${all.map((p) => { const w = p.trim || p.w, h = p.h || p.w * 1.5, k = 46 / top, on = used.has(idOf(p)), [sw, sh] = p.roll ? [w, h] : [Math.min(w, h), Math.max(w, h)]; return `<button type="button" class="lab-size${on ? ' on' : ''}${p.off ? ' off' : ''}" data-size="${papers.indexOf(p)}" aria-pressed="${on}"><i><s style="width:${Math.round(sw * k)}px;height:${Math.round(sh * k)}px"></s></i><b>${esc(labName(p))}</b><small>${esc(sizeNote(p))}</small></button>`; }).join('')}</div>${papers.length > all.length ? `<label class="lab-more">${L('Altri formati', 'Other sizes')} <select data-other><option value="">${L('Scegli…', 'Choose…')}</option>${choose(papers.filter((p) => !all.includes(p)), (p) => `<option value="${papers.indexOf(p)}">${esc(p.label)}</option>`)}</select></label>` : ''}`;
   }
-  const line = (x) => `<div class="lab-line"><span>${esc(x.name)}</span>${x.choices.length <= 4 ? `<span class="lab-seg">${x.choices.map((c) => `<button type="button" data-drv="${esc(x.key)}" data-id="${esc(c.id)}" class="${c.id === drvOf(x) ? 'on' : ''}" aria-pressed="${c.id === drvOf(x)}">${esc(c.name)}</button>`).join('')}</span>` : `<select data-dsel="${esc(x.key)}">${x.current ? '' : `<option value="">${L('Come la stampante', 'As the printer is set')}</option>`}${x.choices.map((c) => `<option value="${esc(c.id)}" ${c.id === drvOf(x) ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`}</div>`;
+  const lineName = (x) => (x.kind === 'media' ? L('Tipo carta', 'Paper type') : x.kind === 'finish' ? L('Finitura', 'Finish') : x.name), nameOf = (x, c) => (x === media() ? labMedia(x, c) : c.name);
+  const line = (x) => `<div class="lab-line"><span>${esc(lineName(x))}</span>${x.choices.length <= 4 ? `<span class="lab-seg">${x.choices.map((c) => `<button type="button" data-drv="${esc(x.key)}" data-id="${esc(c.id)}" class="${c.id === drvOf(x) ? 'on' : ''}" aria-pressed="${c.id === drvOf(x)}" title="${esc(c.name)}">${esc(nameOf(x, c))}</button>`).join('')}</span>` : `<select data-dsel="${esc(x.key)}">${x.current ? '' : `<option value="">${L('Come la stampante', 'As the printer is set')}</option>`}${x.choices.map((c) => `<option value="${esc(c.id)}" ${c.id === drvOf(x) ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>`}</div>`;
   function openPop(k) {
     pop = pop === k ? '' : k; const box = $('#lab-pop'); box.hidden = !pop; box.dataset.at = pop;
-    if (pop === 'paper') { const m = media(); box.innerHTML = tiles() + (m ? line(m) : ''); }
+    if (pop === 'paper') box.innerHTML = tiles();
+    if (pop === 'media') { const m = media(), in_ = loaded(m); box.innerHTML = `<div class="lab-sp">${m.choices.map((c) => { const n = labMedia(m, c), sub = [n === c.name ? '' : c.name, in_ === c ? L('montata adesso', 'loaded now') : ''].filter(Boolean); return `<button type="button" class="lab-size${c.id === drvOf(m) ? ' on' : ''}" data-drv="${esc(m.key)}" data-id="${esc(c.id)}" aria-pressed="${c.id === drvOf(m)}"><b>${esc(n)}</b>${sub.map((t) => `<small>${esc(t)}</small>`).join('')}</button>`; }).join('')}</div>`; }
     if (pop === 'speed') box.innerHTML = `<div class="lab-sp">${speed.choices.map((c) => `<button type="button" class="lab-size${c.id === drvOf(speed) ? ' on' : ''}" data-drv="${esc(speed.key)}" data-id="${esc(c.id)}" aria-pressed="${c.id === drvOf(speed)}"><b>${esc(c.name)}</b>${c.note ? `<small>${esc(c.note)}</small>` : ''}</button>`).join('')}</div>`;
     buttons();
   }
@@ -119,7 +138,7 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   $('#lab-pop').onclick = $('#lab-pop').onchange = common;
   $('#lab-four').onclick = (e) => {
     const b = e.target.closest('[data-four]'); if (!b) return; const k = b.dataset.four;
-    if (k === 'paper' || k === 'speed') return openPop(k); openPop('');
+    if (['paper', 'speed', 'media'].includes(k)) return openPop(k); openPop('');
     if (k === 'fit') set('fit', photos.length && photos.some((p) => opts(p).fit !== 'fill') || !photos.length && o.fit !== 'fill' ? 'fill' : 'fit');
     if (k === 'better') { o.auto = o.auto ? '' : 'normal'; photos.forEach((p) => { p.asis = false; }); remember(); }
     refresh();
@@ -306,9 +325,10 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
 
   Promise.all([capsWait, supWait]).then(([c, sup]) => {
     if (!alive()) return; caps = c; rib = ribbonOf(sup); roll = rollOf(sup); speed = labSpeed(c && c.options); if (speed && mem.speed && speed.choices.some((x) => x.id === mem.speed)) drv[speed.key] = mem.speed;
+    const in_ = loaded(media()); if (in_) drv[media().key] = in_.id;
     $('#lab-m').textContent = [d.name, roll ? L(`carta ${finishText(roll.finish).toLowerCase()} da ${cm(roll.width_mm)} cm, restano ${metres(roll.left_cm)}`, `${finishText(roll.finish).toLowerCase()} ${cm(roll.width_mm)} cm roll, ${metres(roll.left_cm)} left`) : rib ? L(`nastro ${rib.size || ''}, ${rib.left} stampe`, `ribbon ${rib.size || ''}, ${rib.left} prints`) : ''].filter(Boolean).join(' · ');
     if (c && (c.known && c.papers.length || c.roll)) papers = photoPapers(c, roll);
-    const ready = labReady(papers, roll, rib), ask = /(\d+)\s*[x×]\s*(\d+)/i.exec(preset), key = (s) => s.replace(/[^\d×]/g, ''), want = ask && [...ready, ...papers].find((p) => key(labName(p)) === `${Math.min(ask[1], ask[2])}×${Math.max(ask[1], ask[2])}`), old = papers.find((p) => idOf(p) === mem.paper && !p.off);
+    const ready = labReady(papers, roll, rib), ask = /(\d+)\s*[x×]\s*(\d+)/i.exec(preset), key = (s) => s.replace(/[^\d×]/g, ''), want = ask && [...ready, ...papers].find((p) => { const n = key(labName(p)); return n === `${ask[1]}×${ask[2]}` || n === `${ask[2]}×${ask[1]}`; }), old = papers.find((p) => idOf(p) === mem.paper && !p.off);
     o.paper = want || (old && (!mem.paper || ready.includes(old) || !roll) ? old : null) || (c && papers.find((p) => p.name === c.default && (ready.includes(p) || !photoPrinter))) || ready[0] || papers[0]; const saved = preset && presetOf(preset); if (saved) usePreset(saved.name); refresh();
     if (preset) msg(want || saved ? L(`Formato «${preset}» impostato.`, `Format “${preset}” set.`) : L(`Ordinate in «${preset}»: scegli carta e formato.`, `Ordered as “${preset}”: choose paper and size.`));
   });
