@@ -96,7 +96,7 @@ server non si raggiunge mostrano il motivo e riprovano da sole.
 **0.4.29**: la finestrella della stampante è una finestra a sé (niente indirizzo in alto,
 resta aperta chiudendo LanUSB, misura giusta, menu delle stampanti rifatto); in «Stampa
 foto» il **tipo di carta** ha il suo pulsante, già su quella montata, e sui rotoli il primo
-numero è la larghezza («15×10»); il setup di Windows ha dentro le librerie Visual C++.
+numero è la larghezza («15×10»); mandata la stampa LanUSB torna a icona da solo; il setup di Windows ha dentro le librerie Visual C++.
 
 **0.4.28**:
 

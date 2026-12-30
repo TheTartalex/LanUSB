@@ -911,7 +911,7 @@ dialog.sd { width: min(900px, 96vw); border-radius: 8px; } .sd-in { padding: 16p
 @media (max-width: 720px) { .sd-two { grid-template-columns: 1fr; } .sd-nums { gap: 24px; } }
 .sup-top .swap { color: var(--warn); } .sd-swap { margin: 16px 0 0; padding: 8px 12px; border-radius: 8px; font-size: 13px; background: color-mix(in srgb, var(--rel) 16%, var(--panel)); }
 /* Finestrella della stampante */
-body.mini, main.mini { margin: 0; padding: 12px; box-sizing: border-box; display: grid; gap: 12px; align-content: start; overflow: hidden auto; min-width: 0; height: auto; min-height: 100vh; } body.mini { background: var(--sky) fixed; }
+body.mini, main.mini { margin: 0; padding: 12px; box-sizing: border-box; display: grid; gap: 12px; align-content: start; overflow: hidden auto; min-width: 0; height: auto; min-height: 100vh; scrollbar-width: none; } html:has(> body.mini) { scrollbar-width: none; } body.mini { background: var(--sky) fixed; }
 .mini header { display: flex; align-items: center; gap: 12px; min-width: 0; } .mini header > div { flex: 1; min-width: 0; } .mini header b { display: block; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .mini header small { display: block; font-size: 12px; color: var(--muted); }
 .mini header small { text-wrap: balance; } .mini-ic { width: 40px; height: 40px; flex: none; display: grid; place-items: center; } .mini-ic .ico, .mini-ic .m3, .mini-ic img { width: 40px; height: 40px; margin: 0; }
 .dot-s { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; background: var(--ok); } .dot-s.on { background: var(--accent); } .dot-s.bad { background: var(--bad); }

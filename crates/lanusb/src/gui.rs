@@ -456,6 +456,7 @@ pub fn router(gui: Arc<Gui>) -> Router {
         .route("/api/open-dir", post(open_dir))
         .route("/api/pick-dir", post(pick_dir))
         .route("/api/front", post(to_front))
+        .route("/api/minimize", post(minimize))
         .route("/api/settings/autostart", post(set_autostart))
         .route("/api/settings/window", post(set_window))
         .route("/api/settings/theme", post(set_theme))
@@ -1446,6 +1447,12 @@ async fn restart_local_server() -> Json<serde_json::Value> {
 }
 
 /// Porta davanti la finestra di LanUSB (foto lasciate sulla finestrella).
+/// La stampa è partita: la finestra torna sulla barra da sola.
+async fn minimize() -> StatusCode {
+    let _ = tokio::task::spawn_blocking(crate::winicon::minimize).await;
+    StatusCode::NO_CONTENT
+}
+
 async fn to_front() -> StatusCode {
     let _ = tokio::task::spawn_blocking(crate::winicon::to_front).await;
     StatusCode::NO_CONTENT

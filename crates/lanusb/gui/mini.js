@@ -6,18 +6,22 @@
 // (Mac) la apre il browser, che però ci scrive il suo indirizzo.
 'use strict';
 
-const MINI = { img: {}, win: null, root: null, own: false, key: '', auto: false, last: '', menu: false };
+// `home`: dove la si è messa ([x, y], vuoto = in basso a destra); `put`: dove l'ha
+// spostata il programma per farla stare nello schermo.
+const MINI = { img: {}, win: null, root: null, own: false, key: '', auto: false, last: '', menu: false, home: null, put: null, tries: 0 };
 const MINI_BC = new BroadcastChannel('lanusb-mini');
 const miniAuto = () => localStorage.getItem('lanusb-mini') !== 'no';
 const miniPrinters = () => S.devices.filter((d) => d.kind === 'printer' && d.mode !== 'disabled');
 
-const MINI_W = 356, MINI_H = 330;
-/** Dove l'ultima volta, se è ancora dentro lo schermo; se no in basso a destra. */
-function miniPlace() {
-  const s = screen, l = s.availLeft || 0, t = s.availTop || 0;
-  let at = null; try { at = JSON.parse(localStorage.getItem('lanusb-mini-pos')); } catch (_) { /* la prima volta */ }
-  if (!at || !(at[0] >= l && at[1] >= t && at[0] + MINI_W <= l + s.availWidth && at[1] + MINI_H <= t + s.availHeight)) at = [l + s.availWidth - MINI_W - 16, t + s.availHeight - MINI_H - 16];
-  return at.map(Math.round);
+const MINI_W = 356, MINI_MAX = 480, MINI_H = 330;
+/** Dove l'ultima volta, se è ancora dentro lo schermo; se no in basso a destra.
+ * L'altezza dipende dalla stampante: è `miniFit` a farla stare tutta. */
+function miniPlace(w = MINI_W, h = MINI_H) {
+  const s = screen, l = s.availLeft || 0, t = s.availTop || 0, right = l + s.availWidth, low = t + s.availHeight;
+  if (!MINI.home) try { MINI.home = JSON.parse(localStorage.getItem('lanusb-mini-pos')); } catch (_) { /* la prima volta */ }
+  const at = MINI.home;
+  if (!at || !(at[0] >= l - 8 && at[1] >= t - 8 && at[0] + 80 <= right && at[1] + 60 <= low)) return [right - w - 16, low - h - 16].map(Math.round);
+  return [Math.max(l - 8, Math.min(at[0], right - w + 8)), Math.max(t, Math.min(at[1], low - h))].map(Math.round);
 }
 /** `auto`: aperta da sola, si chiude quando la stampante torna libera. */
 async function miniWindow(key, auto = false) {
@@ -49,10 +53,11 @@ async function pageMini(main, key) {
   document.title = `LanUSB · ${L('Stampante', 'Printer')}`;
   // Il browser può aprirla con la misura di un'altra finestra: qui si rimette
   // la sua, finché il sistema non l'ha accettata.
-  const [x, y] = miniPlace(); let n = 0;
-  const fit = () => { if (Math.abs(outerWidth - MINI_W) <= 8 || n++ > 12) return true; try { resizeTo(MINI_W, Math.min(outerHeight, MINI_H)); moveTo(x, y); } catch (_) { /* resta così */ } return false; };
+  let n = 0;
+  const fit = () => { if (outerWidth <= MINI_MAX + 8 || n++ > 12) return true; try { resizeTo(MINI_W, Math.min(outerHeight, MINI_H)); miniMove(...miniPlace()); } catch (_) { /* resta così */ } return false; };
   if (!fit()) { const f = setInterval(() => { if (fit()) clearInterval(f); }, 200); }
-  let was = ''; const keep = () => { const p = JSON.stringify([screenX, screenY]); if (was && p !== was) localStorage.setItem('lanusb-mini-pos', p); was = p; };
+  // Spostata a mano (e non da qui): il posto nuovo si ricorda.
+  let was = ''; const keep = () => { const p = [screenX, screenY], t = JSON.stringify(p); if (was && t !== was && !(MINI.put && Math.abs(p[0] - MINI.put[0]) < 12 && Math.abs(p[1] - MINI.put[1]) < 48)) { MINI.home = p; MINI.put = null; localStorage.setItem('lanusb-mini-pos', t); } was = t; };
   setTimeout(() => { keep(); setInterval(keep, 1500); }, 3000);
   if (!(await ensureConnected())) return needServer(main);
   miniStart(window, main);
@@ -72,6 +77,8 @@ function miniStart(w, root) {
     e.preventDefault(); all[(to + all.length) % all.length].focus();
   });
   w.addEventListener('blur', () => { if (MINI.menu) menu(false); });
+  // Finito di cambiare misura si ricontrolla: durante, i bordi letti non sono veri.
+  let calm = 0; w.addEventListener('resize', () => { w.clearTimeout(calm); calm = w.setTimeout(() => miniFit(w, root), 250); });
   // Quello che si lascia qui sopra va in «Stampa foto», nella finestra grande.
   const over = (e) => { const d = S.devices.find((x) => x.key === MINI.key); e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = miniPrints(d) ? 'copy' : 'none'; root.dataset.drop = miniPrints(d) ? L('Lascia qui per stampare', 'Drop here to print') : L('Da qui non si può stampare', 'You cannot print from here'); root.classList.add('over'); };
   doc.addEventListener('dragenter', over); doc.addEventListener('dragover', over);
@@ -154,16 +161,39 @@ function miniDraw(now = false) {
     const all = miniPrinters(), name = all.length < 2 ? `<b>${esc(d.name)}</b>` : `<button type="button" class="mini-n" data-m="menu" aria-haspopup="listbox" aria-expanded="${MINI.menu}" title="${L('Cambia stampante', 'Change printer')}"><b>${esc(d.name)}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`;
     const list = MINI.menu && all.length > 1 ? `<div class="mini-l" role="listbox" aria-label="${L('Stampante', 'Printer')}">${all.map((x) => `<button type="button" role="option" data-m="to" data-k="${esc(x.key)}" aria-selected="${x.key === d.key}"><span class="mini-ic">${deviceIcon(x)}</span><span><b>${esc(x.name)}</b>${miniState(x)}</span></button>`).join('')}</div>` : '';
     html = `<header><span class="mini-ic">${deviceIcon(d)}</span><div>${name}${miniState(d)}</div></header>${list}
-      ${pills ? `<div class="mini-p">${pills}</div>` : ''}${box || `<p class="meta">${who ? L('Carta e inchiostri arrivano dal PC che la sta usando: un attimo…', 'Paper and inks come from the PC using it: one moment…') : L('Questa stampante non dice carta e inchiostri.', 'This printer does not report paper and inks.')}</p>`}${miniPrints(d) ? `<button type="button" class="mini-d" data-m="add"><b>${L('Stampa', 'Print')}</b><span>${L('trascina qui foto, cartelle o PDF', 'drop photos, folders or PDFs here')}</span></button>` : ''}`;
+      ${pills ? `<div class="mini-p">${pills}</div>` : ''}${box || (pills ? '' : `<p class="meta">${who ? L('Carta e inchiostri arrivano dal PC che la sta usando: un attimo…', 'Paper and inks come from the PC using it: one moment…') : L('Questa stampante non dice carta e inchiostri.', 'This printer does not report paper and inks.')}</p>`)}${miniPrints(d) ? `<button type="button" class="mini-d" data-m="add"><b>${L('Stampa', 'Print')}</b><span>${L('trascina qui foto, cartelle o PDF', 'drop photos, folders or PDFs here')}</span></button>` : ''}`;
   }
   // Anche le immagini passano da qui: la finestrella non può chiederle da sola.
   if (!MINI.own) html = html.replace(/(<img[^>]*? src=")(\/[^"]+)"/g, (m, a, u) => (MINI.img[u] ? `${a}${MINI.img[u]}"` : (miniImage(u), `${a}data:,"`)));
   // Mentre si sceglie dal menu l'elenco sta fermo.
   if (html === MINI.last || (MINI.menu && !now)) return;
   const on = w.document.activeElement, back = on && root.contains(on) && (on.dataset.k ? `[data-k="${CSS.escape(on.dataset.k)}"]` : on.dataset.m ? `[data-m=${on.dataset.m}]` : '');
-  MINI.last = html; root.innerHTML = html;
+  MINI.last = html; root.innerHTML = html; MINI.tries = 0;
   if (back) { const b = root.querySelector(back); if (b) b.focus({ preventScroll: true }); }
-  // Alta quanto quello che c'è dentro (il browser lo permette solo dopo un clic).
+  // Appena aperta il sistema la sta ancora mettendo a posto, e le misure lette
+  // adesso possono non essere quelle: si ricontrolla poco dopo.
+  const fit = () => miniFit(w, root); fit(); for (const t of [400, 1200, 2800]) w.setTimeout(fit, t);
+  // E quando cambia da sé quello che c'è dentro (un'immagine, i caratteri).
+  if (MINI.eye) MINI.eye.disconnect(); MINI.eye = new w.ResizeObserver(() => w.requestAnimationFrame(fit)); for (const x of root.children) MINI.eye.observe(x);
+}
+function miniMove(x, y) { MINI.put = [x, y]; moveTo(x, y); }
+/** Quanto basta a quello che c'è dentro, che cambia da stampante a stampante:
+ * alta quanto serve, più larga se un nome o gli inchiostri non ci stanno, e
+ * sempre tutta nello schermo (il browser lo permette solo dopo un clic). */
+function miniFit(w, root) {
+  if (w.closed || !root.lastElementChild) return;
+  const fw = w.outerWidth - w.innerWidth, fh = w.outerHeight - w.innerHeight, was = root.style.cssText, base = MINI_W - fw, at = (x) => { root.style.cssText = `flex: none; justify-self: start; width: ${x}px; max-width: none`; };
+  // Le misure si prendono alla larghezza normale, poi a quella che serve.
+  const over = () => Math.max(0, ...[root, ...root.querySelectorAll('header b, header small, .mini-p, .sup, .sup *, .mini-l b, .mini-l small')].map((x) => (x instanceof w.SVGElement ? 0 : x.scrollWidth - x.clientWidth)).filter((x) => x > 1));
+  at(base); const more = over(), wide = Math.min(MINI_MAX - fw, base + (more ? more + 4 : 0)); at(wide);
   // Col menu aperto si allunga quanto basta a mostrare tutte le stampanti.
-  const l = root.querySelector('.mini-l'), end = Math.max(l ? 60 + l.scrollHeight + 2 : 0, root.lastElementChild.getBoundingClientRect().bottom - root.getBoundingClientRect().top + root.scrollTop) + 12, want = Math.ceil(end) + (w.outerHeight - w.innerHeight); if (Math.abs(w.outerHeight - want) > 12) try { w.resizeTo(w.outerWidth, Math.min(520, want)); } catch (_) { /* resta così */ }
+  const l = root.querySelector('.mini-l'), end = Math.max(l ? 60 + l.scrollHeight + 2 : 0, root.lastElementChild.getBoundingClientRect().bottom - root.getBoundingClientRect().top + root.scrollTop) + 12;
+  root.style.cssText = was;
+  const W = wide + fw, H = Math.min(Math.round(w.screen.availHeight * .9), Math.ceil(end) + fh);
+  try {
+    // Un sistema che non accetta la misura non va inseguito all'infinito.
+    if (Math.abs(w.outerWidth - W) > 8 || Math.abs(w.outerHeight - H) > 12) { if (MINI.tries++ > 8) return; w.resizeTo(W, H); }
+    if (!MINI.own) return;
+    const [x, y] = miniPlace(W, H); if (!MINI.put || MINI.put[0] !== x || MINI.put[1] !== y) miniMove(x, y);
+  } catch (_) { /* resta così */ }
 }

@@ -2247,6 +2247,9 @@ Also open the LanUSB window	Ook het LanUSB-venster openen
 At every sign-in. Without it only the icon near the clock starts.	Bij elke aanmelding. Anders start alleen het pictogram bij de klok.
 LanUSB is not installed on this PC (started from the command line): automatic start can be chosen after installation.	LanUSB is niet op deze pc geïnstalleerd (gestart vanaf de opdrachtregel): automatisch starten kun je na de installatie kiezen.
 Shortcuts	Snelkoppelingen
+Print photos	Foto’s afdrukken
+Minimise LanUSB after printing	LanUSB na het afdrukken minimaliseren
+As soon as the photos are queued. If something fails the window stays open.	Zodra de foto’s in de wachtrij staan. Als er iets misgaat, blijft het venster open.
 Small printer window	Klein printervenster
 Open it when I take a printer as physical USB	Openen als ik een printer als fysieke USB overneem
 Always in view, with status, paper and inks. It closes by itself when you release the printer. To open it whenever you want: click the paper of the printer, then “Keep in view”.	Altijd in beeld, met status, papier en inkt. Sluit vanzelf wanneer u de printer vrijgeeft. Openen wanneer u wilt: klik op het papier van de printer en dan op ‘In beeld houden’.
@@ -3193,7 +3196,6 @@ The server is not connected to the internet	De server is niet verbonden met inte
 Fast	Snel
 Best quality	Beste kwaliteit
 High quality	Hoge kwaliteit
-Print photos	Foto’s afdrukken
 Mode	Modus
 Quick	Snel
 Paper and size	Papier en formaat

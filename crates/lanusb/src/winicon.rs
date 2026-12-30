@@ -46,15 +46,31 @@ pub fn to_front() -> bool {
     false
 }
 
+/// La finestra grande ridotta a icona: il lavoro è in coda, non serve più.
+/// Falso se non si trova o se qui non si può.
+pub fn minimize() -> bool {
+    #[cfg(windows)]
+    return win::minimize();
+    #[cfg(target_os = "linux")]
+    return x11::minimize().unwrap_or(false);
+    #[cfg(target_os = "macos")]
+    return mac_app().is_some_and(|a| a.hide());
+    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
+    false
+}
+
+#[cfg(target_os = "macos")]
+fn mac_front() -> Option<bool> {
+    Some(mac_app()?.activateWithOptions(objc2_app_kit::NSApplicationActivationOptions::ActivateAllWindows))
+}
+
 /// Il browser delle finestre di LanUSB ha una cartella tutta sua: lo si
 /// riconosce da quella, e il Mac lo porta davanti con le sue finestre.
 #[cfg(target_os = "macos")]
-fn mac_front() -> Option<bool> {
-    use objc2_app_kit::{NSApplicationActivationOptions, NSRunningApplication};
+fn mac_app() -> Option<objc2::rc::Retained<objc2_app_kit::NSRunningApplication>> {
     let o = std::process::Command::new("pgrep").args(["-o", "-f", &format!("user-data-dir={}", crate::gui::window_profile().display())]).output().ok()?;
     let pid = lanusb_core::text::decode(&o.stdout).trim().parse().ok()?;
-    let app = NSRunningApplication::runningApplicationWithProcessIdentifier(pid)?;
-    Some(app.activateWithOptions(NSApplicationActivationOptions::ActivateAllWindows))
+    objc2_app_kit::NSRunningApplication::runningApplicationWithProcessIdentifier(pid)
 }
 
 /// Desktop X11 (e finestre X11 dentro Wayland): lo si chiede al gestore delle
@@ -67,6 +83,11 @@ mod x11 {
     pub fn to_front() -> Option<bool> {
         // «2»: lo chiede l'utente, non il programma di sua iniziativa.
         ask(|t| t == "LanUSB", "_NET_ACTIVE_WINDOW", |_| Some([2, 0, 0, 0, 0]))
+    }
+
+    pub fn minimize() -> Option<bool> {
+        // «3»: ridotta a icona (ICCCM, IconicState).
+        ask(|t| t == "LanUSB", "WM_CHANGE_STATE", |_| Some([3, 0, 0, 0, 0]))
     }
 
     pub fn mini_above() -> Option<bool> {
@@ -234,6 +255,16 @@ pub mod win {
             }
             SetWindowPos(h, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS) != 0
         }
+    }
+
+    /// La finestra grande ridotta a icona. Con più finestre grandi è la più in
+    /// alto: Windows le elenca da quella.
+    pub fn minimize() -> bool {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{ShowWindowAsync, SW_MINIMIZE};
+        let Some((h, _)) = ours().into_iter().find(|w| !w.1) else { return false };
+        // SAFETY: richiesta a una finestra di un altro processo, senza attesa.
+        unsafe { ShowWindowAsync(h, SW_MINIMIZE) };
+        true
     }
 
     /// La finestra grande davanti alle altre, anche se era ridotta a icona.

@@ -705,6 +705,6 @@ async function printStudio(d, files = [], { preset = '', from = '', chart = fals
   document.removeEventListener('paste', paste);
   drop.ondragover = drop.ondragleave = drop.ondrop = null;
   closed = true; photos.splice(0).forEach(free);
-  if (result && !chart) location.hash = '#/attivita';
+  if (result && !chart) { location.hash = '#/attivita'; if (!from) tuckAway(); }
   return chart ? result && sheet1 : result;
 }

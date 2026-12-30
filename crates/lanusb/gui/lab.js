@@ -336,6 +336,6 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   await done;
   closed = true; if (PRINT_NOW === here) PRINT_NOW = null; seen.disconnect(); document.removeEventListener('paste', paste); document.removeEventListener('keydown', esc1, true); $('#dlg').removeEventListener('pointerdown', away); drop.ondragover = drop.ondragleave = drop.ondrop = null; photos.splice(0).forEach(gone);
   if (next) return next();
-  if (result) location.hash = '#/attivita';
+  if (result) { location.hash = '#/attivita'; if (!from) tuckAway(); }
   return result;
 }

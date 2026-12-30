@@ -2287,6 +2287,9 @@ Also open the LanUSB window	Otwieraj też okno LanUSB
 At every sign-in. Without it only the icon near the clock starts.	Przy każdym logowaniu. Bez tego uruchamia się tylko ikona obok zegara.
 LanUSB is not installed on this PC (started from the command line): automatic start can be chosen after installation.	LanUSB nie jest zainstalowany na tym komputerze (uruchomiony z wiersza poleceń): uruchamianie automatyczne można wybrać po instalacji.
 Shortcuts	Skróty
+Print photos	Drukuj zdjęcia
+Minimise LanUSB after printing	Zminimalizuj LanUSB po wydrukowaniu
+As soon as the photos are queued. If something fails the window stays open.	Gdy tylko zdjęcia trafią do kolejki. Jeśli coś się nie uda, okno pozostaje otwarte.
 Small printer window	Małe okno drukarki
 Open it when I take a printer as physical USB	Otwórz, gdy przejmuję drukarkę jako fizyczne USB
 Always in view, with status, paper and inks. It closes by itself when you release the printer. To open it whenever you want: click the paper of the printer, then “Keep in view”.	Zawsze widoczne, ze stanem, papierem i tuszami. Zamyka się samo po zwolnieniu drukarki. Aby otworzyć w dowolnej chwili: kliknij papier drukarki, a potem „Miej na widoku”.
@@ -3238,7 +3241,6 @@ The server is not connected to the internet	Serwer nie jest połączony z intern
 Fast	Szybko
 Best quality	Najwyższa jakość
 High quality	Wysoka jakość
-Print photos	Drukuj zdjęcia
 Mode	Tryb
 Quick	Szybki
 Paper and size	Papier i format

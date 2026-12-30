@@ -614,9 +614,15 @@ stampa 3D. Per i programmi (Arduino IDE, PrusaSlicer, LightBurn) serve invece
   rilascia (si disattiva nelle Impostazioni). È una finestra a sé: resta anche chiudendo
   quella grande, e si riapre dove l'avevi messa. Cliccando sul nome si passa a un'altra
   stampante (dalla 0.4.29). Su Mac la apre il browser, e si chiude con quella grande.
+  Si adatta da sola alla stampante: più alta o più larga secondo carta, nastro, inchiostri e
+  nome, sempre tutta nello schermo.
   Trascinandoci sopra foto, una cartella o un PDF
   (dalla 0.4.26) si apre la pagina di stampa di quella stampante con i file già dentro; il
   pulsante «Stampa» della finestrella fa lo stesso scegliendo i file.
+- **Dopo la stampa** (dalla 0.4.29): quando le foto sono in coda LanUSB torna a icona da
+  solo; la finestrella resta. Se l'invio non riesce la finestra resta aperta con l'errore.
+  Stampando da un ordine di un cliente resta sull'ordine. Si disattiva in Impostazioni →
+  «Stampa foto».
 - **PDF in Stampa foto** (dalla 0.4.26): ogni pagina diventa un foglio, a 300 punti per
   pollice, fino a 200 pagine; se ha una password la chiede. Word, Excel e gli altri
   documenti vanno prima salvati in PDF.
