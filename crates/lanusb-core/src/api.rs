@@ -72,6 +72,14 @@ pub struct DeviceView {
     /// Fuori orario: le richieste nuove vengono rifiutate.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub closed: bool,
+    /// Smistamento della coda acceso, e il rotolo detto a mano (dalla 0.4.30).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pool: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pool_roll: Option<u32>,
+    /// La sua finestrella si apre da sola all'avvio (dalla 0.4.30).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub mini: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

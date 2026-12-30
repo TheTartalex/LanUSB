@@ -511,6 +511,8 @@ const INFO = {
   name: () => [L('Il nome che tutti vedono per questo dispositivo.', 'The name everyone sees for this device.'), [], L('il nome dato dal produttore.', 'the manufacturer name.'), L('dagli un nome che riconosci subito, per esempio «Stampante banco 2».', 'use a name you recognise at once, for example “Printer desk 2”.')],
   kind: () => [L('Che cos’è il dispositivo: decide i pulsanti che compaiono nella sua scheda.', 'What the device is: it decides which buttons its card shows.'), [], L('riconosciuto da solo.', 'detected automatically.'), L('cambialo solo se è stato riconosciuto male, per esempio una stampante vista come «Altro».', 'change it only if it was detected wrongly, for example a printer shown as “Other”.')],
   color_fix: () => [L('Ogni foto stampata da LanUSB passa dalla correzione trovata per la carta montata. Le stampe degli altri programmi non cambiano.', 'Every photo printed by LanUSB goes through the correction found for the loaded paper. Prints from other programs do not change.')],
+  pool: () => [L('Le stampanti uguali lavorano come una sola: ogni foto va a quella con la carta giusta per il formato. Se la stessa carta ce l’hanno più stampanti, le foto si dividono, e chi finisce prima prende quelle in attesa delle altre.', 'Identical printers work as one: each photo goes to the one with the right paper for its size. If several have the same paper the photos are shared out, and whichever finishes first takes those waiting for the others.'), [], L('spento: ogni stampante fa solo le sue.', 'off: each printer only does its own.'), L('accendilo se hai due stampanti uguali con rotoli diversi, o con lo stesso rotolo per fare prima.', 'turn it on if you have two identical printers with different rolls, or with the same roll to finish sooner.')],
+  mini: () => [L('Quando si apre LanUSB compare anche la finestrella di questa stampante, sempre in vista: stato, carta, inchiostri, e ci si trascinano sopra le foto. Vale per tutti i PC che la possono usare, server compreso.', 'When LanUSB opens, the small window of this printer appears too, always in view: status, paper, inks, and you can drop photos on it. It applies to every PC that can use it, the server included.')],
   share: () => [L('Se gli altri PC possono usarlo.', 'Whether the other PCs can use it.'), [[L('Condiviso', 'Shared'), L('i client lo vedono e lo usano.', 'clients see it and use it.')], [L('Bloccato', 'Blocked'), L('resta solo del server: i client non lo vedono e ogni richiesta viene rifiutata.', 'only the server keeps it: clients do not see it and every request is refused.')]], L('Condiviso.', 'Shared.'), L('blocca le cose personali, come la chiavetta o la webcam di chi lavora sul server.', 'block personal things, such as the USB stick or the webcam of whoever works on the server.')],
   borrow: () => [L('Un client può prenderlo intero, come se il cavo fosse attaccato al suo PC. Uno alla volta.', 'A client can take it whole, as if the cable were plugged into its own PC. One at a time.'), [[L('Attivo', 'On'), L('sui client c’è il pulsante «Usa in USB fisico».', 'clients get the “Use as physical USB” button.')], [L('Spento', 'Off'), L('si usa solo a distanza, in più persone insieme: stampa, scansione, video.', 'it is only used remotely, by several people together: printing, scanning, video.')]], L('Attivo.', 'On.'), L('spegnilo se nessuno deve poterlo togliere agli altri, per esempio la stampante di tutti.', 'turn it off if nobody should be able to take it from the others, for example the shared printer.')],
   usage: () => [L('Quanto LanUSB è prudente prima di passarlo a un altro PC.', 'How careful LanUSB is before passing it to another PC.'), [[L('Automatico', 'Automatic'), L('lo decide dal tipo di dispositivo.', 'decided from the device type.')], [L('Normale', 'Standard'), L('valgono i tempi scritti qui sotto.', 'the times below apply.')], ['Gaming', L('volanti e controller: mai tolti perché fermi.', 'wheels and controllers: never taken away for being idle.')], [L('Lavori lunghi', 'Long jobs'), L('stampa 3D, laser, CNC: finché passano dati nessuno li interrompe, fino a 48 ore.', '3D printing, laser, CNC: while data flows nobody interrupts them, up to 48 hours.')], [L('Chiave di licenza', 'License key'), L('passa solo su richiesta e con almeno 5 minuti di preavviso.', 'handed over only on request, with at least 5 minutes’ notice.')]], L('Automatico.', 'Automatic.'), L('lascialo così, a meno che il tipo non sia stato riconosciuto male.', 'leave it, unless the type was detected wrongly.')],
@@ -1410,7 +1412,11 @@ async function settingsDialog(d) {
     special.push(`<section class="set"><h4>${L('Colori', 'Colours')}</h4>${found.length ? setSw(L('Correggi i colori di tutte le stampe di LanUSB', 'Correct the colours of all LanUSB prints'), 'color_fix', st.color_fix, 'color_fix') + `<p class="meta">${L('Trovata con il controllo dei colori', 'Found with the colour check')}: ${esc(found.join(' · '))}.</p>` : `<p class="meta">${L('Nessuna correzione ancora. Si trova in Strumenti → Controllo dei colori: si stampa un foglio, si legge con lo scanner e si ripete finché il voto smette di salire.', 'No correction yet. Find one in Tools → Colour check: print a sheet, read it with the scanner and repeat until the score stops rising.')}</p>`}</section>`);
   }
   // Consumabili finiti ed errori: chi riceve la notifica.
-  if (feats2.includes('alerts') && (d.kind === 'printer' || d.kind === 'scanner' || (d.functions || []).includes('scan'))) special.push(`<section class="set"><h4>${L('Avvisi', 'Alerts')}</h4>${setRow(d.kind === 'printer' ? L('Inchiostro, nastro o carta finiti, errori', 'Ink, ribbon or paper out, errors') : L('Se c’è un errore', 'If there is an error'), sel('alerts', [['user', L('Avvisa chi lo sta usando', 'Alert whoever is using it')], ['all', L('Avvisa tutti i PC connessi', 'Alert all connected PCs')], ['nobody', L('Non avvisare nessuno', 'Alert nobody')]], st.alerts || 'user'), '', 'alerts')}</section>`);
+  if (feats2.includes('alerts') && (d.kind === 'printer' || d.kind === 'scanner' || (d.functions || []).includes('scan'))) special.push(`<section class="set"><h4>${L('Avvisi', 'Alerts')}</h4>${setRow(d.kind === 'printer' ? L('Inchiostro, nastro o carta finiti, errori', 'Ink, ribbon or paper out, errors') : L('Se c’è un errore', 'If there is an error'), sel('alerts', [['user', L('Avvisa chi lo sta usando', 'Alert whoever is using it')], ['all', L('Avvisa tutti i PC connessi', 'Alert all connected PCs')], ['nobody', L('Non avvisare nessuno', 'Alert nobody')]], st.alerts || 'user'), '', 'alerts')}${d.kind === 'printer' && feats2.includes('pool') ? setSw(L('Apri la sua finestrella all’avvio', 'Open its small window at start-up'), 'mini', st.mini, 'mini', L('Su tutti i PC, server e client.', 'On every PC, server and clients.')) : ''}</section>`);
+  // Stampanti uguali che lavorano insieme: l'interruttore le accende tutte.
+  const twins = d.kind === 'printer' && feats2.includes('pool') && d.vid ? S.devices.filter((x) => x.key !== d.key && x.kind === 'printer' && x.vid === d.vid && x.pid === d.pid && x.mode !== 'disabled') : [];
+  if (twins.length || st.pool) special.push(`<section class="set"><h4>${L('Smistamento della coda', 'Queue sorting')}</h4>${setSw(L('Lavora insieme alle stampanti uguali', 'Work together with the identical printers'), 'pool', st.pool, 'pool', L('Ogni foto va a quella con la carta giusta; con la stessa carta se le dividono.', 'Each photo goes to the one with the right paper; with the same paper they share them.'))}
+    <div class="set-pool" ${st.pool ? '' : 'hidden'}>${twins.map((x) => `<label class="chk"><input type="checkbox" data-twin="${esc(x.key)}" ${x.pool || !st.pool ? 'checked' : ''}> ${esc(x.name)}</label>`).join('')}${/surelab|lab_printer|fuji_lab/.test(M3.which(d)) ? setRow(L('Rotolo montato', 'Loaded roll'), sel('pool_roll', [['', L('Lo dice la stampante', 'The printer says')], ...Object.keys(ROLLS).map((w) => [w, `${cm(+w)} cm`])], String(st.pool_roll || '')), L('Sceglilo a mano solo se LanUSB non lo legge, e ricordati di cambiarlo con il rotolo.', 'Choose it by hand only if LanUSB cannot read it, and remember to change it with the roll.')) : ''}</div></section>`);
   const v = await dialog(`<h3>${esc(d.name)}</h3>
     ${own ? '' : `<p class="meta">${L(`Impostazioni su <b>${esc(S.current.name)}</b>: valgono per tutti i client.`, `Settings on <b>${esc(S.current.name)}</b>: they apply to every client.`)}</p>`}
     <section class="set"><h4>${L('Generale', 'General')}</h4>
@@ -1461,7 +1467,7 @@ async function settingsDialog(d) {
       if ($('#ra-add')) $('#ra-add').onclick = () => { $('#ra-list').insertAdjacentHTML('beforeend', appRow()); bindDel(); };
       bindDel();
       programsSection(d, progs, hidden);
-      const timed = $('#dlg-form').elements.timed; if (timed) timed.onchange = () => { dlg.querySelector('.set-hours').hidden = !timed.checked; };
+      const timed = $('#dlg-form').elements.timed; if (timed) timed.onchange = () => { dlg.querySelector('.set-hours').hidden = !timed.checked; }; const pooled = $('#dlg-form').elements.pool; if (pooled) pooled.onchange = () => { dlg.querySelector('.set-pool').hidden = !pooled.checked; };
       $('#pol-def').onclick = () => {
         // Gli stessi di HandoffPolicy::for_kind.
         const k = typeKind($('#dlg-form').elements.kind.value) || d.kind;
@@ -1513,6 +1519,9 @@ async function settingsDialog(d) {
   if (f.elements.read_only) st.read_only = f.elements.read_only.checked;
   if (f.elements.alerts) st.alerts = val('alerts');
   if (f.elements.color_fix) st.color_fix = f.elements.color_fix.checked;
+  if (f.elements.mini) st.mini = f.elements.mini.checked;
+  const pals = f.elements.pool && f.elements.pool.checked ? [...f.querySelectorAll('[data-twin]')].map((x) => [x.dataset.twin, x.checked]) : [];
+  if (f.elements.pool) { st.pool = f.elements.pool.checked; st.pool_roll = +val('pool_roll') || null; }
   if (f.elements.escl) st.escl = f.elements.escl.checked;
   st.busy_processes = val('busy').split('\n').map((x) => x.trim()).filter(Boolean);
   st.programs = progs;
@@ -1535,7 +1544,9 @@ async function settingsDialog(d) {
       attach_if_running: q('ra-attach').checked, desktop_shortcut: q('ra-desktop').checked, allowed_clients: q('ra-allowed').value.split(',').map((x) => x.trim()).filter(Boolean) };
   }).filter((a) => a.exe);
   for (const a of st.remote_apps) if (!a.name) a.name = a.exe.split(/[\\/]/).pop().replace(/\.exe$/i, '');
-  await act(() => srv(path, { method: 'PUT', json: st }), own ? L('Impostazioni salvate', 'Settings saved') : L(`Impostazioni salvate su ${S.current.name}`, `Settings saved on ${S.current.name}`));
+  // Le compagne accese o tolte qui dentro: si cambia solo questa voce.
+  const mates = async () => { for (const [k, on] of pals) { const p2 = `/devices/${enc(k)}/settings`, x = await srv(p2, { fresh: true }); if (!!x.pool !== on) await srv(p2, { method: 'PUT', json: { ...x, pool: on } }); } };
+  await act(() => srv(path, { method: 'PUT', json: st }).then(mates), own ? L('Impostazioni salvate', 'Settings saved') : L(`Impostazioni salvate su ${S.current.name}`, `Settings saved on ${S.current.name}`));
   route();
 }
 
@@ -4238,7 +4249,8 @@ ping();
 // quando il browser ne ferma i timer, e alla finestra se LanUSB si chiude.
 let leaving = false, lostBox = null, checking = false;
 function lifeline() {
-  const ws = new WebSocket(`ws://${location.host}/api/window?w=${WIN}&main=${!document.documentElement.classList.contains('float') && !document.body.classList.contains('float')}&mini=${parseHash().page === 'mini'}`);
+  miniWho();
+  const ws = new WebSocket(`ws://${location.host}/api/window?w=${WIN}&main=${!document.documentElement.classList.contains('float') && !document.body.classList.contains('float')}&mini=${MINI.n}&key=${enc(MINI.key)}`); MINI.line = ws;
   ws.onmessage = (e) => {
     if (e.data.startsWith('mini:')) return void miniWindow(e.data.slice(7), e.data[5] === '1');
     if (e.data.startsWith('show:')) return comeForward(e.data.slice(5));
@@ -4252,6 +4264,25 @@ function lifeline() {
 }
 // LanUSB aperto di nuovo dalla sua icona: questa finestra torna davanti e va
 // sulla pagina chiesta. Un lavoro a metà in una finestra di dialogo resta lì.
+/** Il browser dà a una finestra nuova la misura dell'ultima aperta, anche se
+ * era una finestrella: quella grande si tiene la sua. */
+function mainSize() {
+  const small = () => outerWidth < 640 || outerHeight < 420, now = () => [screenX, screenY, outerWidth, outerHeight];
+  let n = 0;
+  const fit = () => {
+    if (!small() || n++ > 12) return true;
+    let to = null; try { to = JSON.parse(localStorage.getItem('lanusb-main-size')); } catch (_) { /* la prima volta */ }
+    const w = Math.min(1280, screen.availWidth), h = Math.min(820, screen.availHeight), l = screen.availLeft || 0, t = screen.availTop || 0;
+    const [x, y, a, b] = Array.isArray(to) && to[2] <= screen.availWidth && to[3] <= screen.availHeight ? to : [l + (screen.availWidth - w) / 2, t + (screen.availHeight - h) / 2, w, h].map(Math.round);
+    try { resizeTo(a, b); moveTo(x, y); } catch (_) { /* resta così */ }
+    return false;
+  };
+  const keep = () => { if (!small() && !document.hidden) localStorage.setItem('lanusb-main-size', JSON.stringify(now())); };
+  const go = () => { let t = 0; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(keep, 800); }); addEventListener('pagehide', keep); };
+  if (fit()) return go();
+  const f = setInterval(() => { if (fit()) { clearInterval(f); go(); } }, 200);
+}
+if (!['mini', 'float'].includes(parseHash().page) && matchMedia('(display-mode: standalone)').matches && !document.documentElement.classList.contains('float') && !document.body.classList.contains('float')) mainSize();
 function comeForward(page) {
   try { window.focus(); } catch (_) { /* ci pensa il programma */ }
   if (page && page !== 'dispositivi' && !document.querySelector('dialog[open]')) location.hash = '#/' + page;

@@ -31,6 +31,9 @@ Rapida all'Avanzata con un clic, le foto restano dove sono.
   rotolo o il nastro montati (sul 15: 15×10, 15×20, 15×23, 15×15…), con quante stampe
   restano. Tutti gli altri sono nel menu sotto, a partire da quelli dello stesso rotolo.
   Sui rotoli il primo numero è la larghezza del rotolo («15×10» su quello da 15,2);
+- **Un formato per foto** (dalla 0.4.30): sotto ogni foto c'è il suo formato, e «+ formato»
+  la mette un'altra volta nell'elenco per stamparla anche in una misura diversa. Gli
+  ordini dei clienti con più formati si stampano in una volta con «Stampa tutto…»;
 - **Adatta**: come in Windows, la foto riempie la carta e quello che avanza si taglia.
   Un clic vale per tutte; l'interruttore sotto ogni foto (o un clic sulla foto) vale
   solo per quella. Spento, la foto esce intera con i bordi bianchi;
@@ -619,6 +622,19 @@ stampa 3D. Per i programmi (Arduino IDE, PrusaSlicer, LightBurn) serve invece
   - Rotolo nuovo: la stampante riconosce la larghezza, non i metri né il tipo. Vanno
     messi nello Strumento di manutenzione Epson. Se il rotolo è stato tolto e rimesso
     senza farlo, LanUSB lo segnala.
+- **Smistamento della coda** (dalla 0.4.30): due o più stampanti dello stesso modello
+  lavorano come una. Si accende nelle Impostazioni del dispositivo, scegliendo le
+  compagne.
+  - Carte diverse (una col 10, una col 15): «Stampa foto» mostra i formati di tutte, e
+    ogni foto va a quella col rotolo giusto. In fondo c'è scritto quante ne fa ognuna.
+  - Stessa carta: le foto si dividono. Le serie da 12 copie in su vanno a metà, e chi
+    finisce prima prende quelle in attesa delle altre.
+  - Una stampante spenta, in errore o presa in USB fisico viene saltata. Un lavoro già
+    partito non si sposta.
+  - Se LanUSB non legge il rotolo di una delle due, lo si sceglie a mano nella stessa
+    sezione (e va cambiato insieme al rotolo). Finché non si sa, a lei arrivano solo le
+    stampe chieste proprio a lei.
+  - Il foglio di prova dei colori resta sempre sulla stampante scelta.
 - **Finestrella della stampante**: «Tieni in vista» nella finestra della carta apre un
   riquadro sempre in primo piano con stato, chi la usa, carta, nastro e inchiostri. Si
   apre da sola quando si prende una stampante in USB fisico, e si chiude quando la si
@@ -627,6 +643,9 @@ stampa 3D. Per i programmi (Arduino IDE, PrusaSlicer, LightBurn) serve invece
   stampante (dalla 0.4.29). Su Mac la apre il browser, e si chiude con quella grande.
   Si adatta da sola alla stampante: più alta o più larga secondo carta, nastro, inchiostri e
   nome, sempre tutta nello schermo.
+  Dalla 0.4.30 ogni stampante ha la sua, e «Apri la sua finestrella all'avvio»
+  (Impostazioni del dispositivo → Avvisi) la fa comparire da sola all'avvio di LanUSB su
+  tutti i PC, server e client. Se la chiudi resta chiusa fino all'avvio dopo.
   In alto ha solo l'icona, «LanUSB» e la × (dalla 0.4.30): la barra del browser, col suo
   menu del tasto destro, non c'è più. Si sposta trascinandola da lì (su Windows e su X11).
   Trascinandoci sopra foto, una cartella o un PDF

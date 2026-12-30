@@ -10,11 +10,17 @@ fn is_ours(class: &str, title: &str) -> bool {
     class.starts_with("Chrome_WidgetWin_") && title == "LanUSB"
 }
 
-/// La finestrella di una stampante: «LanUSB» più un segno che non si vede (il
-/// nome della stampante sta già dentro la finestra).
+/// Le finestrelle delle stampanti: «LanUSB» più tanti segni che non si vedono
+/// quanto è il loro numero (il nome della stampante sta già dentro la
+/// finestra). Zero: non è una finestrella.
 #[cfg_attr(target_os = "macos", allow(dead_code))]
-fn is_mini(title: &str) -> bool {
-    title == "LanUSB\u{2060}"
+fn mini_no(title: &str) -> usize {
+    title.strip_prefix("LanUSB").filter(|r| r.chars().all(|c| c == '\u{2060}')).map_or(0, |r| r.chars().count())
+}
+
+#[cfg_attr(target_os = "macos", allow(dead_code))]
+fn first() -> usize {
+    1
 }
 
 /// La pagina della finestrella come la vede il browser: la finestra intera, la
@@ -25,6 +31,9 @@ pub struct Page {
     outer: [f64; 2],
     inner: [f64; 2],
     scale: f64,
+    /// Il numero della finestrella.
+    #[serde(default = "first")]
+    n: usize,
 }
 
 #[cfg_attr(target_os = "macos", allow(dead_code))]
@@ -54,27 +63,31 @@ pub fn bare_mini(page: Page) -> bool {
 }
 
 /// La finestrella segue il mouse finché il pulsante è premuto.
-pub fn drag_mini() {
+pub fn drag_mini(n: usize) {
     #[cfg(windows)]
-    win::drag_mini();
+    win::drag_mini(n);
     #[cfg(target_os = "linux")]
-    let _ = x11::drag_mini();
+    let _ = x11::drag_mini(n);
+    #[cfg(not(any(windows, target_os = "linux")))]
+    let _ = n;
 }
 
 /// La finestrella, appena compare, resta sopra a tutte le altre finestre.
 /// Il browser non lo permette a una pagina: lo si chiede al sistema.
-pub fn keep_mini_above() {
+pub fn keep_mini_above(n: usize) {
     #[cfg(any(windows, target_os = "linux"))]
     for _ in 0..100 {
         #[cfg(windows)]
-        let done = win::mini_above();
+        let done = win::mini_above(n);
         #[cfg(target_os = "linux")]
-        let done = x11::mini_above().unwrap_or(false);
+        let done = x11::mini_above(n).unwrap_or(false);
         if done {
             return;
         }
         std::thread::sleep(std::time::Duration::from_millis(150));
     }
+    #[cfg(not(any(windows, target_os = "linux")))]
+    let _ = n;
 }
 
 /// La finestra grande davanti alle altre, anche se era ridotta a icona. Falso
@@ -135,13 +148,13 @@ mod x11 {
         ask(|t| t == "LanUSB", "WM_CHANGE_STATE", |_| Some([3, 0, 0, 0, 0]))
     }
 
-    pub fn mini_above() -> Option<bool> {
+    pub fn mini_above(n: usize) -> Option<bool> {
         // «1»: aggiungi lo stato «sopra».
-        ask(super::is_mini, "_NET_WM_STATE", |atom| Some([1, atom("_NET_WM_STATE_ABOVE")?, 0, 2, 0]))
+        ask(|t| super::mini_no(t) == n, "_NET_WM_STATE", |atom| Some([1, atom("_NET_WM_STATE_ABOVE")?, 0, 2, 0]))
     }
 
     /// L'ultima finestra aperta con quel titolo.
-    fn find(c: &impl Connection, root: u32, is: fn(&str) -> bool) -> Option<Option<u32>> {
+    fn find(c: &impl Connection, root: u32, is: impl Fn(&str) -> bool) -> Option<Option<u32>> {
         let atom = |n: &str| Some(c.intern_atom(false, n.as_bytes()).ok()?.reply().ok()?.atom);
         let (list, name) = (atom("_NET_CLIENT_LIST")?, atom("_NET_WM_NAME")?);
         let windows = c.get_property(false, root, list, AtomEnum::WINDOW, 0, 4096).ok()?.reply().ok()?;
@@ -157,7 +170,7 @@ mod x11 {
         use x11rb::protocol::{shape::{self, ConnectionExt as _}, xproto::{ClipOrdering, PropMode, Rectangle}};
         let [l, t, r, b] = page.rect()?;
         let (c, screen) = x11rb::connect(None).ok()?;
-        let Some(w) = find(&c, c.setup().roots.get(screen)?.root, super::is_mini)? else { return Some(false) };
+        let Some(w) = find(&c, c.setup().roots.get(screen)?.root, |t| super::mini_no(t) == page.n)? else { return Some(false) };
         // Anche la cornice del gestore delle finestre («decorations» zero).
         let hints = c.intern_atom(false, b"_MOTIF_WM_HINTS").ok()?.reply().ok()?.atom;
         let now = c.get_property(false, w, hints, AtomEnum::ANY, 0, 5).ok()?.reply().ok()?.value32().map(|v| v.collect::<Vec<_>>()).unwrap_or_default();
@@ -171,11 +184,11 @@ mod x11 {
         Some(true)
     }
 
-    pub fn drag_mini() -> Option<()> {
+    pub fn drag_mini(n: usize) -> Option<()> {
         use x11rb::protocol::xproto::{ConfigureWindowAux, KeyButMask};
         let (c, screen) = x11rb::connect(None).ok()?;
         let root = c.setup().roots.get(screen)?.root;
-        let w = find(&c, root, super::is_mini)??;
+        let w = find(&c, root, |t| super::mini_no(t) == n)??;
         let at = c.translate_coordinates(w, root, 0, 0).ok()?.reply().ok()?;
         let from = c.query_pointer(root).ok()?.reply().ok()?;
         let (dx, dy) = (i32::from(at.dst_x) - i32::from(from.root_x), i32::from(at.dst_y) - i32::from(from.root_y));
@@ -199,7 +212,7 @@ mod x11 {
 
     /// Manda una richiesta al gestore delle finestre per l'ultima finestra
     /// aperta con quel titolo.
-    fn ask(is: fn(&str) -> bool, what: &str, data: fn(Atoms) -> Option<[u32; 5]>) -> Option<bool> {
+    fn ask(is: impl Fn(&str) -> bool, what: &str, data: fn(Atoms) -> Option<[u32; 5]>) -> Option<bool> {
         let (c, screen) = x11rb::connect(None).ok()?;
         let root = c.setup().roots.get(screen)?.root;
         let atom = |n: &str| Some(c.intern_atom(false, n.as_bytes()).ok()?.reply().ok()?.atom);
@@ -312,8 +325,8 @@ pub mod win {
             let class = text(GetClassNameW(hwnd, b.as_mut_ptr(), 128), &b);
             if class.starts_with("Chrome_WidgetWin_") {
                 let title = text(GetWindowTextW(hwnd, b.as_mut_ptr(), 128), &b);
-                if super::is_ours(&class, &title) || super::is_mini(&title) {
-                    (*(l as *mut Vec<(HWND, bool)>)).push((hwnd, super::is_mini(&title)));
+                if super::is_ours(&class, &title) || super::mini_no(&title) > 0 {
+                    (*(l as *mut Vec<(HWND, usize)>)).push((hwnd, super::mini_no(&title)));
                 }
             }
         }
@@ -336,17 +349,18 @@ pub mod win {
         }
     }
 
-    /// Le finestre di LanUSB aperte adesso; vero per la finestrella.
-    fn ours() -> Vec<(HWND, bool)> {
-        let mut v: Vec<(HWND, bool)> = Vec::new();
+    /// Le finestre di LanUSB aperte adesso, con il numero delle finestrelle
+    /// (zero per quella grande).
+    fn ours() -> Vec<(HWND, usize)> {
+        let mut v: Vec<(HWND, usize)> = Vec::new();
         // SAFETY: `v` vive più della chiamata, che è sincrona.
-        unsafe { EnumWindows(Some(each), &mut v as *mut Vec<(HWND, bool)> as LPARAM) };
+        unsafe { EnumWindows(Some(each), &mut v as *mut Vec<(HWND, usize)> as LPARAM) };
         v
     }
 
-    pub fn mini_above() -> bool {
+    pub fn mini_above(n: usize) -> bool {
         use windows_sys::Win32::UI::WindowsAndMessaging::{IsIconic, IsZoomed, SetWindowPos, ShowWindowAsync, HWND_TOPMOST, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SW_RESTORE};
-        let Some((h, _)) = ours().into_iter().find(|w| w.1) else { return false };
+        let Some((h, _)) = ours().into_iter().find(|w| w.1 == n) else { return false };
         // SAFETY: richieste a una finestra di un altro processo, senza attesa.
         unsafe {
             // Né ridotta a icona né a tutto schermo: la misura giusta la dà la pagina.
@@ -398,7 +412,7 @@ pub mod win {
     /// Della barra del browser non resta niente, né da vedere né da premere.
     pub fn bare_mini(page: super::Page) -> bool {
         let _real = Real::new();
-        let Some((h, _)) = ours().into_iter().find(|w| w.1) else { return false };
+        let Some((h, _)) = ours().into_iter().find(|w| w.1 == page.n) else { return false };
         let Some([l, t, r, b]) = page_rect(h, page) else { return false };
         // SAFETY: riuscita la chiamata, la forma è di Windows; se no si libera qui.
         unsafe {
@@ -416,12 +430,12 @@ pub mod win {
         }
     }
 
-    pub fn drag_mini() {
+    pub fn drag_mini(n: usize) {
         use windows_sys::Win32::Foundation::POINT;
         use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON};
         use windows_sys::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetSystemMetrics, SetWindowPos, SM_SWAPBUTTON, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER};
         let _real = Real::new();
-        let Some((h, _)) = ours().into_iter().find(|w| w.1) else { return };
+        let Some((h, _)) = ours().into_iter().find(|w| w.1 == n) else { return };
         // SAFETY: numeri da riempire e richieste a una finestra, senza attesa.
         unsafe {
             let button = if GetSystemMetrics(SM_SWAPBUTTON) != 0 { VK_RBUTTON } else { VK_LBUTTON };
@@ -446,7 +460,7 @@ pub mod win {
     /// alto: Windows le elenca da quella.
     pub fn minimize() -> bool {
         use windows_sys::Win32::UI::WindowsAndMessaging::{ShowWindowAsync, SW_MINIMIZE};
-        let Some((h, _)) = ours().into_iter().find(|w| !w.1) else { return false };
+        let Some((h, _)) = ours().into_iter().find(|w| w.1 == 0) else { return false };
         // SAFETY: richiesta a una finestra di un altro processo, senza attesa.
         unsafe { ShowWindowAsync(h, SW_MINIMIZE) };
         true
@@ -461,7 +475,7 @@ pub mod win {
         // SAFETY: richieste a finestre di un altro processo, senza attesa.
         unsafe {
             // Una finestra del browser sempre sopra non è quella grande.
-            let Some((h, _)) = v.into_iter().find(|(h, mini)| !mini && GetWindowLongW(*h, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST == 0) else { return false };
+            let Some((h, _)) = v.into_iter().find(|(h, mini)| *mini == 0 && GetWindowLongW(*h, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST == 0) else { return false };
             if IsIconic(h) != 0 {
                 ShowWindowAsync(h, SW_RESTORE);
             }
@@ -490,7 +504,7 @@ pub mod win {
 
 #[cfg(test)]
 mod tests {
-    use super::{at, is_mini, is_ours};
+    use super::{at, is_ours, mini_no};
 
     #[test]
     fn the_icon_comes_out_at_any_size() {
@@ -514,9 +528,9 @@ mod tests {
         assert!(!is_ours("Chrome_WidgetWin_1", "LanUSB - Microsoft Edge"), "una scheda del browser");
         assert!(!is_ours("Chrome_WidgetWin_1", "Paint · LanUSB"), "un programma remoto");
         assert!(!is_ours("Notepad", "LanUSB"));
-        assert!(is_mini("LanUSB\u{2060}") && !is_ours("Chrome_WidgetWin_1", "LanUSB\u{2060}"));
-        assert!(!is_mini("LanUSB") && !is_mini("Paint · LanUSB"), "quella grande e i programmi non vanno sopra a tutto");
-        assert!(!is_mini("LanUSB · Webcam"), "la finestra per OBS");
+        assert!(mini_no("LanUSB\u{2060}") == 1 && mini_no("LanUSB\u{2060}\u{2060}") == 2 && !is_ours("Chrome_WidgetWin_1", "LanUSB\u{2060}"));
+        assert!(mini_no("LanUSB") == 0 && mini_no("Paint · LanUSB") == 0, "quella grande e i programmi non vanno sopra a tutto");
+        assert!(mini_no("LanUSB · Webcam") == 0, "la finestra per OBS");
     }
 
     #[test]

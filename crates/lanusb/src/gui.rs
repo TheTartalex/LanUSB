@@ -88,6 +88,10 @@ const NO_WINDOW: Duration = Duration::from_secs(180);
 const BYE_GRACE: Duration = Duration::from_secs(10);
 /// Tempo per aprire la prima finestra.
 const FIRST_WINDOW: Duration = Duration::from_secs(90);
+/// Una finestrella appena chiesta deve comparire entro questo tempo.
+const MINI_WAIT: Duration = Duration::from_secs(30);
+/// La sua misura all'apertura: poi si adatta da sola.
+const MINI_SIZE: (u32, u32) = (356, 330);
 
 #[derive(Clone, Serialize, Deserialize)]
 struct Current {
@@ -252,6 +256,9 @@ pub async fn run(page: Option<String>, server: Option<String>, open_window: bool
         Some(id) if !id.is_empty() && !id.contains('/') => format!("float/{id}/main"),
         _ => p,
     });
+    // Solo le finestrelle scelte: niente finestra grande.
+    let minis = page.as_deref() == Some(MINIS);
+    let (page, open_window) = if minis { (None, false) } else { (page, open_window) };
     let page = match (&page, &server) {
         (Some(p), Some(s)) => Some(format!("{p}?server={}", enc(s))),
         (None, Some(s)) => Some(format!("dispositivi?server={}", enc(s))),
@@ -284,7 +291,7 @@ pub async fn run(page: Option<String>, server: Option<String>, open_window: bool
                 _ => alive,
             };
             // Ripartita nel frattempo: la finestra che l'ha chiesto si ricollega.
-            if alive && reuse {
+            if alive && (reuse || minis) {
                 return Ok(());
             }
             // C'è già una finestra: si porta davanti quella, sulla pagina
@@ -343,11 +350,12 @@ pub async fn run(page: Option<String>, server: Option<String>, open_window: bool
         tokio::spawn(come_back(gui.clone(), url, page, reuse));
     } else if open_window {
         open_browser_window(&url);
-    } else {
+    } else if !minis {
         println!("{url}");
     }
     let started = Instant::now();
     tokio::spawn(keep_local_server(gui.clone()));
+    tokio::spawn(minis_at_start(gui.clone()));
     // Un client guarda se il server ha un'altra versione quando la finestra
     // si apre e quando si chiude (qui sotto).
     let follows = (!gui.connector.local_server).then(|| gui.connector.data_dir.clone());
@@ -650,10 +658,20 @@ struct Windows {
     /// Quelle con il menu a sinistra (non un programma remoto), l'ultima
     /// aperta in fondo.
     mains: Vec<String>,
-    /// La finestrella della stampante.
-    mini: Option<String>,
+    /// Le finestrelle delle stampanti, ognuna la sua.
+    minis: Vec<Mini>,
     ever: bool,
     empty_since: Option<Instant>,
+}
+
+/// Finestrella di una stampante.
+struct Mini {
+    /// Vuota finché la finestra non si è fatta viva.
+    w: String,
+    key: String,
+    /// Il numero la distingue dalle altre: sta nel titolo, e dice dove metterla.
+    n: usize,
+    at: Instant,
 }
 
 impl Windows {
@@ -695,8 +713,30 @@ impl Windows {
         self.mains.iter().rev().find(|w| self.open.contains_key(*w))
     }
 
-    fn mini(&self) -> Option<&String> {
-        self.mini.as_ref().filter(|w| self.open.contains_key(*w))
+    /// Toglie dall'elenco le finestrelle chiuse e quelle mai comparse.
+    fn tidy(&mut self) {
+        let open = &self.open;
+        self.minis.retain(|m| if m.w.is_empty() { m.at.elapsed() < MINI_WAIT } else { open.contains_key(&m.w) });
+    }
+
+    /// La finestrella di `key`, se è aperta o si sta aprendo: (finestra, numero).
+    fn mini(&mut self, key: &str) -> Option<(String, usize)> {
+        self.tidy();
+        self.minis.iter().find(|m| m.key == key).map(|m| (m.w.clone(), m.n))
+    }
+
+    /// Una finestrella nuova: prende il primo numero libero.
+    fn new_mini(&mut self, key: &str) -> usize {
+        self.tidy();
+        let n = (1..).find(|n| self.minis.iter().all(|m| m.n != *n)).unwrap_or(1);
+        self.minis.push(Mini { w: String::new(), key: key.to_string(), n, at: Instant::now() });
+        n
+    }
+
+    /// Si è fatta viva la finestrella `n`, con la stampante `key`.
+    fn mini_here(&mut self, w: &str, n: usize, key: &str) {
+        self.minis.retain(|m| m.n != n);
+        self.minis.push(Mini { w: w.to_string(), key: key.to_string(), n, at: Instant::now() });
     }
 
     fn woke(&mut self) {
@@ -721,8 +761,11 @@ struct WindowQuery {
     /// La finestra principale, con il menu.
     #[serde(default)]
     main: bool,
+    /// Finestrella: il suo numero e la stampante.
     #[serde(default)]
-    mini: bool,
+    mini: usize,
+    #[serde(default)]
+    key: String,
 }
 
 async fn ping(State(g): State<Arc<Gui>>, Query(q): Query<WindowQuery>) -> StatusCode {
@@ -741,14 +784,23 @@ async fn window_line(State(g): State<Arc<Gui>>, Query(q): Query<WindowQuery>, ws
             if q.main && !l.mains.contains(&q.w) {
                 l.mains.push(q.w.clone());
             }
-            if q.mini {
-                l.mini = Some(q.w.clone());
+            if q.mini > 0 {
+                l.mini_here(&q.w, q.mini, &q.key);
             }
         }
         let mut leaving = g.leaving.subscribe();
         loop {
             tokio::select! {
-                m = ws.recv() => if !matches!(m, Some(Ok(_))) { break },
+                m = ws.recv() => match m {
+                    // La finestrella è passata a un'altra stampante.
+                    Some(Ok(axum::extract::ws::Message::Text(t))) => if let Some(k) = t.strip_prefix("mini:") {
+                        if let Some(m) = lock().minis.iter_mut().find(|m| m.w == q.w) {
+                            m.key = k.to_string();
+                        }
+                    },
+                    Some(Ok(_)) => {}
+                    _ => break,
+                },
                 m = show.recv() => if let Ok((w, what)) = m {
                     if w == q.w && ws.send(axum::extract::ws::Message::Text(what.into())).await.is_err() {
                         break;
@@ -2360,19 +2412,76 @@ async fn open_mini(State(g): State<Arc<Gui>>, Json(r): Json<MiniReq>) -> Json<se
     if cfg!(target_os = "macos") || app_browsers().is_empty() {
         return Json(serde_json::json!({ "own": false }));
     }
-    let open = g.windows.lock().unwrap_or_else(std::sync::PoisonError::into_inner).mini().cloned();
-    if let Some(w) = open {
-        let _ = g.show.send((w, format!("mini:{}:{}", u8::from(r.auto), r.key)));
-        tokio::task::spawn_blocking(crate::winicon::keep_mini_above);
-    } else {
-        let url = page_url(g.port, &g.token, Some(&format!("mini/{}{}", enc(&r.key), if r.auto { "?auto=1" } else { "" })));
-        tokio::task::spawn_blocking(move || {
-            open_browser_window_at(&url, (r.w.clamp(200, 1200), r.h.clamp(160, 1200)), Some((r.x, r.y)));
-            crate::winicon::keep_mini_above();
-        });
-    }
+    show_mini(&g, &r.key, r.auto, (r.w.clamp(200, 1200), r.h.clamp(160, 1200)), Some((r.x, r.y)));
     Json(serde_json::json!({ "own": true }))
 }
+
+/// La finestrella di `key`: davanti quella che c'è, o una nuova.
+fn show_mini(g: &Arc<Gui>, key: &str, auto: bool, size: (u32, u32), pos: Option<(i32, i32)>) {
+    let mut l = g.windows.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some((w, n)) = l.mini(key) {
+        drop(l);
+        let _ = g.show.send((w, format!("mini:{}:{key}", u8::from(auto))));
+        tokio::task::spawn_blocking(move || crate::winicon::keep_mini_above(n));
+        return;
+    }
+    let n = l.new_mini(key);
+    drop(l);
+    let url = page_url(g.port, &g.token, Some(&format!("mini/{}?n={n}{}", enc(key), if auto { "&auto=1" } else { "" })));
+    tokio::task::spawn_blocking(move || {
+        open_browser_window_at(&url, size, pos);
+        crate::winicon::keep_mini_above(n);
+    });
+}
+
+/// Stampanti con «Apri la sua finestrella all'avvio».
+fn wanted_minis(v: &[lanusb_core::api::DeviceView]) -> Vec<String> {
+    v.iter().filter(|d| d.mini && d.mode != lanusb_core::model::Mode::Disabled).map(|d| d.key.0.clone()).collect()
+}
+
+/// Quando guardare quali finestrelle aprire: al server appena acceso servono
+/// alcuni minuti per trovare tutte le stampanti.
+const MINI_LOOKS: [u64; 8] = [0, 3, 5, 10, 20, 30, 60, 120];
+
+/// Appena parte LanUSB apre le finestrelle scelte sul server, una volta sola:
+/// quella che si chiude resta chiusa.
+async fn minis_at_start(g: Arc<Gui>) {
+    let mut done = std::collections::HashSet::new();
+    for wait in MINI_LOOKS {
+        tokio::time::sleep(Duration::from_secs(wait)).await;
+        if app_browsers().is_empty() || *g.leaving.borrow() {
+            return;
+        }
+        let Ok(v) = devices_now().await else { continue };
+        for key in wanted_minis(&v) {
+            if done.insert(key.clone()) {
+                tracing::info!("finestrella all'avvio: {key}");
+                show_mini(&g, &key, false, MINI_SIZE, None);
+            }
+        }
+    }
+}
+
+async fn devices_now() -> anyhow::Result<Vec<lanusb_core::api::DeviceView>> {
+    tokio::time::timeout(Duration::from_secs(10), async { Connector::system().connect(None).await?.devices().await }).await?
+}
+
+/// Lo stesso all'accesso al PC, dall'icona vicino all'orologio: se c'è una
+/// finestrella da aprire fa partire l'interfaccia, senza la finestra grande.
+pub async fn minis_at_sign_in(exe: PathBuf) {
+    for wait in MINI_LOOKS.into_iter().chain([300, 600]) {
+        tokio::time::sleep(Duration::from_secs(wait)).await;
+        if devices_now().await.is_ok_and(|v| !wanted_minis(&v).is_empty()) {
+            if let Err(e) = std::process::Command::new(&exe).args(["gui", "--page", MINIS]).spawn() {
+                tracing::warn!("finestrelle all'accesso non aperte: {e}");
+            }
+            return;
+        }
+    }
+}
+
+/// Pagina che non c'è: solo le finestrelle.
+const MINIS: &str = "finestrelle";
 
 /// La finestrella senza la barra del browser: `bare` vero se è andata, e allora
 /// la pagina mostra la sua.
@@ -2381,9 +2490,14 @@ async fn mini_bare(Json(p): Json<crate::winicon::Page>) -> Json<serde_json::Valu
     Json(serde_json::json!({ "bare": bare }))
 }
 
+#[derive(Deserialize)]
+struct Drag {
+    n: usize,
+}
+
 /// La si trascina dalla sua barra: il sistema la sposta finché si tiene premuto.
-async fn mini_drag() -> StatusCode {
-    tokio::task::spawn_blocking(crate::winicon::drag_mini);
+async fn mini_drag(Json(r): Json<Drag>) -> StatusCode {
+    tokio::task::spawn_blocking(move || crate::winicon::drag_mini(r.n));
     StatusCode::NO_CONTENT
 }
 
@@ -2683,11 +2797,15 @@ mod tests {
         w.connected("grande");
         w.mains.push("grande".into());
         w.connected("mini");
-        w.mini = Some("mini".into());
+        assert_eq!((w.new_mini("d800"), w.new_mini("ds620")), (1, 2));
+        w.mini_here("mini", 1, "d800");
         w.bye("grande");
-        assert!(w.main().is_none() && w.mini().is_some() && !w.gone(started));
+        assert!(w.main().is_none() && w.mini("d800") == Some(("mini".into(), 1)) && !w.gone(started));
+        // Quella chiesta e non ancora comparsa non si apre due volte.
+        assert_eq!((w.mini("ds620"), w.mini("altra")), (Some((String::new(), 2)), None));
         w.bye("mini");
-        assert!(w.mini().is_none());
+        assert!(w.mini("d800").is_none());
+        assert_eq!(w.new_mini("altra"), 1);
         // Timer fermi ma collegamento aperto: la finestra c'è.
         w.connected("d");
         w.seen.insert("d".into(), Instant::now() - NO_WINDOW);

@@ -33,6 +33,7 @@ pub mod printer_logs;
 pub mod printq;
 pub mod notify;
 pub mod obs;
+pub mod pool;
 pub mod popup;
 pub mod portal;
 pub mod post;

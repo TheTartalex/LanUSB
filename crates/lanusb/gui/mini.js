@@ -8,27 +8,34 @@
 
 // `home`: dove la si è messa ([x, y], vuoto = in basso a destra); `put`: dove l'ha
 // spostata il programma per farla stare nello schermo.
-const MINI = { img: {}, win: null, root: null, own: false, key: '', auto: false, last: '', menu: false, home: null, put: null, tries: 0, bare: false };
+const MINI = { img: {}, win: null, root: null, own: false, n: 0, line: null, key: '', auto: false, last: '', menu: false, home: null, put: null, tries: 0, bare: false };
 // Il titolo è solo «LanUSB»: il segno in fondo non si vede, e la distingue da quella grande.
-const MINI_TITLE = 'LanUSB\u2060';
+const MINI_TITLE = () => 'LanUSB' + '\u2060'.repeat(MINI.n || 1);
 const MINI_BC = new BroadcastChannel('lanusb-mini');
 const miniAuto = () => localStorage.getItem('lanusb-mini') !== 'no';
 const miniPrinters = () => S.devices.filter((d) => d.kind === 'printer' && d.mode !== 'disabled');
 
 const MINI_W = 356, MINI_MAX = 480, MINI_H = 330;
+/** Nella sua finestra: che numero ha e di quale stampante è. */
+function miniWho() {
+  const h = parseHash(); if (h.page !== 'mini' || MINI.n) return;
+  MINI.n = +h.q.get('n') || 1; MINI.key = MINI.first = h.arg;
+}
+/** Ogni stampante si ricorda il posto della sua. */
+const miniSpot = () => `lanusb-mini-pos:${MINI.first || ''}`;
 /** Dove l'ultima volta, se è ancora dentro lo schermo; se no in basso a destra.
  * L'altezza dipende dalla stampante: è `miniFit` a farla stare tutta. */
 function miniPlace(w = MINI_W, h = MINI_H) {
   const s = screen, l = s.availLeft || 0, t = s.availTop || 0, right = l + s.availWidth, low = t + s.availHeight;
-  if (!MINI.home) try { MINI.home = JSON.parse(localStorage.getItem('lanusb-mini-pos')); } catch (_) { /* la prima volta */ }
+  if (!MINI.home) try { MINI.home = JSON.parse(localStorage.getItem(miniSpot()) || (MINI.n > 1 ? null : localStorage.getItem('lanusb-mini-pos'))); } catch (_) { /* la prima volta */ }
   const at = MINI.home, up = MINI.bare ? outerHeight - innerHeight : 8; // la barra tolta può stare fuori
-  if (!at || !(at[0] >= l - 8 && at[1] >= t - up && at[0] + 80 <= right && at[1] + 60 <= low)) return [right - w - 16, low - h - 16].map(Math.round);
+  if (!at || !(at[0] >= l - 8 && at[1] >= t - up && at[0] + 80 <= right && at[1] + 60 <= low)) { const k = Math.max(0, MINI.n - 1), rows = Math.max(1, Math.floor(s.availHeight / 340)); return [Math.max(l, right - (w + 16) * (1 + Math.floor(k / rows))), Math.max(t, low - h - 16 - 340 * (k % rows))].map(Math.round); }
   return [Math.max(l - 8, Math.min(at[0], right - w + 8)), Math.max(at[1] < t ? t - up : t, Math.min(at[1], low - h))].map(Math.round);
 }
-/** `auto`: aperta da sola, si chiude quando la stampante torna libera. */
+/** Ogni stampante ha la sua finestrella. `auto`: aperta da sola, si chiude quando la stampante torna libera. */
 async function miniWindow(key, auto = false) {
   if (MINI.win && !MINI.win.closed) { MINI.key = key; MINI.auto = auto; MINI.last = ''; return miniDraw(); }
-  const at = miniPlace();
+  MINI.first = key; MINI.home = null; const at = miniPlace();
   const own = await call('/api/mini', { method: 'POST', json: { key, auto, w: MINI_W, h: MINI_H, x: at[0], y: at[1] } }).catch(() => null);
   if (own && own.own) return;
   MINI.key = key; MINI.auto = auto; MINI.last = '';
@@ -51,26 +58,26 @@ async function miniWindow(key, auto = false) {
 }
 /** La pagina «mini»: la finestrella nella sua finestra. */
 async function pageMini(main, key) {
-  main.classList.add('mini'); MINI.own = true; MINI.win = window; MINI.key = key; MINI.auto = parseHash().q.has('auto');
-  document.title = MINI_TITLE;
+  main.classList.add('mini'); MINI.own = true; MINI.win = window; miniWho(); MINI.key = key; MINI.auto = parseHash().q.has('auto');
+  document.title = MINI_TITLE();
   // Il browser può aprirla con la misura di un'altra finestra: qui si rimette
   // la sua, finché il sistema non l'ha accettata.
   let n = 0;
   const fit = () => { if (outerWidth <= MINI_MAX + 8 || n++ > 12) return true; try { resizeTo(MINI_W, Math.min(outerHeight, MINI_H)); miniMove(...miniPlace()); } catch (_) { /* resta così */ } return false; };
   if (!fit()) { const f = setInterval(() => { if (fit()) clearInterval(f); }, 200); }
   // Spostata a mano (e non da qui): il posto nuovo si ricorda.
-  let was = ''; const keep = () => { const p = [screenX, screenY], t = JSON.stringify(p); if (was && t !== was && !(MINI.put && Math.abs(p[0] - MINI.put[0]) < 12 && Math.abs(p[1] - MINI.put[1]) < 48)) { MINI.home = p; MINI.put = null; localStorage.setItem('lanusb-mini-pos', t); } was = t; };
+  let was = ''; const keep = () => { const p = [screenX, screenY], t = JSON.stringify(p); if (was && t !== was && !(MINI.put && Math.abs(p[0] - MINI.put[0]) < 12 && Math.abs(p[1] - MINI.put[1]) < 48)) { MINI.home = p; MINI.put = null; localStorage.setItem(miniSpot(), t); } was = t; };
   setTimeout(() => { keep(); setInterval(keep, 1500); }, 3000);
   if (!(await ensureConnected())) return needServer(main);
   miniStart(window, main);
   // Via la barra del browser: ne resta una nostra, con l'icona e la chiusura.
   addEventListener('resize', () => { if (MINI.bare) miniBare(); });
-  main.addEventListener('pointerdown', (e) => { if (e.button || !e.target.closest('.mini-t') || e.target.closest('button')) return; e.preventDefault(); call('/api/mini/drag', { method: 'POST' }).catch(() => {}); });
+  main.addEventListener('pointerdown', (e) => { if (e.button || !e.target.closest('.mini-t') || e.target.closest('button')) return; e.preventDefault(); call('/api/mini/drag', { method: 'POST', json: { n: MINI.n } }).catch(() => {}); });
   for (let i = 0; i < 12 && !(await miniBare()); i++) await new Promise((r) => setTimeout(r, 350));
 }
 /** Il sistema mostra solo la pagina. Da rifare a ogni misura nuova. */
 async function miniBare() {
-  const r = await call('/api/mini/bare', { method: 'POST', json: { outer: [outerWidth, outerHeight], inner: [innerWidth, innerHeight], scale: devicePixelRatio } }).catch(() => null), on = !!(r && r.bare);
+  const r = await call('/api/mini/bare', { method: 'POST', json: { n: MINI.n, outer: [outerWidth, outerHeight], inner: [innerWidth, innerHeight], scale: devicePixelRatio } }).catch(() => null), on = !!(r && r.bare);
   if (on && !MINI.bare) { MINI.bare = true; MINI.root.classList.add('bare'); miniDraw(true); }
   return on;
 }
@@ -98,7 +105,7 @@ function miniStart(w, root) {
   doc.addEventListener('drop', (e) => { e.preventDefault(); root.classList.remove('over'); const l = dropped(e.dataTransfer); miniPrint(l); });
   root.onclick = (e) => {
     const to = e.target.closest('[data-m=to]');
-    if (to) { MINI.key = to.dataset.k; MINI.auto = false; MINI.last = ''; menu(false); return void miniTick(); }
+    if (to) { MINI.key = to.dataset.k; if (MINI.line && MINI.line.readyState === 1) MINI.line.send('mini:' + MINI.key); MINI.auto = false; MINI.last = ''; menu(false); return void miniTick(); }
     if (e.target.closest('[data-m=x]')) return void w.close();
     if (e.target.closest('[data-m=menu]')) return menu(!MINI.menu);
     if (MINI.menu) return menu(false);

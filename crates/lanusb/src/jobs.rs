@@ -36,7 +36,16 @@ pub enum JobKind {
 #[derive(Debug, Clone)]
 pub enum JobSpec {
     Scan(ScanSettings),
-    Print { file: PathBuf, name: String, settings: PrintSettings },
+    Print {
+        file: PathBuf,
+        name: String,
+        settings: PrintSettings,
+        /// Con lo smistamento della coda: la carta su cui deve uscire. La può
+        /// prendere un'altra stampante che ha la stessa.
+        paper: Option<crate::pool::Loaded>,
+        /// Stampe che fa in tutto.
+        sheets: u32,
+    },
 }
 
 /// Un lavoro come lo vedono postazioni e interfaccia.
@@ -65,6 +74,9 @@ pub struct JobView {
     /// Bloccato: lo può annullare anche un altro client, così la coda riparte.
     #[serde(default)]
     pub blocked: bool,
+    /// Divisa con altre stampanti (smistamento della coda): quante copie per una.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub parts: Vec<(String, u32)>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -163,6 +175,7 @@ impl JobsService {
             files: if names.len() > 1 { names } else { vec![] },
             blocked: note.is_some(),
             note,
+            parts: vec![],
         })
     }
 
@@ -183,7 +196,7 @@ impl JobsService {
     }
 
     #[allow(clippy::too_many_arguments)]
-    pub fn print(&self, dev: &JobDevice, client: &str, priority: Priority, name: &str, settings: PrintSettings, data: &[u8], now: Millis) -> Result<JobView, JobsError> {
+    pub fn print(&self, dev: &JobDevice, client: &str, priority: Priority, name: &str, settings: PrintSettings, paper: Option<crate::pool::Loaded>, data: &[u8], now: Millis) -> Result<JobView, JobsError> {
         if dev.printer_queue.is_none() {
             return Err(JobsError::Invalid(lanusb_core::tr!("su questo server manca la coda di stampa del dispositivo (impostazioni → coda di stampa)", "this server is missing the device's print queue (settings → print queue)").into()));
         }
@@ -198,11 +211,44 @@ impl JobsService {
         let mut g = self.books.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let e = g.entry((dev.key.clone(), JobKind::Print)).or_insert_with(|| Entry { book: JobBook::default(), name: dev.name.clone() });
         e.name = dev.name.clone();
-        let id = e.book.submit(client, priority, false, false, JobSpec::Print { file, name: safe, settings: resolved }, now);
+        let sheets = resolved.copies.max(1).saturating_mul(crate::pool::pages(data));
+        let id = e.book.submit(client, priority, false, false, JobSpec::Print { file, name: safe, settings: resolved, paper, sheets }, now);
         let v = self.view(&dev.key, e, id).expect("appena creato");
         drop(g);
         self.changed.notify_waiters();
         Ok(v)
+    }
+
+    /// Stampe che questa stampante ha davanti, e se quella in corso è ferma.
+    pub fn load(&self, key: &DeviceKey) -> (u32, bool) {
+        let g = self.books.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let Some(e) = g.get(&(key.clone(), JobKind::Print)) else { return (0, false) };
+        let n = e.book.listing().into_iter().filter(|j| !j.state.is_finished()).map(|j| if let JobSpec::Print { sheets, .. } = &j.spec { *sheets } else { 1 }).sum();
+        let notes = self.notes.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        (n, e.book.running().is_some_and(|j| notes.contains_key(&j.id)))
+    }
+
+    /// Smistamento: ci sono stampe in attesa che un'altra può prendere?
+    pub fn movable(&self, from: &DeviceKey) -> bool {
+        let g = self.books.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        g.get(&(from.clone(), JobKind::Print)).is_some_and(|e| e.book.listing().iter().any(|j| j.state == JobState::Queued && matches!(j.spec, JobSpec::Print { paper: Some(_), .. })))
+    }
+
+    /// `dev` non ha niente da fare e monta `have`: prende la prima stampa in
+    /// attesa adatta di `from`, una stampante occupata (o ferma, se `away`).
+    pub fn take_over(&self, dev: &JobDevice, have: &crate::pool::Loaded, from: &DeviceKey, away: bool) -> Option<JobId> {
+        let mut g = self.books.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if g.get(&(dev.key.clone(), JobKind::Print)).is_some_and(|e| e.book.active_count() > 0) {
+            return None;
+        }
+        let e = g.get_mut(&(from.clone(), JobKind::Print)).filter(|e| away || e.book.running().is_some())?;
+        let id = e.book.listing().into_iter().find(|j| j.state == JobState::Queued && matches!(&j.spec, JobSpec::Print { paper: Some(p), .. } if p.same(have)))?.id;
+        let job = e.book.take(id)?;
+        let to = g.entry((dev.key.clone(), JobKind::Print)).or_insert_with(|| Entry { book: JobBook::default(), name: dev.name.clone() });
+        to.book.put(job);
+        drop(g);
+        self.changed.notify_waiters();
+        Some(id)
     }
 
     /// Lavori del dispositivo, di tutte le funzioni: in corso, in coda, poi
@@ -428,7 +474,7 @@ impl JobsService {
                 }
                 Ok(vec![out])
             }
-            JobSpec::Print { file, name, settings } => {
+            JobSpec::Print { file, name, settings, .. } => {
                 let queue = dev.printer_queue.clone().ok_or(lanusb_core::tr!("coda di stampa non impostata", "print queue not set"))?;
                 // Nome del documento unico: serve a seguirlo nella coda di sistema.
                 let title = format!("LanUSB {} {name}", &id.0.simple().to_string()[..8]);
@@ -496,7 +542,7 @@ impl JobsService {
             return Some(format!("Windows: {}", std::io::Error::from_raw_os_error(n)));
         }
         let driver = lanusb_core::spooler::windows_queue_state(queue).map(|q| q.driver).filter(|d| crate::surelab::is_one(d))?;
-        let (r, age) = crate::surelab::status(&driver)?;
+        let (r, age) = crate::surelab::status(queue, &driver)?;
         let m = s.media.as_deref()?;
         let width = lanusb_core::autoshare::winprint::custom(m).map(|c| f64::from(c.w) / 10.0).or_else(|| {
             let g = self.papers.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -667,7 +713,7 @@ fn for_printer(queue: &str, s: &PrintSettings) -> PrintSettings {
     // solito lucida) e un altro rotolo montato la SureLab mette il lavoro in
     // errore.
     if s.media_type.is_none() && crate::surelab::is_one(&driver) {
-        s.media_type = crate::surelab::status(&driver).and_then(|(r, _)| r.kind);
+        s.media_type = crate::surelab::status(queue, &driver).and_then(|(r, _)| r.kind);
     }
     s.pages |= s.copies <= 100 && crate::dnp::model(&driver).is_some();
     s

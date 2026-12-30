@@ -1081,6 +1081,9 @@ impl Server {
             note: e.settings.note.clone(),
             hours: e.settings.hours,
             closed: e.settings.hours.is_some_and(|h| { let (d, m) = crate::favorites::local_clock(); !h.contains(d, m) }),
+            pool: e.settings.pool && e.kind == DeviceKind::Printer,
+            pool_roll: e.settings.pool_roll,
+            mini: e.settings.mini && e.kind == DeviceKind::Printer,
         }
     }
 
@@ -1279,7 +1282,7 @@ async fn info(State(s): State<Arc<Server>>) -> Json<ServerInfo> {
 
 /// Vedi [`ServerInfo::features`]. Con `manage` i client abbinati aprono le
 /// impostazioni dei dispositivi e creano il pacchetto dei log.
-pub const FEATURES: &[&str] = &["zstd", "range", "chunks", "zip", "patches", "video-adaptive", "scan-split", "print-caps", "feeder-all", "post", "probe", "wake", "usage", "exchange-chunks", "timelapse", "hooks", "clip", "thumb", "restart", "desk", "cast", "motion", "guests", "serial", "reprint", "tether", "disktest", "groups", "tablets", "shop", "choice", "forget", "alerts", "print-paper", "lent-supplies", "color-fix"];
+pub const FEATURES: &[&str] = &["zstd", "range", "chunks", "zip", "patches", "video-adaptive", "scan-split", "print-caps", "feeder-all", "post", "probe", "wake", "usage", "exchange-chunks", "timelapse", "hooks", "clip", "thumb", "restart", "desk", "cast", "motion", "guests", "serial", "reprint", "tether", "disktest", "groups", "tablets", "shop", "choice", "forget", "alerts", "print-paper", "lent-supplies", "color-fix", "pool"];
 
 async fn devices(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInfo<SocketAddr>, who: Option<axum::Extension<AuthClient>>) -> Json<Vec<DeviceView>> {
     let now = s.now();
@@ -2133,6 +2136,19 @@ async fn update_settings(
 use crate::jobs::{JobDevice, JobKind, JobView, ScanRequest};
 use lanusb_core::autoshare::jobs::JobId;
 
+/// Stampante, precedenza, impostazioni e carta su cui deve uscire.
+type Routed = (JobDevice, lanusb_core::model::Priority, lanusb_core::autoshare::print::PrintSettings, Option<crate::pool::Loaded>);
+
+/// Per smistare la carta montata si rilegge se è più vecchia di così.
+const POOL_FRESH: Duration = Duration::from_secs(15);
+
+/// Misure in mm di un formato: a misura («mm:152x102») o del driver.
+fn media_size(media: &str, caps: &lanusb_core::autoshare::print::PrintCaps) -> Option<(f64, f64)> {
+    lanusb_core::autoshare::winprint::custom(media)
+        .map(|c| (f64::from(c.w) / 10.0, f64::from(c.h) / 10.0))
+        .or_else(|| caps.papers.iter().find(|p| p.name == media).map(|p| (p.w_mm, p.h_mm)))
+}
+
 impl Server {
     fn job_device(key: &DeviceKey, e: &DeviceEntry) -> JobDevice {
         JobDevice {
@@ -2192,9 +2208,152 @@ impl Server {
     }
 
     /// Foto da stampare mandata da un telefono (bloccante: scrive su disco).
-    pub fn portal_print(&self, key: &str, client: &str, name: &str, settings: lanusb_core::autoshare::print::PrintSettings, data: &[u8]) -> Result<JobView, ApiErr> {
-        let (dev, prio) = self.job_target(key, client, JobKind::Print)?;
-        self.jobs.print(&dev, client, prio, name, settings, data, self.now()).or_else(|e| jobs_err(e).map(|Json(v)| v))
+    pub async fn portal_print(self: &Arc<Self>, key: &str, client: &str, name: &str, settings: lanusb_core::autoshare::print::PrintSettings, data: axum::body::Bytes) -> Result<JobView, ApiErr> {
+        self.print_on(key, client, name, settings, false, data).await
+    }
+
+    /// Stampa su `key` o, con lo smistamento della coda, su chi conviene del suo
+    /// gruppo. `stay`: proprio su quella (foglio dei colori, scelta a mano).
+    async fn print_on(self: &Arc<Self>, key: &str, client: &str, name: &str, settings: lanusb_core::autoshare::print::PrintSettings, stay: bool, data: axum::body::Bytes) -> Result<JobView, ApiErr> {
+        let first = self.job_target(key, client, JobKind::Print)?;
+        let whole = |p| (first.0.clone(), first.1, settings.clone(), p);
+        let to = if stay { vec![whole(None)] } else { self.sort_queue(&first, client, &settings).await.unwrap_or_else(|| vec![whole(None)]) };
+        let (s, client, name) = (self.clone(), client.to_string(), name.to_string());
+        let done = tokio::task::spawn_blocking(move || {
+            let mut out: Option<JobView> = None;
+            let many = to.len() > 1;
+            for (dev, prio, st, paper) in to {
+                let n = st.copies;
+                let v = s.jobs.print(&dev, &client, prio, &name, st, paper, &data, s.now()).or_else(|e| jobs_err(e).map(|Json(v)| v))?;
+                let part = (dev.name.clone(), n);
+                let v = out.get_or_insert(v);
+                if many {
+                    v.parts.push(part);
+                }
+            }
+            out.ok_or_else(|| api_err(StatusCode::INTERNAL_SERVER_ERROR, "print"))
+        });
+        done.await.unwrap_or_else(|e| Err(api_err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string())))
+    }
+
+    /// Le stampanti che lavorano insieme a `key`: stesso modello, smistamento
+    /// acceso su tutte. `key` è la prima; da sola il gruppo è vuoto.
+    fn pool_of(&self, key: &DeviceKey, client: Option<&str>) -> Vec<JobDevice> {
+        let g = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let on = |e: &DeviceEntry| e.settings.pool && e.kind == DeviceKind::Printer && e.settings.mode == Mode::AutoShare && e.settings.printer_queue.is_some();
+        let Some(me) = g.devices.get(key).filter(|e| on(e) && e.info.vid.is_some() && e.info.pid.is_some()) else { return vec![] };
+        let mut v: Vec<JobDevice> = g
+            .devices
+            .iter()
+            .filter(|(k, e)| *k != key && on(e) && (e.info.vid, e.info.pid) == (me.info.vid, me.info.pid) && client.is_none_or(|c| self.may_use(&e.settings, c)))
+            .map(|(k, e)| Self::job_device(k, e))
+            .collect();
+        if v.is_empty() {
+            return v;
+        }
+        v.sort_by(|a, b| a.name.cmp(&b.name).then_with(|| a.key.0.cmp(&b.key.0)));
+        v.insert(0, Self::job_device(key, me));
+        v
+    }
+
+    /// Come stanno le stampanti di un gruppo: carta, ferme o no, lavoro davanti.
+    async fn seats(&self, pool: &[JobDevice], age: Duration) -> Vec<crate::pool::Seat> {
+        let mut found = Vec::new();
+        for d in pool {
+            let (online, roll) = {
+                let g = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+                g.devices.get(&d.key).map_or((false, None), |e| (e.online, e.settings.pool_roll))
+            };
+            let away = !online || d.paused;
+            let st = match &d.printer_queue {
+                Some(q) if !away => self.printer_state(q, age).await,
+                _ => None,
+            };
+            let (load, stuck) = self.jobs.load(&d.key);
+            found.push((crate::pool::Seat { loaded: roll.map(|w| crate::pool::Loaded::roll(w, None)), away, blocked: stuck || st.as_ref().is_some_and(crate::pool::blocked), load }, st.and_then(|s| s.paper)));
+        }
+        let papers: Vec<Option<crate::supplies::Paper>> = found.iter().map(|f| f.1.clone()).collect();
+        let twin = |i: usize, p: &crate::supplies::Paper| p.guess && papers.iter().enumerate().any(|(j, o)| j != i && o.as_ref().is_some_and(|o| (o.width_mm, o.left_cm) == (p.width_mm, p.left_cm)));
+        found
+            .into_iter()
+            .enumerate()
+            .map(|(i, (mut s, p))| {
+                // La stessa carta letta per due stampanti: non si sa di quale sia.
+                if let Some(p) = p.filter(|p| s.loaded.is_none() && !twin(i, p)) {
+                    s.loaded = crate::pool::Loaded::of(&p);
+                }
+                s
+            })
+            .collect()
+    }
+
+    /// Smistamento della coda: a chi mandare una stampa, e su quale carta deve
+    /// uscire. None se il dispositivo lavora da solo.
+    async fn sort_queue(self: &Arc<Self>, first: &(JobDevice, lanusb_core::model::Priority), client: &str, settings: &lanusb_core::autoshare::print::PrintSettings) -> Option<Vec<Routed>> {
+        use lanusb_core::autoshare::driver::Kind;
+        let pool = self.pool_of(&first.0.key, Some(client));
+        let resolved = settings.resolve(&first.0.print_presets).ok().filter(|_| pool.len() > 1)?;
+        let seats = self.seats(&pool, POOL_FRESH).await;
+        let (s, queue) = (self.clone(), first.0.printer_queue.clone()?);
+        // I nomi dei formati e delle voci li sa il driver (può metterci).
+        let caps = tokio::task::spawn_blocking(move || s.jobs.print_caps(&queue)).await.unwrap_or_default();
+        let size = resolved.media.as_deref().and_then(|m| media_size(m, &caps));
+        let to = crate::pool::choose(&seats, size, resolved.copies.max(1));
+        let routed: Vec<Routed> = to
+            .into_iter()
+            .map(|(i, copies)| {
+                let mut st = lanusb_core::autoshare::print::PrintSettings { copies, ..resolved.clone() };
+                if i != 0 {
+                    st.preset = None;
+                    // Un'altra superficie: il tipo di carta è quello che ha sotto lei.
+                    let same = seats[0].loaded.as_ref().zip(seats[i].loaded.as_ref()).is_some_and(|(a, b)| a.finish == b.finish);
+                    if !same {
+                        st.media_type = None;
+                        for o in caps.options.iter().filter(|o| matches!(o.kind, Kind::Media)) {
+                            st.options.remove(&o.key);
+                        }
+                    }
+                }
+                let prio = if i == 0 { first.1 } else { self.job_target(&pool[i].key.0, client, JobKind::Print).map_or(first.1, |t| t.1) };
+                // La può prendere un'altra solo se il formato esce davvero da questa carta.
+                let paper = seats[i].loaded.clone().filter(|l| size.is_none_or(|z| l.fits(z)));
+                (pool[i].clone(), prio, st, paper)
+            })
+            .collect();
+        if routed.len() > 1 || routed[0].0.key != first.0.key {
+            let who: Vec<String> = routed.iter().map(|r| format!("{} ×{}", r.0.name, r.2.copies)).collect();
+            tracing::info!("smistamento: {} chiesta a «{}» va a {}", resolved.media.as_deref().unwrap_or("stampa"), first.0.name, who.join(", "));
+        }
+        Some(routed)
+    }
+
+    /// Smistamento: chi non ha niente da fare prende le stampe che aspettano
+    /// dietro a un'altra stampante con la stessa carta, occupata o ferma.
+    fn spawn_pool_worker(self: &Arc<Self>) -> tokio::task::JoinHandle<()> {
+        let s = self.clone();
+        tokio::spawn(async move {
+            loop {
+                tokio::time::sleep((s.cfg.refresh * 2).clamp(Duration::from_millis(200), Duration::from_secs(2))).await;
+                let keys: Vec<DeviceKey> = {
+                    let g = s.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+                    g.devices.iter().filter(|(_, e)| e.settings.pool && e.kind == DeviceKind::Printer).map(|(k, _)| k.clone()).collect()
+                };
+                for from in keys.iter().filter(|k| s.jobs.movable(k)) {
+                    let pool = s.pool_of(from, None);
+                    // Nessuna libera: inutile chiedere come stanno.
+                    if !pool.iter().skip(1).any(|d| s.jobs.load(&d.key).0 == 0) {
+                        continue;
+                    }
+                    let seats = s.seats(&pool, POOL_FRESH).await;
+                    for (dev, seat) in pool.iter().zip(&seats).skip(1).filter(|(_, x)| !x.away && !x.blocked && x.load == 0) {
+                        let Some(have) = &seat.loaded else { continue };
+                        if let Some(id) = s.jobs.take_over(dev, have, from, seats[0].away) {
+                            tracing::info!("smistamento: il lavoro {} passa da «{}» a «{}», che è libera", id.0, pool[0].name, dev.name);
+                        }
+                    }
+                }
+            }
+        })
     }
 
     pub fn job(&self, id: &str) -> Option<JobView> {
@@ -2590,6 +2749,9 @@ pub struct PrintQuery {
     /// Impostazioni di stampa in JSON.
     #[serde(default)]
     pub settings: Option<String>,
+    /// Proprio su questa stampante, anche con lo smistamento della coda.
+    #[serde(default)]
+    pub stay: Option<u8>,
 }
 
 async fn submit_print(
@@ -2600,19 +2762,11 @@ async fn submit_print(
     body: axum::body::Bytes,
 ) -> ApiResult<JobView> {
     let client = requester(&who, Some(&q.client)).unwrap_or_default();
-    let (dev, prio) = s.job_target(&key, &client, JobKind::Print)?;
     let settings: lanusb_core::autoshare::print::PrintSettings = match q.settings.as_deref().map(serde_json::from_str).transpose() {
         Ok(x) => x.unwrap_or_default(),
         Err(e) => return err(StatusCode::BAD_REQUEST, lanusb_core::tr!(format!("impostazioni di stampa non valide: {e}"), format!("invalid print settings: {e}"))),
     };
-    let s2 = s.clone();
-    let name = q.name.clone();
-    let now = s.now();
-    match tokio::task::spawn_blocking(move || s2.jobs.print(&dev, &client, prio, &name, settings, &body, now)).await {
-        Ok(Ok(v)) => Ok(Json(v)),
-        Ok(Err(e)) => jobs_err(e),
-        Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
-    }
+    s.print_on(&key, &client, &q.name, settings, q.stay == Some(1), body).await.map(Json)
 }
 
 /// Le ultime stampe (dalla 0.4.4): le proprie, o di tutti se scelto.
@@ -2644,15 +2798,9 @@ fn print_kept(s: &Server, id: uuid::Uuid, who: &Option<axum::Extension<AuthClien
 async fn prints_again(State(s): State<Arc<Server>>, who: Option<axum::Extension<AuthClient>>, Path(id): Path<uuid::Uuid>, Json(r): Json<PrintAgain>) -> ApiResult<JobView> {
     let (p, path) = print_kept(&s, id, &who)?;
     let client = requester(&who, Some(&r.client)).unwrap_or_default();
-    let (dev, prio) = s.job_target(&p.device, &client, JobKind::Print)?;
     let settings = lanusb_core::autoshare::print::PrintSettings { copies: r.copies.unwrap_or(p.settings.copies), ..p.settings };
-    let now = s.now();
-    let done = tokio::task::spawn_blocking(move || s.jobs.print(&dev, &client, prio, &p.name, settings, &std::fs::read(path)?, now)).await;
-    match done {
-        Ok(Ok(v)) => Ok(Json(v)),
-        Ok(Err(e)) => jobs_err(e),
-        Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()),
-    }
+    let data = tokio::fs::read(path).await.map_err(|e| api_err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    s.print_on(&p.device, &client, &p.name, settings, false, data.into()).await.map(Json)
 }
 
 async fn prints_remove(State(s): State<Arc<Server>>, who: Option<axum::Extension<AuthClient>>, Path(id): Path<uuid::Uuid>) -> ApiResult<bool> {
@@ -5454,6 +5602,7 @@ pub async fn serve(server: Arc<Server>, listener: tokio::net::TcpListener, shutd
         u.spawn(move || s2.is_idle())
     });
     let job_worker = server.spawn_job_worker();
+    let pool_worker = server.spawn_pool_worker();
     let job_watcher = server.spawn_job_watcher();
     let printer_watch = server.spawn_printer_watch();
     let print_queue_watch = server.spawn_print_queue_watch();
@@ -5515,6 +5664,7 @@ pub async fn serve(server: Arc<Server>, listener: tokio::net::TcpListener, shutd
         t.abort();
     }
     job_worker.abort();
+    pool_worker.abort();
     job_watcher.abort();
     printer_watch.abort();
     print_queue_watch.abort();

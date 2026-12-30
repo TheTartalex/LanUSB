@@ -1261,6 +1261,10 @@ What the device is: it decides which buttons its card shows.	Wat het apparaat is
 detected automatically.	automatisch herkend.
 change it only if it was detected wrongly, for example a printer shown as “Other”.	alleen wijzigen als het verkeerd herkend is, bijvoorbeeld een printer als ‘Overig’.
 Every photo printed by LanUSB goes through the correction found for the loaded paper. Prints from other programs do not change.	Elke foto die LanUSB afdrukt gaat door de correctie die voor het geladen papier is gevonden. Afdrukken van andere programma’s veranderen niet.
+Identical printers work as one: each photo goes to the one with the right paper for its size. If several have the same paper the photos are shared out, and whichever finishes first takes those waiting for the others.	Gelijke printers werken als één: elke foto gaat naar de printer met het juiste papier voor het formaat. Hebben meerdere hetzelfde papier, dan worden de foto’s verdeeld, en wie het eerst klaar is neemt de foto’s over die bij de andere wachten.
+off: each printer only does its own.	uit: elke printer doet alleen de eigen taken.
+turn it on if you have two identical printers with different rolls, or with the same roll to finish sooner.	zet het aan als je twee gelijke printers met verschillende rollen hebt, of met dezelfde rol om eerder klaar te zijn.
+When LanUSB opens, the small window of this printer appears too, always in view: status, paper, inks, and you can drop photos on it. It applies to every PC that can use it, the server included.	Als LanUSB opent, verschijnt ook het kleine venster van deze printer, altijd in beeld: status, papier, inkt, en je kunt er foto’s op neerzetten. Dit geldt voor elke pc die hem mag gebruiken, ook de server.
 Whether the other PCs can use it.	Of de andere pc’s het kunnen gebruiken.
 clients see it and use it.	de clients zien en gebruiken het.
 only the server keeps it: clients do not see it and every request is refused.	het blijft alleen bij de server: clients zien het niet en elk verzoek wordt geweigerd.
@@ -1694,6 +1698,14 @@ If there is an error	Bij een fout
 Alert whoever is using it	Degene die het gebruikt waarschuwen
 Alert all connected PCs	Alle verbonden pc’s waarschuwen
 Alert nobody	Niemand waarschuwen
+Open its small window at start-up	Het kleine venster openen bij het starten
+On every PC, server and clients.	Op alle pc’s, server en clients.
+Queue sorting	Wachtrij verdelen
+Work together with the identical printers	Samenwerken met de gelijke printers
+Each photo goes to the one with the right paper; with the same paper they share them.	Elke foto gaat naar de printer met het juiste papier; met hetzelfde papier verdelen ze de foto’s.
+Loaded roll	Geplaatste rol
+The printer says	De printer geeft het aan
+Choose it by hand only if LanUSB cannot read it, and remember to change it with the roll.	Kies hem alleen met de hand als LanUSB hem niet kan lezen, en vergeet niet hem samen met de rol te wijzigen.
 Settings on <b>{}</b>: they apply to every client.	Instellingen op <b>{}</b>: ze gelden voor alle clients.
 General	Algemeen
 Group	Groep
@@ -3066,6 +3078,8 @@ Being prepared	In voorbereiding
 Scan the code and send your photos to print	Scan de code en stuur je foto’s om af te drukken
 In the package	In het pakket
 {} chosen of {} included	{} gekozen, {} inbegrepen
+The whole order	De hele bestelling
+Print all…	Alles afdrukken…
 {} photos, {} {}	{} foto’s, {} {}
 Together	Samen
 Total	Totaal
@@ -3196,6 +3210,8 @@ The server is not connected to the internet	De server is niet verbonden met inte
 Fast	Snel
 Best quality	Beste kwaliteit
 High quality	Hoge kwaliteit
+Roll	Rol
+Ribbon {}	Lint {}
 Zoom out	Uitzoomen
 Zoom in	Inzoomen
 Put the crop on the faces	Uitsnede op de gezichten zetten
@@ -3223,6 +3239,7 @@ to trim	bij te snijden
 {} left	nog {}
 to suit the photo	naar de foto
 different sizes	verschillende formaten
+The one loaded in each	Wat in elke printer zit
 As the printer is set	Zoals de printer staat
 {} · loaded: {}	{} · geplaatst: {}
 {} · the loaded one	{} · het geplaatste
@@ -3237,6 +3254,9 @@ One more	Eén meer
 On: the photo fills the paper and what is left over is cut. Off: whole photo, with white borders.	Aan: de foto vult het papier en wat uitsteekt wordt afgesneden. Uit: hele foto, met witte randen.
 Zoom and area to print (double click on the photo)	Zoom en afdrukgebied (dubbelklik op de foto)
 Zoom and area to print	Zoom en afdrukgebied
+Size of this photo	Formaat van deze foto
+Print this photo in another size too	Deze foto ook in een ander formaat afdrukken
++ size	+ formaat
 Few pixels for this size: it may look soft. A smaller size is better.	Weinig pixels voor dit formaat: het kan onscherp worden. Beter een kleiner formaat.
 low resolution	lage resolutie
 Looking for faces… {} to go	Gezichten zoeken… nog {}
@@ -3295,6 +3315,7 @@ Bottom left	Linksonder
 Below the photo, on the border	Onder de foto, op de rand
 Logo or signature	Logo of handtekening
 Choose a picture…	Afbeelding kiezen…
+Sort between the identical printers	Verdelen over de gelijke printers
 They apply to all the photos of this print. The printer keeps its own settings.	Ze gelden voor alle foto’s van deze afdruk. De printer houdt zijn eigen instellingen.
 The driver of this printer offers no other choices.	De driver van deze printer biedt geen andere keuzes.
 Several photos on a sheet	Meerdere foto’s op een vel
@@ -3308,16 +3329,18 @@ Only this one	Alleen deze
 This printer does not have the paper “{}”: check the chosen one	Deze printer heeft het papier ‘{}’ niet: controleer het gekozen papier
 Logo too big to be remembered: it only counts now	Logo te groot om te onthouden: geldt alleen nu
 Improving the photos… {} to go	Foto’s verbeteren… nog {}
+Sizes to choose by hand: {}	Met de hand te kiezen formaten: {}
 Reading the photos… {} of {}	Foto’s lezen… {} van {}
 {}: unreadable image	{}: afbeelding onleesbaar
 pasted	geplakt
 sending stopped	verzenden gestopt
 Preparing photo {} of {}…	Foto {} van {} wordt voorbereid…
 sheet not created	vel niet gemaakt
-Photo queued for printing	Foto in de afdrukwachtrij
 {} photos queued for printing	{} foto’s in de afdrukwachtrij
+Photo queued for printing	Foto in de afdrukwachtrij
 Not sent: 	Niet verzonden: 
  ({} jobs are already queued)	 ({} taken staan al in de wachtrij)
+Sorting: 	Verdeling: 
 {} {} cm roll, {} left	{}, rol van {} cm, nog {}
 ribbon {}, {} prints	lint {}, {} afdrukken
 Format “{}” set.	Formaat ‘{}’ ingesteld.
@@ -3782,7 +3805,6 @@ Matte	Mat
 Maintenance tank: {}% free	Onderhoudstank: {}% vrij
 Tank free	Tank vrij
 Roll put back at {}. If it is new, set the paper type and metres in the Epson Maintenance Tool, “Paper Settings”: the printer cannot tell by itself and keeps the previous count.	Rol teruggeplaatst om {}. Is hij nieuw, stel dan papiersoort en meters in het Epson-onderhoudsprogramma in, “Papierinstellingen”: de printer merkt het niet zelf en telt door met de oude waarde.
-Ribbon {}	Lint {}
 Ribbon	Lint
 for {} prints	voor {} afdrukken
 or {} of {}	of {} van {}

@@ -130,6 +130,18 @@ impl<S> JobBook<S> {
         id
     }
 
+    /// Toglie un lavoro in attesa per darlo a un'altra coda ([`Self::put`]).
+    pub fn take(&mut self, id: JobId) -> Option<Job<S>> {
+        let i = self.jobs.iter().position(|j| j.id == id && j.state == JobState::Queued)?;
+        Some(self.jobs.remove(i))
+    }
+
+    pub fn put(&mut self, mut job: Job<S>) {
+        self.seq += 1;
+        job.seq = self.seq;
+        self.jobs.push(job);
+    }
+
     pub fn get(&self, id: JobId) -> Option<&Job<S>> {
         self.jobs.iter().find(|j| j.id == id)
     }

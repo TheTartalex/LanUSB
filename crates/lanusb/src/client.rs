@@ -624,7 +624,7 @@ impl ApiClient {
     }
 
     pub async fn print(&self, key: &str, client: &str, name: &str, settings: &lanusb_core::autoshare::print::PrintSettings, data: Vec<u8>) -> anyhow::Result<crate::jobs::JobView> {
-        let q = crate::server::PrintQuery { client: client.into(), name: name.into(), settings: Some(serde_json::to_string(settings)?) };
+        let q = crate::server::PrintQuery { client: client.into(), name: name.into(), settings: Some(serde_json::to_string(settings)?), stay: None };
         let r = self.http.post(self.url(&format!("/devices/{}/print", enc(key)))).query(&q).body(data).timeout(Duration::from_secs(600));
         Self::decode(self.send(r).await?).await
     }

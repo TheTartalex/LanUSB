@@ -94,6 +94,17 @@ pub struct DeviceSettings {
     /// colori (stampanti).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub color_fix: bool,
+    /// Smistamento della coda (dalla 0.4.30): questa stampante lavora insieme a
+    /// quelle dello stesso modello che ce l'hanno acceso.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pool: bool,
+    /// Rotolo montato (mm) detto a mano, se la stampante non lo dice.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pool_roll: Option<u32>,
+    /// La finestrella della stampante si apre da sola su tutti i PC quando
+    /// parte LanUSB (dalla 0.4.30).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub mini: bool,
     /// Versione delle regole predefinite con cui è stato salvato (0 = prima
     /// della 0.4.3), per aggiornare solo i valori mai scelti a mano.
     #[serde(default)]
@@ -177,6 +188,9 @@ impl DeviceSettings {
             hours: None,
             alerts: AlertsTo::default(),
             color_fix: false,
+            pool: false,
+            pool_roll: None,
+            mini: false,
             policy_rev: POLICY_REV,
         }
     }

@@ -2676,6 +2676,9 @@ async fn run_agent() -> anyhow::Result<()> {
             if let Err(e) = std::process::Command::new(&launcher).arg("gui").spawn() {
                 tracing::warn!("finestra all'accesso non aperta: {e}");
             }
+        } else if work {
+            // Le finestrelle scelte sul server per le stampanti.
+            tokio::spawn(lanusb::gui::minis_at_sign_in(launcher.clone()));
         }
     }
     let places = default_places(platform);

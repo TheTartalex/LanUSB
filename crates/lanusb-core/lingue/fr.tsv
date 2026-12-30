@@ -1265,6 +1265,10 @@ What the device is: it decides which buttons its card shows.	Ce qu’est l’app
 detected automatically.	détecté automatiquement.
 change it only if it was detected wrongly, for example a printer shown as “Other”.	à changer seulement s’il a été mal reconnu, par exemple une imprimante vue comme « Autre ».
 Every photo printed by LanUSB goes through the correction found for the loaded paper. Prints from other programs do not change.	Chaque photo imprimée par LanUSB passe par la correction trouvée pour le papier chargé. Les impressions des autres programmes ne changent pas.
+Identical printers work as one: each photo goes to the one with the right paper for its size. If several have the same paper the photos are shared out, and whichever finishes first takes those waiting for the others.	Les imprimantes identiques travaillent comme une seule : chaque photo va à celle qui a le bon papier pour son format. Si plusieurs ont le même papier, les photos sont réparties, et la première qui finit prend celles qui attendent chez les autres.
+off: each printer only does its own.	désactivé : chaque imprimante ne fait que les siennes.
+turn it on if you have two identical printers with different rolls, or with the same roll to finish sooner.	activez-le si vous avez deux imprimantes identiques avec des rouleaux différents, ou avec le même rouleau pour finir plus vite.
+When LanUSB opens, the small window of this printer appears too, always in view: status, paper, inks, and you can drop photos on it. It applies to every PC that can use it, the server included.	À l’ouverture de LanUSB, la petite fenêtre de cette imprimante apparaît aussi, toujours visible : état, papier, encres, et on peut y déposer des photos. Cela vaut pour chaque PC qui peut l’utiliser, serveur compris.
 Whether the other PCs can use it.	Si les autres PC peuvent l’utiliser.
 clients see it and use it.	les postes le voient et l’utilisent.
 only the server keeps it: clients do not see it and every request is refused.	il reste au serveur seul : les postes ne le voient pas et toute demande est refusée.
@@ -1691,6 +1695,14 @@ If there is an error	En cas d’erreur
 Alert whoever is using it	Prévenir la personne qui l’utilise
 Alert all connected PCs	Prévenir tous les PC connectés
 Alert nobody	Ne prévenir personne
+Open its small window at start-up	Ouvrir sa petite fenêtre au démarrage
+On every PC, server and clients.	Sur tous les PC, serveur et clients.
+Queue sorting	Répartition de la file
+Work together with the identical printers	Travailler avec les imprimantes identiques
+Each photo goes to the one with the right paper; with the same paper they share them.	Chaque photo va à celle qui a le bon papier ; avec le même papier, elles se les partagent.
+Loaded roll	Rouleau chargé
+The printer says	L’imprimante l’indique
+Choose it by hand only if LanUSB cannot read it, and remember to change it with the roll.	Choisissez-le à la main seulement si LanUSB ne peut pas le lire, et pensez à le changer avec le rouleau.
 Settings on <b>{}</b>: they apply to every client.	Paramètres sur <b>{}</b> : ils valent pour tous les postes.
 General	Général
 Group	Groupe
@@ -3057,6 +3069,8 @@ Scan the code and send your photos to print	Scannez le code et envoyez vos photo
 In the package	Dans le forfait
 {} chosen of {} included	{} choisies sur {} comprises
 {} extra	{} en plus
+The whole order	Toute la commande
+Print all…	Tout imprimer…
 Together	Ensemble
 Order number	Numéro de commande
 choosing on {}	choisit sur {}
@@ -3183,6 +3197,8 @@ The server is not connected to the internet	Le serveur n’est pas connecté à 
 Fast	Rapide
 Best quality	Qualité maximale
 High quality	Haute qualité
+Roll	Rouleau
+Ribbon {}	Ruban {}
 Zoom out	Réduire
 Zoom in	Agrandir
 Put the crop on the faces	Placer le recadrage sur les visages
@@ -3209,6 +3225,7 @@ to trim	à rogner
 {} left	reste {}
 to suit the photo	selon la photo
 different sizes	formats différents
+The one loaded in each	Celui chargé dans chacune
 As the printer is set	Selon le réglage de l’imprimante
 {} · loaded: {}	{} · chargé : {}
 {} · the loaded one	{} · celui chargé
@@ -3223,6 +3240,9 @@ One more	Une de plus
 On: the photo fills the paper and what is left over is cut. Off: whole photo, with white borders.	Activé : la photo remplit le papier et ce qui dépasse est coupé. Désactivé : photo entière, avec des bords blancs.
 Zoom and area to print (double click on the photo)	Zoom et zone à imprimer (double clic sur la photo)
 Zoom and area to print	Zoom et zone à imprimer
+Size of this photo	Format de cette photo
+Print this photo in another size too	Imprimer aussi cette photo dans un autre format
++ size	+ format
 Few pixels for this size: it may look soft. A smaller size is better.	Peu de pixels pour ce format : elle peut paraître floue. Mieux vaut un format plus petit.
 low resolution	basse résolution
 Looking for faces… {} to go	Recherche des visages… encore {}
@@ -3279,6 +3299,7 @@ Bottom left	En bas à gauche
 Below the photo, on the border	Sous la photo, sur le bord
 Logo or signature	Logo ou signature
 Choose a picture…	Choisir une image…
+Sort between the identical printers	Répartir entre les imprimantes identiques
 They apply to all the photos of this print. The printer keeps its own settings.	Ils valent pour toutes les photos de cette impression. L’imprimante garde ses propres réglages.
 The driver of this printer offers no other choices.	Le pilote de cette imprimante n’offre pas d’autres choix.
 Several photos on a sheet	Plusieurs photos sur une feuille
@@ -3292,16 +3313,18 @@ Only this one	Celle-ci seulement
 This printer does not have the paper “{}”: check the chosen one	Cette imprimante n’a pas le papier « {} » : vérifiez celui choisi
 Logo too big to be remembered: it only counts now	Logo trop lourd pour être mémorisé : il ne compte que maintenant
 Improving the photos… {} to go	Amélioration des photos… encore {}
+Sizes to choose by hand: {}	Formats à choisir à la main : {}
 Reading the photos… {} of {}	Lecture des photos… {} sur {}
 {}: unreadable image	{} : image illisible
 pasted	collée
 sending stopped	envoi arrêté
 Preparing photo {} of {}…	Préparation de la photo {} sur {}…
 sheet not created	feuille non créée
-Photo queued for printing	Photo en file d’impression
 {} photos queued for printing	{} photos dans la file d’impression
+Photo queued for printing	Photo en file d’impression
 Not sent: 	Non envoyée : 
  ({} jobs are already queued)	 ({} travaux sont déjà dans la file)
+Sorting: 	Répartition : 
 {} {} cm roll, {} left	{}, rouleau de {} cm, reste {}
 ribbon {}, {} prints	ruban {}, {} tirages
 Format “{}” set.	Format « {} » appliqué.
@@ -3760,7 +3783,6 @@ Matte	Mat
 Maintenance tank: {}% free	Réservoir de maintenance : {} % libre
 Tank free	Réservoir libre
 Roll put back at {}. If it is new, set the paper type and metres in the Epson Maintenance Tool, “Paper Settings”: the printer cannot tell by itself and keeps the previous count.	Rouleau remis à {}. S’il est neuf, indiquez le type de papier et les mètres dans l’outil de maintenance Epson, « Réglages papier » : l’imprimante ne le sait pas toute seule et garde l’ancien compte.
-Ribbon {}	Ruban {}
 Ribbon	Ruban
 for {} prints	pour {} tirages
 or {} of {}	ou {} de {}
