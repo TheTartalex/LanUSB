@@ -1,8 +1,9 @@
 # Prove a ogni modifica: test e controlli su Linux, compilazione su Windows e macOS.
 name: Prove
 on:
+  workflow_call:
   push:
-    branches: ["**"]
+    branches-ignore: [main] # Su main le prove sono chiamate da release.yml
   pull_request:
 jobs:
   linux:
@@ -23,6 +24,8 @@ jobs:
       fail-fast: false
       matrix: { os: [ubuntu-latest, windows-latest, macos-latest] }
     runs-on: ${{ matrix.os }}
+    # I runner macOS a volte non arrivano: non devono bloccare la pubblicazione.
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     steps:
       - uses: actions/checkout@v4
       - id: rust
@@ -102,6 +105,8 @@ jobs:
       - run: ./.github/scripts/vcam-linux.sh
   macos:
     runs-on: macos-latest
+    # Come sopra. Se su Mac non compila, il pacchetto Mac non esce comunque.
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

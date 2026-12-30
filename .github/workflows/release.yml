@@ -15,7 +15,13 @@ on:
 permissions:
   contents: write
 jobs:
+  tests:
+    if: inputs.macos_release == ''
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
   version:
+    needs: tests
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.v.outputs.version }}
@@ -107,8 +113,8 @@ jobs:
         with: { name: macos, path: dist/*.pkg }
 
   publish:
-    needs: [version, windows, debian, macos]
-    if: always() && needs.version.outputs.exists == 'false' && needs.windows.result == 'success' && needs.debian.result == 'success'
+    needs: [tests, version, windows, debian, macos]
+    if: always() && !cancelled() && needs.tests.result == 'success' && needs.version.outputs.exists == 'false' && needs.windows.result == 'success' && needs.debian.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
