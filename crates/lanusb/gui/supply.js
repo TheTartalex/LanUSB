@@ -2,13 +2,14 @@
 'use strict';
 
 // Formati delle Epson SureLab (e delle Fujifilm uguali) per larghezza del
-// rotolo in mm: [lunghezza, larghezza se si rifila, cosa]. 0 = a misura.
+// rotolo in mm: [lunghezza, larghezza se si rifila, cosa]. 0 = a misura. In ordine
+// da quelli che si stampano di più: i primi sono quelli proposti.
 const ROLLS = {
   89: [[127], [89], [0]],
-  102: [[152], [102], [136], [180], [135, 90, 'gloss'], [136, 0, 'pola'], [152, 0, 'pola'], [0]],
-  127: [[178], [127], [169], [190], [89], [152, 102], [127, 90, 'gloss'], [0]],
-  152: [[203], [102], [152], [228], [276], [178, 127], [90, 140, 'gloss'], [102, 0, 'pola'], [0]],
-  203: [[305], [102], [152], [178], [203], [225], [254], [0]],
+  102: [[152], [136], [102], [180], [135, 90, 'gloss'], [136, 0, 'pola'], [152, 0, 'pola'], [0]],
+  127: [[178], [127], [190], [169], [89], [152, 102], [127, 90, 'gloss'], [0]],
+  152: [[102], [203], [228], [152], [276], [178, 127], [90, 140, 'gloss'], [102, 0, 'pola'], [0]],
+  203: [[305], [254], [203], [152], [102], [178], [225], [0]],
   210: [[297], [148], [0]],
 };
 const ROLL_FULL = 6500; // cm di un rotolo nuovo

@@ -274,15 +274,17 @@ async function improvePhoto(im, level, plan, paper = null) {
 const rulerFor = (mm) => Math.max(10, Math.floor((mm - 2 * Math.max(8, mm * 0.06) - 8) / 10) * 10);
 
 /** Formati pronti per le stampanti a rotolo (Epson SureLab, Fujifilm DX): prima
- * quelli del rotolo montato. Se il driver ne ha uno uguale si usa il suo nome. */
-function rollPapers(c, roll) {
+ * quelli del rotolo montato. Se il driver ne ha uno uguale si usa il suo nome.
+ * `near`: la larghezza che c'era l'ultima volta, se la stampante adesso non risponde. */
+function rollPapers(c, roll, near = 0) {
   if (!c.roll && !roll) return [];
+  const on = roll ? roll.width_mm : near;
   const out = [], lim = c.limits || [0, 89, 0, 1000], fin = roll ? finishText(roll.finish).toLowerCase() : '';
-  const widths = Object.keys(ROLLS).map(Number).filter((w) => (w === 89 ? roll && roll.width_mm === 89 : w >= lim[0] - 1 && (!lim[2] || w <= lim[2] + 1))).sort((a, b) => (roll ? (b === roll.width_mm) - (a === roll.width_mm) : 0) || a - b);
+  const widths = Object.keys(ROLLS).map(Number).filter((w) => (w === 89 ? on === 89 : w >= lim[0] - 1 && (!lim[2] || w <= lim[2] + 1))).sort((a, b) => (b === on) - (a === on) || a - b);
   for (const w of widths) {
-    const here = !!roll && w === roll.width_mm, seen = new Set(), group = here ? L(`Rotolo montato: ${fin} ${cm(w)} cm`, `Loaded roll: ${fin} ${cm(w)} cm`) : L(`Rotolo da ${cm(w)} cm`, `${cm(w)} cm roll`);
+    const here = w === on, seen = new Set(), group = here && roll ? L(`Rotolo montato: ${fin} ${cm(w)} cm`, `Loaded roll: ${fin} ${cm(w)} cm`) : L(`Rotolo da ${cm(w)} cm`, `${cm(w)} cm roll`);
     for (const f of ROLLS[w]) {
-      const [len, trim, kind] = f; if (kind === 'gloss' && here && roll.finish !== 'gloss') continue;
+      const [len, trim, kind] = f; if (kind === 'gloss' && here && roll && roll.finish !== 'gloss') continue;
       const id = `r${w}-${len}-${trim || 0}${kind === 'pola' ? 'p' : ''}`; if (seen.has(id)) continue; seen.add(id);
       const same = len && c.papers.find((p) => Math.abs(p.w_mm - w) < .7 && Math.abs(p.h_mm - len) < .7);
       out.push({ id, roll: w, here, off: !!roll && !here, group, name: len ? (same ? same.name : `mm:${w}x${len}`) : '', w, h: len, trim: kind === 'pola' ? 0 : trim || 0, pola: kind === 'pola', free: !len, min: Math.max(89, Math.round(lim[1] || 0)), max: Math.min(1000, Math.round(lim[3] || 1000)),
@@ -361,7 +363,7 @@ async function sheetCanvas(s, o, cache, paper) {
 }
 
 /** Tutti i formati di una stampante: del rotolo, creati in Windows, del driver. */
-const photoPapers = (c, roll) => [...rollPapers(c, roll), ...(c.forms || []).map((p) => ({ name: `mm:${p.w_mm}x${p.h_mm}`, id: 'f:' + p.name, w: p.w_mm, h: p.h_mm, group: L('Formati creati in Windows', 'Sizes created in Windows'), label: `${p.name} · ${cm(p.w_mm)} × ${cm(p.h_mm)} cm` })), ...c.papers.map((p) => ({ name: p.name, w: p.w_mm, h: p.h_mm, group: c.roll ? L('Formati del driver', 'Driver sizes') : '', label: `${p.name} · ${(p.w_mm / 10).toFixed(1).replace('.', DOT)} × ${(p.h_mm / 10).toFixed(1).replace('.', DOT)} cm${p.name === c.default ? L(' (impostata adesso)', ' (set now)') : ''}` }))];
+const photoPapers = (c, roll, near) => [...rollPapers(c, roll, near), ...(c.forms || []).map((p) => ({ name: `mm:${p.w_mm}x${p.h_mm}`, id: 'f:' + p.name, w: p.w_mm, h: p.h_mm, group: L('Formati creati in Windows', 'Sizes created in Windows'), label: `${p.name} · ${cm(p.w_mm)} × ${cm(p.h_mm)} cm` })), ...c.papers.map((p) => ({ name: p.name, w: p.w_mm, h: p.h_mm, group: c.roll ? L('Formati del driver', 'Driver sizes') : '', label: `${p.name} · ${(p.w_mm / 10).toFixed(1).replace('.', DOT)} × ${(p.h_mm / 10).toFixed(1).replace('.', DOT)} cm${p.name === c.default ? L(' (impostata adesso)', ' (set now)') : ''}` }))];
 
 /** `o.preset`: nome del formato salvato da usare, se c'è. `file.copies`: quante.
  * `from`: foto mandate dai telefoni (`phone`) o nostre, scelte dai clienti

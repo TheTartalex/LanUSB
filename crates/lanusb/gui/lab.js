@@ -9,7 +9,7 @@ const LAB_MODELS = new Set('dnp surelab kodak68 kodak69 photo_printer lab_printe
 const isLab = (d) => LAB_MODELS.has(M3.which(d)) || !!(SUPPLIES[d.key] && SUPPLIES[d.key].data && SUPPLIES[d.key].data.paper);
 const LAB_LAYOUTS = ['id', 'strip', 'collage', 'pola', 'cal', 'proof', 'card'];
 // Formati da negozio: il driver ne dà di un poco più grandi, per l'abbondanza.
-const LAB_NAMES = [[89, 127, '9×13'], [102, 152, '10×15'], [127, 178, '13×18'], [152, 203, '15×20'], [152, 229, '15×23'], [203, 254, '20×25'], [203, 305, '20×30'], [152, 152, '15×15'], [127, 127, '13×13'], [203, 203, '20×20'], [210, 297, 'A4']];
+const LAB_NAMES = [[89, 127, '9×13'], [102, 152, '10×15'], [127, 178, '13×18'], [152, 203, '15×20'], [152, 229, '15×23'], [203, 254, '20×25'], [203, 305, '20×30'], [152, 152, '15×15'], [127, 127, '13×13'], [203, 203, '20×20'], [102, 102, '10×10'], [89, 89, '9×9'], [102, 180, '10×18'], [102, 203, '10×20'], [127, 190, '13×19'], [127, 169, '13×17'], [178, 203, '18×20'], [210, 297, 'A4']];
 /** Sul rotolo il primo numero è la larghezza del rotolo («15×10»), come lo si
  * vede uscire; sugli altri il lato corto. */
 function labName(p) {
@@ -19,16 +19,24 @@ function labName(p) {
   const n = k ? k[2] : `${cm(x)}×${cm(y)}`;
   return p.roll && a > p.h ? n.split('×').reverse().join('×') : n;
 }
-/** Formati da mostrare subito: quelli che escono con la carta o il nastro montati. */
+// Dal più stampato: l'ordine dei formati quando la carta è in nastri o fogli.
+const LAB_FIRST = ['10×15', '15×20', '15×23', '13×18', '20×30', '20×25', '15×15', '20×20', '13×13', '9×13'];
+const LAB_TOP = 6;
+/** Formati da mostrare subito, dal più stampato: quelli che escono con la carta
+ * o il nastro montati. Tutti gli altri stanno nel menu. */
 function labReady(papers, roll, rib) {
   let l;
-  if (roll) l = papers.filter((p) => p.here && !p.pola && !p.free);
+  if (papers.some((p) => p.here)) l = papers.filter((p) => p.here && !p.pola && !p.free && !p.trim);
   else {
     const size = rib && /^(\d+)×(\d+)$/.exec(rib.size || ''), max = size ? [size[1] * 10 + 10, size[2] * 10 + 10] : [215, 312];
     // Due foto uguali sullo stesso formato («6x4 x2») non servono: alle coppie pensa LanUSB.
     l = papers.filter((p) => { const a = Math.min(p.w, p.h), b = Math.max(p.w, p.h); return !p.off && !p.free && !p.pola && a >= 85 && a <= max[0] && b <= max[1] && !/[x×*]\s*[2-9]\s*\)?$/i.test(p.name.replace(/\(\d+[x×][\d.]+\)/, '')); });
+    // Il nastro ha la sua larghezza (13, 15 o 20): un 10×15 non esce da quello del 13×18.
+    const wide = size && [1, 2].map((i) => [127, 152, 203].find((w) => Math.abs(w - size[i] * 10) < 8)).find(Boolean), fits = wide ? l.filter((p) => Math.abs(p.w - wide) < 10 || Math.abs(p.h - wide) < 10) : [];
+    const at = (p) => { const n = labName(p), i = LAB_FIRST.indexOf(n); return (i < 0 ? 99 : i) + (wide === 203 && !n.startsWith('20') ? 100 : 0); };
+    l = (fits.length ? fits : l).map((p, i) => [p, at(p), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map((x) => x[0]);
   }
-  const seen = new Set(); return l.filter((p) => { const n = labName(p); if (seen.has(n)) return false; seen.add(n); return true; }).slice(0, 8);
+  const seen = new Set(); return l.filter((p) => { const n = labName(p); if (seen.has(n)) return false; seen.add(n); return true; }).slice(0, LAB_TOP);
 }
 /** Finitura detta dal nome che il driver dà alla carta («… Luster [Family]»). */
 const labFinish = (t) => (/semi.?gloss|lust(er|re)|satin|pearl|silk|seta|perla/i.test(t) ? 'satin' : /gloss|lucid|brillant|glänz|brillo/i.test(t) ? 'gloss' : /matt|opac|\bmat\b/i.test(t) ? 'matte' : '');
@@ -106,7 +114,7 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   const zoomBar = (full) => `<div class="lab-zoom"><button type="button" data-z="out" title="${L('Rimpicciolisci', 'Zoom out')}" aria-label="${L('Rimpicciolisci', 'Zoom out')}">−</button><input type="range" data-z="at" min="100" max="${LAB_ZOOM * 100}" value="100" aria-label="${L('Ingrandimento', 'Zoom')}"><button type="button" data-z="in" title="${L('Ingrandisci', 'Zoom in')}" aria-label="${L('Ingrandisci', 'Zoom in')}">+</button><output>100%</output><i></i><button type="button" data-z="faces" title="${L('Metti il taglio sui volti', 'Put the crop on the faces')}">${L('Sui volti', 'On the faces')}</button><button type="button" data-z="mid" title="${L('Taglio al centro, senza ingrandimento', 'Crop in the centre, no zoom')}">${L('Al centro', 'Centred')}</button>${full ? `<button type="button" data-z="l" title="${L('Gira a sinistra', 'Rotate left')}" aria-label="${L('Gira a sinistra', 'Rotate left')}">↺</button><button type="button" data-z="r" title="${L('Gira a destra', 'Rotate right')}" aria-label="${L('Gira a destra', 'Rotate right')}">↻</button>` : `<button type="button" data-z="zone" title="${L('Vedi anche quello che si taglia (doppio clic sulla foto)', 'See also what is cut off (double click on the photo)')}">${L('Scegli la zona', 'Choose the area')}</button>`}</div>`;
   const here = { key: d.key, add: (l) => { if (closed || sending) return false; add(l); return true; } }; PRINT_NOW = here;
   const done = dialog(`<header class="lab-h"><div><h3>${L('Stampa foto', 'Print photos')}</h3><p class="meta" id="lab-m">${esc(d.name)}</p></div><span class="grow"></span><span class="lab-seg" role="group" aria-label="${L('Modalità', 'Mode')}"><button type="button" data-mode="">${L('Rapida', 'Quick')}</button><button type="button" data-mode="1">${L('Avanzata', 'Advanced')}</button></span></header>
-    <section class="lab-four" id="lab-four">${four('paper', L('Carta e formato', 'Paper and size'))}${four('fit', L('Adatta', 'Fit'))}${four('speed', L('Velocità', 'Speed'))}${four('media', L('Tipo carta', 'Paper type'))}${four('better', L('Migliora', 'Improve'))}<div class="lab-pop" id="lab-pop" hidden></div></section>
+    <section class="lab-four" id="lab-four">${four('paper', L('Misure e formato', 'Size and format'))}${four('fit', L('Adatta', 'Fit'))}${four('speed', L('Velocità', 'Speed'))}${four('media', L('Tipo carta', 'Paper type'))}${four('better', L('Migliora', 'Improve'))}<div class="lab-pop" id="lab-pop" hidden></div></section>
     <div class="lab-main" id="lab-main"><div class="lab-left"><div class="lab-ask" id="lab-ask" hidden></div><div class="lab-stage" id="lab-stage" hidden><canvas aria-label="${L('Anteprima della stampa', 'Print preview')}"></canvas>${zoomBar('')}</div><div class="lab-grid" id="lab-grid"></div>
       <label class="drop lab-drop" id="lab-drop"><b>${L('Trascina qui foto, cartelle o PDF', 'Drop photos, folders or PDFs here')}</b><span class="meta">${L('oppure clic per sceglierle, o incolla con Ctrl+V', 'or click to choose them, or paste with Ctrl+V')}</span><input type="file" id="lab-files" accept="image/*,application/pdf" multiple></label></div><aside class="lab-side" id="lab-side" hidden></aside></div>
     <footer class="lab-f"><div><b id="lab-sum"></b><p class="meta" id="lab-msg" role="status"></p></div><span class="grow"></span><button class="btn" value="" formnovalidate>${L('Annulla', 'Cancel')}</button><button class="btn p lab-go" type="button" id="lab-go" disabled>${L('Stampa', 'Print')}</button></footer>
@@ -147,7 +155,7 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   function buttons() {
     const v = (k, t) => { $(`#lab-four [data-v="${k}"]`).textContent = t; }, b = (k) => $(`#lab-four [data-four="${k}"]`), on = (k, x) => { b(k).classList.toggle('on', x); b(k).setAttribute('aria-pressed', x); };
     const m = media(), mc = m && m.choices.find((c) => c.id === drvOf(m)), kinds = new Set(photos.map((p) => idOf(opts(p).paper)));
-    v('paper', [kinds.size > 1 ? L('formati diversi', 'different sizes') : labName(photos.length ? opts(photos[0]).paper : o.paper), m || !roll ? '' : finishText(roll.finish).toLowerCase()].filter(Boolean).join(' · '));
+    v('paper', kinds.size > 1 ? L('formati diversi', 'different sizes') : labName(photos.length ? opts(photos[0]).paper : o.paper));
     // Il tipo di carta è già quello montato; se se ne sceglie un altro lo si dice.
     const in_ = loaded(m), other = !!in_ && !!mc && in_ !== mc; $('#lab-four').classList.toggle('five', !!m); b('media').hidden = !m; if (m) b('media').querySelector('b').textContent = lineName(m); b('media').classList.toggle('odd', other);
     if (m) v('media', !mc ? L('Come la stampante', 'As the printer is set') : other ? L(`${labMedia(m, mc)} · montata: ${labMedia(m, in_).toLowerCase()}`, `${labMedia(m, mc)} · loaded: ${labMedia(m, in_).toLowerCase()}`) : in_ ? L(`${labMedia(m, mc)} · quella montata`, `${labMedia(m, mc)} · the loaded one`) : labMedia(m, mc));
@@ -471,7 +479,12 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
     if (!alive()) return; caps = c; rib = ribbonOf(sup); roll = rollOf(sup); speed = labSpeed(c && c.options); if (speed && mem.speed && speed.choices.some((x) => x.id === mem.speed)) drv[speed.key] = mem.speed;
     const in_ = loaded(media()); if (in_) drv[media().key] = in_.id;
     $('#lab-m').textContent = [d.name, roll ? L(`carta ${finishText(roll.finish).toLowerCase()} da ${cm(roll.width_mm)} cm, restano ${metres(roll.left_cm)}`, `${finishText(roll.finish).toLowerCase()} ${cm(roll.width_mm)} cm roll, ${metres(roll.left_cm)} left`) : rib ? L(`nastro ${rib.size || ''}, ${rib.left} stampe`, `ribbon ${rib.size || ''}, ${rib.left} prints`) : ''].filter(Boolean).join(' · ');
-    if (c && (c.known && c.papers.length || c.roll)) papers = photoPapers(c, roll);
+    if (c && (c.known && c.papers.length || c.roll)) {
+      // Il rotolo dell'ultima volta: se adesso la stampante non lo dice si parte da quello, o da quello del suo driver.
+      if (roll) localStorage.setItem(memKey, JSON.stringify({ ...jsonOf(memKey, {}), roll: roll.width_mm }));
+      const set = c.papers.find((p) => p.name === c.default), near = roll ? 0 : mem.roll || (set && Object.keys(ROLLS).map(Number).find((w) => Math.abs(w - set.w_mm) < 2)) || 0;
+      papers = photoPapers(c, roll, near);
+    }
     const ready = labReady(papers, roll, rib), ask = /(\d+)\s*[x×]\s*(\d+)/i.exec(preset), key = (s) => s.replace(/[^\d×]/g, ''), want = ask && [...ready, ...papers].find((p) => { const n = key(labName(p)); return n === `${ask[1]}×${ask[2]}` || n === `${ask[2]}×${ask[1]}`; }), old = papers.find((p) => idOf(p) === mem.paper && !p.off);
     o.paper = want || (old && (!mem.paper || ready.includes(old) || !roll) ? old : null) || (c && papers.find((p) => p.name === c.default && (ready.includes(p) || !photoPrinter))) || ready[0] || papers[0]; const saved = preset && presetOf(preset); if (saved) usePreset(saved.name); refresh();
     if (preset) msg(want || saved ? L(`Formato «${preset}» impostato.`, `Format “${preset}” set.`) : L(`Ordinate in «${preset}»: scegli carta e formato.`, `Ordered as “${preset}”: choose paper and size.`));

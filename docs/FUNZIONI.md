@@ -27,9 +27,10 @@ Rapida all'Avanzata con un clic, le foto restano dove sono.
 
 **Rapida**: cinque pulsanti e le foto.
 
-- **Carta e formato**: i formati che escono con il rotolo o il nastro montati, con
-  quante stampe restano. Sui rotoli il primo numero è la larghezza del rotolo
-  («15×10» su quello da 15,2);
+- **Misure e formato**: fino a sei formati, i più stampati tra quelli che escono con il
+  rotolo o il nastro montati (sul 15: 15×10, 15×20, 15×23, 15×15…), con quante stampe
+  restano. Tutti gli altri sono nel menu sotto, a partire da quelli dello stesso rotolo.
+  Sui rotoli il primo numero è la larghezza del rotolo («15×10» su quello da 15,2);
 - **Adatta**: come in Windows, la foto riempie la carta e quello che avanza si taglia.
   Un clic vale per tutte; l'interruttore sotto ogni foto (o un clic sulla foto) vale
   solo per quella. Spento, la foto esce intera con i bordi bianchi;
