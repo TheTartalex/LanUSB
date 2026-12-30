@@ -685,7 +685,7 @@ impl Server {
                         };
                         let (kind, kind_reason) = kind_of(&info, &mut settings.kind_override);
                         let kind_reason = kind_reason.to_string();
-                        let special = detect_special(&info, kind);
+                        let special = special_of(&settings, &info, kind);
                         tracing::info!("nuovo dispositivo {} ({}) {key}: {}{}, {}", info.description, info.busid, kind.label_it(), special.map(|s| format!(" · {}", s.label())).unwrap_or_default(), settings.mode.label_it());
                         let mut e = DeviceEntry { info, kind, kind_reason, settings, arbiter: Arbiter::new(Mode::Disabled, Default::default()), online: true, gone: now, special, physical: self.cfg.backend.physical() };
                         e.arbiter = Arbiter::new(e.settings.mode, e.policy());
@@ -1067,6 +1067,7 @@ impl Server {
             functions: e.functions(),
             special: e.special,
             usage: e.usage(),
+            device_type: lanusb_core::types::chosen(e.settings.device_type.as_deref(), e.settings.kind_override).map(|t| t.id.to_string()),
             image: self.device_image_token(key, e),
             group: e.settings.group.clone(),
             note: e.settings.note.clone(),
@@ -1361,6 +1362,14 @@ fn may_manage(s: &Server, addr: &SocketAddr, who: &Option<axum::Extension<AuthCl
     }
 }
 
+/// Categoria speciale: quella del tipo scelto a mano, altrimenti riconosciuta.
+fn special_of(s: &DeviceSettings, info: &UsbDeviceInfo, kind: DeviceKind) -> Option<Special> {
+    match lanusb_core::types::chosen(s.device_type.as_deref(), s.kind_override) {
+        Some(t) => t.special,
+        None => detect_special(info, kind),
+    }
+}
+
 /// Un client cambia le impostazioni di un dispositivo: non può far aprire
 /// al server programmi che nessuno ha scelto lì, né usare i nomi dei
 /// dispositivi per passare opzioni ai programmi.
@@ -1468,7 +1477,7 @@ async fn put_settings(
             e.kind = k;
             e.kind_reason = r.into();
         }
-        e.special = detect_special(&e.info, e.kind);
+        e.special = special_of(&new, &e.info, e.kind);
         e.settings = DeviceSettings { mode: new.mode.normalized(), ..new };
         e.arbiter.set_policy(e.policy());
         let acts = e.arbiter.set_mode(e.settings.mode, now);

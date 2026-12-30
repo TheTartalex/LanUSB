@@ -503,6 +503,7 @@ impl Portal {
                     functions: Vec::new(),
                     special: None,
                     usage: Default::default(),
+                    device_type: None,
                     image: None,
                     group: None,
                     note: None,

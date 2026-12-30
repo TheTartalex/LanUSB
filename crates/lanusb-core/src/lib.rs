@@ -25,6 +25,8 @@ pub mod backend;
 pub mod bundled;
 pub mod catalog;
 pub mod classify;
+#[cfg(any(unix, test))]
+pub mod cups;
 pub mod fairqueue;
 pub mod i18n;
 pub mod fsutil;
@@ -41,6 +43,7 @@ pub mod settings;
 pub mod shortcuts;
 pub mod software;
 pub mod special;
+pub mod types;
 pub mod spooler;
 pub mod system_changes;
 pub mod text;

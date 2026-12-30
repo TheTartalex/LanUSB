@@ -136,6 +136,7 @@ const FUNC = L(
   { print: 'print', scan: 'scan', fax: 'fax', card_reader: 'card reader', storage: 'storage', camera: 'camera', video: 'video', audio: 'audio', input: 'input', smart_card: 'smart card', serial: 'serial port', bluetooth: 'Bluetooth', network: 'network' },
 );
 function kindText(d) {
+  if (devTypes()[d.device_type]) return devTypes()[d.device_type].name;
   const f = Array.isArray(d.functions) ? d.functions : [];
   if (f.includes('print') && f.includes('scan')) return L('Multifunzione', 'Multifunction') + ': ' + f.map((x) => FUNC[x] || x).join(' · ');
   if (f.includes('smart_card') || (d.kind === 'other' && /controlvault|smart ?card|usbccid/i.test(d.name))) return L('Lettore di smart card', 'Smart card reader');
@@ -1345,7 +1346,6 @@ async function settingsDialog(d) {
   clients = clients.filter((c) => c.status === 'approved');
   const p = st.policy;
   const sel = selectHtml;
-  const kinds = [['', L('Riconosciuto', 'Detected') + (st.kind_override ? '' : ` (${KIND[d.kind] || d.kind})`)], ...Object.entries(KIND)];
   const PRIO = [['low', L('Bassa', 'Low')], ['normal', L('Normale', 'Normal')], ['high', L('Alta', 'High')]];
   const progs = [...(st.programs || [])];
   const hidden = [...(st.hidden_programs || [])];
@@ -1407,7 +1407,7 @@ async function settingsDialog(d) {
       ${own ? `<div class="actions"><button class="btn" type="button" id="ra-add">${L('Aggiungi programma remoto', 'Add remote program')}</button></div>` : `<p class="meta">${L('Per sicurezza quelli nuovi si aggiungono solo dal PC server.', 'For safety, new ones can only be added on the server PC.')}</p>`}
     </details>
     <details class="set"><summary><h4>${L('Avanzate', 'Advanced')}</h4></summary>
-      ${setRow(L('Tipo', 'Type'), sel('kind', kinds, st.kind_override || ''), '', 'kind')}
+      ${setRow(L('Tipo', 'Type'), typeSelect(d, st), '', 'kind')}
       ${setRow(L('Uso', 'Usage'), sel('usage', USAGE_OPTS(), st.usage || ''), d.special && SPECIAL[d.special] ? L('riconosciuto: ', 'detected: ') + SPECIAL[d.special] : '', 'usage')}
       ${more.join('')}
       <h5>${L('Quando passa a un altro', 'When it moves to someone else')}</h5>
@@ -1435,7 +1435,7 @@ async function settingsDialog(d) {
       const timed = $('#dlg-form').elements.timed; if (timed) timed.onchange = () => { dlg.querySelector('.set-hours').hidden = !timed.checked; };
       $('#pol-def').onclick = () => {
         // Gli stessi di HandoffPolicy::for_kind.
-        const k = $('#dlg-form').elements.kind.value || d.kind;
+        const k = typeKind($('#dlg-form').elements.kind.value) || d.kind;
         const v = { request_grace: 60, idle_handoff_with_queue: k === 'webcam' ? 20 : 30, idle_release_alone: k === 'printer' ? 0 : k === 'webcam' ? 300 : ['scanner', 'still_camera'].includes(k) ? 900 : 1800, busy_max_wait: 1800 };
         for (const [n, s] of Object.entries(v)) { const u = s && s % 60 === 0 ? 60 : 1; $('#dlg-form').elements[n].value = s / u; $('#dlg-form').elements[n + '_unit'].value = u; }
         $('#dlg-form').elements.usage.value = '';
@@ -1465,7 +1465,7 @@ async function settingsDialog(d) {
   const val = (n) => (f.elements[n] ? f.elements[n].value.trim() : '');
   const secs = (n) => Math.max(0, Math.round((+val(n) || 0) * (+val(n + '_unit') || 1)));
   st.display_name = val('display_name') || null;
-  st.kind_override = val('kind') || null;
+  st.kind_override = typeKind(val('kind')) || null; st.device_type = val('kind').split(':')[1] || null;
   if (f.elements.group) {
     st.group = val('group') || null; st.note = val('note') || null;
     const mins = (t) => { const [a, b] = t.split(':'); return +a * 60 + +b; }, days = [...f.querySelectorAll('[data-hday]:checked')].reduce((n, x) => n | (1 << +x.dataset.hday), 0);

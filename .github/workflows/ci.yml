@@ -16,6 +16,22 @@ jobs:
       - run: cargo clippy --all-targets -- -D warnings
       # Avvisi di sicurezza pubblicati sulle librerie che usiamo.
       - run: python3 .github/scripts/avvisi.py
+  # La versione minima di Rust dichiarata in Cargo.toml (una per i tre crate)
+  # compila davvero, con le librerie esatte di Cargo.lock.
+  rust-minimo:
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-latest, windows-latest, macos-latest] }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: rust
+        shell: bash
+        run: sh .github/scripts/rust-minimo.sh >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@master
+        with: { toolchain: "${{ steps.rust.outputs.versione }}" }
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo check --workspace --all-targets --locked
   # GUI: finestre flottanti dei programmi remoti, nel browser.
   gui:
     runs-on: ubuntu-latest

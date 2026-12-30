@@ -6,7 +6,8 @@
 //!
 //! * Windows: spooler; i lavori si contano con la chiamata di sistema
 //!   (ogni 2 secondi, senza avviare PowerShell), pausa e ripresa via PowerShell.
-//! * Linux / Debian 13: CUPS (`lpstat`, `cupsdisable`, `cupsenable`).
+//! * Linux / Debian 13: CUPS (`lpstat`, `cupsdisable`, `cupsenable`); i lavori
+//!   si chiedono al servizio ([`crate::cups`]).
 //!   `cupsdisable` ferma la stampa ma la coda continua ad accettare lavori.
 
 use crate::backend::{run, Result};
@@ -573,6 +574,17 @@ impl PrintSpooler for CupsSpooler {
         if empty::still(&key, at) {
             return Ok(Vec::new());
         }
+        #[cfg(unix)]
+        let v = match crate::cups::jobs(queue) {
+            Ok(v) => v,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(crate::backend::BackendError::NotFound(queue.into())),
+            // CUPS su un altro PC, o una risposta che non capiamo: `lpq`, se c'è.
+            Err(e) => match run("lpq", &["-P", queue]) {
+                Ok(out) => parse_lpq(&out),
+                Err(_) => return Err(e.into()),
+            },
+        };
+        #[cfg(not(unix))]
         let v = parse_lpq(&run("lpq", &["-P", queue])?);
         #[cfg(unix)]
         empty::note(&key, at, v.is_empty());
@@ -894,6 +906,21 @@ mod tests {
         assert_eq!(unix_secs(1970, 1, 1, 0, 0, 0), 0);
         assert_eq!(unix_secs(2000, 3, 1, 0, 0, 0), 951_868_800);
         assert_eq!(unix_secs(2026, 12, 20, 10, 30, 15), 1_797_762_615);
+    }
+
+    /// Con un CUPS vero: `LANUSB_CUPS_QUEUE=Prova cargo test -- --ignored real_cups --nocapture`.
+    #[cfg(unix)]
+    #[test]
+    #[ignore = "serve un CUPS acceso con una coda"]
+    fn real_cups_queue() {
+        let queue = std::env::var("LANUSB_CUPS_QUEUE").expect("LANUSB_CUPS_QUEUE");
+        let s = CupsSpooler;
+        let v = s.jobs(&queue).unwrap();
+        for j in &v {
+            println!("{} «{}» di {} stato {:#x} {:?} {:?}", j.id, j.document, j.owner, j.status, j.status_text, j.submitted);
+        }
+        assert_eq!(v.len(), s.job_count(&queue).unwrap());
+        assert!(matches!(s.jobs("coda-che-non-esiste"), Err(crate::backend::BackendError::NotFound(_))));
     }
 
     #[test]

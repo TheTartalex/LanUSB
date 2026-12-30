@@ -62,6 +62,7 @@ const M3 = (() => {
     if (String(d.key || '').startsWith('tel-')) return 'phone';
     const special = d.special && (pick(d.special, n) || (NAMES.includes(d.special) ? d.special : ''));
     if (special) return special;
+    if (devTypes()[d.device_type]) return devTypes()[d.device_type].model;
     const m = pick(d.kind, n) || (NAMES.includes(d.kind) ? '' : pick('other', n)); if (m) return m;
     return d.kind === 'storage' ? 'disk' : d.kind === 'input' ? 'keyboard' : NAMES.includes(d.kind) ? d.kind : 'other';
   }

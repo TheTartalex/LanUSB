@@ -173,7 +173,7 @@ produttori si agganciano a quelli. Versioni e licenze:
 `/usr/share/doc/lanusb/VERSIONI.txt`.
 
 Restano del sistema, perché sono servizi o driver del kernel e non programmi
-da portare dietro: CUPS (stampanti in AutoShare), Bluetooth (`bluez`), Wi‑Fi
+da portare dietro: CUPS (stampanti in AutoShare; `cups-bsd` non serve), Bluetooth (`bluez`), Wi‑Fi
 condiviso (`network-manager`) e la webcam virtuale (v4l2loopback, che si
 compila per il kernel in uso). Un Debian con il desktop ha già i primi tre;
 se manca qualcosa lo dice Diagnostica, e «Ripara» lo installa (qui serve

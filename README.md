@@ -300,6 +300,9 @@ cargo test
 
 Build per Windows da Linux: `cargo build --release --target x86_64-pc-windows-gnu`.
 
+Serve Rust 1.89 o successivo. La versione è scritta una volta sola in `Cargo.toml`
+(`rust-version`) e la CI compila anche con quella, con le librerie di `Cargo.lock`.
+
 Pacchetti in locale:
 
 ```sh

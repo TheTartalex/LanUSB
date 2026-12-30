@@ -4,7 +4,9 @@
 const fs = require('fs'), path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '../../crates/lanusb/gui/models.js'), 'utf8');
 const no = () => {}, doc = { addEventListener: no, documentElement: { addEventListener: no } };
-const M3 = new Function('document', `${src}; return M3;`)(doc);
+// I tipi da scegliere a mano: gli stessi nell'interfaccia e nel server, con un modello che esiste.
+const TYPES = new Function('L', `${fs.readFileSync(path.join(__dirname, '../../crates/lanusb/gui/types.js'), 'utf8')}; return devTypes();`)((it) => it);
+const M3 = new Function('document', 'devTypes', `${src}; return M3;`)(doc, () => TYPES);
 const CASES = `
 printer|DNP DS620|dnp
 printer|DS-820|dnp
@@ -190,6 +192,9 @@ for (const [k, nk, want] of CASES) {
 for (const n of M3.names) if (!seen.has(n)) { bad += 1; console.log(`KO ${n}: nessun dispositivo lo mostra`); }
 for (const n of M3.names) if (!M3.center[n]) { bad += 1; console.log(`KO ${n}: manca in CENTER, rilancia packaging/grafica/centro.py`); }
 for (const n of seen) if (!M3.names.includes(n)) { bad += 1; console.log(`KO ${n}: modello che non esiste`); }
+const rust = Object.fromEntries([...fs.readFileSync(path.join(__dirname, '../../crates/lanusb-core/src/types.rs'), 'utf8').matchAll(/^ {4}t\("(\w+)", DeviceKind::(\w+)/gm)].map((m) => [m[1], m[2].replace(/\B[A-Z]/g, '_$&').toLowerCase()]));
+for (const [id, t] of Object.entries(TYPES)) if (rust[id] !== t.kind || !M3.names.includes(t.model)) { bad += 1; console.log(`KO tipo ${id}: server ${rust[id]}, interfaccia ${t.kind}, modello ${t.model}`); }
+if (Object.keys(rust).length !== Object.keys(TYPES).length) { bad += 1; console.log('KO tipi diversi tra server e interfaccia'); }
 // Pagina «Strumenti»: ogni voce ha la sua icona.
 const kit = fs.readFileSync(path.join(__dirname, '../../crates/lanusb/gui/kit.js'), 'utf8'), icons = new Function(`return {${/KIT_IC = \{([\s\S]*?)\n\};/.exec(kit)[1]}}`)(), tools = [...kit.matchAll(/^\s+\['(\w+)', /gm)].map((m) => m[1]);
 if (tools.length < 10) { bad += 1; console.log('KO strumenti non trovati in kit.js'); }

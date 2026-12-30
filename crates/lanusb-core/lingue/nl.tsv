@@ -92,6 +92,7 @@ smart card reader (CCID)	smartcardlezer (CCID)
 USB class of the device	usb-klasse van het apparaat
 no clue: generic type	geen aanwijzing: algemeen type
 chosen by the user	gekozen door de gebruiker
+the print service (CUPS) is not installed or not running	de afdrukdienst (CUPS) is niet geïnstalleerd of draait niet
 invalid key	ongeldige sleutel
 waiting for approval	wacht op goedkeuring
 the key does not match the identifier	de sleutel hoort niet bij de identificatie
@@ -1655,7 +1656,6 @@ Lay out here instead (ID photos, several per sheet, contact sheets)	Liever hier 
 opening the print window…	afdrukvenster openen…
 Lay out here	Hier opmaken
 Opening settings…	Instellingen openen…
-Detected	Herkend
 Low	Laag
 High	Hoog
 Name	Naam
@@ -3893,6 +3893,63 @@ Restart {}? It is like unplugging the cable and plugging it back in: it stops fo
 {}: restarting…	{}: herstarten…
 {}: restarted	{}: herstart
 {}: restarted, but the server does not see it yet	{}: herstart, maar de server ziet het nog niet
+Photo printer	Fotoprinter
+Multifunction printer	Multifunctionele printer
+Large format and plotter	Grootformaat en plotter
+Label printer	Labelprinter
+Receipt printer	Bonprinter
+Card printer	Kaartprinter
+Workshop	Werkplaats
+3D printer	3D-printer
+Laser engraver	Lasergraveerder
+CNC mill	CNC-frees
+Serial port, Arduino	Seriële poort, Arduino
+Document scanner	Documentscanner
+Film scanner	Filmscanner
+Overhead scanner	Bovenscanner
+Barcode reader	Barcodelezer
+Photo and video	Foto en video
+Mirrorless camera	Systeemcamera
+Action camera	Actioncamera
+Capture card	Capturekaart
+Video conference bar	Videoconferentiebalk
+PTZ camera	PTZ-camera
+USB microscope	USB-microscoop
+Medical or dental camera	Medische of dentale camera
+Disks and storage	Schijven en opslag
+USB stick	USB-stick
+Portable SSD	Draagbare SSD
+External disk	Externe schijf
+SD card reader	SD-kaartlezer
+CD, DVD or Blu‑ray drive	Cd-, dvd- of blu‑raystation
+Sound	Geluid
+Microphone	Microfoon
+Speakers	Luidsprekers
+Audio interface	Geluidskaart
+Mixer	Mengpaneel
+MIDI keyboard or instrument	MIDI-keyboard of -instrument
+Mice, keyboards and gaming	Muizen, toetsenborden en games
+Mouse	Muis
+Drawing tablet	Tekentablet
+Macro keypad	Macrotoetsenbord
+Presentation remote	Presentatie-afstandsbediening
+Game controller	Gamecontroller
+Wheel, pedals or joystick	Stuur, pedalen of joystick
+VR headset	VR-bril
+Network and radio	Netwerk en radio
+Wired network adapter	Bekabelde netwerkadapter
+4G or 5G modem	4G- of 5G-modem
+Zigbee, Z‑Wave or SDR radio	Zigbee-, Z‑Wave- of SDR-radio
+Security	Beveiliging
+Fingerprint reader	Vingerafdruklezer
+Security key (FIDO)	Beveiligingssleutel (FIDO)
+Other	Overig
+Phone or tablet	Telefoon of tablet
+Colour calibrator	Kleurkalibrator
+Docking station	Dockingstation
+USB hub	USB-hub
+Detected	Herkend
+Other device	Ander apparaat
 left\=sinistro	links
 left\=a sinistra	links
 right\=destro	rechts

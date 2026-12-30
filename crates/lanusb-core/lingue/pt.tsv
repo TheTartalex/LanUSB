@@ -93,6 +93,7 @@ smart card reader (CCID)	leitor de smart card (CCID)
 USB class of the device	classe USB do dispositivo
 no clue: generic type	sem pistas: tipo genérico
 chosen by the user	escolhido pelo utilizador
+the print service (CUPS) is not installed or not running	o serviço de impressão (CUPS) não está instalado ou não está a correr
 invalid key	chave inválida
 waiting for approval	à espera de aprovação
 the key does not match the identifier	a chave não corresponde ao identificador
@@ -174,7 +175,7 @@ Drawing tablet	Mesa digitalizadora
 Macro keypad	Teclado de macros
 Barcode reader	Leitor de códigos de barras
 Radio (Zigbee, Z-Wave, SDR)	Rádio (Zigbee, Z-Wave, SDR)
-Other	Outro
+Other	Outros
 Standard	Normal
 Always ready (gaming, MIDI, tablets)	Sempre pronto (jogos, MIDI, mesas gráficas)
 Long jobs (3D printing, laser, CNC)	Trabalhos longos (impressão 3D, laser, CNC)
@@ -1675,7 +1676,6 @@ Lay out here instead (ID photos, several per sheet, contact sheets)	Paginar aqui
 opening the print window…	a abrir a janela de impressão…
 Lay out here	Paginar aqui
 Opening settings…	A abrir as definições…
-Detected	Detetado
 Low	Baixa
 High	Alta
 Name	Nome
@@ -3929,6 +3929,64 @@ Restart {}? It is like unplugging the cable and plugging it back in: it stops fo
 {}: restarting…	{}: a reiniciar…
 {}: restarted	{}: reiniciado
 {}: restarted, but the server does not see it yet	{}: reiniciado, mas o servidor ainda não o vê
+Photo printer	Impressora fotográfica
+Multifunction printer	Impressora multifunções
+Large format and plotter	Grande formato e plotter
+Label printer	Impressora de etiquetas
+Receipt printer	Impressora de talões
+Card printer	Impressora de cartões
+Workshop	Oficina
+3D printer	Impressora 3D
+Laser engraver	Gravadora a laser
+CNC mill	Fresadora CNC
+Serial port, Arduino	Porta série, Arduino
+Document scanner	Scanner de documentos
+Film scanner	Scanner de película
+Overhead scanner	Scanner de topo
+Barcode reader	Leitor de códigos de barras
+Photo and video	Foto e vídeo
+Mirrorless camera	Câmara mirrorless
+Action camera	Câmara de ação
+Capture card	Placa de captura
+Video conference bar	Barra de videoconferência
+PTZ camera	Câmara PTZ
+USB microscope	Microscópio USB
+Medical or dental camera	Câmara médica ou dentária
+Disks and storage	Discos e memórias
+USB stick	Pen USB
+Portable SSD	SSD portátil
+External disk	Disco externo
+SD card reader	Leitor de cartões SD
+CD, DVD or Blu‑ray drive	Leitor de CD, DVD ou Blu‑ray
+Sound	Som
+Microphone	Microfone
+Headset	Auscultadores
+Speakers	Altifalantes
+Speakerphone	Mãos-livres
+Audio interface	Placa de som
+Mixer	Mesa de mistura
+MIDI keyboard or instrument	Teclado ou instrumento MIDI
+Mice, keyboards and gaming	Ratos, teclados e jogos
+Mouse	Rato
+Drawing tablet	Mesa digitalizadora
+Macro keypad	Teclado de macros
+Presentation remote	Comando de apresentações
+Game controller	Comando de jogo
+Wheel, pedals or joystick	Volante, pedais ou joystick
+VR headset	Óculos de RV
+Network and radio	Rede e rádio
+Wired network adapter	Placa de rede com fios
+4G or 5G modem	Modem 4G ou 5G
+Zigbee, Z‑Wave or SDR radio	Rádio Zigbee, Z‑Wave ou SDR
+Security	Segurança
+Fingerprint reader	Leitor de impressões digitais
+Security key (FIDO)	Chave de segurança (FIDO)
+Other	Outros
+Phone or tablet	Telemóvel ou tablet
+Colour calibrator	Calibrador de cor
+USB hub	Hub USB
+Detected	Detetado
+Other device	Outro dispositivo
 left\=sinistro	esquerdo
 left\=a sinistra	à esquerda
 right\=destro	direito

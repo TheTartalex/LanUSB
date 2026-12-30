@@ -21,6 +21,9 @@ pub struct DeviceSettings {
     pub mode: Mode,
     /// Tipo scelto dall'utente, se diverso da quello riconosciuto.
     pub kind_override: Option<DeviceKind>,
+    /// Tipo preciso, tra quelli di [`crate::types`] (dalla 0.4.28).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub device_type: Option<String>,
     pub policy: HandoffPolicy,
     /// AutoShare per stampanti: nome della coda di stampa sul server.
     pub printer_queue: Option<String>,
@@ -151,6 +154,7 @@ impl DeviceSettings {
             display_name: None,
             mode: Mode::AutoShare,
             kind_override: None,
+            device_type: None,
             policy: HandoffPolicy::for_kind(kind),
             printer_queue: None,
             busy_processes: Vec::new(),

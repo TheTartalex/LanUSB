@@ -26,7 +26,7 @@ verifica con un legale, soprattutto per le voci GPL.
 | [usb.ids](http://www.linux-usb.org/usb.ids) | nomi di riserva dei dispositivi (produttori e modelli) | GPL-2.0-or-later o BSD-3-Clause, a scelta: usiamo la BSD-3-Clause | dentro il programma (`crates/lanusb-core/data/usb-ids.txt`, solo produttori e modelli) | Sì: avviso e licenza in LICENZE-TERZE-PARTI.txt |
 | SANE (`scanimage`) | scanner su Debian/macOS | GPL con eccezione | programma separato | No |
 | [gphoto2](http://gphoto.org) | fotocamere AutoShare (Nikon, Canon, Sony, Fujifilm e altre PTP): foto, scatto, mirino, impostazioni | gphoto2 GPL-2.0+, libgphoto2 LGPL-2.1+ | programma separato avviato da riga di comando: incluso nel `.deb`, su macOS `brew install gphoto2`; non collegato al nostro | No (sorgenti: vedi sotto) |
-| CUPS via IPP (Get-Printer-Attributes) | materiali e avvisi delle stampanti AutoShare | protocollo aperto (RFC 8010/8011) | richieste IPP scritte da noi verso il CUPS del server | No |
+| CUPS via IPP (Get-Printer-Attributes, Get-Jobs) | materiali e avvisi delle stampanti AutoShare, lavori in coda | protocollo aperto (RFC 8010/8011) | richieste IPP scritte da noi verso il CUPS del server | No |
 | Epson Scan 2 per Linux (`epsonscan2`) | backend scanner Epson su Debian | licenza Epson (gratuito) | installato dall'utente dal sito Epson | No |
 | CUPS | stampa su Debian/macOS | Apache-2.0 | sistema | No |
 | eSCL / IPP Everywhere | scanner e stampa senza driver | protocolli aperti | implementati da noi | No. Nei testi niente marchi Apple ("AirPrint", "AirScan"): si scrive "stampa/scansione di rete standard" |

@@ -93,6 +93,7 @@ smart card reader (CCID)	lecteur de cartes à puce (CCID)
 USB class of the device	classe USB de l’appareil
 no clue: generic type	aucun indice : type générique
 chosen by the user	choisi par l’utilisateur
+the print service (CUPS) is not installed or not running	le service d’impression (CUPS) n’est pas installé ou n’est pas démarré
 invalid key	clé non valide
 waiting for approval	en attente d’approbation
 the key does not match the identifier	la clé ne correspond pas à l’identifiant
@@ -717,7 +718,6 @@ port 53 on this PC is in use ({})	le port 53 de ce PC est occupé ({})
 first create a sign with “Receive photos”: it is the page customers will see	créez d’abord une affiche avec « Recevoir des photos » : c’est la page que verront les clients
 choose a name for this phone	choisissez un nom pour ce téléphone
 too many pending requests: try again later	trop de demandes en attente : réessayez plus tard
-Microphone	Micro
 phone or tablet (web page)	téléphone ou tablette (page web)
 the phone and tablet page is off in the server settings	la page pour téléphones et tablettes est désactivée dans les paramètres du serveur
 photo not found	photo introuvable
@@ -1654,7 +1654,6 @@ Lay out here instead (ID photos, several per sheet, contact sheets)	Mettre en pa
 opening the print window…	ouverture de la fenêtre d’impression…
 Lay out here	Mettre en page ici
 Opening settings…	Ouverture des paramètres…
-Detected	Détecté
 Low	Basse
 High	Haute
 Name	Nom
@@ -3874,6 +3873,65 @@ Restart {}? It is like unplugging the cable and plugging it back in: it stops fo
 {}: restarting…	{} : redémarrage…
 {}: restarted	{} : redémarré
 {}: restarted, but the server does not see it yet	{} : redémarré, mais le serveur ne le voit pas encore
+Photo printer	Imprimante photo
+Multifunction printer	Imprimante multifonction
+Large format and plotter	Grand format et traceur
+Label printer	Imprimante d’étiquettes
+Receipt printer	Imprimante de tickets
+Card printer	Imprimante de cartes
+Workshop	Atelier
+3D printer	Imprimante 3D
+Laser engraver	Graveur laser
+CNC mill	Fraiseuse CNC
+Serial port, Arduino	Port série, Arduino
+Document scanner	Scanner de documents
+Film scanner	Scanner de films
+Overhead scanner	Scanner vertical
+Barcode reader	Lecteur de codes-barres
+Photo and video	Photo et vidéo
+Mirrorless camera	Appareil photo hybride
+Action camera	Caméra d’action
+Capture card	Carte d’acquisition
+Video conference bar	Barre de visioconférence
+PTZ camera	Caméra PTZ
+USB microscope	Microscope USB
+Medical or dental camera	Caméra médicale ou dentaire
+Disks and storage	Disques et stockage
+USB stick	Clé USB
+Portable SSD	SSD portable
+External disk	Disque externe
+SD card reader	Lecteur de cartes SD
+CD, DVD or Blu‑ray drive	Lecteur CD, DVD ou Blu‑ray
+Sound	Son
+Headset	Casque
+Speakers	Haut-parleurs
+Speakerphone	Mains libres
+Audio interface	Carte son
+Mixer	Table de mixage
+MIDI keyboard or instrument	Clavier ou instrument MIDI
+Mice, keyboards and gaming	Souris, claviers et jeux
+Mouse	Souris
+Drawing tablet	Tablette graphique
+Macro keypad	Pavé de macros
+Presentation remote	Télécommande de présentation
+Game controller	Manette de jeu
+Wheel, pedals or joystick	Volant, pédales ou joystick
+VR headset	Casque VR
+Network and radio	Réseau et radio
+Wired network adapter	Carte réseau filaire
+4G or 5G modem	Modem 4G ou 5G
+Zigbee, Z‑Wave or SDR radio	Radio Zigbee, Z‑Wave ou SDR
+Security	Sécurité
+Fingerprint reader	Lecteur d’empreintes
+Security key (FIDO)	Clé de sécurité (FIDO)
+Other	Autre
+Phone or tablet	Téléphone ou tablette
+Colour calibrator	Sonde de calibrage
+UPS	Onduleur
+Docking station	Station d’accueil
+USB hub	Hub USB
+Detected	Détecté
+Other device	Autre périphérique
 left\=sinistro	gauche
 left\=a sinistra	à gauche
 right\=destro	droit
@@ -4074,7 +4132,6 @@ Back	Arrière
 Front	Avant
 Stop camera	Arrêter l’appareil photo
 Send camera	Envoyer l’appareil photo
-Microphone	Micro
 Stop microphone	Arrêter le micro
 Send microphone	Envoyer le micro
 This phone	Ce téléphone

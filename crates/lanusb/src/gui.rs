@@ -49,6 +49,7 @@ const REPRINT_JS: &str = include_str!("../gui/reprint.js");
 const SUPPLY_JS: &str = include_str!("../gui/supply.js");
 const MINI_JS: &str = include_str!("../gui/mini.js");
 const DROP_JS: &str = include_str!("../gui/drop.js");
+const TYPES_JS: &str = include_str!("../gui/types.js");
 /// pdf.js (Mozilla, Apache-2.0): le pagine dei PDF da stampare.
 const PDF_JS: &str = include_str!("../gui/pdf/pdf.min.mjs");
 const PDF_WORKER_JS: &str = include_str!("../gui/pdf/pdf.worker.min.mjs");
@@ -504,6 +505,7 @@ pub fn router(gui: Arc<Gui>) -> Router {
         .route("/reprint.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], REPRINT_JS) }))
         .route("/supply.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], SUPPLY_JS) }))
         .route("/mini.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], MINI_JS) }))
+        .route("/types.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], TYPES_JS) }))
         .route("/drop.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], DROP_JS) }))
         .route("/pdf/pdf.min.mjs", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "max-age=3600")], PDF_JS) }))
         // Il lettore dei PDF gira da parte: solo lì il codice compilato (immagini JPEG 2000).
