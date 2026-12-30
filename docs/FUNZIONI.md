@@ -48,6 +48,8 @@ Rapida all'Avanzata con un clic, le foto restano dove sono.
 
 ![Stampa foto, Avanzata](img/pc-stampa-avanzata.png)
 
+![Il taglio di «Adatta»](img/pc-stampa-taglio.png)
+
 **Avanzata**: la foto grande, da spostare e ingrandire, e tutte le impostazioni, per
 tutte le foto o solo per quella che si vede. Stanno in sei schede con il loro nome
 (Carta, Foto, Colore, Bordi e testo, Stampante, Altro); un pallino segna quelle cambiate:

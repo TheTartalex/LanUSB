@@ -1000,14 +1000,15 @@ function suggest(at, all) {
   for (const o of list) { const x = document.createElement('div'); x.setAttribute('role', 'option'); x.dataset.v = o.value; x.textContent = o.textContent.trim() || o.value; b.append(x); }
   b.onpointerdown = (e) => { const o = e.target.closest('[data-v]'); e.preventDefault(); if (o) pickSugg(o); };
   (at.closest('dialog') || document.body).append(b); if (b.showPopover) { b.popover = 'manual'; b.showPopover(); }
-  const low = innerHeight - r.bottom, h = Math.min(b.scrollHeight + 2, 320), up = low < h + 12 && r.top > low; b.style.cssText = `left:${r.left}px;min-width:${r.width}px;max-height:${Math.min(320, (up ? r.top : low) - 12)}px;${up ? `bottom:${innerHeight - r.top + 4}px` : `top:${r.bottom + 4}px`}`; SUGG.box = b;
+  const low = innerHeight - r.bottom, h = Math.min(b.scrollHeight + 2, 320), up = low < h + 12 && r.top > low; b.style.cssText = `left:${r.left}px;min-width:${r.width}px;max-height:${Math.min(320, (up ? r.top : low) - 12)}px;${up ? `bottom:${innerHeight - r.top + 4}px` : `top:${r.bottom + 4}px`}`; SUGG.box = b; SUGG.y = r.top;
 }
 function pickSugg(o) { const at = SUGG.at; at.value = o.dataset.v; suggest(null); at.dispatchEvent(new Event('input', { bubbles: true })); at.dispatchEvent(new Event('change', { bubbles: true })); suggest(null); }
 document.addEventListener('focusin', (e) => { const i = e.target; if (i.matches && i.matches('input[list]')) { i.dataset.list = i.getAttribute('list'); i.removeAttribute('list'); i.setAttribute('role', 'combobox'); i.autocomplete = 'off'; } if (i.dataset && i.dataset.list) suggest(i, true); });
 document.addEventListener('focusout', () => { if (SUGG.at) suggest(null); });
 document.addEventListener('click', (e) => { const i = e.target; if (!SUGG.box && i.dataset && i.dataset.list && i === document.activeElement) suggest(i, true); });
 document.addEventListener('input', (e) => { if (e.isTrusted && e.target.dataset && e.target.dataset.list) suggest(e.target); });
-addEventListener('scroll', (e) => { if (SUGG.box && !SUGG.box.contains(e.target)) suggest(null); }, true);
+// Scorrendo il campo si sposta e l'elenco resterebbe a mezz'aria.
+addEventListener('scroll', () => { if (SUGG.box && Math.abs(SUGG.at.getBoundingClientRect().top - SUGG.y) > 2) suggest(null); }, true);
 document.addEventListener('keydown', (e) => {
   if (!SUGG.box) { if (e.key === 'ArrowDown' && e.target.dataset && e.target.dataset.list) { e.preventDefault(); suggest(e.target, true); } return; }
   const l = [...SUGG.box.children], i = l.findIndex((x) => x.classList.contains('on')), stop = () => { e.preventDefault(); e.stopPropagation(); };
