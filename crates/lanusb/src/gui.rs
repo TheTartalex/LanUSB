@@ -473,6 +473,8 @@ pub fn router(gui: Arc<Gui>) -> Router {
         .route("/api/float", post(open_float))
         .route("/api/mini", post(open_mini))
         .route("/api/mini/main", post(mini_main))
+        .route("/api/mini/bare", post(mini_bare))
+        .route("/api/mini/drag", post(mini_drag))
         .route("/api/received", get(received).post(received_act))
         .route("/api/clip", get(clip_get).put(clip_put))
         .route("/api/qr", post(qr_many))
@@ -2370,6 +2372,19 @@ async fn open_mini(State(g): State<Arc<Gui>>, Json(r): Json<MiniReq>) -> Json<se
         });
     }
     Json(serde_json::json!({ "own": true }))
+}
+
+/// La finestrella senza la barra del browser: `bare` vero se è andata, e allora
+/// la pagina mostra la sua.
+async fn mini_bare(Json(p): Json<crate::winicon::Page>) -> Json<serde_json::Value> {
+    let bare = tokio::task::spawn_blocking(move || crate::winicon::bare_mini(p)).await.unwrap_or(false);
+    Json(serde_json::json!({ "bare": bare }))
+}
+
+/// La si trascina dalla sua barra: il sistema la sposta finché si tiene premuto.
+async fn mini_drag() -> StatusCode {
+    tokio::task::spawn_blocking(crate::winicon::drag_mini);
+    StatusCode::NO_CONTENT
 }
 
 /// Foto lasciate sulla finestrella con la finestra grande chiusa: la si apre.

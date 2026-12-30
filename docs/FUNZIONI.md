@@ -624,6 +624,8 @@ stampa 3D. Per i programmi (Arduino IDE, PrusaSlicer, LightBurn) serve invece
   stampante (dalla 0.4.29). Su Mac la apre il browser, e si chiude con quella grande.
   Si adatta da sola alla stampante: più alta o più larga secondo carta, nastro, inchiostri e
   nome, sempre tutta nello schermo.
+  In alto ha solo l'icona, «LanUSB» e la × (dalla 0.4.30): la barra del browser, col suo
+  menu del tasto destro, non c'è più. Si sposta trascinandola da lì (su Windows e su X11).
   Trascinandoci sopra foto, una cartella o un PDF
   (dalla 0.4.26) si apre la pagina di stampa di quella stampante con i file già dentro; il
   pulsante «Stampa» della finestrella fa lo stesso scegliendo i file.

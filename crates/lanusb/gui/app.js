@@ -1005,6 +1005,7 @@ function suggest(at, all) {
 function pickSugg(o) { const at = SUGG.at; at.value = o.dataset.v; suggest(null); at.dispatchEvent(new Event('input', { bubbles: true })); at.dispatchEvent(new Event('change', { bubbles: true })); suggest(null); }
 document.addEventListener('focusin', (e) => { const i = e.target; if (i.matches && i.matches('input[list]')) { i.dataset.list = i.getAttribute('list'); i.removeAttribute('list'); i.setAttribute('role', 'combobox'); i.autocomplete = 'off'; } if (i.dataset && i.dataset.list) suggest(i, true); });
 document.addEventListener('focusout', () => { if (SUGG.at) suggest(null); });
+document.addEventListener('click', (e) => { const i = e.target; if (!SUGG.box && i.dataset && i.dataset.list && i === document.activeElement) suggest(i, true); });
 document.addEventListener('input', (e) => { if (e.isTrusted && e.target.dataset && e.target.dataset.list) suggest(e.target); });
 addEventListener('scroll', (e) => { if (SUGG.box && !SUGG.box.contains(e.target)) suggest(null); }, true);
 document.addEventListener('keydown', (e) => {

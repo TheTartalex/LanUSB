@@ -8,7 +8,9 @@
 
 // `home`: dove la si è messa ([x, y], vuoto = in basso a destra); `put`: dove l'ha
 // spostata il programma per farla stare nello schermo.
-const MINI = { img: {}, win: null, root: null, own: false, key: '', auto: false, last: '', menu: false, home: null, put: null, tries: 0 };
+const MINI = { img: {}, win: null, root: null, own: false, key: '', auto: false, last: '', menu: false, home: null, put: null, tries: 0, bare: false };
+// Il titolo è solo «LanUSB»: il segno in fondo non si vede, e la distingue da quella grande.
+const MINI_TITLE = 'LanUSB\u2060';
 const MINI_BC = new BroadcastChannel('lanusb-mini');
 const miniAuto = () => localStorage.getItem('lanusb-mini') !== 'no';
 const miniPrinters = () => S.devices.filter((d) => d.kind === 'printer' && d.mode !== 'disabled');
@@ -19,9 +21,9 @@ const MINI_W = 356, MINI_MAX = 480, MINI_H = 330;
 function miniPlace(w = MINI_W, h = MINI_H) {
   const s = screen, l = s.availLeft || 0, t = s.availTop || 0, right = l + s.availWidth, low = t + s.availHeight;
   if (!MINI.home) try { MINI.home = JSON.parse(localStorage.getItem('lanusb-mini-pos')); } catch (_) { /* la prima volta */ }
-  const at = MINI.home;
-  if (!at || !(at[0] >= l - 8 && at[1] >= t - 8 && at[0] + 80 <= right && at[1] + 60 <= low)) return [right - w - 16, low - h - 16].map(Math.round);
-  return [Math.max(l - 8, Math.min(at[0], right - w + 8)), Math.max(t, Math.min(at[1], low - h))].map(Math.round);
+  const at = MINI.home, up = MINI.bare ? outerHeight - innerHeight : 8; // la barra tolta può stare fuori
+  if (!at || !(at[0] >= l - 8 && at[1] >= t - up && at[0] + 80 <= right && at[1] + 60 <= low)) return [right - w - 16, low - h - 16].map(Math.round);
+  return [Math.max(l - 8, Math.min(at[0], right - w + 8)), Math.max(at[1] < t ? t - up : t, Math.min(at[1], low - h))].map(Math.round);
 }
 /** `auto`: aperta da sola, si chiude quando la stampante torna libera. */
 async function miniWindow(key, auto = false) {
@@ -50,7 +52,7 @@ async function miniWindow(key, auto = false) {
 /** La pagina «mini»: la finestrella nella sua finestra. */
 async function pageMini(main, key) {
   main.classList.add('mini'); MINI.own = true; MINI.win = window; MINI.key = key; MINI.auto = parseHash().q.has('auto');
-  document.title = `LanUSB · ${L('Stampante', 'Printer')}`;
+  document.title = MINI_TITLE;
   // Il browser può aprirla con la misura di un'altra finestra: qui si rimette
   // la sua, finché il sistema non l'ha accettata.
   let n = 0;
@@ -61,6 +63,16 @@ async function pageMini(main, key) {
   setTimeout(() => { keep(); setInterval(keep, 1500); }, 3000);
   if (!(await ensureConnected())) return needServer(main);
   miniStart(window, main);
+  // Via la barra del browser: ne resta una nostra, con l'icona e la chiusura.
+  addEventListener('resize', () => { if (MINI.bare) miniBare(); });
+  main.addEventListener('pointerdown', (e) => { if (e.button || !e.target.closest('.mini-t') || e.target.closest('button')) return; e.preventDefault(); call('/api/mini/drag', { method: 'POST' }).catch(() => {}); });
+  for (let i = 0; i < 12 && !(await miniBare()); i++) await new Promise((r) => setTimeout(r, 350));
+}
+/** Il sistema mostra solo la pagina. Da rifare a ogni misura nuova. */
+async function miniBare() {
+  const r = await call('/api/mini/bare', { method: 'POST', json: { outer: [outerWidth, outerHeight], inner: [innerWidth, innerHeight], scale: devicePixelRatio } }).catch(() => null), on = !!(r && r.bare);
+  if (on && !MINI.bare) { MINI.bare = true; MINI.root.classList.add('bare'); miniDraw(true); }
+  return on;
 }
 function miniStart(w, root) {
   const doc = w.document; MINI.root = root; MINI.last = '';
@@ -78,7 +90,7 @@ function miniStart(w, root) {
   });
   w.addEventListener('blur', () => { if (MINI.menu) menu(false); });
   // Finito di cambiare misura si ricontrolla: durante, i bordi letti non sono veri.
-  let calm = 0; w.addEventListener('resize', () => { w.clearTimeout(calm); calm = w.setTimeout(() => miniFit(w, root), 250); });
+  let calm = 0; w.addEventListener('resize', () => { w.clearTimeout(calm); calm = w.setTimeout(() => { miniFit(w, root); if (MINI.bare) miniBare(); }, 250); });
   // Quello che si lascia qui sopra va in «Stampa foto», nella finestra grande.
   const over = (e) => { const d = S.devices.find((x) => x.key === MINI.key); e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = miniPrints(d) ? 'copy' : 'none'; root.dataset.drop = miniPrints(d) ? L('Lascia qui per stampare', 'Drop here to print') : L('Da qui non si può stampare', 'You cannot print from here'); root.classList.add('over'); };
   doc.addEventListener('dragenter', over); doc.addEventListener('dragover', over);
@@ -87,6 +99,7 @@ function miniStart(w, root) {
   root.onclick = (e) => {
     const to = e.target.closest('[data-m=to]');
     if (to) { MINI.key = to.dataset.k; MINI.auto = false; MINI.last = ''; menu(false); return void miniTick(); }
+    if (e.target.closest('[data-m=x]')) return void w.close();
     if (e.target.closest('[data-m=menu]')) return menu(!MINI.menu);
     if (MINI.menu) return menu(false);
     if (!e.target.closest('[data-m=add]')) return;
@@ -138,6 +151,8 @@ async function miniTick() {
   // Presa in USB fisico e poi rilasciata: la finestrella non serve più.
   if (MINI.auto && d) { if (holderOf(d)) MINI.held = true; else if (MINI.held) { MINI.held = false; w.close(); return; } }
   miniDraw();
+  // Se il browser l'ha rimessa (tema cambiato, altro schermo), la si toglie di nuovo.
+  if (MINI.bare) miniBare();
 }
 async function miniImage(u) {
   if (u in MINI.img) return; MINI.img[u] = '';
@@ -152,7 +167,6 @@ function miniState(d) {
 }
 function miniDraw(now = false) {
   const w = MINI.win, root = MINI.root, d = S.devices.find((x) => x.key === MINI.key); if (!w || w.closed || !root) return;
-  if (MINI.own && d) document.title = `LanUSB · ${d.name}`;
   let html = `<p class="meta">${L('Stampante non collegata', 'Printer not connected')}</p>`;
   if (d) {
     const who = holderOf(d), box = supplyBlock(d).replace(/^<button class="sup" type="button"[^>]*>/, '<div class="sup">').replace(/<\/button>$/, '</div>');
@@ -163,6 +177,7 @@ function miniDraw(now = false) {
     html = `<header><span class="mini-ic">${deviceIcon(d)}</span><div>${name}${miniState(d)}</div></header>${list}
       ${pills ? `<div class="mini-p">${pills}</div>` : ''}${box || (pills ? '' : `<p class="meta">${who ? L('Carta e inchiostri arrivano dal PC che la sta usando: un attimo…', 'Paper and inks come from the PC using it: one moment…') : L('Questa stampante non dice carta e inchiostri.', 'This printer does not report paper and inks.')}</p>`)}${miniPrints(d) ? `<button type="button" class="mini-d" data-m="add"><b>${L('Stampa', 'Print')}</b><span>${L('trascina qui foto, cartelle o PDF', 'drop photos, folders or PDFs here')}</span></button>` : ''}`;
   }
+  if (MINI.bare) html = `<div class="mini-t"><img src="/icon.svg" alt=""><b>LanUSB</b><button type="button" data-m="x" aria-label="${L('Chiudi', 'Close')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>${html}`;
   // Anche le immagini passano da qui: la finestrella non può chiederle da sola.
   if (!MINI.own) html = html.replace(/(<img[^>]*? src=")(\/[^"]+)"/g, (m, a, u) => (MINI.img[u] ? `${a}${MINI.img[u]}"` : (miniImage(u), `${a}data:,"`)));
   // Mentre si sceglie dal menu l'elenco sta fermo.
@@ -187,13 +202,13 @@ function miniFit(w, root) {
   const over = () => Math.max(0, ...[root, ...root.querySelectorAll('header b, header small, .mini-p, .sup, .sup *, .mini-l b, .mini-l small')].map((x) => (x instanceof w.SVGElement ? 0 : x.scrollWidth - x.clientWidth)).filter((x) => x > 1));
   at(base); const more = over(), wide = Math.min(MINI_MAX - fw, base + (more ? more + 4 : 0)); at(wide);
   // Col menu aperto si allunga quanto basta a mostrare tutte le stampanti.
-  const l = root.querySelector('.mini-l'), end = Math.max(l ? 60 + l.scrollHeight + 2 : 0, root.lastElementChild.getBoundingClientRect().bottom - root.getBoundingClientRect().top + root.scrollTop) + 12;
+  const l = root.querySelector('.mini-l'), end = Math.max(l ? l.offsetTop + l.scrollHeight + 2 : 0, root.lastElementChild.getBoundingClientRect().bottom - root.getBoundingClientRect().top + root.scrollTop) + 12;
   root.style.cssText = was;
   const W = wide + fw, H = Math.min(Math.round(w.screen.availHeight * .9), Math.ceil(end) + fh);
   try {
     // Un sistema che non accetta la misura non va inseguito all'infinito.
     if (Math.abs(w.outerWidth - W) > 8 || Math.abs(w.outerHeight - H) > 12) { if (MINI.tries++ > 8) return; w.resizeTo(W, H); }
     if (!MINI.own) return;
-    const [x, y] = miniPlace(W, H); if (!MINI.put || MINI.put[0] !== x || MINI.put[1] !== y) miniMove(x, y);
+    const [x, y] = miniPlace(W, H); if (w.screenX === x && w.screenY === y) MINI.put = [x, y]; else if (!MINI.put || MINI.put[0] !== x || MINI.put[1] !== y) miniMove(x, y);
   } catch (_) { /* resta così */ }
 }
