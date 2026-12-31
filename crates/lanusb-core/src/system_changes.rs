@@ -1232,6 +1232,13 @@ pub fn virtual_display_files(dir: &Path) -> Option<(PathBuf, PathBuf)> {
 
 // ------------------------------------------------------------ Debian
 
+/// Apre o chiude alla rete il demone USB/IP; riavvia solo se cambia.
+const USBIPD_DOOR: &str = r#"f=/etc/systemd/system/lanusb-usbipd.service.d/rete.conf
+if [ "$1" = open ] && [ ! -f "$f" ]; then mkdir -p "${f%/*}" && printf '[Service]\nIPAddressAllow=any\n' > "$f"
+elif [ "$1" = shut ] && [ -f "$f" ]; then rm -f "$f"
+else exit 0; fi
+systemctl daemon-reload && systemctl try-restart lanusb-usbipd.service"#;
+
 /// Porte di LanUSB nel firewall di Linux (solo se ufw o firewalld sono
 /// attivi: Debian di base non ne ha).
 pub fn linux_firewall(sys: &dyn Sys, role: &Role, net: &NetPorts, journal: &mut Journal) -> Vec<String> {
@@ -1253,6 +1260,10 @@ pub fn linux_firewall(sys: &dyn Sys, role: &Role, net: &NetPorts, journal: &mut 
         if net.direct_usbip {
             ports.push(format!("{}/tcp", crate::USBIP_PORT));
         }
+    }
+    if role.server() {
+        // Senza firewall la 3240 la chiude systemd (vedi lanusb-usbipd.service).
+        let _ = sys.run("sh", &["-c", USBIPD_DOOR, "sh", if net.direct_usbip { "open" } else { "shut" }]);
     }
     if role.client() {
         // Risposte alla ricerca dei principali.

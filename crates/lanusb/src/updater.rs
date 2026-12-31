@@ -428,6 +428,18 @@ pub(crate) async fn offer_from_github(repo: &str, target: PackageTarget) -> anyh
     Ok(update::offer_instead(&r.error_for_status()?.text().await?, Version::current(), target))
 }
 
+/// Impronta ufficiale del pacchetto, dalla release pubblica: poche righe da
+/// scaricare, non il pacchetto.
+pub(crate) async fn official_sha(repo: &str, version: Version, target: PackageTarget) -> anyhow::Result<String> {
+    let http = reqwest::Client::builder().user_agent("LanUSB-updater").timeout(Duration::from_secs(15)).build()?;
+    let get = |url: &str, accept: &'static str| http.get(url).header("Accept", accept).header("X-GitHub-Api-Version", "2022-11-28");
+    let body = get(&format!("{}/repos/{repo}/releases/tags/v{version}", github_api()), "application/vnd.github+json").send().await?.error_for_status()?.text().await?;
+    let rel = update::all_releases(&format!("[{body}]"), true).into_iter().find(|r| r.version == version).ok_or_else(|| anyhow::anyhow!("release?"))?;
+    let sums = rel.assets.iter().find(|a| a.name == "SHA256SUMS.txt").ok_or_else(|| anyhow::anyhow!("SHA256SUMS.txt?"))?;
+    let sums = update::parse_sha256sums(&get(&sums.api_url, "application/octet-stream").send().await?.error_for_status()?.text().await?);
+    sums.get(&target.asset_name(version)).cloned().ok_or_else(|| anyhow::anyhow!("SHA256SUMS.txt?"))
+}
+
 /// Come [`package_from_github`], con l'indirizzo dell'API (per le prove).
 #[doc(hidden)]
 pub async fn package_from_github_at(api_base: &str, repo: &str, version: Version, target: PackageTarget) -> anyhow::Result<Vec<u8>> {

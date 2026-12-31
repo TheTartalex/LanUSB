@@ -102,6 +102,14 @@ pub(super) async fn update_settings(
 ) -> ApiResult<lanusb_core::update::UpdateStatus> {
     loopback_only(&addr)?;
     let Some(u) = s.updater.clone() else { return no_updater() };
+    // Quello che arriva da lì gira da amministratore: chi raggiunge questa
+    // porta (anche un virus di un utente qualunque) non può scegliere da dove.
+    if u.status().settings.is_some_and(|c| c.repo != new.repo) {
+        return err(StatusCode::FORBIDDEN, lanusb_core::tr!(
+            "da dove arrivano gli aggiornamenti si cambia solo da amministratore, nel file update.json della cartella dei dati",
+            "where updates come from can only be changed by an administrator, in the file update.json in the data folder"
+        ));
+    }
     match u.set_settings(new) {
         Ok(()) => Ok(Json(u.status())),
         Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, format!("{e:#}")),

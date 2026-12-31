@@ -101,6 +101,7 @@ the key does not match the identifier	de sleutel hoort niet bij de identificatie
 invalid signature	ongeldige handtekening
 client name missing or too long	clientnaam ontbreekt of is te lang
 too many clients waiting: approve or refuse the ones in the list	te veel wachtende clients: keur die in de lijst goed of weiger ze
+too many pairing requests from this PC: try again in a minute	te veel koppelverzoeken van deze pc: probeer het over een minuut opnieuw
 webcam stream forwarded without re-encoding: {} Mbit/s × {} clients	webcamstream doorgestuurd zonder hercodering: {} Mbit/s × {} clients
 the server re-encodes to {} ({}) and sends to all clients	de server hercodeert naar {} ({}) en verzendt naar alle clients
 the server sends a single stream to {}, which re-encodes it to {} ({}) and redistributes it: load moved to the client	de server stuurt één stream naar {}, die hem hercodeert naar {} ({}) en verdeelt: belasting verplaatst naar de client
@@ -249,6 +250,7 @@ Windows 11 menu	Windows 11-menu
 · start-up without desktop: already so	· opstarten zonder bureaublad: al zo
   from the next start-up no desktop: sign in from the console (Ctrl+Alt+F2) or SSH; for the desktop once: sudo systemctl start gdm	  vanaf de volgende start geen bureaublad: meld je aan via de console (Ctrl+Alt+F2) of SSH; eenmalig het bureaublad: sudo systemctl start gdm
 invalid duration	ongeldige duur
+server not paired	server niet gekoppeld
 the network name is 1 to 32 characters	de netwerknaam heeft 1 tot 32 tekens
 on Windows the network needs a password: the QR code fills it in	op Windows heeft het netwerk een wachtwoord nodig: de QR-code vult het in
 the password is 8 to 63 characters, without accents	het wachtwoord heeft 8 tot 63 tekens, zonder accenten
@@ -331,10 +333,11 @@ Not available on Mac yet.	Nog niet beschikbaar op Mac.
 On Linux an X11 graphical session is needed.	Op Linux is een grafische X11-sessie nodig.
 no server here	geen server hier
 the server does not have this function	de server heeft deze functie niet
-server not paired	server niet gekoppeld
 the program is not open, or that PC no longer shows it	het programma is niet open, of die pc toont het niet meer
 {} is minimized on {}: you will see it when it is back on the screen	{} is geminimaliseerd op {}: je ziet het als het weer op het scherm staat
+another PC answers at {}, not your server	op {} antwoordt een andere pc, niet uw server
 {} does not answer: {}	{} antwoordt niet: {}
+{} answers without encryption, but your server used it: it may be another PC. If you put a version before 0.5 back on the server, remove the server from the list and pair it again	{} antwoordt zonder versleuteling, maar uw server gebruikte die wel: het kan een andere pc zijn. Als u op de server een versie vóór 0.5 hebt teruggezet, verwijder hem dan uit de lijst en koppel hem opnieuw
 {} is not a LanUSB server: {}	{} is geen LanUSB-server: {}
 unreadable server key	serversleutel onleesbaar
 {} answered with an invalid signature	{} antwoordde met een ongeldige handtekening
@@ -439,6 +442,9 @@ install LanUSB to get the service, icons and automatic start	installeer LanUSB v
 Identity	Identiteit
 not created yet	nog niet gemaakt
 the service creates it at first start (or the first pairing)	de service maakt die bij de eerste start (of de eerste koppeling)
+Genuine program	Origineel programma
+download LanUSB again from the official GitHub page, and check the PC with the antivirus	download LanUSB opnieuw van de officiële GitHub-pagina en controleer de pc met de virusscanner
+not checked: GitHub cannot be reached	niet gecontroleerd: GitHub is niet bereikbaar
 LanUSB window	LanUSB-venster
 neither Edge nor Chrome/Chromium: it opens in the default browser	geen Edge of Chrome/Chromium: opent in de standaardbrowser
 install Microsoft Edge or Google Chrome	installeer Microsoft Edge of Google Chrome
@@ -452,6 +458,14 @@ switch it on in Settings → Automatic start	zet het aan bij Instellingen → Au
 port	poort
 does not answer on port {}	antwoordt niet op poort {}
 Task Scheduler → LanUSB → Servizio → Run (or restart the PC)	Taakplanner → LanUSB → Servizio → Uitvoeren (of herstart de pc)
+Open ports	Open poorten
+{}: they answer from any network	{}: antwoorden vanaf elk netwerk
+Server → “Reachable from”: choose the local network	Server → ‘Bereikbaar vanuit’: kies het lokale netwerk
+{}: {} is not encrypted and does not ask who connects	{}: {} is niet versleuteld en vraagt niet wie verbinding maakt
+Server → turn off “Plain USB/IP too”: LanUSB clients use the tunnel	Server → zet ‘Ook onversleutelde USB/IP’ uit: LanUSB-clients gebruiken de tunnel
+{}: this PC is directly on the internet ({})	{}: deze pc staat rechtstreeks op internet ({})
+LanUSB only answers the local network, but it is better to put the PC behind a router	LanUSB antwoordt alleen het lokale netwerk, maar zet de pc liever achter een router
+{}: they answer only the local network and the VPN	{}: antwoorden alleen het lokale netwerk en de VPN
 sharing devices as physical USB	apparaten delen als fysieke USB
 kernel module loaded	kernelmodule geladen
 kernel module not loaded	kernelmodule niet geladen
@@ -545,15 +559,18 @@ Bluetooth send failed	Verzenden via Bluetooth mislukt
 Print completed on {}	Afdruk klaar op {}
 Movement in front of {}	Beweging voor {}
 Recording has started by itself on the server.	De opname is vanzelf gestart op de server.
+LanUSB: check the security	LanUSB: controleer de beveiliging
 It still prints for now: keep the replacement ready.	Voorlopig print hij nog: houd de vervanging klaar.
 The server's printer needs attention: prints are waiting.	De printer van de server vraagt aandacht: er wachten afdrukken.
 Job failed on {}	Taak mislukt op {}
 unreadable server version	serverversie onleesbaar
 the installation did not finish	de installatie is niet voltooid
 The server has version {}, but it does not have the package for this system, and that version is not on GitHub yet.	De server heeft versie {}, maar niet het pakket voor dit systeem, en die versie staat nog niet op GitHub.
+the server's version is not among the official ones: installing it needs an administrator's permission	de versie van de server is geen officiële: voor het installeren is toestemming van een beheerder nodig
 unsupported system	systeem niet ondersteund
 the server does not have the package for this system	de server heeft het pakket voor dit systeem niet
 package received from the server with a different checksum: discarded	van de server ontvangen pakket met een andere controlesom: verwijderd
+the server's package is not the official one: discarded	het pakket van de server is niet het officiële: geweigerd
 LanUSB {} is available	LanUSB {} is beschikbaar
 The server does not have the update for this PC: you can take the latest official version.	De server heeft de update voor deze pc niet: je kunt de nieuwste officiële versie nemen.
 unplugged from the server	losgekoppeld van de server
@@ -564,6 +581,10 @@ on	aan
 off	uit
 queued	in de wachtrij
 cancelled	geannuleerd
+it is the official one ({})	het is het officiële ({})
+test version: it is not on GitHub, there is nothing to compare it with	testversie: staat niet op GitHub, er is niets om mee te vergelijken
+it differs from the official one: do not use it	wijkt af van het officiële: niet gebruiken
+it is not among the published LanUSB files: do not open it if you do not know where it comes from	hoort niet bij de gepubliceerde bestanden van LanUSB: open het niet als u niet weet waar het vandaan komt
 internal error: {}	interne fout: {}
 open LanUSB from its shortcut	open LanUSB via de snelkoppeling
 Link expired: open LanUSB again.	Link verlopen: open LanUSB opnieuw.
@@ -681,8 +702,13 @@ scan	scannen
 never	nooit
 Saved. It applies within a few seconds, if LanUSB is running.	Opgeslagen. Het geldt binnen enkele seconden, als LanUSB actief is.
 Automation API turned off. To turn it on again: lanusb automation	Automatiserings-API uitgeschakeld. Weer inschakelen: lanusb automation
+\n\nWARNING: a “{}” is already on right now ({}). It is another PC: if you accept, this one becomes “{} 2”.	\n\nLET OP: er staat nu al een ‘{}’ aan ({}). Het is een andere pc: als u accepteert, wordt deze ‘{} 2’.
+\n\nWARNING: there is already a client “{}”. If you accept, this one takes its place and its permissions. Do it only if it is the same PC, for example after reinstalling Windows.	\n\nLET OP: er is al een client ‘{}’. Als u accepteert, neemt deze zijn plaats en rechten over. Doe dit alleen als het dezelfde pc is, bijvoorbeeld na het opnieuw installeren van Windows.
+\n\nThis client has an old version of LanUSB: accept only if you know who it is.	\n\nDeze client heeft een oude versie van LanUSB: accepteer alleen als u weet wie het is.
+The client “{}” asks to connect to this PC.\n\nPairing code: {}\nAddress: {}\nID: {}{}\n\nIs the code the same as the one shown on the client?\nIf you did not ask for this connection, refuse.	De client ‘{}’ vraagt om verbinding met deze pc.\n\nKoppelcode: {}\nAdres: {}\nID: {}{}\n\nIs de code dezelfde als op de client?\nHebt u deze verbinding niet gevraagd, weiger dan.
 Accept	Accepteren
 Refuse	Weigeren
+no paired server “{}”	geen gekoppelde server ‘{}’
 identity of this PC not available in {} (is LanUSB installed? The service creates it at first start)	identiteit van deze pc niet beschikbaar in {} (is LanUSB geïnstalleerd? De service maakt die bij de eerste start)
 this client is paired with several servers: pick one with --server\n{}	deze client is aan meerdere servers gekoppeld: kies er een met --server\n{}
 no LanUSB server found on the network: is it on, with LanUSB running, on the same network?	geen LanUSB-server gevonden op het netwerk: staat hij aan, met LanUSB actief, op hetzelfde netwerk?
@@ -695,9 +721,9 @@ there are several servers on the network, say which one:\n{}	er zijn meerdere se
 the PC {} claims to be “{}” but its key differs from the paired one: possible impostor	de pc {} zegt ‘{}’ te zijn, maar zijn sleutel verschilt van de gekoppelde: mogelijke bedrieger
 it is this very PC: no need to pair it	dit is deze pc zelf: koppelen is niet nodig
 pairing approved but not saved in {} (an administrator is needed)	koppeling goedgekeurd maar niet opgeslagen in {} (beheerder nodig)
+the server changes its number at every request: try again in a minute	de server verandert zijn getal bij elk verzoek: probeer het over een minuut opnieuw
 the server “{}” refused this client	de server ‘{}’ heeft deze client geweigerd
 still waiting for approval on the server “{}”: the request stays valid, try again later	wacht nog op goedkeuring op de server ‘{}’: het verzoek blijft geldig, probeer het later opnieuw
-no paired server “{}”	geen gekoppelde server ‘{}’
 invalid address: {}	ongeldig adres: {}
 No more time can be granted: the limit has been reached.	Er kan geen extra tijd worden gegeven: de limiet is bereikt.
 unknown action: {}	onbekende actie: {}
@@ -893,36 +919,40 @@ port closed: nobody was watching	poort gesloten: niemand keek
 {} is busy: a program on the server is using it	{} is bezet: een programma op de server gebruikt hem
 the device was unplugged	het apparaat is losgekoppeld
 PC identity unreadable: {}	pc-identiteit onleesbaar: {}
-outside sharing hours: this device is shared {}	buiten de deeltijden: dit apparaat wordt gedeeld {}
-unknown device	onbekend apparaat
-remote programs are chosen on the server PC	externe programma’s kies je op de server-pc
 the server only allows these changes from its own PC	de server staat deze wijzigingen alleen toe vanaf zijn eigen pc
+only available on the server	alleen beschikbaar op de server
+can only be changed on the server	alleen op de server te wijzigen
+less than a minute	minder dan een minuut
+invalid VPN network: {}	ongeldig VPN-netwerk: {}
+Virtual screen: Windows did not accept the change ({})	Virtueel scherm: Windows accepteerde de wijziging niet ({})
+choose what to save	kies wat je wilt opslaan
+this server cannot be stopped from here	deze server kan hier niet worden gestopt
+this server is not the system service: close and restart it by hand	deze server is niet de systeemservice: sluit en herstart hem met de hand
+icon not available	pictogram niet beschikbaar
+program no longer offered by this PC	programma niet meer aangeboden door deze pc
+this client is not allowed to use this program	deze client mag dit programma niet gebruiken
+nobody is signed in to Windows on the server: a signed-in user is needed to open programs	niemand is aangemeld bij Windows op de server: voor het openen van programma’s is een aangemelde gebruiker nodig
+nobody is watching this program any more	niemand kijkt meer naar dit programma
+stream superseded	stream vervangen
+nobody is signed in to Windows on the server: a signed-in user is needed to show programs	niemand is aangemeld bij Windows op de server: voor het tonen van programma’s is een aangemelde gebruiker nodig
+this phone is not (or no longer) authorised by the server	deze telefoon is niet (meer) toegestaan door de server
+not available from the phone page	niet beschikbaar vanaf de telefoonpagina
+client not recognised: a pairing approved by the server is needed	client niet herkend: er is een door de server goedgekeurde koppeling nodig
+unknown device	onbekend apparaat
+invalid challenge	ongeldige uitdaging
+challenge expired: try again	uitdaging verlopen: probeer het opnieuw
+unknown client: it must first be paired with the server	onbekende client: hij moet eerst aan de server worden gekoppeld
+waiting for approval on the server (code {})	wacht op goedkeuring op de server (code {})
+this client was refused by the server	deze client is door de server geweigerd
+no client “{}”	geen client ‘{}’
+outside sharing hours: this device is shared {}	buiten de deeltijden: dit apparaat wordt gedeeld {}
+remote programs are chosen on the server PC	externe programma’s kies je op de server-pc
 this client may not use the device, so it cannot change its settings either	deze client mag het apparaat niet gebruiken, dus ook de instellingen niet wijzigen
 “{}”: remote programs can only be added on the server	‘{}’: externe programma’s kunnen alleen op de server worden toegevoegd
 invalid value: {}	ongeldige waarde: {}
 no image for this device	geen afbeelding voor dit apparaat
 the device is plugged in: unplug it from the server first	het apparaat is aangesloten: koppel het eerst los van de server
 saving failed: {}	opslaan mislukt: {}
-client name missing	clientnaam ontbreekt
-the device is not plugged into the server	het apparaat is niet op de server aangesloten
-client {} is not allowed for this device	client {} is niet toegestaan voor dit apparaat
-icon not available	pictogram niet beschikbaar
-program no longer offered by this PC	programma niet meer aangeboden door deze pc
-this client is not allowed to use this program	deze client mag dit programma niet gebruiken
-nobody is signed in to Windows on the server: a signed-in user is needed to open programs	niemand is aangemeld bij Windows op de server: voor het openen van programma’s is een aangemelde gebruiker nodig
-only available on the server	alleen beschikbaar op de server
-nobody is watching this program any more	niemand kijkt meer naar dit programma
-stream superseded	stream vervangen
-nobody is signed in to Windows on the server: a signed-in user is needed to show programs	niemand is aangemeld bij Windows op de server: voor het tonen van programma’s is een aangemelde gebruiker nodig
-updates not active on this PC	updates niet actief op deze pc
-package not available	pakket niet beschikbaar
-the settings backup failed: not changing version	de back-up van de instellingen is mislukt: versie niet gewijzigd
-"Print Pictures" is a Windows feature: the server is not a Windows PC	‘Afbeeldingen afdrukken’ is een Windows-functie: de server is geen Windows-pc
-file not found in the exchange folder	bestand niet gevonden in de uitwisselingsmap
-Print Pictures	Afbeeldingen afdrukken
-invalid file name	ongeldige bestandsnaam
-file too large (1 GB at most)	bestand te groot (hoogstens 1 GB)
-file too large (8 GB at most)	bestand te groot (hoogstens 8 GB)
 {} is not a USB drive or disk	{} is geen usb-stick of -schijf
 the disk is not shared by the server	de schijf wordt niet door de server gedeeld
 the disk is not plugged into the server	de schijf is niet op de server aangesloten
@@ -931,14 +961,10 @@ read-only disk (setting of the server)	alleen-lezen schijf (instelling van de se
 no readable volume on the disk (format not recognised by the server?)	geen leesbaar volume op de schijf (indeling niet herkend door de server?)
 path not found	pad niet gevonden
 another restart is already running	er loopt al een andere herstart
+the device is not plugged into the server	het apparaat is niet op de server aangesloten
 this client cannot use the device	deze client mag het apparaat niet gebruiken
 {} is using it: release it first	{} gebruikt het: geef het eerst vrij
 server operator	serverbeheerder
-not a shared serial port	geen gedeelde seriële poort
-{} is using it as physical USB	{} gebruikt het als fysieke USB
-the server does not see the serial port: the board driver is missing, or it was just plugged in	de server ziet de seriële poort niet: het stuurprogramma van de board ontbreekt, of hij is net aangesloten
-choose the port: {}	kies de poort: {}
-unknown port	onbekende poort
 the server itself runs from this disk: it cannot be tested from here	de server zelf draait vanaf deze schijf: hij kan hier niet worden getest
 a folder with this name already exists	er bestaat al een map met deze naam
 not enough space on the disk: {} MB free	niet genoeg ruimte op de schijf: {} MB vrij
@@ -950,6 +976,18 @@ an item with this name already exists	er bestaat al een item met deze naam
 network drives are off in the server settings	netwerkstations staan uit in de serverinstellingen
 unknown volume	onbekend volume
 no readable volume on the disk	geen leesbaar volume op de schijf
+client name missing	clientnaam ontbreekt
+"Print Pictures" is a Windows feature: the server is not a Windows PC	‘Afbeeldingen afdrukken’ is een Windows-functie: de server is geen Windows-pc
+file not found in the exchange folder	bestand niet gevonden in de uitwisselingsmap
+Print Pictures	Afbeeldingen afdrukken
+invalid file name	ongeldige bestandsnaam
+file too large (1 GB at most)	bestand te groot (hoogstens 1 GB)
+file too large (8 GB at most)	bestand te groot (hoogstens 8 GB)
+this workstation is not allowed for the server's Wi‑Fi adapter	deze client mag de wifi-adapter van de server niet gebruiken
+the server does not share its connection: share the Wi‑Fi adapter or turn on “Share internet with clients” on the server, in Tools → Internet	de server deelt zijn verbinding niet: deel de wifi-adapter of zet ‘Internet delen met clients’ aan op de server, bij Hulpmiddelen → Internet
+{} is not on	{} staat niet aan
+log collection already finished	logs verzamelen al voltooid
+package no longer available	pakket niet meer beschikbaar
 the phone is not sending its camera	de telefoon verzendt zijn camera niet
 {} is not a webcam	{} is geen webcam
 the webcam is not shared by the server	de webcam wordt niet door de server gedeeld
@@ -958,6 +996,7 @@ client {} is not allowed for this webcam	client {} is niet toegestaan voor deze 
 the phone is not sending its microphone	de telefoon verzendt zijn microfoon niet
 {} has no audio input	{} heeft geen audio-ingang
 the device is not shared by the server (AutoShare)	het apparaat wordt niet door de server gedeeld (AutoShare)
+client {} is not allowed for this device	client {} is niet toegestaan voor dit apparaat
 {} is not a camera	{} is geen camera
 the camera is not shared with AutoShare	de camera is niet met AutoShare gedeeld
 the camera is not plugged into the server	de camera is niet op de server aangesloten
@@ -975,39 +1014,6 @@ ffmpeg is missing on the server	ffmpeg ontbreekt op de server
 unknown recording	onbekende opname
 unknown recording or still running	onbekende of nog lopende opname
 no image from the webcam	geen beeld van de webcam
-this phone is not (or no longer) authorised by the server	deze telefoon is niet (meer) toegestaan door de server
-not available from the phone page	niet beschikbaar vanaf de telefoonpagina
-client not recognised: a pairing approved by the server is needed	client niet herkend: er is een door de server goedgekeurde koppeling nodig
-invalid challenge	ongeldige uitdaging
-challenge expired: try again	uitdaging verlopen: probeer het opnieuw
-unknown client: it must first be paired with the server	onbekende client: hij moet eerst aan de server worden gekoppeld
-waiting for approval on the server (code {})	wacht op goedkeuring op de server (code {})
-this client was refused by the server	deze client is door de server geweigerd
-{} is not on	{} staat niet aan
-log collection already finished	logs verzamelen al voltooid
-package no longer available	pakket niet meer beschikbaar
-no client “{}”	geen client ‘{}’
-client not paired or not approved	client niet gekoppeld of niet goedgekeurd
-invalid client key	ongeldige clientsleutel
-invalid client signature	ongeldige clienthandtekening
-only from this PC	alleen vanaf deze pc
-device not plugged into the server	apparaat niet op de server aangesloten
-{} is not assigned to {} right now	{} is nu niet aan {} toegewezen
-{} is not a Bluetooth adapter	{} is geen Bluetooth-adapter
-the adapter is not shared by the server	de adapter wordt niet door de server gedeeld
-the adapter is not plugged into the server	de adapter is niet op de server aangesloten
-the adapter is in physical USB use on {}: available again once released	de adapter is als fysieke USB in gebruik bij {}: weer beschikbaar na vrijgave
-client {} is not allowed for this adapter	client {} is niet toegestaan voor deze adapter
-recipient missing	ontvanger ontbreekt
-this workstation is not allowed for the server's Wi‑Fi adapter	deze client mag de wifi-adapter van de server niet gebruiken
-the server does not share its connection: share the Wi‑Fi adapter or turn on “Share internet with clients” on the server, in Tools → Internet	de server deelt zijn verbinding niet: deel de wifi-adapter of zet ‘Internet delen met clients’ aan op de server, bij Hulpmiddelen → Internet
-can only be changed on the server	alleen op de server te wijzigen
-less than a minute	minder dan een minuut
-invalid VPN network: {}	ongeldig VPN-netwerk: {}
-Virtual screen: Windows did not accept the change ({})	Virtueel scherm: Windows accepteerde de wijziging niet ({})
-choose what to save	kies wat je wilt opslaan
-this server cannot be stopped from here	deze server kan hier niet worden gestopt
-this server is not the system service: close and restart it by hand	deze server is niet de systeemservice: sluit en herstart hem met de hand
 the device is not shared by the server	het apparaat wordt niet door de server gedeeld
 {} is not {}	{} is niet {}
 a scanner	een scanner
@@ -1033,6 +1039,34 @@ jobs “deleting” not removed: {}	taken in ‘verwijderen’ niet weggehaald: 
 “{}” not sent again: {}	‘{}’ niet opnieuw verzonden: {}
 the printer needs attention, or delete it	de printer vraagt aandacht, of verwijder de taak
 file no longer available	bestand niet meer beschikbaar
+{} is not a Bluetooth adapter	{} is geen Bluetooth-adapter
+the adapter is not shared by the server	de adapter wordt niet door de server gedeeld
+the adapter is not plugged into the server	de adapter is niet op de server aangesloten
+the adapter is in physical USB use on {}: available again once released	de adapter is als fysieke USB in gebruik bij {}: weer beschikbaar na vrijgave
+client {} is not allowed for this adapter	client {} is niet toegestaan voor deze adapter
+recipient missing	ontvanger ontbreekt
+not a shared serial port	geen gedeelde seriële poort
+{} is using it as physical USB	{} gebruikt het als fysieke USB
+the server does not see the serial port: the board driver is missing, or it was just plugged in	de server ziet de seriële poort niet: het stuurprogramma van de board ontbreekt, of hij is net aangesloten
+choose the port: {}	kies de poort: {}
+unknown port	onbekende poort
+updates not active on this PC	updates niet actief op deze pc
+package not available	pakket niet beschikbaar
+the settings backup failed: not changing version	de back-up van de instellingen is mislukt: versie niet gewijzigd
+where updates come from can only be changed by an administrator, in the file update.json in the data folder	waar updates vandaan komen kan alleen een beheerder wijzigen, in het bestand update.json in de gegevensmap
+client not paired or not approved	client niet gekoppeld of niet goedgekeurd
+invalid client key	ongeldige clientsleutel
+invalid client signature	ongeldige clienthandtekening
+only from this PC	alleen vanaf deze pc
+device not plugged into the server	apparaat niet op de server aangesloten
+{} is not assigned to {} right now	{} is nu niet aan {} toegewezen
+a connection from outside the network was refused ({})	een verbinding van buiten het netwerk is geweigerd ({})
+too many wrong access attempts from {}	te veel foute toegangspogingen van {}
+two running PCs use the same identity as “{}” (cloned disk?): on the copy run “lanusb identity --new”	twee ingeschakelde pc’s gebruiken dezelfde identiteit als ‘{}’ (gekloonde schijf?): voer op de kopie ‘lanusb identity --new’ uit
+two PCs use the same address {}: one is “{}”. Give one of them another address	twee pc’s gebruiken hetzelfde adres {}: een ervan is ‘{}’. Geef een van beide een ander adres
+“{}” was damaging the files of a shared disk, as ransomware does: it can no longer write to it. Check that PC with the antivirus	‘{}’ was de bestanden van een gedeelde schijf aan het beschadigen, zoals ransomware doet: schrijven kan niet meer. Controleer die pc met de virusscanner
+writing blocked by the server: this PC was damaging many files at once. Check it with the antivirus, then press “Allow” in Diagnostics on the server	schrijven geblokkeerd door de server: deze pc beschadigde veel bestanden tegelijk. Controleer hem met de virusscanner en klik daarna op de server op ‘Toestaan’ in Diagnose
+too many wrong attempts: try again in a minute	te veel foute pogingen: probeer het over een minuut opnieuw
 ports go from 1024 to 65535	poorten gaan van 1024 tot 65535
 each TCP port must differ from the others (and from 3240)	elke TCP-poort moet verschillen van de andere (en van 3240)
 7342 is used by search replies: pick another one	7342 wordt gebruikt voor zoekantwoorden: kies een andere
@@ -2113,6 +2147,9 @@ Search the network	Zoeken op het netwerk
 Paired	Gekoppeld
 Last address	Laatste adres
 in use	in gebruik
+encrypted	versleuteld
+Code to check:	Te controleren code:
+Check	Controleren
 Use this one	Deze gebruiken
 No server paired. Search the network and pair one: the server has to accept this client.	Geen server gekoppeld. Zoek op het netwerk en koppel er een: de server moet deze client accepteren.
 On the network	Op het netwerk
@@ -2124,6 +2161,8 @@ Searching on port {}…	Zoeken op poort {}…
 Searching the local network…	Zoeken op het lokale netwerk…
 Address	Adres
 Version	Versie
+Not yours: it only has the same name	Niet de uwe: heeft alleen dezelfde naam
+Duplicate name on the network	Dubbele naam in het netwerk
 Pair	Koppelen
 Server name or address	Naam of adres van de server
 e.g. 192.168.1.20 or OFFICE-PC:7340	bijv. 192.168.1.20 of KANTOOR-PC:7340
@@ -2192,6 +2231,12 @@ Restored: restart the server to use it	Hersteld: herstart de server om het te ge
 Server settings saved	Serverinstellingen opgeslagen
 Some changes apply after the service restarts. Restart it now?	Sommige wijzigingen gelden pas na een herstart van de service. Nu herstarten?
 The changes apply from the next service restart.	De wijzigingen gelden vanaf de volgende herstart van de service.
+Is it the same code?	Is het dezelfde code?
+On the server <b>{}</b>, in the “Clients” page, next to <b>{}</b> there must be:	Op de server <b>{}</b> moet op de pagina ‘Clients’ naast <b>{}</b> staan:
+No, it is different	Nee, hij is anders
+I will check later	Later controleren
+Yes, it is the same	Ja, hij is gelijk
+Pairing cancelled: another PC answered instead of your server.	Koppeling geannuleerd: een andere pc antwoordde in plaats van uw server.
 Paired with {}	Gekoppeld met {}
 Pairing with	Koppelen met
 The request from <b>{}</b> appears on the server. Check that the code is the same and have it accepted:	Op de server verschijnt de aanvraag van <b>{}</b>. Controleer of de code gelijk is en laat hem accepteren:
@@ -2228,6 +2273,9 @@ Remove the phone? It will have to ask for access again.	Telefoon verwijderen? Hi
 Phone removed	Telefoon verwijderd
 New name of the phone:	Nieuwe naam van de telefoon:
 Name changed	Naam gewijzigd
+Name already used	Naam al in gebruik
+Another “{}” is on right now: this one becomes “{} 2”.	Een andere ‘{}’ staat nu aan: deze wordt ‘{} 2’.
+If you accept it, it takes the place and permissions of the previous one.	Als u hem accepteert, neemt hij de plaats en rechten van de vorige over.
 No client has asked to connect yet.	Nog geen client heeft gevraagd om verbinding te maken.
 Client accepted	Client geaccepteerd
 Client refused	Client geweigerd
@@ -2263,6 +2311,8 @@ Service stopped	Service gestopt
 Meanwhile you can take the latest official one, <b>{}</b>. When the server has the right package, this PC aligns by itself.	Intussen kun je de nieuwste officiële nemen, <b>{}</b>. Zodra de server het juiste pakket heeft, loopt deze pc vanzelf weer gelijk.
 The LanUSB service does not answer on this PC: restart the PC, or look in Diagnostics.	De LanUSB-service antwoordt niet op deze pc: start de pc opnieuw op of kijk bij Diagnose.
 The client keeps the same version as the server. It checks when you open and close LanUSB, and the server tells it when it updates.	De client houdt dezelfde versie als de server. Hij controleert dit wanneer je LanUSB opent en sluit, en de server meldt het wanneer hij wordt bijgewerkt.
+If the server is yours, you can accept its updates even when they are not published (test versions, PCs without Internet).	Als de server van u is, kunt u zijn updates accepteren ook als ze niet gepubliceerd zijn (testversies, pc’s zonder internet).
+Accept updates from this server…	Updates van deze server accepteren…
 Align now	Nu gelijkzetten
 Update to {}	Bijwerken naar {}
 Windows will ask for administrator permission.	Windows vraagt om beheerdersrechten.
@@ -2333,6 +2383,13 @@ No server connected.	Geen server verbonden.
 Notification not shown: {}	Melding niet getoond: {}
 Notification sent. If it does not appear, check "Do not disturb" in the Windows settings.	Melding verzonden. Verschijnt hij niet, controleer dan ‘Niet storen’ in de Windows-instellingen.
 The agent (notification area icon, notifications, client requests) was not running: started now.	De agent (pictogram, meldingen, clientaanvragen) was niet actief: nu gestart.
+Security	Beveiliging
+Cannot write to the disks	Kan niet op de schijven schrijven
+First check that PC with the antivirus.	Controleer die pc eerst met de virusscanner.
+Allow	Toestaan
+times	keer
+“{}” will be able to change the files on the disks again. Did you check that PC?	‘{}’ kan de bestanden op de schijven weer wijzigen. Hebt u die pc gecontroleerd?
+It can write again	Kan weer schrijven
 checking…	controleren…
 Asks for administrator rights	Vraagt om beheerdersrechten
 Last check: today {}{} · {}	Laatste controle: vandaag {}{} · {}
@@ -2892,6 +2949,7 @@ Waiting for the original on the scanner	Wacht op het origineel op de scanner
 Device taken	Apparaat in gebruik genomen
 Device released	Apparaat vrijgegeven
 Someone asks for a device	Iemand vraagt om een apparaat
+An access attempt or a suspicious PC	Een toegangspoging of een verdachte pc
 A customer sends or chooses photos	Een klant verstuurt of kiest foto’s
 Plugged into the server	Aangesloten op de server
 Unplugged from the server	Losgekoppeld van de server
@@ -3993,7 +4051,6 @@ in use, next time	in gebruik, volgende keer
 waiting to start	wacht op de start
 Keeps the folders of this PC copied on this disk. When a file changes the previous one stays among the versions; what you delete from the PC stays in the backup.	Houdt een kopie van de mappen van deze pc op deze schijf. Verandert een bestand, dan blijft het vorige bij de versies; wat je van de pc verwijdert, blijft in de back-up.
 Backups are made by the LanUSB icon near the clock, not running now: start it or turn on automatic start in Settings.	Back-ups worden gemaakt door het LanUSB-pictogram bij de klok, nu niet actief: start het of zet automatisch starten aan in Instellingen.
-Check	Controleren
 Previous versions	Vorige versies
 Add and back up	Toevoegen en back-up maken
 Back up now	Nu back-up maken
@@ -4046,7 +4103,6 @@ Network and radio	Netwerk en radio
 Wired network adapter	Bekabelde netwerkadapter
 4G or 5G modem	4G- of 5G-modem
 Zigbee, Z‑Wave or SDR radio	Zigbee-, Z‑Wave- of SDR-radio
-Security	Beveiliging
 Fingerprint reader	Vingerafdruklezer
 Security key (FIDO)	Beveiligingssleutel (FIDO)
 Other	Overig

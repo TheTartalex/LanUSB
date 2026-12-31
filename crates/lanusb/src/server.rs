@@ -186,6 +186,10 @@ pub struct Server {
     stream_ready: tokio::sync::Notify,
     /// Avvenimenti per la cronologia e le notifiche delle postazioni.
     pub events: Arc<crate::events::EventLog>,
+    /// Il guardiano (dalla 0.5).
+    watch: watch::Watch,
+    /// Reti VPN indicate all'installazione.
+    vpn: Vec<String>,
     /// Volumi dei dischi in AutoShare (trovarli costa: si ricordano un po').
     volumes: Mutex<HashMap<String, (std::time::Instant, Vec<crate::storage::Volume>)>>,
     /// Porta del tunnel USB/IP cifrato, se attivo (0 = spento).
@@ -256,6 +260,11 @@ struct TokenInfo {
     /// Il token vale solo dall'indirizzo che l'ha ottenuto.
     ip: IpAddr,
     expires: std::time::Instant,
+    /// Dato su un collegamento cifrato: in chiaro non vale, chi lo leggesse
+    /// non saprebbe che farsene.
+    secure: bool,
+    /// Indirizzi che il PC dice di avere (dalla 0.5).
+    own: Vec<IpAddr>,
 }
 
 /// Postazione riconosciuta per la richiesta in corso.
@@ -316,6 +325,8 @@ impl Server {
             no_icon: Mutex::new(HashMap::new()),
             streams: Mutex::new(Default::default()),
             stream_ready: tokio::sync::Notify::new(),
+            watch: Default::default(),
+            vpn: crate::config::InstallConfig::load().vpn_networks,
             events: Arc::new(crate::events::EventLog::with_usage(cfg.data_dir.join("uso.json"))),
             identity,
             auth: Mutex::new(AuthState { registry, challenges: HashMap::new(), tokens: HashMap::new() }),
@@ -407,6 +418,8 @@ impl Server {
             .route("/api/v1/update/check", post(update_check))
             .route("/api/v1/update/install", post(update_install))
             .route("/api/v1/update/back", post(update_back))
+            .route("/api/v1/security", get(security_get))
+            .route("/api/v1/security/allow", post(security_allow))
             .route("/api/v1/update/settings", axum::routing::put(update_settings))
             .route("/api/v1/devices/{key}/scan", post(submit_scan))
             .route("/api/v1/devices/{key}/print", post(submit_print).layer(axum::extract::DefaultBodyLimit::max(crate::jobs::MAX_PRINT_BYTES)))
@@ -663,6 +676,7 @@ mod serial_ports;
 mod sessions;
 mod updates;
 mod usb_tunnel;
+mod watch;
 
 use admin::*;
 use apps::*;
@@ -680,7 +694,7 @@ use radio::*;
 use serial_ports::*;
 use sessions::*;
 use updates::*;
-use usb_tunnel::*;
+use watch::*;
 pub use clients::RenameRequest;
 pub use printing::PrintQuery;
 pub use usb_tunnel::serve_tunnel;
@@ -756,7 +770,7 @@ pub async fn serve(server: Arc<Server>, listener: tokio::net::TcpListener, shutd
     } else {
         None
     };
-    let app = server.router().into_make_service_with_connect_info::<SocketAddr>();
+    let app = server.router().layer(axum::middleware::map_request(crate::secure::label)).into_make_service_with_connect_info::<crate::secure::Peer>();
     // Chi sta aspettando un avvenimento viene liberato: altrimenti la
     // chiusura durerebbe quanto l'attesa più lunga.
     let closing = server.closing.clone();
@@ -764,7 +778,10 @@ pub async fn serve(server: Arc<Server>, listener: tokio::net::TcpListener, shutd
         shutdown.await;
         closing.send_replace(true);
     };
-    let res = axum::serve(crate::net::quick(listener), app).with_graceful_shutdown(shutdown).await;
+    let res = axum::serve(crate::secure::Door::new(listener, &server.identity, {
+        let s = server.clone();
+        move |ip| s.near(ip)
+    })?, app).with_graceful_shutdown(shutdown).await;
     stop.store(true, std::sync::atomic::Ordering::Relaxed);
     escl_task.abort();
     guests_task.abort();
@@ -815,7 +832,10 @@ impl Server {
             }
             r => r,
         };
-        let l = match tcp.map_err(anyhow::Error::from).and_then(|t| crate::portal::tls::TlsListener::new(t, tls)) {
+        let l = match tcp.map_err(anyhow::Error::from).and_then(|t| crate::portal::tls::TlsListener::new(t, tls, {
+                let s = self.clone();
+                move |ip| s.near(ip)
+            })) {
             Ok(l) => l,
             Err(e) => return tracing::warn!("pagina telefoni: HTTPS non attivo (porta {addr}): {e}"),
         };

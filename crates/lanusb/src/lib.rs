@@ -45,6 +45,8 @@ pub mod language;
 pub mod follow;
 pub mod format;
 pub mod faces;
+/// È il LanUSB vero?
+pub mod genuine;
 pub mod gui;
 pub mod backup;
 pub mod bluetooth;
@@ -70,6 +72,8 @@ pub mod record;
 pub mod camctl;
 pub mod remote;
 pub mod restart;
+/// Collegamento cifrato tra i PC (dalla 0.5).
+pub mod secure;
 pub mod serial;
 pub mod reprint;
 pub mod serialmon;

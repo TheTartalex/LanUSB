@@ -35,6 +35,10 @@ pub struct ApiClient {
     session: Option<Arc<AuthSession>>,
     /// Funzioni del principale ([`ServerInfo::features`]), chieste una volta.
     features: Arc<tokio::sync::OnceCell<Vec<String>>>,
+    /// Collegamento cifrato con la chiave fissata del server.
+    tls: Option<Arc<rustls::ClientConfig>>,
+    /// Con questo server in chiaro non si parla più.
+    only_secure: bool,
 }
 
 /// Cosa chiede la postazione al flusso della webcam.
@@ -118,6 +122,19 @@ fn net_cause(e: &reqwest::Error) -> String {
     lanusb_core::plain::text(&cause.to_string()).into_owned()
 }
 
+/// Nessuno in ascolto, o PC non raggiungibile: in chiaro sarebbe lo stesso.
+fn refused(e: &reqwest::Error) -> bool {
+    use std::io::ErrorKind::*;
+    let mut at: Option<&(dyn std::error::Error + 'static)> = Some(e);
+    while let Some(x) = at {
+        if x.downcast_ref::<std::io::Error>().is_some_and(|i| matches!(i.kind(), ConnectionRefused | TimedOut | HostUnreachable | NetworkUnreachable | AddrNotAvailable)) {
+            return true;
+        }
+        at = x.source();
+    }
+    false
+}
+
 /// Il server risponde nella lingua di questo PC.
 fn spoken() -> reqwest::header::HeaderMap {
     [(reqwest::header::ACCEPT_LANGUAGE, reqwest::header::HeaderValue::from_static(lanusb_core::i18n::lang().code()))].into_iter().collect()
@@ -136,8 +153,77 @@ impl ApiClient {
         } else {
             format!("http://{server}:{}", lanusb_core::CONTROL_PORT)
         };
-        let http = reqwest::Client::builder().default_headers(spoken()).timeout(Duration::from_secs(10)).build()?;
-        Ok(Self { base, http, session: None, features: Arc::default() })
+        // Il server è in rete locale: mai attraverso il proxy per internet.
+        let http = reqwest::Client::builder().no_proxy().default_headers(spoken()).timeout(Duration::from_secs(10)).build()?;
+        Ok(Self { base, http, session: None, features: Arc::default(), tls: None, only_secure: false })
+    }
+
+    /// Il server ha già parlato cifrato: in chiaro non gli si crede più.
+    pub fn only_secure(mut self, yes: bool) -> Self {
+        self.only_secure = yes;
+        self
+    }
+
+    /// Identificativo del server a cui si è entrati.
+    pub fn server_id(&self) -> Option<&str> {
+        self.session.as_ref().map(|s| s.server_id.as_str())
+    }
+
+    pub fn server_key(&self) -> Option<&str> {
+        self.session.as_ref().map(|s| s.server_key.as_str())
+    }
+
+    /// Le richieste viaggiano cifrate?
+    pub fn is_secure(&self) -> bool {
+        self.tls.is_some()
+    }
+
+    /// Per ogni connessione nuova: lingua e, se c'è, la cifratura.
+    fn builder(&self) -> reqwest::ClientBuilder {
+        let b = reqwest::Client::builder().no_proxy().default_headers(spoken());
+        match &self.tls {
+            Some(t) => b.use_preconfigured_tls((**t).clone()),
+            None => b,
+        }
+    }
+
+    /// Passa al collegamento cifrato se il server lo sa fare.
+    async fn secured(&mut self, server_id: &str, server_key: &str) -> anyhow::Result<()> {
+        if !self.base.starts_with("http://") {
+            return Ok(());
+        }
+        let Some(cfg) = crate::secure::client_config(server_key) else { return Ok(()) };
+        let mut to = self.clone();
+        to.base = self.base.replacen("http://", "https://", 1);
+        to.tls = Some(Arc::new(cfg));
+        to.http = to.builder().timeout(Duration::from_secs(10)).build()?;
+        let at = self.host_port();
+        // Il saluto TLS dice già tutto: la chiave è quella, oppure no.
+        match to.http.get(to.url("/hello")).query(&[("nonce", "tls")]).timeout(Duration::from_secs(4)).send().await {
+            Ok(r) if r.status().is_success() => {
+                *self = to;
+                Ok(())
+            }
+            Err(e) if crate::secure::is_impostor(&e) => {
+                tracing::warn!("a {at} risponde un PC che non è il server {server_id}: non gli si dice niente");
+                Err(Unreachable(lanusb_core::tr!(format!("a {at} risponde un altro PC, non il tuo server"), format!("another PC answers at {at}, not your server"))).into())
+            }
+            Err(e) if e.is_timeout() || refused(&e) => Err(Unreachable({
+                let e = net_cause(&e);
+                lanusb_core::tr!(format!("{at} non risponde: {e}"), format!("{at} does not answer: {e}"))
+            })
+            .into()),
+            _ if self.only_secure => {
+                tracing::warn!("a {at} si risponde solo in chiaro, ma il server {server_id} parlava già cifrato: collegamento rifiutato");
+                Err(Unreachable(lanusb_core::tr!(
+                    format!("a {at} si risponde senza cifratura, ma il tuo server la usava: può essere un altro PC. Se hai rimesso sul server una versione prima della 0.5, togli il server dall'elenco e abbinalo di nuovo"),
+                    format!("{at} answers without encryption, but your server used it: it may be another PC. If you put a version before 0.5 back on the server, remove the server from the list and pair it again")
+                ))
+                .into())
+            }
+            // Server prima della 0.5.
+            _ => Ok(()),
+        }
     }
 
     /// Il principale offre la funzione `f` (vedi [`ServerInfo::features`])?
@@ -179,8 +265,8 @@ impl ApiClient {
     }
 
     /// Chiede l'abbinamento (si può ripetere: risponde con lo stato).
-    pub async fn pair_request(&self, me: &Identity, server_id: &str, name: &str) -> anyhow::Result<PairResponse> {
-        let body = PairRequest { client_id: me.id(), public_key: me.public_hex(), name: name.into(), signature: me.sign(&identity::pair_message(server_id, &me.id(), name)) };
+    pub async fn pair_request(&self, me: &Identity, server_id: &str, name: &str, commit: &str, nonce: Option<String>) -> anyhow::Result<PairResponse> {
+        let body = PairRequest { client_id: me.id(), public_key: me.public_hex(), name: name.into(), signature: me.sign(&identity::pair_message(server_id, &me.id(), name)), commit: Some(commit.into()), nonce };
         Self::decode(self.http.post(self.url("/pair")).json(&body).send().await?).await
     }
 
@@ -188,12 +274,13 @@ impl ApiClient {
     /// sfida della postazione, la postazione firma quella del principale.
     pub async fn authenticate(&self, me: &Identity, server_id: &str, server_key: &str) -> anyhow::Result<AuthResponse> {
         let h = self.hello(Some((server_id, server_key))).await?;
-        let body = AuthRequest { client_id: me.id(), signature: me.sign(&identity::auth_message(&h.id, &me.id(), &h.challenge)), challenge: h.challenge };
+        let body = AuthRequest { client_id: me.id(), signature: me.sign(&identity::auth_message(&h.id, &me.id(), &h.challenge)), challenge: h.challenge, addrs: crate::net::own_addresses() };
         Self::decode(self.http.post(self.url("/auth")).json(&body).send().await?).await
     }
 
     /// Accede al principale abbinato e tiene l'accesso per le richieste.
     pub async fn login(mut self, me: Identity, server_id: &str, server_key: &str) -> anyhow::Result<(Self, AuthResponse)> {
+        self.secured(server_id, server_key).await?;
         let a = self.authenticate(&me, server_id, server_key).await?;
         self.session = Some(Arc::new(AuthSession {
             identity: me,
@@ -318,7 +405,7 @@ impl ApiClient {
 
     async fn stream_request(&self, path: &str, q: &[(&str, String)], unavailable: &str) -> anyhow::Result<reqwest::Response> {
         // Nessun limite di tempo sul flusso (solo sulla connessione).
-        let http = reqwest::Client::builder().default_headers(spoken()).connect_timeout(Duration::from_secs(10)).build()?;
+        let http = self.builder().connect_timeout(Duration::from_secs(10)).build()?;
         let mut rb = http.get(self.url(path)).query(q);
         if let Some(sess) = &self.session {
             if let Some(t) = sess.token.read().unwrap_or_else(std::sync::PoisonError::into_inner).clone() {
@@ -1027,7 +1114,7 @@ impl ApiClient {
         use reqwest::header::{CONNECTION, UPGRADE};
         use tokio_tungstenite::tungstenite::{handshake::client::generate_key, protocol::Role};
         // Nessun limite sulla durata (il flusso resta aperto), solo sull'apertura.
-        let http = reqwest::Client::builder().default_headers(spoken()).connect_timeout(Duration::from_secs(10)).build()?;
+        let http = self.builder().connect_timeout(Duration::from_secs(10)).build()?;
         for attempt in 0..2 {
             let mut rb = http
                 .get(self.url(path))
@@ -1700,6 +1787,8 @@ pub struct UseOptions {
     pub poll_every: Duration,
     pub heartbeat_every: Duration,
     pub attach_attempts: u32,
+    /// Server muto da tanto: il prestito è finito anche di là, si lascia.
+    pub give_up: Duration,
 }
 
 impl Default for UseOptions {
@@ -1710,6 +1799,7 @@ impl Default for UseOptions {
             poll_every: Duration::from_secs(1),
             heartbeat_every: Duration::from_secs(2),
             attach_attempts: 8,
+            give_up: Duration::from_secs(60),
         }
     }
 }
@@ -1922,12 +2012,17 @@ pub async fn run_use(
 
     // 3. Segni di vita con lo stato di lavoro, fino a fine uso.
     let mut handoff_shown = false;
+    let mut heard = std::time::Instant::now();
     let end = loop {
         let report = probes.report();
         if let Some(per_sec) = flow.as_mut().and_then(|f| f.step(std::time::Instant::now())) {
             on_event(UseEvent::Flow { per_sec });
         }
-        match api.heartbeat(session, report).await {
+        let told = api.heartbeat(session, report).await;
+        if told.is_ok() {
+            heard = std::time::Instant::now();
+        }
+        match told {
             Ok(r) => match r.status {
                 HeartbeatStatus::Holding { handoff: Some(h), .. } => {
                     if !handoff_shown {
@@ -1944,6 +2039,12 @@ pub async fn run_use(
                 HeartbeatStatus::Revoked { reason } => break UseEnd::Revoked(reason),
                 HeartbeatStatus::Unknown => break UseEnd::Lost,
             },
+            // Spento, fuori rete o con un altro indirizzo. Il server ha già dato
+            // via il dispositivo: qui non deve restare «in uso» per sempre.
+            Err(e) if heard.elapsed() >= opts.give_up => {
+                tracing::warn!("server muto da {} s, si lascia {}: {e:#}", heard.elapsed().as_secs(), device.name);
+                break UseEnd::Lost;
+            }
             Err(e) => tracing::warn!("segno di vita non riuscito: {e:#}"),
         }
         tokio::select! {

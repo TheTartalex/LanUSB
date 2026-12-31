@@ -3462,11 +3462,15 @@ function serverList(box, alive) {
   box.innerHTML = `<div class="actions"><button class="btn p" type="button" id="search">${L('Cerca in rete', 'Search the network')}</button></div>
     <h2>${L('Abbinati', 'Paired')}</h2>
     ${known.length ? `<table><thead><tr><th>${L('Nome', 'Name')}</th><th>${L('Identificativo', 'ID')}</th><th>${L('Ultimo indirizzo', 'Last address')}</th><th></th></tr></thead><tbody>${known
-      .map((k) => `<tr><td><b>${esc(k.name)}</b>${S.current && S.current.id === k.id ? ` <span class="pill ok">${L('in uso', 'in use')}</span>` : ''}</td><td class="meta">${esc(k.id)}</td><td>${esc(k.last_addr)}</td>
+      .map((k) => `<tr><td><b>${esc(k.name)}</b>${S.current && S.current.id === k.id ? ` <span class="pill ok">${L('in uso', 'in use')}</span>` : ''}${k.secure ? ` <span class="pill">${L('cifrato', 'encrypted')}</span>` : ''}${k.to_check ? `<div class="meta">${L('Codice da controllare:', 'Code to check:')} <b>${esc(k.to_check)}</b> <button class="btn" type="button" data-code="${esc(k.id)}">${L('Controlla', 'Check')}</button></div>` : ''}</td><td class="meta">${esc(k.id)}</td><td>${esc(k.last_addr)}</td>
         <td><div class="actions"><button class="btn" type="button" data-use="${esc(k.id)}">${L('Usa questo', 'Use this one')}</button><button class="btn danger" type="button" data-forget="${esc(k.id)}">${L('Dimentica', 'Forget')}</button></div></td></tr>`)
       .join('')}</tbody></table>` : `<div class="empty">${L('Nessun server abbinato. Cerca in rete e abbinane uno: il server deve accettare questo client.', 'No server paired. Search the network and pair one: the server has to accept this client.')}</div>`}
     <h2>${L('In rete', 'On the network')}</h2><div id="found"><p class="meta">${L('Premi «Cerca in rete».', 'Press “Search the network”.')}</p></div>`;
   box.querySelectorAll('[data-use]').forEach((b) => (b.onclick = async () => { if (await ensureConnected(b.dataset.use)) { toast(L(`Collegato a ${S.current.name}`, `Connected to ${S.current.name}`)); location.hash = '#/dispositivi'; } else toast(S.lastError, true); }));
+  box.querySelectorAll('[data-code]').forEach((b) => (b.onclick = async () => {
+    const k = known.find((x) => x.id === b.dataset.code);
+    if (await sameCode({ check: true, code: k.to_check, server_id: k.id, server_name: k.name, name: S.me.name })) route();
+  }));
   box.querySelectorAll('[data-forget]').forEach((b) => (b.onclick = async () => {
     if (!(await sure(L('Dimenticare questo server? Per riusarlo servirà un nuovo abbinamento.', 'Forget this server? Using it again will need a new pairing.')))) return;
     await act(() => call('/api/forget', { method: 'POST', json: { server: b.dataset.forget } }), L('Server dimenticato', 'Server forgotten'));
@@ -3481,7 +3485,7 @@ function serverList(box, alive) {
     tries++;
     if (found.length) {
       f.innerHTML = `<table><thead><tr><th>${L('Nome', 'Name')}</th><th>${L('Indirizzo', 'Address')}</th><th>${L('Versione', 'Version')}</th><th></th></tr></thead><tbody>${found
-        .map((x) => `<tr><td><b>${esc(x.name)}</b><div class="meta">${esc(x.id)}</div></td><td>${esc(x.addr)}</td><td>${esc(x.version)}</td>
+        .map((x) => `<tr><td><b>${esc(x.name)}</b>${x.known ? '' : known.some((k) => k.name.toLowerCase() === x.name.toLowerCase()) ? ` <span class="pill warn">${L('Non è il tuo: ha solo lo stesso nome', 'Not yours: it only has the same name')}</span>` : found.some((y) => y !== x && y.name.toLowerCase() === x.name.toLowerCase()) ? ` <span class="pill warn">${L('Nome doppio in rete', 'Duplicate name on the network')}</span>` : ''}<div class="meta">${esc(x.id)}</div></td><td>${esc(x.addr)}</td><td>${esc(x.version)}</td>
           <td><div class="actions">${x.known ? `<button class="btn" type="button" data-use="${esc(x.id)}">${L('Usa questo', 'Use this one')}</button>` : `<button class="btn p" type="button" data-pair="${esc(x.addr)}">${L('Abbina', 'Pair')}</button>`}</div></td></tr>`)
         .join('')}</tbody></table>`;
       f.querySelectorAll('[data-pair]').forEach((b) => (b.onclick = () => pairFlow(b.dataset.pair)));
@@ -3622,6 +3626,22 @@ async function pageServerAdmin(main, alive) {
   };
 }
 
+// Il server ha accettato: è proprio lui? Se in mezzo ci fosse un altro PC,
+// sul server vero non ci sarebbe questo codice.
+async function sameCode(r) {
+  if (!r.check) return true;
+  const v = await dialog(`<h3>${L('È lo stesso codice?', 'Is it the same code?')}</h3>
+    <p>${L(`Sul server <b>${esc(r.server_name)}</b>, nella pagina «Client», accanto a <b>${esc(r.name)}</b> deve esserci:`, `On the server <b>${esc(r.server_name)}</b>, in the “Clients” page, next to <b>${esc(r.name)}</b> there must be:`)}</p>
+    <div class="code">${esc(r.code)}</div>
+    <div class="dlg-actions"><button class="btn danger" value="no">${L('No, è diverso', 'No, it is different')}</button><button class="btn" value="">${L('Controllo dopo', 'I will check later')}</button><button class="btn p" value="yes">${L('Sì, è uguale', 'Yes, it is the same')}</button></div>`);
+  if (v === 'yes') { await act(() => call('/api/pair/checked', { method: 'POST', json: { server: r.server_id } })); return true; }
+  if (v !== 'no') return true;
+  await act(() => call('/api/forget', { method: 'POST', json: { server: r.server_id } }));
+  toast(L('Abbinamento annullato: ha risposto un altro PC al posto del tuo server.', 'Pairing cancelled: another PC answered instead of your server.'), true);
+  route();
+  return false;
+}
+
 async function pairFlow(addr) {
   let first;
   try {
@@ -3630,6 +3650,7 @@ async function pairFlow(addr) {
     return toast(e.message, true);
   }
   if (first.status === 'approved') {
+    if (!(await sameCode(first))) return;
     toast(L(`Abbinato a ${first.server_name}`, `Paired with ${first.server_name}`));
     await ensureConnected(first.server_id);
     location.hash = '#/dispositivi';
@@ -3650,6 +3671,7 @@ async function pairFlow(addr) {
     try { r = await call('/api/pair', { method: 'POST', json: { addr } }); } catch (e) { const s = $('#pair-state'); if (s) s.textContent = e.message; continue; }
     if (r.status === 'approved') {
       closeDialog();
+      if (!(await sameCode(r))) return;
       toast(L(`${r.server_name} ha accettato questo client`, `${r.server_name} accepted this client`));
       await ensureConnected(r.server_id);
       location.hash = '#/dispositivi';
@@ -3735,7 +3757,7 @@ async function pageClients(main, _arg, alive) {
         if (c.status !== 'approved') a.push(`<button class="btn p" type="button" data-do="approve" data-id="${esc(c.id)}">${L('Accetta', 'Accept')}</button>`);
         if (c.status !== 'rejected') a.push(`<button class="btn" type="button" data-do="reject" data-id="${esc(c.id)}">${L('Rifiuta', 'Refuse')}</button>`);
         a.push(`<button class="btn" type="button" data-do="rename" data-id="${esc(c.id)}">${L('Rinomina', 'Rename')}</button><button class="btn danger" type="button" data-do="remove" data-id="${esc(c.id)}">${L('Rimuovi', 'Remove')}</button>`);
-        return `<tr><td><b>${esc(c.name)}</b><div class="meta">${esc(c.id)} · ${esc(c.last_ip)}</div></td><td><b>${esc(c.code)}</b></td><td><span class="pill ${cls}">${l}</span></td><td class="meta">${c.last_seen ? esc(new Date(c.last_seen).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) : ''}</td><td><div class="actions">${a.join('')}</div></td></tr>`;
+        return `<tr><td><b>${esc(c.name)}</b><div class="meta">${esc(c.id)} · ${esc(c.last_ip)}</div>${c.status === 'pending' && c.twin ? `<div class="meta"><span class="pill warn">${L('Nome già usato', 'Name already used')}</span> ${c.twin.alive ? L(`Un altro «${esc(c.name)}» è acceso adesso: questo diventa «${esc(c.name)} 2».`, `Another “${esc(c.name)}” is on right now: this one becomes “${esc(c.name)} 2”.`) : L('Se lo accetti prende il posto e i permessi di quello di prima.', 'If you accept it, it takes the place and permissions of the previous one.')}</div>` : ''}</td><td><b>${esc(c.code || '…')}</b></td><td><span class="pill ${cls}">${l}</span></td><td class="meta">${c.last_seen ? esc(new Date(c.last_seen).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) : ''}</td><td><div class="actions">${a.join('')}</div></td></tr>`;
       })
       .join('')}</tbody></table>` : `<div class="empty">${L('Nessun client ha ancora chiesto di collegarsi.', 'No client has asked to connect yet.')}</div>`;
     $('#clients').querySelectorAll('[data-do]').forEach((b) => (b.onclick = async () => {
@@ -3856,8 +3878,10 @@ async function alignCard(box, alive, now) {
     ${/^(failed|offer)$/.test(r.phase) && r.error ? `<p class="${r.phase === 'offer' ? 'meta' : 'bad'}">${esc(r.error)}</p>` : ''}
     ${r.phase === 'offer' ? `<p>${L(`Intanto puoi prendere l’ultima ufficiale, la <b>${esc(r.offer)}</b>. Quando il server avrà il pacchetto giusto, questo PC si allinea da solo.`, `Meanwhile you can take the latest official one, <b>${esc(r.offer)}</b>. When the server has the right package, this PC aligns by itself.`)}</p>` : ''}
     <p class="meta">${r.phase === 'off' ? L('Il servizio di LanUSB non risponde su questo PC: riavvia il PC, o guarda in Diagnostica.', 'The LanUSB service does not answer on this PC: restart the PC, or look in Diagnostics.') : L('Il client tiene la stessa versione del server. Lo controlla quando apri e chiudi LanUSB, e il server lo avvisa quando si aggiorna.', 'The client keeps the same version as the server. It checks when you open and close LanUSB, and the server tells it when it updates.')}</p>
-    <div class="actions"><button class="btn ${apart && r.phase !== 'offer' ? 'p' : ''}" id="al-now" type="button" ${busy || r.phase === 'off' ? 'disabled' : ''}>${L('Allinea adesso', 'Align now')}</button>${r.phase === 'offer' ? `<button class="btn p" id="al-offer" type="button">${L(`Aggiorna alla ${esc(r.offer)}`, `Update to ${esc(r.offer)}`)}</button>` : ''}</div>`;
+    ${r.trust ? `<p>${L('Se il server è il tuo, puoi accettare i suoi aggiornamenti anche quando non sono pubblicati (versioni di prova, PC senza Internet).', 'If the server is yours, you can accept its updates even when they are not published (test versions, PCs without Internet).')}</p>` : ''}
+    <div class="actions">${r.trust ? `<button class="btn" id="al-trust" type="button">${L('Accetta gli aggiornamenti di questo server…', 'Accept updates from this server…')}</button>` : ''}<button class="btn ${apart && r.phase !== 'offer' ? 'p' : ''}" id="al-now" type="button" ${busy || r.phase === 'off' ? 'disabled' : ''}>${L('Allinea adesso', 'Align now')}</button>${r.phase === 'offer' ? `<button class="btn p" id="al-offer" type="button">${L(`Aggiorna alla ${esc(r.offer)}`, `Update to ${esc(r.offer)}`)}</button>` : ''}</div>`;
   if ($('#al-offer')) $('#al-offer').onclick = async () => { if (await takeOffer(r.offer)) alignCard(box, alive); };
+  if ($('#al-trust')) $('#al-trust').onclick = async () => { if (await act(() => call('/api/trust', { method: 'POST', json: { server: r.trust } }))) alignCard(box, alive); };
   $('#al-now').onclick = (e) => { e.target.disabled = true; alignCard(box, alive, true); };
   if (busy) setTimeout(() => alive() && document.contains(box) && alignCard(box, alive), 1000);
 }
@@ -3998,7 +4022,8 @@ async function pageDoctor(main, _arg, alive) {
     <button class="btn" type="button" id="doc-fixall" hidden></button>
     <button class="btn" type="button" id="doc-notify" title="${L('Mostra una notifica di prova e controlla che l\'agente (icona nell\'area di notifica) sia attivo', 'Shows a test notification and checks that the agent (notification area icon) is running')}">${L('Prova notifica', 'Test notification')}</button>
     <button class="btn" type="button" id="doc-net" title="${L('Ritardo e velocità verso il server, e per che cosa bastano', 'Latency and speed to the server, and what they are enough for')}">${L('Prova la rete', 'Test the network')}</button>
-    <button class="btn" type="button" id="doc-again">${L('Ripeti controlli', 'Run checks again')}</button></div></div><div id="doc"></div>`;
+    <button class="btn" type="button" id="doc-again">${L('Ripeti controlli', 'Run checks again')}</button></div></div><div id="doc-guard"></div><div id="doc"></div>`;
+  if (S.local) guardBox($('#doc-guard'), alive);
   $('#doc-again').onclick = () => startDoctor();
   $('#doc-log').onclick = clientLog;
   $('#doc-net').onclick = async () => { if (await ensureConnected()) netTestDialog(); else toast(L('Nessun server collegato.', 'No server connected.'), true); };
@@ -4012,6 +4037,22 @@ async function pageDoctor(main, _arg, alive) {
   // Controlli già fatti da poco, o ancora in corso: si riprende da lì.
   if (DOC.run && (!DOC.end || Date.now() - DOC.end < CACHE_MS)) paintDoctor();
   else startDoctor();
+}
+
+// Il guardiano del server: chi ha bussato da fuori, PC doppi, client bloccati.
+async function guardBox(box, alive) {
+  const r = await loc('/security', { fresh: true }).catch(() => null);
+  if (!r || !alive() || !document.contains(box)) return;
+  if (!r.notes.length && !r.blocked.length) { box.innerHTML = ''; return; }
+  const when = (t) => new Date(t * 1000).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  box.innerHTML = `<div class="card"><div class="name">${L('Sicurezza', 'Security')}</div>
+    ${r.blocked.map((c) => `<div class="row"><div style="flex:1"><b>${esc(c)}</b> <span class="pill bad">${L('Non può scrivere sui dischi', 'Cannot write to the disks')}</span><p class="meta">${L('Prima controlla quel PC con l’antivirus.', 'First check that PC with the antivirus.')}</p></div><button class="btn" type="button" data-allow="${esc(c)}">${L('Consenti', 'Allow')}</button></div>`).join('')}
+    ${r.notes.map((n) => `<p><span class="meta">${when(n.at)}</span> ${esc(n.text)}${n.times > 1 ? ` <span class="meta">· ${n.times} ${L('volte', 'times')}</span>` : ''}</p>`).join('')}</div>`;
+  box.querySelectorAll('[data-allow]').forEach((b) => (b.onclick = async () => {
+    if (!(await sure(L(`«${b.dataset.allow}» potrà di nuovo cambiare i file dei dischi. Hai controllato quel PC?`, `“${b.dataset.allow}” will be able to change the files on the disks again. Did you check that PC?`)))) return;
+    await act(() => loc('/security/allow', { method: 'POST', json: { client: b.dataset.allow } }), L('Può scrivere di nuovo', 'It can write again'));
+    guardBox(box, alive);
+  }));
 }
 
 // Diagnostica dal vivo: si vede subito tutto l'elenco, poi gli esiti uno per

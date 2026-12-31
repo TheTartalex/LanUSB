@@ -66,6 +66,9 @@ pub enum EventKind {
     /// Il PC server chiede a un client la prova della rete (dalla 0.4.25,
     /// vedi [`crate::nettest`]).
     NetTest { client: String, run: String },
+    /// Il guardiano ha visto qualcosa di strano (dalla 0.5). `client`: il PC
+    /// server, che riceve la notifica.
+    Security { client: String, text: String },
     /// I programmi offerti possono essere cambiati (dalla 0.4.25): gli agenti
     /// rileggono le icone adesso, invece di chiederle ogni minuto.
     AppsChanged,
@@ -87,6 +90,7 @@ impl EventKind {
             | EventKind::JobFailed { client, .. }
             | EventKind::Motion { client }
             | EventKind::NetTest { client, .. }
+            | EventKind::Security { client, .. }
             | EventKind::Guest { client, .. }
             | EventKind::PrinterAlert { client, .. } => client,
             EventKind::Plugged | EventKind::Unplugged | EventKind::LogRequest { .. } | EventKind::AppsChanged | EventKind::Other => "",
@@ -195,6 +199,7 @@ pub fn describe(e: &Event) -> String {
         EventKind::JobWaitingConfirm { client, title, .. } => tr!(format!("{d}: «{title}» di {client} aspetta l'originale"), format!("{d}: “{title}” from {client} waits for the original")),
         EventKind::JobDone { client, title, .. } => tr!(format!("{d}: «{title}» di {client} completato"), format!("{d}: “{title}” from {client} done")),
         EventKind::JobFailed { client, title, error, .. } => tr!(format!("{d}: «{title}» di {client} non riuscito: {error}"), format!("{d}: “{title}” from {client} failed: {error}")),
+        EventKind::Security { text, .. } => text.clone(),
         EventKind::PrinterAlert { text, .. } => format!("{d}: {text}"),
         EventKind::Plugged => tr!(format!("{d} collegato al server"), format!("{d} plugged into the server")),
         EventKind::Unplugged => tr!(format!("{d} staccato dal server"), format!("{d} unplugged from the server")),
@@ -261,6 +266,11 @@ pub fn notification(e: &Event, server: &str) -> Option<crate::notify::Note> {
             title: tr!(format!("Movimento davanti a {d}"), format!("Movement in front of {d}")),
             body: tr!("La registrazione è partita da sola sul server.", "Recording has started by itself on the server.").into(),
             actions: vec![],
+        },
+        EventKind::Security { text, .. } => Note {
+            title: tr!("LanUSB: controlla la sicurezza", "LanUSB: check the security").into(),
+            body: text.clone(),
+            actions: vec![NoteAction { label: tr!("Apri", "Open").into(), url: crate::notify::url("open", &[("page", "diagnostica")]) }],
         },
         // Quasi finito: si stampa ancora.
         EventKind::PrinterAlert { text, reason, .. } if reason.ends_with("-low") || reason.ends_with("-almost-full") => Note {

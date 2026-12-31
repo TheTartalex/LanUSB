@@ -9,6 +9,14 @@ ExecStartPre=-/sbin/modprobe vhci-hcd
 # Quello incluso nel pacchetto: non cambia con gli aggiornamenti del sistema.
 ExecStart=/usr/lib/lanusb/bin/usbipd
 Restart=on-failure
+# La 3240 non chiede chi si collega e non è cifrata: ci arriva solo il tunnel
+# di LanUSB, da questo stesso PC. Vale anche senza un firewall. Con «USB/IP
+# diretto» acceso LanUSB aggiunge rete.conf, che la riapre.
+IPAddressDeny=any
+IPAddressAllow=localhost
+NoNewPrivileges=yes
+ProtectHome=yes
+PrivateTmp=yes
 
 [Install]
 WantedBy=multi-user.target

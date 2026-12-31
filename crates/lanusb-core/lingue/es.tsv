@@ -102,6 +102,7 @@ the key does not match the identifier	la clave no coincide con el identificador
 invalid signature	firma no válida
 client name missing or too long	falta el nombre del equipo o es demasiado largo
 too many clients waiting: approve or refuse the ones in the list	demasiados equipos en espera: aprueba o rechaza los de la lista
+too many pairing requests from this PC: try again in a minute	demasiadas solicitudes de emparejamiento desde este PC: inténtalo dentro de un minuto
 webcam stream forwarded without re-encoding: {} Mbit/s × {} clients	flujo de la webcam reenviado sin recodificar: {} Mbit/s × {} equipos
 the server re-encodes to {} ({}) and sends to all clients	el servidor recodifica a {} ({}) y lo envía a todos los equipos
 the server sends a single stream to {}, which re-encodes it to {} ({}) and redistributes it: load moved to the client	el servidor envía un solo flujo a {}, que lo recodifica a {} ({}) y lo redistribuye: carga trasladada al equipo
@@ -255,6 +256,7 @@ Windows 11 menu	menú de Windows 11
 · start-up without desktop: already so	· inicio sin escritorio: ya está así
   from the next start-up no desktop: sign in from the console (Ctrl+Alt+F2) or SSH; for the desktop once: sudo systemctl start gdm	  desde el próximo inicio no hay escritorio: entra por la consola (Ctrl+Alt+F2) o SSH; para el escritorio una sola vez: sudo systemctl start gdm
 invalid duration	duración no válida
+server not paired	servidor no vinculado
 the network name is 1 to 32 characters	el nombre de la red tiene de 1 a 32 caracteres
 on Windows the network needs a password: the QR code fills it in	en Windows la red necesita contraseña: la pone el código QR
 the password is 8 to 63 characters, without accents	la contraseña tiene de 8 a 63 caracteres, sin acentos
@@ -337,10 +339,11 @@ Not available on Mac yet.	Aún no disponible en Mac.
 On Linux an X11 graphical session is needed.	En Linux hace falta una sesión gráfica X11.
 no server here	aquí no hay servidor
 the server does not have this function	el servidor no tiene esta función
-server not paired	servidor no vinculado
 the program is not open, or that PC no longer shows it	el programa no está abierto, o ese PC ya no lo muestra
 {} is minimized on {}: you will see it when it is back on the screen	{} está minimizado en {}: lo verás cuando vuelva a la pantalla
+another PC answers at {}, not your server	en {} responde otro PC, no tu servidor
 {} does not answer: {}	{} no responde: {}
+{} answers without encryption, but your server used it: it may be another PC. If you put a version before 0.5 back on the server, remove the server from the list and pair it again	{} responde sin cifrado, pero tu servidor lo usaba: puede ser otro PC. Si has vuelto a poner en el servidor una versión anterior a la 0.5, quítalo de la lista y emparéjalo de nuevo
 {} is not a LanUSB server: {}	{} no es un servidor LanUSB: {}
 unreadable server key	clave del servidor ilegible
 {} answered with an invalid signature	{} respondió con una firma no válida
@@ -451,6 +454,9 @@ install LanUSB to get the service, icons and automatic start	instala LanUSB para
 Identity	Identidad
 not created yet	aún no creada
 the service creates it at first start (or the first pairing)	la crea el servicio en el primer arranque (o en la primera vinculación)
+Genuine program	Programa original
+download LanUSB again from the official GitHub page, and check the PC with the antivirus	vuelve a descargar LanUSB de la página oficial en GitHub y revisa el PC con el antivirus
+not checked: GitHub cannot be reached	sin comprobar: no se llega a GitHub
 LanUSB window	Ventana de LanUSB
 neither Edge nor Chrome/Chromium: it opens in the default browser	ni Edge ni Chrome/Chromium: se abre en el navegador predeterminado
 install Microsoft Edge or Google Chrome	instala Microsoft Edge o Google Chrome
@@ -465,6 +471,14 @@ Service	Servicio
 port	puerto
 does not answer on port {}	no responde en el puerto {}
 Task Scheduler → LanUSB → Servizio → Run (or restart the PC)	Programador de tareas → LanUSB → Servizio → Ejecutar (o reinicia el PC)
+Open ports	Puertos abiertos
+{}: they answer from any network	{}: responden desde cualquier red
+Server → “Reachable from”: choose the local network	Servidor → «Accesible desde»: elige la red local
+{}: {} is not encrypted and does not ask who connects	{}: el {} no está cifrado y no pregunta quién se conecta
+Server → turn off “Plain USB/IP too”: LanUSB clients use the tunnel	Servidor → apaga «También USB/IP sin cifrar»: los equipos con LanUSB usan el túnel
+{}: this PC is directly on the internet ({})	{}: este PC está directamente en internet ({})
+LanUSB only answers the local network, but it is better to put the PC behind a router	LanUSB solo responde a la red local, pero conviene poner el PC detrás de un router
+{}: they answer only the local network and the VPN	{}: solo responden a la red local y a la VPN
 sharing devices as physical USB	compartir dispositivos como USB físico
 kernel module loaded	módulo del kernel cargado
 kernel module not loaded	módulo del kernel no cargado
@@ -558,15 +572,18 @@ Bluetooth send failed	El envío por Bluetooth ha fallado
 Print completed on {}	Impresión terminada en {}
 Movement in front of {}	Movimiento ante {}
 Recording has started by itself on the server.	La grabación ha empezado sola en el servidor.
+LanUSB: check the security	LanUSB: revisa la seguridad
 It still prints for now: keep the replacement ready.	Por ahora sigue imprimiendo: ten listo el recambio.
 The server's printer needs attention: prints are waiting.	La impresora del servidor necesita atención: hay impresiones esperando.
 Job failed on {}	Trabajo fallido en {}
 unreadable server version	versión del servidor ilegible
 the installation did not finish	la instalación no ha terminado
 The server has version {}, but it does not have the package for this system, and that version is not on GitHub yet.	El servidor tiene la versión {}, pero no el paquete para este sistema, y esa versión todavía no está en GitHub.
+the server's version is not among the official ones: installing it needs an administrator's permission	la versión del servidor no es una de las oficiales: para instalarla hace falta el permiso de un administrador
 unsupported system	sistema no compatible
 the server does not have the package for this system	el servidor no tiene el paquete para este sistema
 package received from the server with a different checksum: discarded	paquete recibido del servidor con otra suma de comprobación: descartado
+the server's package is not the official one: discarded	el paquete del servidor no es el oficial: descartado
 LanUSB {} is available	LanUSB {} está disponible
 The server does not have the update for this PC: you can take the latest official version.	El servidor no tiene la actualización para este PC: puedes tomar la última versión oficial.
 unplugged from the server	desconectado del servidor
@@ -577,6 +594,10 @@ on	encendido
 off	apagado
 queued	en cola
 cancelled	cancelado
+it is the official one ({})	es el oficial ({})
+test version: it is not on GitHub, there is nothing to compare it with	versión de prueba: no está en GitHub, no hay con qué compararla
+it differs from the official one: do not use it	es distinto del oficial: no lo uses
+it is not among the published LanUSB files: do not open it if you do not know where it comes from	no está entre los archivos publicados de LanUSB: no lo abras si no sabes de dónde viene
 internal error: {}	error interno: {}
 open LanUSB from its shortcut	abre LanUSB desde su acceso directo
 Link expired: open LanUSB again.	Enlace caducado: vuelve a abrir LanUSB.
@@ -696,8 +717,13 @@ scan	escaneo
 never	nunca
 Saved. It applies within a few seconds, if LanUSB is running.	Guardado. Se aplica en unos segundos, si LanUSB está en marcha.
 Automation API turned off. To turn it on again: lanusb automation	API de automatización apagada. Para volver a encenderla: lanusb automation
+\n\nWARNING: a “{}” is already on right now ({}). It is another PC: if you accept, this one becomes “{} 2”.	\n\nATENCIÓN: ya hay un «{}» encendido ahora ({}). Es otro PC: si aceptas, este pasa a ser «{} 2».
+\n\nWARNING: there is already a client “{}”. If you accept, this one takes its place and its permissions. Do it only if it is the same PC, for example after reinstalling Windows.	\n\nATENCIÓN: ya hay un equipo «{}». Si aceptas, este ocupa su lugar y sus permisos. Hazlo solo si es el mismo PC, por ejemplo tras reinstalar Windows.
+\n\nThis client has an old version of LanUSB: accept only if you know who it is.	\n\nEste equipo tiene una versión antigua de LanUSB: acepta solo si sabes quién es.
+The client “{}” asks to connect to this PC.\n\nPairing code: {}\nAddress: {}\nID: {}{}\n\nIs the code the same as the one shown on the client?\nIf you did not ask for this connection, refuse.	El equipo «{}» pide conectarse a este PC.\n\nCódigo de emparejamiento: {}\nDirección: {}\nIdentificador: {}{}\n\n¿El código es el mismo que muestra el equipo?\nSi no has pedido tú la conexión, rechaza.
 Accept	Aceptar
 Refuse	Rechazar
+no paired server “{}”	ningún servidor vinculado «{}»
 identity of this PC not available in {} (is LanUSB installed? The service creates it at first start)	identidad de este PC no disponible en {} (¿está instalado LanUSB? El servicio la crea en el primer arranque)
 this client is paired with several servers: pick one with --server\n{}	este equipo está vinculado a varios servidores: elige uno con --server\n{}
 no LanUSB server found on the network: is it on, with LanUSB running, on the same network?	ningún servidor LanUSB en la red: ¿está encendido, con LanUSB en marcha, en la misma red?
@@ -710,9 +736,9 @@ there are several servers on the network, say which one:\n{}	hay varios servidor
 the PC {} claims to be “{}” but its key differs from the paired one: possible impostor	el PC {} dice ser «{}» pero su clave no es la vinculada: posible impostor
 it is this very PC: no need to pair it	es este mismo PC: no hace falta vincularlo
 pairing approved but not saved in {} (an administrator is needed)	vinculación aprobada pero no guardada en {} (hace falta un administrador)
+the server changes its number at every request: try again in a minute	el servidor cambia su número en cada solicitud: inténtalo dentro de un minuto
 the server “{}” refused this client	el servidor «{}» rechazó este equipo
 still waiting for approval on the server “{}”: the request stays valid, try again later	todavía esperando aprobación en el servidor «{}»: la solicitud sigue siendo válida, inténtalo más tarde
-no paired server “{}”	ningún servidor vinculado «{}»
 invalid address: {}	dirección no válida: {}
 No more time can be granted: the limit has been reached.	No se puede dar más tiempo: se ha alcanzado el límite.
 unknown action: {}	acción desconocida: {}
@@ -908,36 +934,40 @@ port closed: nobody was watching	puerto cerrado: nadie lo miraba
 {} is busy: a program on the server is using it	{} está ocupado: lo usa un programa del servidor
 the device was unplugged	se desconectó el dispositivo
 PC identity unreadable: {}	identidad del PC ilegible: {}
-outside sharing hours: this device is shared {}	fuera del horario: este dispositivo se comparte {}
-unknown device	dispositivo desconocido
-remote programs are chosen on the server PC	los programas remotos se eligen en el PC servidor
 the server only allows these changes from its own PC	el servidor solo permite estos cambios desde su propio PC
+only available on the server	solo disponible en el servidor
+can only be changed on the server	solo se cambia en el servidor
+less than a minute	menos de un minuto
+invalid VPN network: {}	red VPN no válida: {}
+Virtual screen: Windows did not accept the change ({})	Pantalla virtual: Windows no aceptó el cambio ({})
+choose what to save	elige qué guardar
+this server cannot be stopped from here	este servidor no se puede detener desde aquí
+this server is not the system service: close and restart it by hand	este servidor no es el servicio del sistema: ciérralo y reinícialo a mano
+icon not available	icono no disponible
+program no longer offered by this PC	este PC ya no ofrece ese programa
+this client is not allowed to use this program	este equipo no puede usar este programa
+nobody is signed in to Windows on the server: a signed-in user is needed to open programs	nadie ha iniciado sesión en Windows en el servidor: hace falta un usuario conectado para abrir programas
+nobody is watching this program any more	ya nadie mira este programa
+stream superseded	transmisión sustituida
+nobody is signed in to Windows on the server: a signed-in user is needed to show programs	nadie ha iniciado sesión en Windows en el servidor: hace falta un usuario conectado para mostrar programas
+this phone is not (or no longer) authorised by the server	este móvil no está (o ya no está) autorizado por el servidor
+not available from the phone page	no disponible desde la página para móviles
+client not recognised: a pairing approved by the server is needed	equipo no reconocido: hace falta una vinculación aprobada por el servidor
+unknown device	dispositivo desconocido
+invalid challenge	desafío no válido
+challenge expired: try again	desafío caducado: inténtalo de nuevo
+unknown client: it must first be paired with the server	equipo desconocido: primero hay que vincularlo al servidor
+waiting for approval on the server (code {})	esperando aprobación en el servidor (código {})
+this client was refused by the server	el servidor rechazó este equipo
+no client “{}”	ningún equipo «{}»
+outside sharing hours: this device is shared {}	fuera del horario: este dispositivo se comparte {}
+remote programs are chosen on the server PC	los programas remotos se eligen en el PC servidor
 this client may not use the device, so it cannot change its settings either	este equipo no puede usar el dispositivo, así que tampoco cambiar sus ajustes
 “{}”: remote programs can only be added on the server	«{}»: los programas remotos solo se añaden en el servidor
 invalid value: {}	valor no válido: {}
 no image for this device	no hay imagen para este dispositivo
 the device is plugged in: unplug it from the server first	el dispositivo está conectado: desconéctalo antes del servidor
 saving failed: {}	error al guardar: {}
-client name missing	falta el nombre del equipo
-the device is not plugged into the server	el dispositivo no está conectado al servidor
-client {} is not allowed for this device	el equipo {} no está autorizado para este dispositivo
-icon not available	icono no disponible
-program no longer offered by this PC	este PC ya no ofrece ese programa
-this client is not allowed to use this program	este equipo no puede usar este programa
-nobody is signed in to Windows on the server: a signed-in user is needed to open programs	nadie ha iniciado sesión en Windows en el servidor: hace falta un usuario conectado para abrir programas
-only available on the server	solo disponible en el servidor
-nobody is watching this program any more	ya nadie mira este programa
-stream superseded	transmisión sustituida
-nobody is signed in to Windows on the server: a signed-in user is needed to show programs	nadie ha iniciado sesión en Windows en el servidor: hace falta un usuario conectado para mostrar programas
-updates not active on this PC	actualizaciones no activas en este PC
-package not available	paquete no disponible
-the settings backup failed: not changing version	la copia de los ajustes ha fallado: no se cambia de versión
-"Print Pictures" is a Windows feature: the server is not a Windows PC	«Imprimir imágenes» es una función de Windows: el servidor no es un PC con Windows
-file not found in the exchange folder	archivo no encontrado en la carpeta de intercambio
-Print Pictures	Imprimir imágenes
-invalid file name	nombre de archivo no válido
-file too large (1 GB at most)	archivo demasiado grande (1 GB como máximo)
-file too large (8 GB at most)	archivo demasiado grande (8 GB como máximo)
 {} is not a USB drive or disk	{} no es una memoria USB ni un disco
 the disk is not shared by the server	el servidor no comparte el disco
 the disk is not plugged into the server	el disco no está conectado al servidor
@@ -946,14 +976,10 @@ read-only disk (setting of the server)	disco de solo lectura (ajuste del servido
 no readable volume on the disk (format not recognised by the server?)	ningún volumen legible en el disco (¿formato no reconocido por el servidor?)
 path not found	ruta no encontrada
 another restart is already running	ya hay otro reinicio en curso
+the device is not plugged into the server	el dispositivo no está conectado al servidor
 this client cannot use the device	este equipo no puede usar el dispositivo
 {} is using it: release it first	lo está usando {}: antes hay que liberarlo
 server operator	operador del servidor
-not a shared serial port	no es un puerto serie compartido
-{} is using it as physical USB	lo está usando {} como USB físico
-the server does not see the serial port: the board driver is missing, or it was just plugged in	el servidor no ve el puerto serie: falta el controlador de la placa o se acaba de conectar
-choose the port: {}	elige el puerto: {}
-unknown port	puerto desconocido
 the server itself runs from this disk: it cannot be tested from here	el propio servidor funciona desde este disco: no se puede probar desde aquí
 a folder with this name already exists	ya existe una carpeta con este nombre
 not enough space on the disk: {} MB free	no hay espacio suficiente en el disco: {} MB libres
@@ -965,6 +991,18 @@ an item with this name already exists	ya existe un elemento con este nombre
 network drives are off in the server settings	las unidades de red están desactivadas en los ajustes del servidor
 unknown volume	volumen desconocido
 no readable volume on the disk	ningún volumen legible en el disco
+client name missing	falta el nombre del equipo
+"Print Pictures" is a Windows feature: the server is not a Windows PC	«Imprimir imágenes» es una función de Windows: el servidor no es un PC con Windows
+file not found in the exchange folder	archivo no encontrado en la carpeta de intercambio
+Print Pictures	Imprimir imágenes
+invalid file name	nombre de archivo no válido
+file too large (1 GB at most)	archivo demasiado grande (1 GB como máximo)
+file too large (8 GB at most)	archivo demasiado grande (8 GB como máximo)
+this workstation is not allowed for the server's Wi‑Fi adapter	este equipo no puede usar el adaptador Wi‑Fi del servidor
+the server does not share its connection: share the Wi‑Fi adapter or turn on “Share internet with clients” on the server, in Tools → Internet	el servidor no comparte su conexión: comparte el adaptador Wi‑Fi o activa «Compartir internet con los equipos» en el servidor, en Herramientas → Internet
+{} is not on	{} no está encendido
+log collection already finished	recogida de registros ya terminada
+package no longer available	paquete ya no disponible
 the phone is not sending its camera	el móvil no está enviando su cámara
 {} is not a webcam	{} no es una webcam
 the webcam is not shared by the server	el servidor no comparte la webcam
@@ -973,6 +1011,7 @@ client {} is not allowed for this webcam	el equipo {} no está autorizado para e
 the phone is not sending its microphone	el móvil no está enviando su micrófono
 {} has no audio input	{} no tiene entrada de audio
 the device is not shared by the server (AutoShare)	el servidor no comparte el dispositivo (AutoShare)
+client {} is not allowed for this device	el equipo {} no está autorizado para este dispositivo
 {} is not a camera	{} no es una cámara
 the camera is not shared with AutoShare	la cámara no está compartida con AutoShare
 the camera is not plugged into the server	la cámara no está conectada al servidor
@@ -990,39 +1029,6 @@ ffmpeg is missing on the server	falta ffmpeg en el servidor
 unknown recording	grabación desconocida
 unknown recording or still running	grabación desconocida o aún en curso
 no image from the webcam	la webcam no da imagen
-this phone is not (or no longer) authorised by the server	este móvil no está (o ya no está) autorizado por el servidor
-not available from the phone page	no disponible desde la página para móviles
-client not recognised: a pairing approved by the server is needed	equipo no reconocido: hace falta una vinculación aprobada por el servidor
-invalid challenge	desafío no válido
-challenge expired: try again	desafío caducado: inténtalo de nuevo
-unknown client: it must first be paired with the server	equipo desconocido: primero hay que vincularlo al servidor
-waiting for approval on the server (code {})	esperando aprobación en el servidor (código {})
-this client was refused by the server	el servidor rechazó este equipo
-{} is not on	{} no está encendido
-log collection already finished	recogida de registros ya terminada
-package no longer available	paquete ya no disponible
-no client “{}”	ningún equipo «{}»
-client not paired or not approved	equipo no vinculado o no aprobado
-invalid client key	clave del equipo no válida
-invalid client signature	firma del equipo no válida
-only from this PC	solo desde este PC
-device not plugged into the server	dispositivo no conectado al servidor
-{} is not assigned to {} right now	{} no está asignado a {} ahora mismo
-{} is not a Bluetooth adapter	{} no es un adaptador Bluetooth
-the adapter is not shared by the server	el servidor no comparte el adaptador
-the adapter is not plugged into the server	el adaptador no está conectado al servidor
-the adapter is in physical USB use on {}: available again once released	el adaptador está como USB físico en {}: vuelve a estar disponible cuando lo libere
-client {} is not allowed for this adapter	el equipo {} no está autorizado para este adaptador
-recipient missing	falta el destinatario
-this workstation is not allowed for the server's Wi‑Fi adapter	este equipo no puede usar el adaptador Wi‑Fi del servidor
-the server does not share its connection: share the Wi‑Fi adapter or turn on “Share internet with clients” on the server, in Tools → Internet	el servidor no comparte su conexión: comparte el adaptador Wi‑Fi o activa «Compartir internet con los equipos» en el servidor, en Herramientas → Internet
-can only be changed on the server	solo se cambia en el servidor
-less than a minute	menos de un minuto
-invalid VPN network: {}	red VPN no válida: {}
-Virtual screen: Windows did not accept the change ({})	Pantalla virtual: Windows no aceptó el cambio ({})
-choose what to save	elige qué guardar
-this server cannot be stopped from here	este servidor no se puede detener desde aquí
-this server is not the system service: close and restart it by hand	este servidor no es el servicio del sistema: ciérralo y reinícialo a mano
 the device is not shared by the server	el servidor no comparte el dispositivo
 {} is not {}	{} no es {}
 a scanner	un escáner
@@ -1048,6 +1054,34 @@ jobs “deleting” not removed: {}	trabajos «eliminándose» no quitados: {}
 “{}” not sent again: {}	«{}» no se volvió a enviar: {}
 the printer needs attention, or delete it	la impresora necesita atención, o elimínalo
 file no longer available	archivo ya no disponible
+{} is not a Bluetooth adapter	{} no es un adaptador Bluetooth
+the adapter is not shared by the server	el servidor no comparte el adaptador
+the adapter is not plugged into the server	el adaptador no está conectado al servidor
+the adapter is in physical USB use on {}: available again once released	el adaptador está como USB físico en {}: vuelve a estar disponible cuando lo libere
+client {} is not allowed for this adapter	el equipo {} no está autorizado para este adaptador
+recipient missing	falta el destinatario
+not a shared serial port	no es un puerto serie compartido
+{} is using it as physical USB	lo está usando {} como USB físico
+the server does not see the serial port: the board driver is missing, or it was just plugged in	el servidor no ve el puerto serie: falta el controlador de la placa o se acaba de conectar
+choose the port: {}	elige el puerto: {}
+unknown port	puerto desconocido
+updates not active on this PC	actualizaciones no activas en este PC
+package not available	paquete no disponible
+the settings backup failed: not changing version	la copia de los ajustes ha fallado: no se cambia de versión
+where updates come from can only be changed by an administrator, in the file update.json in the data folder	de dónde llegan las actualizaciones solo lo cambia un administrador, en el archivo update.json de la carpeta de datos
+client not paired or not approved	equipo no vinculado o no aprobado
+invalid client key	clave del equipo no válida
+invalid client signature	firma del equipo no válida
+only from this PC	solo desde este PC
+device not plugged into the server	dispositivo no conectado al servidor
+{} is not assigned to {} right now	{} no está asignado a {} ahora mismo
+a connection from outside the network was refused ({})	se ha rechazado una conexión de fuera de la red ({})
+too many wrong access attempts from {}	demasiados intentos de acceso erróneos desde {}
+two running PCs use the same identity as “{}” (cloned disk?): on the copy run “lanusb identity --new”	dos PC encendidos usan la misma identidad que «{}» (¿disco clonado?): en la copia ejecuta «lanusb identity --new»
+two PCs use the same address {}: one is “{}”. Give one of them another address	dos PC usan la misma dirección {}: uno es «{}». Dale a uno de los dos otra dirección
+“{}” was damaging the files of a shared disk, as ransomware does: it can no longer write to it. Check that PC with the antivirus	«{}» estaba dañando los archivos de un disco compartido, como hace un ransomware: ya no puede escribir en él. Revisa ese PC con el antivirus
+writing blocked by the server: this PC was damaging many files at once. Check it with the antivirus, then press “Allow” in Diagnostics on the server	escritura bloqueada por el servidor: este PC estaba dañando muchos archivos a la vez. Revísalo con el antivirus y luego pulsa «Permitir» en Diagnóstico en el servidor
+too many wrong attempts: try again in a minute	demasiados intentos erróneos: inténtalo dentro de un minuto
 ports go from 1024 to 65535	los puertos van de 1024 a 65535
 each TCP port must differ from the others (and from 3240)	cada puerto TCP debe ser distinto de los demás (y del 3240)
 7342 is used by search replies: pick another one	el 7342 sirve para las respuestas de la búsqueda: elige otro
@@ -2145,6 +2179,9 @@ Search the network	Buscar en la red
 Paired	Vinculados
 Last address	Última dirección
 in use	en uso
+encrypted	cifrado
+Code to check:	Código por comprobar:
+Check	Comprobar
 Use this one	Usar esta
 No server paired. Search the network and pair one: the server has to accept this client.	Ningún servidor vinculado. Busca en la red y vincula uno: el servidor debe aceptar este equipo.
 On the network	En la red
@@ -2156,6 +2193,8 @@ Searching on port {}…	Buscando en el puerto {}…
 Searching the local network…	Buscando en la red local…
 Address	Dirección
 Version	Versión
+Not yours: it only has the same name	No es el tuyo: solo tiene el mismo nombre
+Duplicate name on the network	Nombre repetido en la red
 Pair	Vincular
 Server name or address	Nombre o dirección del servidor
 e.g. 192.168.1.20 or OFFICE-PC:7340	p. ej. 192.168.1.20 o PC-OFICINA:7340
@@ -2225,6 +2264,12 @@ Restored: restart the server to use it	Restaurado: reinicia el servidor para usa
 Server settings saved	Ajustes del servidor guardados
 Some changes apply after the service restarts. Restart it now?	Algunos cambios se aplican tras reiniciar el servicio. ¿Reiniciarlo ahora?
 The changes apply from the next service restart.	Los cambios se aplicarán en el próximo reinicio del servicio.
+Is it the same code?	¿Es el mismo código?
+On the server <b>{}</b>, in the “Clients” page, next to <b>{}</b> there must be:	En el servidor <b>{}</b>, en la página «Equipos», junto a <b>{}</b> debe aparecer:
+No, it is different	No, es distinto
+I will check later	Lo compruebo luego
+Yes, it is the same	Sí, es el mismo
+Pairing cancelled: another PC answered instead of your server.	Emparejamiento anulado: ha respondido otro PC en lugar de tu servidor.
 Paired with {}	Vinculado con {}
 Pairing with	Vinculación con
 The request from <b>{}</b> appears on the server. Check that the code is the same and have it accepted:	En el servidor aparece la solicitud de <b>{}</b>. Comprueba que el código sea el mismo y haz que la acepten:
@@ -2263,6 +2308,9 @@ Remove the phone? It will have to ask for access again.	¿Quitar el móvil? Tend
 Phone removed	Móvil quitado
 New name of the phone:	Nombre nuevo del móvil:
 Name changed	Nombre cambiado
+Name already used	Nombre ya usado
+Another “{}” is on right now: this one becomes “{} 2”.	Hay otro «{}» encendido ahora: este pasa a ser «{} 2».
+If you accept it, it takes the place and permissions of the previous one.	Si lo aceptas, ocupa el lugar y los permisos del anterior.
 No client has asked to connect yet.	Ningún equipo ha pedido conectarse todavía.
 Client accepted	Equipo aceptado
 Client refused	Equipo rechazado
@@ -2299,6 +2347,8 @@ Service stopped	Servicio detenido
 Meanwhile you can take the latest official one, <b>{}</b>. When the server has the right package, this PC aligns by itself.	Mientras tanto puedes tomar la última oficial, <b>{}</b>. Cuando el servidor tenga el paquete correcto, este PC se alinea solo.
 The LanUSB service does not answer on this PC: restart the PC, or look in Diagnostics.	El servicio de LanUSB no responde en este PC: reinicia el PC o mira en Diagnóstico.
 The client keeps the same version as the server. It checks when you open and close LanUSB, and the server tells it when it updates.	El cliente mantiene la misma versión que el servidor. Lo comprueba al abrir y cerrar LanUSB, y el servidor le avisa cuando se actualiza.
+If the server is yours, you can accept its updates even when they are not published (test versions, PCs without Internet).	Si el servidor es tuyo, puedes aceptar sus actualizaciones aunque no estén publicadas (versiones de prueba, PC sin internet).
+Accept updates from this server…	Aceptar las actualizaciones de este servidor…
 Align now	Alinear ahora
 Update to {}	Actualizar a la {}
 Windows will ask for administrator permission.	Windows pedirá permiso de administrador.
@@ -2370,6 +2420,13 @@ No server connected.	Ningún servidor conectado.
 Notification not shown: {}	Notificación no mostrada: {}
 Notification sent. If it does not appear, check "Do not disturb" in the Windows settings.	Notificación enviada. Si no aparece, revisa «No molestar» en la configuración de Windows.
 The agent (notification area icon, notifications, client requests) was not running: started now.	El agente (icono de notificación, notificaciones, solicitudes de los equipos) no estaba activo: iniciado ahora.
+Security	Seguridad
+Cannot write to the disks	No puede escribir en los discos
+First check that PC with the antivirus.	Primero revisa ese PC con el antivirus.
+Allow	Permitir
+times	veces
+“{}” will be able to change the files on the disks again. Did you check that PC?	«{}» podrá volver a cambiar los archivos de los discos. ¿Has revisado ese PC?
+It can write again	Puede volver a escribir
 checking…	comprobando…
 Asks for administrator rights	Pide permisos de administrador
 Last check: today {}{} · {}	Última comprobación: hoy {}{} · {}
@@ -2930,6 +2987,7 @@ Waiting for the original on the scanner	Esperando el original en el escáner
 Device taken	Dispositivo tomado
 Device released	Dispositivo liberado
 Someone asks for a device	Alguien pide un dispositivo
+An access attempt or a suspicious PC	Un intento de acceso o un PC sospechoso
 A customer sends or chooses photos	Un cliente envía o elige fotos
 Plugged into the server	Conectado al servidor
 Unplugged from the server	Desconectado del servidor
@@ -4038,7 +4096,6 @@ in use, next time	en uso, la próxima vez
 waiting to start	esperando para empezar
 Keeps the folders of this PC copied on this disk. When a file changes the previous one stays among the versions; what you delete from the PC stays in the backup.	Mantiene copiadas en este disco las carpetas de este PC. Cuando un archivo cambia, el anterior queda entre las versiones; lo que borras del PC se queda en la copia.
 Backups are made by the LanUSB icon near the clock, not running now: start it or turn on automatic start in Settings.	Las copias las hace el icono de LanUSB junto al reloj, ahora inactivo: inícialo o activa el inicio automático en Ajustes.
-Check	Comprobar
 Previous versions	Versiones anteriores
 Add and back up	Añadir y copiar
 Back up now	Copiar ahora
@@ -4093,7 +4150,6 @@ Network and radio	Red y radio
 Wired network adapter	Adaptador de red por cable
 4G or 5G modem	Módem 4G o 5G
 Zigbee, Z‑Wave or SDR radio	Radio Zigbee, Z‑Wave o SDR
-Security	Seguridad
 Fingerprint reader	Lector de huellas
 Security key (FIDO)	Llave de seguridad (FIDO)
 Other	Otros

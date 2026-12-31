@@ -129,7 +129,7 @@ async fn send(api: &ApiClient, key: &str, name: &str) {
 }
 
 fn fast(name: &str) -> UseOptions {
-    UseOptions { client_name: name.into(), urgent: false, poll_every: Duration::from_millis(50), heartbeat_every: Duration::from_millis(100), attach_attempts: 3 }
+    UseOptions { client_name: name.into(), urgent: false, poll_every: Duration::from_millis(50), heartbeat_every: Duration::from_millis(100), attach_attempts: 3, give_up: Duration::from_millis(500) }
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -313,6 +313,77 @@ async fn a_client_that_vanishes_does_not_keep_the_device() {
     // Anche B sparisce, e nessuno aspetta: torna libero.
     b.abort();
     until("libero", || async { free(&lab.api, &dev.key.0).await }).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_server_that_vanishes_does_not_leave_the_client_in_use() {
+    // Spento, o tornato con un altro indirizzo.
+    let dir = tempfile::tempdir().unwrap();
+    let mut lab = start(dir.path(), Arc::new(Sink::default()), Arc::new(MockBackend::sample_lab())).await;
+    let dev = client::find_device(&lab.api.devices().await.unwrap(), "V700").unwrap().clone();
+    let (api, d) = (lab.api.clone(), dev.clone());
+    let mine = Arc::new(MockClient::default());
+    let port = mine.clone();
+    let using = tokio::spawn(async move { client::run_use(&api, &d, &fast("PC-A"), mine, Default::default(), |_| {}, std::future::pending::<()>()).await });
+    until("preso", || async { !free(&lab.api, &dev.key.0).await }).await;
+    until("collegato qui", || async { !port.ports().unwrap().is_empty() }).await;
+    lab.stop.take().unwrap().send(()).unwrap();
+    let end = tokio::time::timeout(Duration::from_secs(20), using).await.expect("non resta in uso").unwrap().unwrap();
+    assert_eq!(end, client::UseEnd::Lost);
+    assert!(port.ports().unwrap().is_empty(), "scollegato anche da questo PC");
+    // Il server torna (altrove): il dispositivo è libero.
+    let lab = start(dir.path(), Arc::new(Sink::default()), Arc::new(MockBackend::sample_lab())).await;
+    assert!(free(&lab.api, &dev.key.0).await);
+}
+
+/// Disco del server davvero pieno (un disco da due mega; serve root, altrove
+/// la prova si salta): lo dice, non rovina niente, e poi riprende.
+#[cfg(target_os = "linux")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn with_the_disk_really_full_nothing_is_lost() {
+    struct Mounted(std::path::PathBuf);
+    impl Drop for Mounted {
+        fn drop(&mut self) {
+            let _ = std::process::Command::new("umount").arg("-l").arg(&self.0).status();
+        }
+    }
+    let t = tempfile::tempdir().unwrap();
+    let ok = std::process::Command::new("mount").args(["-t", "tmpfs", "-o", "size=2m", "tmpfs"]).arg(t.path()).output().is_ok_and(|o| o.status.success());
+    if !ok {
+        return;
+    }
+    let _disk = Mounted(t.path().into());
+    let sink = Arc::new(Sink::default());
+    let mut lab = start(t.path(), sink.clone(), Arc::new(MockBackend::sample_lab())).await;
+    let key = printer(&lab.api).await;
+    send(&lab.api, &key, "prima.jpg").await;
+    until("esce la prima", || async { sink.count("prima.jpg") == 1 }).await;
+    // Una foto più grande del disco.
+    let e = lab.api.print(&key, "BANCO-1", "enorme.jpg", &PrintSettings::default(), vec![7; 3 << 20]).await.unwrap_err();
+    let e = format!("{e:#}");
+    assert!(!e.contains("os error") && !e.contains("No space") && (e.contains("pieno") || e.contains("spazio")), "{e}");
+    // Pieno fino all'ultimo byte: le impostazioni restano quelle.
+    let before = std::fs::read(t.path().join("clients.json")).ok();
+    let ballast = t.path().join("zavorra");
+    {
+        use std::io::Write;
+        let mut f = std::fs::File::create(&ballast).unwrap();
+        while f.write_all(&[1; 4096]).is_ok() {}
+    }
+    assert!(lab.api.print(&key, "BANCO-1", "piccola.jpg", &PrintSettings::default(), vec![7; 9000]).await.is_err());
+    let mut s = lab.api.settings(&key).await.unwrap();
+    s.display_name = Some("Con il disco pieno".into());
+    let _ = lab.api.put_settings(&key, &s).await;
+    lab.stop.take().unwrap().send(()).unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    // Riavvio con il disco ancora pieno, poi si libera.
+    let lab = start(t.path(), sink.clone(), Arc::new(MockBackend::sample_lab())).await;
+    assert_eq!(lab.api.settings(&key).await.unwrap().printer_queue.as_deref(), Some("DNP"), "le impostazioni ci sono ancora");
+    assert_eq!(std::fs::read(t.path().join("clients.json")).ok(), before);
+    std::fs::remove_file(&ballast).unwrap();
+    send(&lab.api, &key, "dopo.jpg").await;
+    until("esce dopo", || async { sink.count("dopo.jpg") == 1 }).await;
+    assert_eq!((sink.count("prima.jpg"), sink.count("piccola.jpg"), sink.count("enorme.jpg")), (1, 0, 0), "niente doppioni, niente mezze stampe");
 }
 
 /// Il disco pieno, dove Linux sa fingerlo.

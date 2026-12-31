@@ -46,13 +46,14 @@ pub(super) async fn require_auth(
         req.extensions_mut().insert(who);
         return next.run(req).await;
     }
+    let secure = req.extensions().get::<crate::secure::Secure>().is_some();
     let token = req
         .headers()
         .get(axum::http::header::AUTHORIZATION)
         .and_then(|v| v.to_str().ok())
         .and_then(|v| v.strip_prefix("Bearer "))
         .map(str::to_string);
-    match token.and_then(|t| s.check_token(&t, addr.ip())) {
+    match token.and_then(|t| s.check_token(&t, addr.ip(), secure)) {
         Some(who) => {
             s.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner).client_ips.insert(who.name.clone(), addr.ip());
             req.extensions_mut().insert(who);
@@ -210,11 +211,14 @@ impl Server {
         &self.identity
     }
 
-    fn check_token(&self, token: &str, ip: IpAddr) -> Option<AuthClient> {
+    fn check_token(&self, token: &str, ip: IpAddr, secure: bool) -> Option<AuthClient> {
         let now = std::time::Instant::now();
         let mut a = self.auth.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let a = &mut *a;
         let t = a.tokens.get_mut(token)?;
+        if t.secure && !secure {
+            return None;
+        }
         if t.expires < now || t.ip != ip {
             a.tokens.remove(token);
             return None;
@@ -226,7 +230,11 @@ impl Server {
         };
         t.expires = now + TOKEN_TTL;
         a.registry.touch(&rec.id, &ip.to_string(), &lanusb_core::time::now_rfc3339());
-        Some(AuthClient { id: rec.id, name: rec.name })
+        let who = AuthClient { id: rec.id, name: rec.name };
+        if self.watch.place(&who, ip, &t.own) {
+            self.tell_security();
+        }
+        Some(who)
     }
 
     pub(super) fn hello(&self, nonce: &str) -> Hello {
@@ -316,20 +324,26 @@ pub(super) async fn hello(State(s): State<Arc<Server>>, Query(q): Query<HelloQue
 }
 
 pub(super) async fn pair(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInfo<SocketAddr>, Json(r): Json<PairRequest>) -> ApiResult<PairResponse> {
+    s.calm(addr.ip())?;
     let now = lanusb_core::time::now_rfc3339();
-    let out = s.auth.lock().unwrap_or_else(std::sync::PoisonError::into_inner).registry.pair(&s.identity, &r.client_id, &r.public_key, &r.name, &r.signature, &addr.ip().to_string(), &now);
+    let out = s.auth.lock().unwrap_or_else(std::sync::PoisonError::into_inner).registry.pair(&s.identity, &r.client_id, &r.public_key, &r.name, &r.signature, &addr.ip().to_string(), &now, identity::Proof { commit: r.commit.as_deref(), nonce: r.nonce.as_deref() });
+    let reply = |c: ClientRecord| PairResponse { status: c.status, nonce: Some(c.nonce).filter(|n| !n.is_empty()), code: c.code, name: c.name };
     match out {
         Ok(PairOutcome::New(c)) => {
             tracing::info!("nuovo client «{}» ({}, {}) chiede di collegarsi · codice {}", c.name, c.id, c.last_ip, c.code);
             s.asking.notify_waiters();
-            Ok(Json(PairResponse { status: c.status, code: c.code, name: c.name }))
+            Ok(Json(reply(c)))
         }
-        Ok(PairOutcome::Known(c)) => Ok(Json(PairResponse { status: c.status, code: c.code, name: c.name })),
-        Err(e) => err(StatusCode::BAD_REQUEST, e.to_string()),
+        Ok(PairOutcome::Known(c)) => Ok(Json(reply(c))),
+        Err(e) => {
+            s.wrong(addr.ip());
+            err(StatusCode::BAD_REQUEST, e.to_string())
+        }
     }
 }
 
-pub(super) async fn auth(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInfo<SocketAddr>, Json(r): Json<AuthRequest>) -> ApiResult<AuthResponse> {
+pub(super) async fn auth(State(s): State<Arc<Server>>, ConnectInfo(addr): ConnectInfo<SocketAddr>, tls: Option<axum::Extension<crate::secure::Secure>>, Json(r): Json<AuthRequest>) -> ApiResult<AuthResponse> {
+    s.calm(addr.ip())?;
     let now = std::time::Instant::now();
     let mut a = s.auth.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     // La sfida vale una volta sola.
@@ -343,13 +357,14 @@ pub(super) async fn auth(State(s): State<Arc<Server>>, ConnectInfo(addr): Connec
     let ok = identity::public_from_hex(&rec.public_key).is_some_and(|pk| identity::verify(&pk, &identity::auth_message(&s.identity.id(), &rec.id, &r.challenge), &r.signature));
     if !ok {
         tracing::warn!("firma non valida per il client {} da {}", rec.id, addr.ip());
+        s.wrong(addr.ip());
         return err(StatusCode::UNAUTHORIZED, lanusb_core::tr!("firma non valida", "invalid signature"));
     }
     match rec.status {
         ClientStatus::Approved => {
             let token = format!("{}{}", identity::random_nonce(), identity::random_nonce());
             a.tokens.retain(|_, t| t.expires > now);
-            a.tokens.insert(token.clone(), TokenInfo { client_id: rec.id.clone(), ip: addr.ip(), expires: now + TOKEN_TTL });
+            a.tokens.insert(token.clone(), TokenInfo { client_id: rec.id.clone(), ip: addr.ip(), expires: now + TOKEN_TTL, secure: tls.is_some(), own: r.addrs.iter().copied().take(32).collect() });
             a.registry.touch(&rec.id, &addr.ip().to_string(), &lanusb_core::time::now_rfc3339());
             Ok(Json(AuthResponse { token, expires_in_secs: TOKEN_TTL.as_secs(), name: rec.name }))
         }

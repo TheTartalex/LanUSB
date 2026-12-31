@@ -7,7 +7,7 @@
 //! accorge comunque.
 
 use crate::client::ApiClient;
-use crate::updater::{offer_from_github, package_from_github, spawn_installer};
+use crate::updater::{offer_from_github, official_sha, package_from_github, spawn_installer};
 use lanusb_core::update::{self, PackageTarget, Version};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -52,6 +52,8 @@ pub struct Status {
     /// Versione ufficiale più nuova di questa, da proporre al posto di quella
     /// del server quando il suo pacchetto non si trova.
     pub offer: Option<String>,
+    /// Server di cui un amministratore deve dire se si fida.
+    pub trust: Option<String>,
     /// Ultimo controllo riuscito (secondi dal 1970).
     pub at: u64,
 }
@@ -169,7 +171,7 @@ impl Follow {
         });
         match tries.decide(own, server, forced, Instant::now()) {
             Todo::Nothing => {
-                self.set(|s| (s.phase, s.error, s.offer) = (Phase::Aligned, None, None));
+                self.set(|s| (s.phase, s.error, s.offer, s.trust) = (Phase::Aligned, None, None, None));
                 Ok((api, Next::Hold(None)))
             }
             Todo::Later(t) => {
@@ -186,7 +188,7 @@ impl Follow {
             }
             Todo::Install => {
                 tracing::info!("versione del server diversa (qui {own}, server {server}): mi allineo");
-                self.set(|s| (s.phase, s.error) = (Phase::Downloading, None));
+                self.set(|s| (s.phase, s.error, s.trust) = (Phase::Downloading, None, None));
                 let known = tries.missing.filter(|(v, t, _)| *v == server && !forced && t.elapsed() < AFTER_FAILURE);
                 match fetch_and_install(&api, data_dir, server, known.is_none()).await {
                     Ok(()) => {
@@ -220,7 +222,8 @@ impl Follow {
                     }
                     Err(Miss::Broken(e)) => {
                         tracing::warn!("allineamento alla versione {server}: {e:#}");
-                        self.set(|s| (s.phase, s.error) = (Phase::Failed, Some(format!("{e:#}"))));
+                        let ask = e.downcast_ref::<NotTrusted>().is_some();
+                        self.set(|s| (s.phase, s.error, s.trust) = (Phase::Failed, Some(format!("{e:#}")), api.server_id().filter(|_| ask).map(Into::into)));
                         // Rete caduta a metà: si ritenta presto, non all'infinito.
                         Ok((api, Next::Rest(Duration::from_secs(300))))
                     }
@@ -236,7 +239,8 @@ impl Follow {
         self.set(|s| (s.phase, s.error) = (Phase::Downloading, None));
         let done = async {
             let target = PackageTarget::current().ok_or_else(unsupported)?;
-            let repo = repo_of(api.update_status().await.ok().as_ref());
+            let trusted = api.server_id().zip(api.server_key()).is_some_and(|(id, key)| lanusb_core::trust::is_trusted(data_dir, id, key));
+            let repo = repo_of(api.update_status().await.ok().filter(|_| trusted).as_ref());
             install(data_dir, target, v, &package_from_github(&repo, v, target).await?)
         };
         match done.await {
@@ -318,6 +322,12 @@ async fn hold(f: &Follow, api: &ApiClient) {
     }
 }
 
+/// Il pacchetto non si può confrontare con quello ufficiale, e di questo
+/// server nessun amministratore ha detto di fidarsi.
+#[derive(Debug, thiserror::Error)]
+#[error("{}", lanusb_core::tr!("la versione del server non è tra quelle ufficiali: per installarla serve il permesso di un amministratore", "the server's version is not among the official ones: installing it needs an administrator's permission"))]
+struct NotTrusted;
+
 /// Perché il pacchetto non c'è.
 enum Miss {
     /// Il server non ce l'ha e su GitHub (questo repository) la versione non
@@ -335,7 +345,7 @@ fn repo_of(status: Option<&update::UpdateStatus>) -> String {
 }
 
 fn install(data_dir: &Path, target: PackageTarget, v: Version, bytes: &[u8]) -> anyhow::Result<()> {
-    let dir = data_dir.join("updates");
+    let dir = lanusb_core::trust::dir(data_dir);
     std::fs::create_dir_all(&dir)?;
     let path = dir.join(target.asset_name(v));
     std::fs::write(&path, bytes)?;
@@ -350,20 +360,35 @@ async fn fetch_and_install(api: &ApiClient, data_dir: &Path, v: Version, github:
     let mut repo = update::DEFAULT_REPO.to_string();
     // Anche con gli aggiornamenti spenti sul server il pacchetto non c'è.
     let mut absent = true;
+    // Quello che si installa qui gira da amministratore: vale se è uguale a
+    // quello ufficiale, o se un amministratore si fida di questo server.
+    let trusted = api.server_id().zip(api.server_key()).is_some_and(|(id, key)| lanusb_core::trust::is_trusted(data_dir, id, key));
     let from_server = async {
         let status = api.update_status().await?;
-        repo = repo_of(Some(&status));
+        if trusted {
+            repo = repo_of(Some(&status));
+        }
         absent = !status.packages.contains_key(&target);
         let (_, sha) = status.packages.get(&target).cloned().ok_or_else(|| anyhow::anyhow!("{}", lanusb_core::tr!("il server non ha il pacchetto per questo sistema", "the server does not have the package for this system")))?;
         let bytes = api.update_package(target).await?;
         if update::sha256_hex(&bytes) != sha {
             anyhow::bail!("{}", lanusb_core::tr!("pacchetto ricevuto dal server con impronta diversa: scartato", "package received from the server with a different checksum: discarded"));
         }
+        match official_sha(&repo, v, target).await {
+            Ok(official) if official == sha => {}
+            Ok(_) => anyhow::bail!("{}", lanusb_core::tr!("il pacchetto del server non è quello ufficiale: scartato", "the server's package is not the official one: discarded")),
+            // Versione di prova, o niente internet.
+            Err(e) if trusted => tracing::info!("la {v} non si può confrontare con quella ufficiale ({e:#}): vale la fiducia nel server"),
+            Err(_) => return Err(NotTrusted.into()),
+        }
         anyhow::Ok(bytes)
     };
     let bytes = match from_server.await {
         Ok(b) => b,
         Err(e) => {
+            if e.downcast_ref::<NotTrusted>().is_some() {
+                return Err(Miss::Broken(NotTrusted.into()));
+            }
             if absent && !github {
                 return Err(Miss::Nowhere(repo));
             }

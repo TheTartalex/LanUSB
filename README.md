@@ -45,6 +45,7 @@ consente.
 - [Riconoscimento automatico di dispositivi e programmi](docs/RICONOSCIMENTO.md)
 - [Installazione, disinstallazione e aggiornamenti automatici](docs/INSTALLAZIONE.md)
 - [Rete: ricerca dei server, identità dei PC, abbinamento e approvazione](docs/RETE.md)
+- [Sicurezza: porte, PC falsi, nomi e indirizzi doppi, virus](docs/SICUREZZA.md)
 - [Gaming: controller, volanti, VR e streaming di giochi](docs/GAMING.md)
 - [Stampanti 3D, laser e CNC](docs/STAMPANTI_3D_LASER.md)
 - [Homelab: installazione in una riga, API di automazione e MCP](docs/HOMELAB.md)

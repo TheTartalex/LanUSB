@@ -122,6 +122,9 @@ impl Server {
     /// Percorso sul principale per `q.path` (o `rel`) nel volume `q.vol`.
     async fn disk_path(self: &Arc<Self>, key: &str, who: &Option<axum::Extension<AuthClient>>, q: &FilesQuery, write: bool, rel: Option<&str>, must_exist: bool) -> Result<(PathBuf, PathBuf), ApiErr> {
         let client = requester(who, q.client.as_deref());
+        if write {
+            self.may_write(client.as_deref())?;
+        }
         let (info, _) = self.disk(key, client.as_deref(), write)?;
         let (me, key2) = (self.clone(), key.to_string());
         let vols = tokio::task::spawn_blocking(move || me.disk_volumes(&key2, &info)).await.map_err(|e| api_err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
@@ -375,6 +378,7 @@ pub(super) async fn storage_put(
     }
     let _ = tokio::fs::remove_file(&path).await;
     tokio::fs::rename(&part, &path).await.map_err(io)?;
+    s.after_write(requester(&who, q.client.as_deref()).as_deref(), &path).await;
     Ok(Json(crate::storage::Entry { name, dir: false, size, modified }))
 }
 
@@ -416,10 +420,29 @@ pub(super) async fn storage_rename(State(s): State<Arc<Server>>, who: Option<axu
         return Err(api_err(StatusCode::CONFLICT, lanusb_core::tr!("esiste già un elemento con questo nome", "an item with this name already exists")));
     }
     tokio::fs::rename(&from, &dest).await.map_err(|e| api_err(StatusCode::CONFLICT, e.to_string()))?;
+    s.after_rename(requester(&who, q.client.as_deref()).as_deref(), &from.to_string_lossy(), &dest.to_string_lossy());
     Ok(StatusCode::NO_CONTENT)
 }
 
-/// Rimozione sicura dal principale: dopo si può staccare il disco.
+/// Il percorso senza le `%XX` dell'indirizzo.
+fn unescape(p: &str) -> String {
+    let (b, mut out) = (p.as_bytes(), Vec::with_capacity(p.len()));
+    let mut i = 0;
+    while i < b.len() {
+        match (b[i], p.get(i + 1..i + 3).and_then(|h| u8::from_str_radix(h, 16).ok())) {
+            (b'%', Some(c)) => {
+                out.push(c);
+                i += 3;
+            }
+            (c, _) => {
+                out.push(c);
+                i += 1;
+            }
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
 /// Divide `/api/v1/devices/K/dav/V/resto` in prefisso e `/resto`.
 fn dav_split(path: &str) -> Option<(&str, &str)> {
     let i = path.find("/dav/")? + 5;
@@ -480,13 +503,27 @@ pub(super) async fn storage_dav(
         .hide_symlinks(true)
         .build_handler();
     let write = !matches!(req.method().as_str(), "GET" | "HEAD" | "OPTIONS" | "PROPFIND" | "LOCK" | "UNLOCK");
+    if write {
+        if let Err(e) = s.may_write(client.as_deref()) {
+            return e.into_response();
+        }
+    }
+    let (method, moved) = (req.method().as_str().to_string(), req.headers().get("destination").and_then(|v| v.to_str().ok()).map(String::from));
+    let here = req.uri().path().to_string();
     let resp = dav.handle(req).await;
     if write && resp.status().is_success() {
+        let plain = |p: &str| unescape(p).trim_start_matches('/').to_string();
+        match (method.as_str(), moved) {
+            ("PUT", _) => s.after_write(client.as_deref(), &mount.join(plain(&here))).await,
+            ("MOVE", Some(to)) => s.after_rename(client.as_deref(), &plain(&here), &plain(&to)),
+            _ => {}
+        }
         s.volumes.lock().unwrap_or_else(std::sync::PoisonError::into_inner).remove(&key);
     }
     resp.map(axum::body::Body::new)
 }
 
+/// Rimozione sicura dal principale: dopo si può staccare il disco.
 pub(super) async fn storage_eject(State(s): State<Arc<Server>>, who: Option<axum::Extension<AuthClient>>, Path(key): Path<String>, Query(q): Query<FilesQuery>) -> Result<Json<serde_json::Value>, ApiErr> {
     let client = requester(&who, q.client.as_deref());
     let (info, _) = s.disk(&key, client.as_deref(), false)?;

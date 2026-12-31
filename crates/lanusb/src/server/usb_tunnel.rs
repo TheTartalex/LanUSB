@@ -75,6 +75,10 @@ impl crate::tunnel::Gate for TunnelGate {
         &self.0.identity
     }
 
+    fn near(&self, peer: IpAddr) -> bool {
+        self.0.near(peer)
+    }
+
     fn clip(&self, p: &crate::tunnel::ClientProof, hash: &[u8], peer: IpAddr) -> Result<(Arc<crate::clip::hub::Hub>, String, String), String> {
         let s = &self.0;
         if let Some(n) = p.busid.strip_prefix(crate::tunnel::CLIP_LOCAL) {

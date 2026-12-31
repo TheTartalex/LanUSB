@@ -115,7 +115,7 @@ pub(super) async fn agent_pending(State(s): State<Arc<Server>>, ConnectInfo(addr
     let deadline = tokio::time::Instant::now() + Duration::from_secs(q.wait.min(60));
     loop {
         let asking = s.asking.notified();
-        let clients: Vec<ClientRecord> = s.clients().into_iter().filter(|c| c.status == ClientStatus::Pending).collect();
+        let clients: Vec<ClientRecord> = s.clients().into_iter().filter(|c| c.status == ClientStatus::Pending && !c.code.is_empty()).collect();
         let phones = s.portal.waiting();
         let over = tokio::time::Instant::now() >= deadline;
         if over || !clients.is_empty() || !phones.is_empty() {

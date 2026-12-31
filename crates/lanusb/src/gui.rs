@@ -450,6 +450,8 @@ pub fn router(gui: Arc<Gui>) -> Router {
         .route("/api/discover", get(discover))
         .route("/api/pair", post(pair))
         .route("/api/forget", post(forget))
+        .route("/api/pair/checked", post(checked))
+        .route("/api/trust", post(trust))
         .route("/api/uses", get(list_uses))
         .route("/api/settings", get(settings))
         .route("/api/doctor", get(|| async { Json(crate::doctor::run_all().await) }))
@@ -1872,8 +1874,35 @@ struct PairReq {
 
 async fn pair(State(g): State<Arc<Gui>>, Json(r): Json<PairReq>) -> Response {
     match g.connector.request_pairing(&r.addr).await {
-        Ok((h, p)) => Json(serde_json::json!({ "server_id": h.id, "server_name": h.name, "status": p.status, "code": p.code, "name": p.name })).into_response(),
+        Ok((h, p)) => Json(serde_json::json!({ "server_id": h.id, "server_name": h.name, "status": p.status, "code": p.code, "name": p.name, "check": g.connector.known().get(&h.id).is_some_and(|k| !k.to_check.is_empty()) })).into_response(),
         Err(e) => fail(StatusCode::BAD_GATEWAY, format!("{e:#}")),
+    }
+}
+
+#[derive(Deserialize)]
+struct CheckedReq {
+    server: String,
+}
+
+/// Chi è davanti al PC ha confrontato il codice con quello sul server.
+async fn checked(State(g): State<Arc<Gui>>, Json(r): Json<CheckedReq>) -> Response {
+    match g.connector.checked(&r.server) {
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Err(e) => fail(StatusCode::INTERNAL_SERVER_ERROR, format!("{e:#}")),
+    }
+}
+
+/// Un amministratore si fida di questo server anche per gli aggiornamenti.
+async fn trust(State(g): State<Arc<Gui>>, Json(r): Json<CheckedReq>) -> Response {
+    let r = tokio::task::spawn_blocking(move || {
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        run_as_admin(&exe.with_file_name(if cfg!(windows) { "lanusb.exe" } else { "lanusb" }), &["system", "trust-server", &r.server])
+    })
+    .await
+    .unwrap_or_else(|e| Err(e.to_string()));
+    match r {
+        Ok(()) => align_json(crate::follow::ask(&g.connector.data_dir, true, true).await).into_response(),
+        Err(e) => fail(StatusCode::BAD_REQUEST, e),
     }
 }
 

@@ -74,8 +74,9 @@ testo originale, con il comando intero.
 | La stampante viene staccata | le stampe aspettano e ripartono quando torna |
 | Un client sparisce senza rilasciare | il dispositivo torna libero dopo 15 secondi, o passa a chi aspetta |
 | Il server si riavvia durante un prestito USB | la coda di stampa messa in pausa riparte; quelle fermate da altri restano ferme |
+| Il server sparisce senza dire niente (cavo staccato, PC spento) | dopo un minuto il client lascia il dispositivo, invece di restare «in uso» |
 | Il server cambia indirizzo | i client lo ritrovano dal suo identificativo |
-| Il disco del server è pieno | la stampa viene rifiutata per intero, con il motivo |
+| Il disco del server è pieno | la stampa viene rifiutata per intero, con il motivo; client accettati e impostazioni restano salvi |
 
 Tutti questi casi hanno una prova automatica (`crates/lanusb/tests/stability.rs`,
-`handoff.rs`, `pairing.rs`), tranne il disco pieno, provato solo nel messaggio.
+`handoff.rs`, `pairing.rs`). Quelle sulla sicurezza sono in `security.rs`.
