@@ -25,6 +25,8 @@ pub struct Updater {
     check_now: tokio::sync::Notify,
     /// Un controllo alla volta.
     one: tokio::sync::Mutex<()>,
+    /// Si sta tornando a una versione che parla in chiaro (prima della 0.5).
+    to_plain: std::sync::atomic::AtomicBool,
 }
 
 impl Updater {
@@ -43,6 +45,7 @@ impl Updater {
             api_base: api_base.unwrap_or_else(|| "https://api.github.com".into()),
             check_now: tokio::sync::Notify::new(),
             one: tokio::sync::Mutex::new(()),
+            to_plain: Default::default(),
         }))
         .inspect(|me: &Arc<Self>| {
             let own = me.packages_on_disk(Version::current());
@@ -268,10 +271,12 @@ impl Updater {
         tokio::spawn(async move {
             let r = async {
                 me.fetch_version(v).await?;
+                me.to_plain.store(v < Version(0, 5, 0), std::sync::atomic::Ordering::Relaxed);
                 me.install_now()
             };
             if let Err(e) = r.await {
                 tracing::warn!("ritorno alla versione {v}: {e:#}");
+                me.to_plain.store(false, std::sync::atomic::Ordering::Relaxed);
                 *me.next.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
                 let mut st = me.status.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
                 st.installing = false;
@@ -279,6 +284,12 @@ impl Updater {
             }
         });
         Ok(v)
+    }
+
+    /// I client vanno avvisati, finché li si sente cifrati, che dopo il
+    /// riavvio questo server parlerà in chiaro.
+    pub fn leaves_plain(&self) -> bool {
+        self.to_plain.load(std::sync::atomic::Ordering::Relaxed)
     }
 
     /// Scarica e verifica il pacchetto di questo sistema per la versione `v`.

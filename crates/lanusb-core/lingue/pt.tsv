@@ -341,9 +341,9 @@ no server here	nenhum servidor aqui
 the server does not have this function	o servidor não tem esta função
 the program is not open, or that PC no longer shows it	o programa não está aberto, ou esse PC já não o mostra
 {} is minimized on {}: you will see it when it is back on the screen	{} está minimizado em {}: vai vê-lo quando voltar ao ecrã
+{} answers without encryption, but your server used it: it may be another PC. If you put a version before 0.5 back on the server, remove the server from the list and pair it again	{} responde sem cifra, mas o seu servidor usava-a: pode ser outro PC. Se repôs no servidor uma versão anterior à 0.5, remova-o da lista e emparelhe-o de novo
 another PC answers at {}, not your server	em {} responde outro PC, não o seu servidor
 {} does not answer: {}	{} não responde: {}
-{} answers without encryption, but your server used it: it may be another PC. If you put a version before 0.5 back on the server, remove the server from the list and pair it again	{} responde sem cifra, mas o seu servidor usava-a: pode ser outro PC. Se repôs no servidor uma versão anterior à 0.5, remova-o da lista e emparelhe-o de novo
 {} is not a LanUSB server: {}	{} não é um servidor LanUSB: {}
 unreadable server key	chave do servidor ilegível
 {} answered with an invalid signature	{} respondeu com uma assinatura inválida
@@ -2336,6 +2336,7 @@ Check now	Verificar agora
 Update now	Atualizar agora
 Checked	Verificado
 Go back to the official {}? A full settings backup is saved first. Functions added after {} disappear until you update again; clients that are on go back by themselves. The service restarts: connected clients wait a few minutes.	Voltar à {} oficial? Primeiro é guardada uma cópia completa das definições. As funções adicionadas depois da {} desaparecem até atualizar de novo; os clientes ligados voltam atrás sozinhos. O serviço reinicia: os clientes ligados esperam alguns minutos.
+Clients that are off at that moment will have to be paired again.	Os clientes desligados nesse momento terão de ser emparelhados de novo.
 Update now? The service restarts: connected clients wait a few seconds.	Atualizar agora? O serviço reinicia: os clientes ligados esperam alguns segundos.
 Aligned	Mesma versão
 Downloading…	A transferir…

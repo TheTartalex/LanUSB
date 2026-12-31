@@ -163,6 +163,19 @@ async fn nobody_can_make_it_speak_in_clear_again() {
     let e = format!("{:#}", me.c.connect(None).await.unwrap_err());
     assert!(!has(&log, "/auth"), "niente accesso in chiaro: {e}");
 
+    // Nemmeno riabbinandolo, finché non lo si toglie dall'elenco.
+    assert!(me.c.request_pairing(&at).await.is_err());
+
+    // Se è lui, cifrato, a dire che torna a una versione vecchia, sì; e da
+    // allora si ricorda che parla in chiaro.
+    let mut k = me.known();
+    let id = k.servers[0].id.clone();
+    k.allow_plain(&id);
+    k.save().unwrap();
+    assert!(!me.c.connect(None).await.unwrap().is_secure());
+    assert!(!me.known().servers[0].secure && me.known().servers[0].plain_until == 0);
+    assert!(me.c.connect(None).await.is_ok());
+
     // Con un server prima della 0.5, mai sentito cifrato, si continua.
     let mut k = me.known();
     k.servers[0].secure = false;

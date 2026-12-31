@@ -339,9 +339,9 @@ no server here	pas de serveur ici
 the server does not have this function	le serveur n’a pas cette fonction
 the program is not open, or that PC no longer shows it	le programme n’est pas ouvert, ou ce PC ne le montre plus
 {} is minimized on {}: you will see it when it is back on the screen	{} est réduit sur {} : vous le verrez quand il reviendra à l’écran
+{} answers without encryption, but your server used it: it may be another PC. If you put a version before 0.5 back on the server, remove the server from the list and pair it again	{} répond sans chiffrement, alors que votre serveur l’utilisait : c’est peut-être un autre PC. Si vous avez remis une version antérieure à la 0.5 sur le serveur, retirez-le de la liste et associez-le de nouveau
 another PC answers at {}, not your server	un autre PC répond à {}, pas votre serveur
 {} does not answer: {}	{} ne répond pas : {}
-{} answers without encryption, but your server used it: it may be another PC. If you put a version before 0.5 back on the server, remove the server from the list and pair it again	{} répond sans chiffrement, alors que votre serveur l’utilisait : c’est peut-être un autre PC. Si vous avez remis une version antérieure à la 0.5 sur le serveur, retirez-le de la liste et associez-le de nouveau
 {} is not a LanUSB server: {}	{} n’est pas un serveur LanUSB : {}
 unreadable server key	clé du serveur illisible
 {} answered with an invalid signature	{} a répondu avec une signature non valide
@@ -2299,6 +2299,7 @@ Check now	Vérifier maintenant
 Update now	Mettre à jour maintenant
 Checked	Vérifié
 Go back to the official {}? A full settings backup is saved first. Functions added after {} disappear until you update again; clients that are on go back by themselves. The service restarts: connected clients wait a few minutes.	Revenir à la {} officielle ? Une sauvegarde complète des paramètres est d’abord enregistrée. Les fonctions ajoutées après la {} disparaissent jusqu’à la prochaine mise à jour ; les postes allumés reviennent en arrière tout seuls. Le service redémarre : les postes connectés attendent quelques minutes.
+Clients that are off at that moment will have to be paired again.	Les postes éteints à ce moment-là devront être associés de nouveau.
 Update now? The service restarts: connected clients wait a few seconds.	Mettre à jour maintenant ? Le service redémarre : les postes connectés attendent quelques secondes.
 Aligned	Même version
 Downloading…	Téléchargement…

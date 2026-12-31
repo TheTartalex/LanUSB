@@ -284,7 +284,7 @@ async fn follow(f: &Follow, data_dir: &Path) {
             }
             Ok((api, Next::Hold(limit))) => {
                 misses = 0;
-                let _ = tokio::time::timeout(limit.unwrap_or(Duration::MAX), hold(f, &api)).await;
+                let _ = tokio::time::timeout(limit.unwrap_or(Duration::MAX), hold(f, &api, data_dir)).await;
             }
             Err(e) => {
                 misses += 1;
@@ -298,7 +298,7 @@ async fn follow(f: &Follow, data_dir: &Path) {
 
 /// Versioni uguali: si resta in linea con il server finché non succede
 /// qualcosa (si riavvia, cade la rete, si chiede di controllare).
-async fn hold(f: &Follow, api: &ApiClient) {
+async fn hold(f: &Follow, api: &ApiClient, data_dir: &Path) {
     loop {
         let r = tokio::select! {
             r = api.update_wait(HOLD) => r,
@@ -306,9 +306,17 @@ async fn hold(f: &Follow, api: &ApiClient) {
         };
         match r {
             // Tempo scaduto e niente di nuovo.
-            Ok(Some(false)) => {}
+            Ok(Some(l)) if !l.now => {}
             // Sta per riavviarsi: un attimo e si va a vedere com'è tornato.
-            Ok(Some(true)) => {
+            Ok(Some(l)) => {
+                if l.plain {
+                    tracing::info!("il server torna a una versione prima della 0.5: per un'ora lo accetto anche in chiaro");
+                    let mut known = lanusb_core::identity::KnownServers::load(data_dir);
+                    known.allow_plain(api.server_id().unwrap_or_default());
+                    if let Err(e) = known.save() {
+                        tracing::warn!("elenco dei server non aggiornato: {e}");
+                    }
+                }
                 tracing::info!("il server si riavvia: controllo la versione appena torna");
                 return f.rest(Duration::from_secs(2)).await;
             }

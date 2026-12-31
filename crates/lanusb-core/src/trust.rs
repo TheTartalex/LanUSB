@@ -95,7 +95,7 @@ mod tests {
 
     fn add(d: &Path, id: &str, key: &str) {
         let mut k = KnownServers::load(d);
-        k.upsert(KnownServer { id: id.into(), public_key: key.into(), name: "PC-SERVER".into(), last_addr: "192.0.2.2:7340".into(), last_seen: String::new(), secure: false, to_check: String::new() });
+        k.upsert(KnownServer { id: id.into(), public_key: key.into(), name: "PC-SERVER".into(), last_addr: "192.0.2.2:7340".into(), last_seen: String::new(), secure: false, plain_until: 0, to_check: String::new() });
         k.save().unwrap();
     }
 

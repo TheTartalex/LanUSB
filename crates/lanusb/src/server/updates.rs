@@ -30,7 +30,8 @@ pub(super) struct WaitQuery {
 /// riavviarsi, o a tempo scaduto. Al posto di una domanda al minuto.
 pub(super) async fn update_wait(State(s): State<Arc<Server>>, Query(q): Query<WaitQuery>) -> Json<serde_json::Value> {
     let leaving = tokio::time::timeout(Duration::from_secs(q.wait.min(crate::follow::HOLD.as_secs())), s.leaving()).await.is_ok();
-    Json(serde_json::json!({ "version": lanusb_core::update::Version::current().to_string(), "leaving": leaving }))
+    let plain = leaving && s.updater.as_ref().is_some_and(|u| u.leaves_plain());
+    Json(serde_json::json!({ "version": lanusb_core::update::Version::current().to_string(), "leaving": leaving, "plain": plain }))
 }
 
 /// Pacchetto per le postazioni: trasmesso a pezzi dal disco (non resta in

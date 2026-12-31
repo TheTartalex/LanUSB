@@ -609,11 +609,27 @@ pub struct KnownServer {
     /// accetta più, altrimenti basterebbe disturbare la rete per leggere.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub secure: bool,
+    /// Il server, da un collegamento cifrato, ha detto che torna a una
+    /// versione prima della 0.5: fino a quest'ora (secondi dal 1970) lo si
+    /// accetta anche in chiaro.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub plain_until: u64,
     /// Codice di abbinamento che nessuno ha ancora confrontato con quello sul
     /// server. Finché c'è, un aggiornamento da questo server vale solo se è
     /// uguale a quello ufficiale. Vuoto: confrontato (o server di prima della 0.5).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub to_check: String,
+}
+
+fn is_zero(n: &u64) -> bool {
+    *n == 0
+}
+
+impl KnownServer {
+    /// Si parla solo cifrato con questo server?
+    pub fn only_secure(&self) -> bool {
+        self.secure && self.plain_until < crate::time::now_secs()
+    }
 }
 
 /// Abbinamento in corso con un server: quale numero si sta usando.
@@ -732,6 +748,14 @@ impl KnownServers {
                 k.secure |= s.secure;
             }
             None => self.servers.push(s),
+        }
+    }
+
+    /// Il server torna a una versione prima della 0.5: per un'ora si accetta
+    /// anche in chiaro. Da chiamare solo se l'ha detto lui, cifrato.
+    pub fn allow_plain(&mut self, id: &str) {
+        if let Some(k) = self.servers.iter_mut().find(|k| k.id == id) {
+            k.plain_until = crate::time::now_secs() + 3600;
         }
     }
 
@@ -867,7 +891,7 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let mut k = KnownServers::load(d.path());
         assert!(k.default_server().is_none());
-        let s = KnownServer { id: "ABCD-EFGH-JKMN-PQRS".into(), public_key: "00".into(), name: "PC-STAMPA".into(), last_addr: "192.168.1.20:7340".into(), last_seen: "t".into(), secure: false, to_check: String::new() };
+        let s = KnownServer { id: "ABCD-EFGH-JKMN-PQRS".into(), public_key: "00".into(), name: "PC-STAMPA".into(), last_addr: "192.168.1.20:7340".into(), last_seen: "t".into(), secure: false, plain_until: 0, to_check: String::new() };
         k.upsert(s.clone());
         assert_eq!(k.default_server().unwrap().id, s.id);
         k.upsert(KnownServer { last_addr: "192.168.1.33:7340".into(), public_key: "ff".into(), ..s.clone() });

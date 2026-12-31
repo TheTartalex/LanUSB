@@ -341,9 +341,9 @@ no server here	hier kein Server
 the server does not have this function	der Server hat diese Funktion nicht
 the program is not open, or that PC no longer shows it	das Programm ist nicht geöffnet oder der PC zeigt es nicht mehr
 {} is minimized on {}: you will see it when it is back on the screen	{} ist auf {} minimiert: Sie sehen es, wenn es wieder auf dem Bildschirm ist
+{} answers without encryption, but your server used it: it may be another PC. If you put a version before 0.5 back on the server, remove the server from the list and pair it again	{} antwortet unverschlüsselt, Ihr Server war aber verschlüsselt: Es kann ein anderer PC sein. Falls auf dem Server wieder eine Version vor 0.5 läuft, entfernen Sie den Server aus der Liste und koppeln Sie ihn neu
 another PC answers at {}, not your server	unter {} antwortet ein anderer PC, nicht Ihr Server
 {} does not answer: {}	{} antwortet nicht: {}
-{} answers without encryption, but your server used it: it may be another PC. If you put a version before 0.5 back on the server, remove the server from the list and pair it again	{} antwortet unverschlüsselt, Ihr Server war aber verschlüsselt: Es kann ein anderer PC sein. Falls auf dem Server wieder eine Version vor 0.5 läuft, entfernen Sie den Server aus der Liste und koppeln Sie ihn neu
 {} is not a LanUSB server: {}	{} ist kein LanUSB-Server: {}
 unreadable server key	Serverschlüssel nicht lesbar
 {} answered with an invalid signature	{} antwortete mit ungültiger Signatur
@@ -2322,6 +2322,7 @@ Check now	Jetzt prüfen
 Update now	Jetzt aktualisieren
 Checked	Geprüft
 Go back to the official {}? A full settings backup is saved first. Functions added after {} disappear until you update again; clients that are on go back by themselves. The service restarts: connected clients wait a few minutes.	Zur offiziellen {} zurückkehren? Zuerst wird eine vollständige Sicherung der Einstellungen erstellt. Funktionen, die nach {} hinzugekommen sind, verschwinden bis zum nächsten Update; eingeschaltete Clients gehen von selbst zurück. Der Dienst startet neu: Verbundene Clients warten einige Minuten.
+Clients that are off at that moment will have to be paired again.	Clients, die dann ausgeschaltet sind, müssen neu gekoppelt werden.
 Update now? The service restarts: connected clients wait a few seconds.	Jetzt aktualisieren? Der Dienst startet neu: Verbundene Clients warten einige Sekunden.
 Aligned	Gleiche Version
 Downloading…	Wird geladen…

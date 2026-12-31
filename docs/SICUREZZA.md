@@ -119,5 +119,7 @@ Nome e icona si copiano, l'impronta no.
 - **Telefoni in `http://`:** anche. Usa la pagina `https://` (porta 7346).
 - **Tutti gli utenti di un PC valgono uguale:** la chiave è del PC, non della
   persona. Chi usa un client accettato usa LanUSB.
-- **Una versione prima della 0.5 rimessa sul server** viene rifiutata dai
-  client che l'hanno già sentito cifrato: vanno abbinati di nuovo.
+- **Tornare a una versione prima della 0.5:** con «Torna alla…» in
+  «Aggiornamenti» il server avvisa i client accesi e tutto continua. I client
+  spenti in quel momento, o se installi il vecchio setup a mano, lo rifiutano:
+  toglilo dall'elenco dei server e abbinalo di nuovo.

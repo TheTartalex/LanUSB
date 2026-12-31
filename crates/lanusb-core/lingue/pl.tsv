@@ -342,9 +342,9 @@ no server here	brak serwera tutaj
 the server does not have this function	serwer nie ma tej funkcji
 the program is not open, or that PC no longer shows it	program nie jest otwarty lub ten komputer już go nie pokazuje
 {} is minimized on {}: you will see it when it is back on the screen	{} jest zminimalizowany na {}: zobaczysz go, gdy wróci na ekran
+{} answers without encryption, but your server used it: it may be another PC. If you put a version before 0.5 back on the server, remove the server from the list and pair it again	{} odpowiada bez szyfrowania, a Twój serwer go używał: to może być inny komputer. Jeśli na serwerze przywrócono wersję sprzed 0.5, usuń go z listy i sparuj ponownie
 another PC answers at {}, not your server	pod adresem {} odpowiada inny komputer, nie Twój serwer
 {} does not answer: {}	{} nie odpowiada: {}
-{} answers without encryption, but your server used it: it may be another PC. If you put a version before 0.5 back on the server, remove the server from the list and pair it again	{} odpowiada bez szyfrowania, a Twój serwer go używał: to może być inny komputer. Jeśli na serwerze przywrócono wersję sprzed 0.5, usuń go z listy i sparuj ponownie
 {} is not a LanUSB server: {}	{} nie jest serwerem LanUSB: {}
 unreadable server key	nie można odczytać klucza serwera
 {} answered with an invalid signature	{} odpowiedział nieprawidłowym podpisem
@@ -2344,6 +2344,7 @@ Check now	Sprawdź teraz
 Update now	Aktualizuj teraz
 Checked	Sprawdzono
 Go back to the official {}? A full settings backup is saved first. Functions added after {} disappear until you update again; clients that are on go back by themselves. The service restarts: connected clients wait a few minutes.	Wrócić do oficjalnej {}? Najpierw zostanie zapisana pełna kopia ustawień. Funkcje dodane po {} znikną do następnej aktualizacji; włączone stanowiska cofną się same. Usługa uruchomi się ponownie: połączone stanowiska poczekają kilka minut.
+Clients that are off at that moment will have to be paired again.	Stanowiska wyłączone w tym momencie trzeba będzie sparować ponownie.
 Update now? The service restarts: connected clients wait a few seconds.	Zaktualizować teraz? Usługa uruchomi się ponownie: połączone stanowiska poczekają kilka sekund.
 Aligned	Ta sama wersja
 Downloading…	Pobieranie…

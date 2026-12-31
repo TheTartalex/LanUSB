@@ -140,6 +140,22 @@ fn spoken() -> reqwest::header::HeaderMap {
     [(reqwest::header::ACCEPT_LANGUAGE, reqwest::header::HeaderValue::from_static(lanusb_core::i18n::lang().code()))].into_iter().collect()
 }
 
+/// Un server che parlava cifrato e adesso no.
+pub(crate) fn plain_refused(at: &str) -> String {
+    lanusb_core::tr!(
+        format!("a {at} si risponde senza cifratura, ma il tuo server la usava: può essere un altro PC. Se hai rimesso sul server una versione prima della 0.5, togli il server dall'elenco e abbinalo di nuovo"),
+        format!("{at} answers without encryption, but your server used it: it may be another PC. If you put a version before 0.5 back on the server, remove the server from the list and pair it again")
+    )
+}
+
+/// Il server sta per fermarsi (`now`), e se torna con una versione che parla
+/// in chiaro (`plain`: vale solo se l'ha detto da un collegamento cifrato).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Leaving {
+    pub now: bool,
+    pub plain: bool,
+}
+
 impl ApiClient {
     /// `server`: "host", "host:porta" o URL completo.
     pub fn new(server: &str) -> anyhow::Result<Self> {
@@ -188,7 +204,7 @@ impl ApiClient {
     }
 
     /// Passa al collegamento cifrato se il server lo sa fare.
-    async fn secured(&mut self, server_id: &str, server_key: &str) -> anyhow::Result<()> {
+    pub(crate) async fn secured(&mut self, server_id: &str, server_key: &str) -> anyhow::Result<()> {
         if !self.base.starts_with("http://") {
             return Ok(());
         }
@@ -215,11 +231,7 @@ impl ApiClient {
             .into()),
             _ if self.only_secure => {
                 tracing::warn!("a {at} si risponde solo in chiaro, ma il server {server_id} parlava già cifrato: collegamento rifiutato");
-                Err(Unreachable(lanusb_core::tr!(
-                    format!("a {at} si risponde senza cifratura, ma il tuo server la usava: può essere un altro PC. Se hai rimesso sul server una versione prima della 0.5, togli il server dall'elenco e abbinalo di nuovo"),
-                    format!("{at} answers without encryption, but your server used it: it may be another PC. If you put a version before 0.5 back on the server, remove the server from the list and pair it again")
-                ))
-                .into())
+                Err(Unreachable(plain_refused(&at)).into())
             }
             // Server prima della 0.5.
             _ => Ok(()),
@@ -877,15 +889,16 @@ impl ApiClient {
     }
 
     /// Tiene aperta una richiesta finché il server sta per riavviarsi
-    /// (`Some(true)`) o passa `hold` (`Some(false)`). `None`: server che non
+    /// o passa `hold`. `None`: server che non
     /// sa avvisare.
-    pub async fn update_wait(&self, hold: Duration) -> anyhow::Result<Option<bool>> {
+    pub async fn update_wait(&self, hold: Duration) -> anyhow::Result<Option<Leaving>> {
         let r = self.send(self.http.get(self.url(&format!("/update/wait?wait={}", hold.as_secs()))).timeout(hold + Duration::from_secs(20))).await?;
         if r.status() == reqwest::StatusCode::NOT_FOUND {
             return Ok(None);
         }
         let v: serde_json::Value = Self::decode(r).await?;
-        Ok(Some(v["leaving"].as_bool().unwrap_or(false)))
+        let yes = |k: &str| v[k].as_bool().unwrap_or(false);
+        Ok(Some(Leaving { now: yes("leaving"), plain: self.is_secure() && yes("plain") }))
     }
 
     /// Agente del server: client e telefoni che chiedono di entrare. Aspetta

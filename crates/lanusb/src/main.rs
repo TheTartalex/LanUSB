@@ -1858,9 +1858,13 @@ async fn run() -> anyhow::Result<()> {
 
         Cmd::Verify { file } => {
             let v = match &file {
-                Some(f) => lanusb::genuine::file(f).await?,
-                None => lanusb::genuine::this_program().await?,
+                Some(f) => lanusb::genuine::file(f).await,
+                None => lanusb::genuine::this_program().await,
             };
+            let v = v.map_err(|e| match e.downcast_ref::<std::io::Error>() {
+                Some(_) => e,
+                None => anyhow::anyhow!("{} ({e})", lanusb_core::tr!("non controllato: GitHub non si raggiunge", "not checked: GitHub cannot be reached")),
+            })?;
             println!("{}: {}", file.map_or("LanUSB".into(), |f| f.display().to_string()), v.text());
             if matches!(v, lanusb::genuine::Verdict::Different | lanusb::genuine::Verdict::Unknown) {
                 std::process::exit(1);

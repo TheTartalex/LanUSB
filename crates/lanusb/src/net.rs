@@ -117,7 +117,7 @@ impl Connector {
     async fn connect_known(&self, k: &KnownServer) -> anyhow::Result<ApiClient> {
         let me = self.identity()?;
         let first = match ApiClient::new(&k.last_addr) {
-            Ok(api) => api.only_secure(k.secure).login(me.clone(), &k.id, &k.public_key).await,
+            Ok(api) => api.only_secure(k.only_secure()).login(me.clone(), &k.id, &k.public_key).await,
             Err(e) => Err(e),
         };
         let (api, auth) = match first {
@@ -129,7 +129,7 @@ impl Connector {
                     bail!("{}", lanusb_core::tr!(format!("server «{}» ({}) non trovato in rete: è acceso? ({e})", k.name, k.id), format!("server “{}” ({}) not found on the network: is it on? ({e})", k.name, k.id)));
                 };
                 tracing::info!("server «{}» ritrovato a {} (prima {})", k.name, f.address(), k.last_addr);
-                ApiClient::new(&f.address())?.only_secure(k.secure).login(me, &k.id, &k.public_key).await?
+                ApiClient::new(&f.address())?.only_secure(k.only_secure()).login(me, &k.id, &k.public_key).await?
             }
             Err(e) => return Err(e.context(lanusb_core::tr!(format!("server «{}»", k.name), format!("server “{}”", k.name)))),
         };
@@ -143,11 +143,15 @@ impl Connector {
     fn remember(&self, k: &KnownServer, api: &ApiClient) {
         let mut known = self.known();
         let addr = api.host_port();
-        let changed = known.get(&k.id).is_none_or(|old| old.last_addr != addr || api.is_secure() && !old.secure) || known.last_used.as_deref() != Some(&k.id);
+        let changed = known.get(&k.id).is_none_or(|old| old.last_addr != addr || api.is_secure() != old.secure) || known.last_used.as_deref() != Some(&k.id);
         if !changed {
             return;
         }
         known.upsert(KnownServer { last_addr: addr, last_seen: lanusb_core::time::now_rfc3339(), secure: api.is_secure(), ..k.clone() });
+        if let Some(k) = known.servers.iter_mut().find(|s| s.id == k.id).filter(|s| !api.is_secure() && s.secure) {
+            // Accettato in chiaro perché l'aveva detto lui: da capo.
+            (k.secure, k.plain_until) = (false, 0);
+        }
         known.last_used = Some(k.id.clone());
         if let Err(e) = known.save() {
             tracing::debug!("elenco dei server non aggiornato: {e}");
@@ -186,12 +190,18 @@ impl Connector {
     /// Una richiesta di abbinamento; se approvata il principale viene
     /// ricordato. Restituisce la presentazione del principale e lo stato.
     pub async fn request_pairing(&self, addr: &str) -> anyhow::Result<(Hello, PairResponse)> {
-        let api = ApiClient::new(addr)?;
+        let mut api = ApiClient::new(addr)?;
         let hello = api.hello(None).await?;
         let known = self.known();
         if let Some(k) = known.get(&hello.id) {
             if k.public_key != hello.public_key {
                 bail!("{}", lanusb_core::tr!(format!("il PC {addr} dice di essere «{}» ma la sua chiave è diversa da quella abbinata: possibile impostore", k.name), format!("the PC {addr} claims to be “{}” but its key differs from the paired one: possible impostor", k.name)));
+            }
+            // Cifrava già: in chiaro potrebbe non essere lui. Per
+            // riabbinarlo così prima va tolto dall'elenco.
+            if k.only_secure() {
+                api = api.only_secure(true);
+                api.secured(&k.id, &k.public_key).await?;
             }
         }
         let me = self.identity()?;
@@ -211,6 +221,7 @@ impl Connector {
                 last_addr: api.host_port(),
                 last_seen: lanusb_core::time::now_rfc3339(),
                 secure: false,
+                plain_until: 0,
                 to_check: resp.code.clone(),
             });
             if known.last_used.is_none() {
