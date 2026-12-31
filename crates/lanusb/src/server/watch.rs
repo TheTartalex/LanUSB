@@ -9,6 +9,7 @@
 
 use super::*;
 use std::collections::VecDeque;
+use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 /// Avvenimenti tenuti da parte, e per quanto.
@@ -47,6 +48,8 @@ pub(super) struct Watch {
     by_id: Mutex<HashMap<String, VecDeque<Seen>>>,
     by_ip: Mutex<HashMap<String, VecDeque<Seen>>>,
     spoiled: Mutex<HashMap<String, VecDeque<Instant>>>,
+    /// File buoni svuotati da poco: di solito li si sta per riscrivere.
+    emptied: Mutex<HashMap<PathBuf, Instant>>,
     /// Client che non possono più scrivere sui dischi.
     blocked: Mutex<Vec<String>>,
 }
@@ -156,6 +159,18 @@ impl Watch {
         new
     }
 
+    fn emptied(&self, path: &Path) {
+        let mut g = lock(&self.emptied);
+        g.retain(|_, t| t.elapsed() < SPOILED_IN);
+        if g.len() < 10_000 {
+            g.insert(path.into(), Instant::now());
+        }
+    }
+
+    fn was_emptied(&self, path: &Path) -> bool {
+        lock(&self.emptied).remove(path).is_some_and(|t| t.elapsed() < SPOILED_IN)
+    }
+
     pub(super) fn is_blocked(&self, client: &str) -> bool {
         lock(&self.blocked).iter().any(|b| b.eq_ignore_ascii_case(client))
     }
@@ -238,6 +253,19 @@ fn hidden_by(from: &str, to: &str) -> bool {
     known(&was) && was != is && !known(&is) && !PASSING.contains(&is.as_str()) && !matches!(is.as_str(), "bmp" | "svg" | "ai" | "eps" | "indd" | "cdr" | "orf" | "rw2" | "3fr" | "iiq" | "mp3" | "gz")
 }
 
+async fn looks(path: &Path) -> Option<bool> {
+    use tokio::io::AsyncReadExt;
+    let mut head = [0u8; 16];
+    let mut f = tokio::fs::File::open(path).await.ok()?;
+    let n = f.read(&mut head).await.ok()?;
+    as_expected(&path.file_name()?.to_string_lossy(), &head[..n])
+}
+
+/// Il file c'è ed è quello che dice il nome? Da chiedere prima di scriverci.
+pub(super) async fn good(path: &Path) -> bool {
+    looks(path).await == Some(true)
+}
+
 impl Server {
     /// Il client può scrivere sui dischi?
     pub(super) fn may_write(&self, client: Option<&str>) -> Result<(), ApiErr> {
@@ -250,19 +278,20 @@ impl Server {
         Ok(())
     }
 
-    /// Un client ha scritto `path` su un disco: è ancora quello che dice il nome?
-    pub(super) async fn after_write(&self, client: Option<&str>, path: &std::path::Path) {
-        use tokio::io::AsyncReadExt;
+    /// Un client ha scritto `path` su un disco. `was_good`: c'era già ed era
+    /// quello che dice il nome (vedi [`good`]). I file nuovi non contano mai:
+    /// una copia di sicurezza può averne di strani, e tanti.
+    pub(super) async fn after_write(&self, client: Option<&str>, path: &Path, was_good: bool) {
         let (Some(c), Some(name)) = (client, path.file_name().map(|n| n.to_string_lossy().into_owned())) else { return };
-        // «foto.jpg.xyz» scritto accanto a (o al posto di) «foto.jpg».
-        let covered = ext(&name).is_some_and(|(stem, _)| hidden_by(stem, &name));
-        let mut head = [0u8; 16];
-        let bad = covered || {
-            let Ok(mut f) = tokio::fs::File::open(path).await else { return };
-            let n = f.read(&mut head).await.unwrap_or(0);
-            as_expected(&name, &head[..n]) == Some(false)
-        };
-        if bad && self.watch.spoil(c, &name) {
+        let was_good = was_good || self.watch.was_emptied(path);
+        let now = if was_good { looks(path).await } else { None };
+        if was_good && now.is_none() {
+            // Certi programmi prima lo svuotano e poi lo riscrivono.
+            self.watch.emptied(path);
+        }
+        // «foto.jpg.xyz» scritto accanto a «foto.jpg», che poi sparisce.
+        let covered = ext(&name).is_some_and(|(stem, _)| hidden_by(stem, &name) && path.with_file_name(stem).is_file());
+        if (covered || now == Some(false)) && self.watch.spoil(c, &name) {
             self.tell_security();
         }
     }

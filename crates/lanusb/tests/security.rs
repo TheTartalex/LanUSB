@@ -258,3 +258,39 @@ async fn guessing_keys_gets_nowhere() {
     }
     assert_eq!(last, 429);
 }
+
+/// Una copia di sicurezza, anche di file strani, non è un ransomware; otto
+/// foto buone che diventano illeggibili sì.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_backup_is_fine_spoiling_files_is_not() {
+    let lab = start("PC-SERVER").await;
+    let me = pc("BANCO-1");
+    me.pair(&lab).await;
+    let api = me.c.connect(None).await.unwrap();
+    let key = api.devices().await.unwrap().into_iter().find(|d| d.kind == lanusb_core::model::DeviceKind::Storage).unwrap().key.to_string();
+    let f = me.dir.path().join("f");
+    let put = async |path: String, bytes: Vec<u8>| {
+        std::fs::write(&f, bytes).unwrap();
+        api.file_put(&key, "BANCO-1", 0, &path, &f).await
+    };
+    let photo = |n: u8| [&b"\xff\xd8\xff\xe0"[..], &[n; 200]].concat();
+    for i in 0..30u8 {
+        put(format!("strano {i}.pdf"), vec![i + 1; 300]).await.unwrap();
+        // Riscrivere un file che era già strano non lo rovina.
+        put(format!("strano {i}.pdf"), vec![i + 2; 300]).await.unwrap();
+        put(format!("foto {i}.jpg"), photo(i)).await.unwrap();
+        // Ritoccata e salvata di nuovo: è ancora una foto.
+        put(format!("foto {i}.jpg"), photo(i + 1)).await.unwrap();
+    }
+    let mut done = 0;
+    let e = loop {
+        match put(format!("foto {done}.jpg"), vec![0x91; 300]).await {
+            Ok(_) => done += 1,
+            Err(e) => break e.to_string(),
+        }
+        assert!(done < 30, "nessuno l'ha fermato");
+    };
+    assert!(done == 8 && e.contains("antivirus"), "{done} {e}");
+    // Leggere si può ancora.
+    api.file_get(&key, "BANCO-1", 0, "foto 20.jpg", &f).await.unwrap();
+}

@@ -72,7 +72,8 @@ danni così:
 - Se un client comincia a **rovinare i file** di un disco condiviso (foto che
   non sono più foto, nomi con un'estensione strana), dopo otto file in dieci
   minuti il server gli toglie la scrittura, avvisa e aspetta che tu prema
-  «Consenti» in «Diagnostica».
+  «Consenti» in «Diagnostica». Copiare file nuovi, anche tanti, non
+  fa scattare niente: conta solo un file buono che diventa illeggibile.
 - **Rifiuta** o **Rimuovi** nella pagina «Client» lo mettono fuori subito.
 
 Quello che non può fermare:

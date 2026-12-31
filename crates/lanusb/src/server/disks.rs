@@ -376,9 +376,10 @@ pub(super) async fn storage_put(
     } else {
         drop(f);
     }
+    let was_good = super::watch::good(&path).await;
     let _ = tokio::fs::remove_file(&path).await;
     tokio::fs::rename(&part, &path).await.map_err(io)?;
-    s.after_write(requester(&who, q.client.as_deref()).as_deref(), &path).await;
+    s.after_write(requester(&who, q.client.as_deref()).as_deref(), &path, was_good).await;
     Ok(Json(crate::storage::Entry { name, dir: false, size, modified }))
 }
 
@@ -510,11 +511,12 @@ pub(super) async fn storage_dav(
     }
     let (method, moved) = (req.method().as_str().to_string(), req.headers().get("destination").and_then(|v| v.to_str().ok()).map(String::from));
     let here = req.uri().path().to_string();
+    let plain = |p: &str| unescape(p).trim_start_matches('/').to_string();
+    let was_good = method == "PUT" && super::watch::good(&mount.join(plain(&here))).await;
     let resp = dav.handle(req).await;
     if write && resp.status().is_success() {
-        let plain = |p: &str| unescape(p).trim_start_matches('/').to_string();
         match (method.as_str(), moved) {
-            ("PUT", _) => s.after_write(client.as_deref(), &mount.join(plain(&here))).await,
+            ("PUT", _) => s.after_write(client.as_deref(), &mount.join(plain(&here)), was_good).await,
             ("MOVE", Some(to)) => s.after_rename(client.as_deref(), &plain(&here), &plain(&to)),
             _ => {}
         }
