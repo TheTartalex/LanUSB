@@ -71,6 +71,9 @@ pub struct Paper {
     /// Ora in cui il rotolo è stato rimesso senza dire al driver che carta è.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub swapped: Option<String>,
+    /// Può essere la carta di un'altra stampante uguale sullo stesso PC.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub guess: bool,
 }
 
 // Etichette dei valori IPP (RFC 8010).
@@ -287,8 +290,8 @@ pub async fn printer_status(queue: &str) -> Option<PrinterStatus> {
     {
         if crate::surelab::is_one(&w.driver) {
             // Epson SureLab e Fujifilm: basta il log del driver, senza domande.
-            let driver = w.driver.clone();
-            let job = tokio::task::spawn_blocking(move || crate::surelab::status(&driver));
+            let (q, driver) = (queue.to_string(), w.driver.clone());
+            let job = tokio::task::spawn_blocking(move || crate::surelab::status(&q, &driver));
             if let Ok(Ok(Some((r, age)))) = tokio::time::timeout(Duration::from_secs(8), job).await {
                 crate::surelab::apply(&r, age, &mut st);
             }

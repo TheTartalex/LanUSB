@@ -38,11 +38,19 @@ pub mod proto {
         pub public_key: String,
         pub name: String,
         pub signature: String,
+        /// Impronta del numero per il codice, e poi il numero (dalla 0.5).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub commit: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub nonce: Option<String>,
     }
 
     #[derive(Debug, Clone, Serialize, Deserialize)]
     pub struct PairResponse {
         pub status: ClientStatus,
+        /// Numero del server per il codice (dalla 0.5).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub nonce: Option<String>,
         pub code: String,
         /// Nome registrato sul principale.
         pub name: String,
@@ -53,6 +61,10 @@ pub mod proto {
         pub client_id: String,
         pub challenge: String,
         pub signature: String,
+        /// Indirizzi di questo PC (dalla 0.5): il server si accorge di due PC
+        /// con la stessa identità o lo stesso indirizzo.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        pub addrs: Vec<std::net::IpAddr>,
     }
 
     #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -72,6 +72,19 @@ pub struct DeviceView {
     /// Fuori orario: le richieste nuove vengono rifiutate.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub closed: bool,
+    /// Smistamento della coda acceso, e il rotolo detto a mano (dalla 0.4.30).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pool: bool,
+    /// Il gruppo con cui lavora, e se divide le foto anche tra modelli diversi.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pool_id: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pool_mix: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pool_roll: Option<u32>,
+    /// La sua finestrella si apre da sola all'avvio (dalla 0.4.30).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub mini: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -132,5 +145,7 @@ pub struct ExtendResponse {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ApiError {
+    /// Le frasi del sistema partono già tradotte in parole semplici.
+    #[serde(serialize_with = "crate::plain::serialize")]
     pub error: String,
 }

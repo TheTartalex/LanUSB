@@ -73,6 +73,15 @@ async function eachPicture(list, say, each) {
 /** La stampa aperta adesso: chi trascina altre foto le aggiunge a quella. */
 let PRINT_NOW = null;
 /** Porta davanti la finestra di LanUSB, anche se ridotta a icona. */
+/** Dopo la stampa LanUSB torna a icona da sola (Impostazioni → Stampa foto). */
+const tuckOn = () => localStorage.getItem('lanusb-tuck') !== 'no';
+/** Non in una scheda del browser, e non dove ridurrebbe anche la finestrella
+ * aperta dal browser. L'avviso «in coda» si fa in tempo a leggere; se intanto
+ * si è aperto altro la finestra resta. */
+function tuckAway() {
+  if (!tuckOn() || !matchMedia('(display-mode: standalone)').matches || (MINI.win && !MINI.win.closed)) return;
+  setTimeout(() => { if (!$('#dlg').open) call('/api/minimize', { method: 'POST' }).catch(() => {}); }, 1300);
+}
 const toFront = () => { try { window.focus(); } catch (_) { /* ci pensa il programma */ } return call('/api/front', { method: 'POST' }).catch(() => {}); };
 
 /** Apre «Stampa foto» con questi file, come se fossero trascinati lì. */
@@ -85,7 +94,7 @@ async function printDrop(d, files) {
   const now = S.devices.find((x) => x.key === d.key) || d, who = holderOf(now);
   if (who === S.me.name) {
     if (!(await sure(L(`Rilasciare ${now.name} e stampare da qui? È collegata a questo PC in USB fisico: per «Stampa foto» deve tornare al server.`, `Release ${now.name} and print from here? It is attached to this PC as physical USB: for “Print photos” it must go back to the server.`), { ok: L('Rilascia e continua', 'Release and continue') }))) return;
-    MINI.auto = false; await call(`/api/use/${enc(d.key)}`, { method: 'DELETE' });
+    MINI.auto = false; MINI_BC.postMessage({ t: 'keep' }); await call(`/api/use/${enc(d.key)}`, { method: 'DELETE' });
   } else if (who) toast(L(`${now.name} è in uso da ${who}: la stampa parte quando la rilascia.`, `${now.name} is in use by ${who}: printing starts when they release it.`));
   await printStudio(now, files);
 }

@@ -2,3 +2,10 @@
 # quelli italiani). Il programma installato sceglie dalla lingua del sistema.
 [env]
 LANUSB_LANG = "it"
+
+# Le librerie Visual C++ dentro il programma: su un Windows appena installato
+# VCRUNTIME140.dll non c'è, e senza LanUSB non si aprirebbe.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+[target.aarch64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

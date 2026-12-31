@@ -1,5 +1,8 @@
 # Rete: ricerca dei server, identità, abbinamento
 
+Chi può entrare, che cosa è aperto e che cosa succede con un PC falso o
+infetto è in [SICUREZZA.md](SICUREZZA.md).
+
 ## In breve
 
 - Ogni PC con LanUSB ha un **identificativo fisso** (es. `6JSE-X57R-CVT2-CEAT`):
@@ -7,7 +10,7 @@
   - **non dipende dall'indirizzo IP né dal nome**, quindi non cambia se il DHCP assegna un indirizzo diverso;
   - cambia solo reinstallando da zero, e in quel caso il PC va riapprovato.
 - I client **trovano da sole** i server nella rete.
-- Un client può usare un server **solo dopo che il server l'ha approvata**.
+- Un client può usare un server **solo dopo che il server l'ha approvato**.
 - Un client si **ricollega sempre all'ultimo server** usato. Se il server ha cambiato indirizzo, lo ritrova in rete dal suo identificativo.
 
 ## Ricerca automatica
@@ -47,7 +50,7 @@ Le icone delle App remote sul desktop puntano all'**identificativo** del server,
    - indirizzo;
    - un **codice di 6 cifre**.
 
-   Lo stesso codice compare sul client (`lanusb pair`). Se coincide, si sta approvando proprio quel PC.
+   Lo stesso codice compare sul client. Se coincide, si sta approvando proprio quel PC. Dalla 0.5 il codice nasce da due numeri scelti dai due PC: chi si mette in mezzo non può prepararne uno uguale.
 3. **Accetta**: il client può usare i dispositivi. **Rifiuta**: non può collegarsi. Senza risposta la richiesta resta in attesa.
 4. Dalla riga di comando del server:
    - `lanusb clients`: elenco con stato e codici;
@@ -88,9 +91,9 @@ collega. I client abbinati non lo usano più direttamente:
    e i due PC concordano una chiave (protocollo Noise `NN`: X25519,
    ChaCha20-Poly1305, SHA-256);
 2. ciascuno firma l'impronta della connessione con la propria chiave, quella
-   fissata all'abbinamento: il client è sicura di parlare con il suo
+   fissata all'abbinamento: il client è sicuro di parlare con il suo
    server (un PC che si spaccia per lui non ha la chiave), il server
-   accetta solo client **approvate**;
+   accetta solo client **approvati**;
 3. il server controlla che il client abbia **in quel momento** il
    dispositivo (sessione e bus id) e che la prima richiesta USB/IP sia
    proprio l'importazione di quel dispositivo; solo allora apre il
@@ -102,15 +105,16 @@ collega. I client abbinati non lo usano più direttamente:
 
 Su Windows il server **chiude la porta 3240 alla rete** con una regola
 del firewall («LanUSB USB-IP solo tunnel», tolta alla disinstallazione): il
-tunnel arriva da 127.0.0.1, che il firewall non filtra. Su Debian con `ufw`
-o `firewalld` attivi si apre la 7343 al posto della 3240. Resta comunque il
+tunnel arriva da 127.0.0.1, che il firewall non filtra. Su Debian la chiude systemd, anche
+senza firewall (dalla 0.5); con `ufw` o `firewalld` attivi si apre solo la
+7343. Resta comunque il
 controllo di sempre: un collegamento USB/IP che non è del titolare viene
 staccato.
 
-Un server aggiornato e un client ancora vecchia: il client si
+Un server aggiornato e un client ancora vecchio: il client si
 allinea da solo in pochi secondi; nel frattempo non può collegare in USB
 fisico. Un server vecchio (che non offre il tunnel) e un client
-nuova: si usa il collegamento diretto di prima.
+nuovo: si usa il collegamento diretto di prima.
 
 ## Fuori dal laboratorio: VPN (dalla 0.3.6)
 
@@ -161,14 +165,11 @@ modifiche, che valgono per tutti.
 
 ## Limiti da sapere
 
-- **Il traffico di controllo (porta 7340) non è cifrato:** l'abbinamento
-  impedisce a un PC non approvato di usare il sistema, ma richieste e
-  risposte (elenco dispositivi, code, file delle cartelle di scambio) si
-  vedono in rete. Il traffico USB dei dispositivi invece passa dal tunnel
-  cifrato. Su una rete condivisa con estranei conviene comunque una rete
-  separata (VLAN) per i PC del laboratorio.
-- **Debian come server senza firewall attivo:** la porta 3240 resta
-  raggiungibile; vale il distacco dei collegamenti non autorizzati.
+- **Con un client o un server prima della 0.5** il traffico di controllo
+  (porta 7340) passa ancora in chiaro. Dalla 0.5 è cifrato (TLS 1.3 con la
+  chiave d'identità del server) sulla stessa porta; un client che ha già
+  sentito il server cifrato non accetta più di parlargli in chiaro.
+- **Le stampe e i file dei telefoni** sono cifrati solo dalla pagina `https://`.
 - **Chiave del PC:** sta in `identity.json` nella cartella dati di LanUSB.
   - È leggibile dagli utenti del PC, perché la riga di comando e l'agente la usano. L'unità di fiducia è quindi il PC, non il singolo utente.
   - La disinstallazione la cancella con il resto.

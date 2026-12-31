@@ -25,6 +25,8 @@ pub struct Updater {
     check_now: tokio::sync::Notify,
     /// Un controllo alla volta.
     one: tokio::sync::Mutex<()>,
+    /// Si sta tornando a una versione che parla in chiaro (prima della 0.5).
+    to_plain: std::sync::atomic::AtomicBool,
 }
 
 impl Updater {
@@ -43,6 +45,7 @@ impl Updater {
             api_base: api_base.unwrap_or_else(|| "https://api.github.com".into()),
             check_now: tokio::sync::Notify::new(),
             one: tokio::sync::Mutex::new(()),
+            to_plain: Default::default(),
         }))
         .inspect(|me: &Arc<Self>| {
             let own = me.packages_on_disk(Version::current());
@@ -268,10 +271,12 @@ impl Updater {
         tokio::spawn(async move {
             let r = async {
                 me.fetch_version(v).await?;
+                me.to_plain.store(v < Version(0, 5, 0), std::sync::atomic::Ordering::Relaxed);
                 me.install_now()
             };
             if let Err(e) = r.await {
                 tracing::warn!("ritorno alla versione {v}: {e:#}");
+                me.to_plain.store(false, std::sync::atomic::Ordering::Relaxed);
                 *me.next.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = None;
                 let mut st = me.status.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
                 st.installing = false;
@@ -279,6 +284,12 @@ impl Updater {
             }
         });
         Ok(v)
+    }
+
+    /// I client vanno avvisati, finché li si sente cifrati, che dopo il
+    /// riavvio questo server parlerà in chiaro.
+    pub fn leaves_plain(&self) -> bool {
+        self.to_plain.load(std::sync::atomic::Ordering::Relaxed)
     }
 
     /// Scarica e verifica il pacchetto di questo sistema per la versione `v`.
@@ -426,6 +437,18 @@ pub(crate) async fn offer_from_github(repo: &str, target: PackageTarget) -> anyh
     let http = reqwest::Client::builder().user_agent("LanUSB-updater").timeout(Duration::from_secs(20)).build()?;
     let r = http.get(format!("{}/repos/{repo}/releases?per_page=20", github_api())).header("Accept", "application/vnd.github+json").header("X-GitHub-Api-Version", "2022-11-28").send().await?;
     Ok(update::offer_instead(&r.error_for_status()?.text().await?, Version::current(), target))
+}
+
+/// Impronta ufficiale del pacchetto, dalla release pubblica: poche righe da
+/// scaricare, non il pacchetto.
+pub(crate) async fn official_sha(repo: &str, version: Version, target: PackageTarget) -> anyhow::Result<String> {
+    let http = reqwest::Client::builder().user_agent("LanUSB-updater").timeout(Duration::from_secs(15)).build()?;
+    let get = |url: &str, accept: &'static str| http.get(url).header("Accept", accept).header("X-GitHub-Api-Version", "2022-11-28");
+    let body = get(&format!("{}/repos/{repo}/releases/tags/v{version}", github_api()), "application/vnd.github+json").send().await?.error_for_status()?.text().await?;
+    let rel = update::all_releases(&format!("[{body}]"), true).into_iter().find(|r| r.version == version).ok_or_else(|| anyhow::anyhow!("release?"))?;
+    let sums = rel.assets.iter().find(|a| a.name == "SHA256SUMS.txt").ok_or_else(|| anyhow::anyhow!("SHA256SUMS.txt?"))?;
+    let sums = update::parse_sha256sums(&get(&sums.api_url, "application/octet-stream").send().await?.error_for_status()?.text().await?);
+    sums.get(&target.asset_name(version)).cloned().ok_or_else(|| anyhow::anyhow!("SHA256SUMS.txt?"))
 }
 
 /// Come [`package_from_github`], con l'indirizzo dell'API (per le prove).

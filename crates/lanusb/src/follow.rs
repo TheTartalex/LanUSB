@@ -7,7 +7,7 @@
 //! accorge comunque.
 
 use crate::client::ApiClient;
-use crate::updater::{offer_from_github, package_from_github, spawn_installer};
+use crate::updater::{offer_from_github, official_sha, package_from_github, spawn_installer};
 use lanusb_core::update::{self, PackageTarget, Version};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -52,6 +52,8 @@ pub struct Status {
     /// Versione ufficiale più nuova di questa, da proporre al posto di quella
     /// del server quando il suo pacchetto non si trova.
     pub offer: Option<String>,
+    /// Server di cui un amministratore deve dire se si fida.
+    pub trust: Option<String>,
     /// Ultimo controllo riuscito (secondi dal 1970).
     pub at: u64,
 }
@@ -73,6 +75,8 @@ struct Tries {
     /// Pacchetto del server introvabile (né lì né su GitHub), con quello che
     /// si propone: GitHub non si richiede prima di un'ora.
     missing: Option<(Version, Instant, Option<Version>)>,
+    /// Scaricamenti non riusciti di fila.
+    broken: u32,
 }
 
 /// Dopo un controllo: aspettare un po', o restare in linea con il server
@@ -124,6 +128,15 @@ fn retry_after(misses: u32) -> Duration {
     })
 }
 
+/// Attesa dopo uno scaricamento non riuscito: 5 minuti, 15, poi un'ora.
+fn after_broken(times: u32) -> Duration {
+    Duration::from_secs(match times {
+        0 | 1 => 300,
+        2 => 900,
+        _ => 3600,
+    })
+}
+
 #[derive(Default)]
 struct Follow {
     status: Mutex<Status>,
@@ -169,7 +182,7 @@ impl Follow {
         });
         match tries.decide(own, server, forced, Instant::now()) {
             Todo::Nothing => {
-                self.set(|s| (s.phase, s.error, s.offer) = (Phase::Aligned, None, None));
+                self.set(|s| (s.phase, s.error, s.offer, s.trust) = (Phase::Aligned, None, None, None));
                 Ok((api, Next::Hold(None)))
             }
             Todo::Later(t) => {
@@ -186,7 +199,7 @@ impl Follow {
             }
             Todo::Install => {
                 tracing::info!("versione del server diversa (qui {own}, server {server}): mi allineo");
-                self.set(|s| (s.phase, s.error) = (Phase::Downloading, None));
+                self.set(|s| (s.phase, s.error, s.trust) = (Phase::Downloading, None, None));
                 let known = tries.missing.filter(|(v, t, _)| *v == server && !forced && t.elapsed() < AFTER_FAILURE);
                 match fetch_and_install(&api, data_dir, server, known.is_none()).await {
                     Ok(()) => {
@@ -220,9 +233,15 @@ impl Follow {
                     }
                     Err(Miss::Broken(e)) => {
                         tracing::warn!("allineamento alla versione {server}: {e:#}");
-                        self.set(|s| (s.phase, s.error) = (Phase::Failed, Some(format!("{e:#}"))));
-                        // Rete caduta a metà: si ritenta presto, non all'infinito.
-                        Ok((api, Next::Rest(Duration::from_secs(300))))
+                        let ask = e.downcast_ref::<NotTrusted>().is_some();
+                        self.set(|s| (s.phase, s.error, s.trust) = (Phase::Failed, Some(format!("{e:#}")), api.server_id().filter(|_| ask).map(Into::into)));
+                        if ask {
+                            // Si aspetta chi deve dire di sì, o un altro pacchetto.
+                            return Ok((api, Next::Hold(Some(AFTER_FAILURE))));
+                        }
+                        // Rete caduta a metà: si ritenta presto, poi sempre meno.
+                        tries.broken += 1;
+                        Ok((api, Next::Rest(after_broken(tries.broken))))
                     }
                 }
             }
@@ -236,7 +255,8 @@ impl Follow {
         self.set(|s| (s.phase, s.error) = (Phase::Downloading, None));
         let done = async {
             let target = PackageTarget::current().ok_or_else(unsupported)?;
-            let repo = repo_of(api.update_status().await.ok().as_ref());
+            let trusted = api.server_id().zip(api.server_key()).is_some_and(|(id, key)| lanusb_core::trust::is_trusted(data_dir, id, key));
+            let repo = repo_of(api.update_status().await.ok().filter(|_| trusted).as_ref());
             install(data_dir, target, v, &package_from_github(&repo, v, target).await?)
         };
         match done.await {
@@ -280,7 +300,7 @@ async fn follow(f: &Follow, data_dir: &Path) {
             }
             Ok((api, Next::Hold(limit))) => {
                 misses = 0;
-                let _ = tokio::time::timeout(limit.unwrap_or(Duration::MAX), hold(f, &api)).await;
+                let _ = tokio::time::timeout(limit.unwrap_or(Duration::MAX), hold(f, &api, data_dir)).await;
             }
             Err(e) => {
                 misses += 1;
@@ -294,7 +314,7 @@ async fn follow(f: &Follow, data_dir: &Path) {
 
 /// Versioni uguali: si resta in linea con il server finché non succede
 /// qualcosa (si riavvia, cade la rete, si chiede di controllare).
-async fn hold(f: &Follow, api: &ApiClient) {
+async fn hold(f: &Follow, api: &ApiClient, data_dir: &Path) {
     loop {
         let r = tokio::select! {
             r = api.update_wait(HOLD) => r,
@@ -302,9 +322,17 @@ async fn hold(f: &Follow, api: &ApiClient) {
         };
         match r {
             // Tempo scaduto e niente di nuovo.
-            Ok(Some(false)) => {}
+            Ok(Some(l)) if !l.now => {}
             // Sta per riavviarsi: un attimo e si va a vedere com'è tornato.
-            Ok(Some(true)) => {
+            Ok(Some(l)) => {
+                if l.plain {
+                    tracing::info!("il server torna a una versione prima della 0.5: per un'ora lo accetto anche in chiaro");
+                    let mut known = lanusb_core::identity::KnownServers::load(data_dir);
+                    known.allow_plain(api.server_id().unwrap_or_default());
+                    if let Err(e) = known.save() {
+                        tracing::warn!("elenco dei server non aggiornato: {e}");
+                    }
+                }
                 tracing::info!("il server si riavvia: controllo la versione appena torna");
                 return f.rest(Duration::from_secs(2)).await;
             }
@@ -317,6 +345,12 @@ async fn hold(f: &Follow, api: &ApiClient) {
         }
     }
 }
+
+/// Il pacchetto non si può confrontare con quello ufficiale, e di questo
+/// server nessun amministratore ha detto di fidarsi.
+#[derive(Debug, thiserror::Error)]
+#[error("{}", lanusb_core::tr!("la versione del server non è tra quelle ufficiali: per installarla serve il permesso di un amministratore", "the server's version is not among the official ones: installing it needs an administrator's permission"))]
+struct NotTrusted;
 
 /// Perché il pacchetto non c'è.
 enum Miss {
@@ -335,7 +369,7 @@ fn repo_of(status: Option<&update::UpdateStatus>) -> String {
 }
 
 fn install(data_dir: &Path, target: PackageTarget, v: Version, bytes: &[u8]) -> anyhow::Result<()> {
-    let dir = data_dir.join("updates");
+    let dir = lanusb_core::trust::dir(data_dir);
     std::fs::create_dir_all(&dir)?;
     let path = dir.join(target.asset_name(v));
     std::fs::write(&path, bytes)?;
@@ -350,11 +384,24 @@ async fn fetch_and_install(api: &ApiClient, data_dir: &Path, v: Version, github:
     let mut repo = update::DEFAULT_REPO.to_string();
     // Anche con gli aggiornamenti spenti sul server il pacchetto non c'è.
     let mut absent = true;
+    // Quello che si installa qui gira da amministratore: vale se è uguale a
+    // quello ufficiale, o se un amministratore si fida di questo server.
+    let trusted = api.server_id().zip(api.server_key()).is_some_and(|(id, key)| lanusb_core::trust::is_trusted(data_dir, id, key));
     let from_server = async {
         let status = api.update_status().await?;
-        repo = repo_of(Some(&status));
+        if trusted {
+            repo = repo_of(Some(&status));
+        }
         absent = !status.packages.contains_key(&target);
         let (_, sha) = status.packages.get(&target).cloned().ok_or_else(|| anyhow::anyhow!("{}", lanusb_core::tr!("il server non ha il pacchetto per questo sistema", "the server does not have the package for this system")))?;
+        // Prima si guarda se va bene, poi si scarica: sono 100 MB.
+        match official_sha(&repo, v, target).await {
+            Ok(official) if official == sha => {}
+            Ok(_) => anyhow::bail!("{}", lanusb_core::tr!("il pacchetto del server non è quello ufficiale: scartato", "the server's package is not the official one: discarded")),
+            // Versione di prova, o niente internet.
+            Err(e) if trusted => tracing::info!("la {v} non si può confrontare con quella ufficiale ({e:#}): vale la fiducia nel server"),
+            Err(_) => return Err(NotTrusted.into()),
+        }
         let bytes = api.update_package(target).await?;
         if update::sha256_hex(&bytes) != sha {
             anyhow::bail!("{}", lanusb_core::tr!("pacchetto ricevuto dal server con impronta diversa: scartato", "package received from the server with a different checksum: discarded"));
@@ -364,6 +411,9 @@ async fn fetch_and_install(api: &ApiClient, data_dir: &Path, v: Version, github:
     let bytes = match from_server.await {
         Ok(b) => b,
         Err(e) => {
+            if e.downcast_ref::<NotTrusted>().is_some() {
+                return Err(Miss::Broken(NotTrusted.into()));
+            }
             if absent && !github {
                 return Err(Miss::Nowhere(repo));
             }
@@ -497,6 +547,13 @@ mod tests {
         assert_eq!(x.decide(own, new, true, later), Todo::Install);
         x.failed = Some((new, later));
         assert_eq!(x.decide(own, new, false, later + AFTER_FAILURE), Todo::Install);
+    }
+
+    #[test]
+    fn a_broken_package_is_not_downloaded_every_five_minutes() {
+        let day: u64 = (1..).map(|n| after_broken(n).as_secs()).scan(0, |t, s| { *t += s; Some(*t) }).take_while(|t| *t < 86_400).count() as u64;
+        assert!(day <= 26, "{day}");
+        assert_eq!(after_broken(1), Duration::from_secs(300));
     }
 
     #[test]

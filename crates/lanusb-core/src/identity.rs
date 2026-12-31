@@ -16,7 +16,7 @@
 //! rifiutate); la postazione tiene l'elenco dei principali conosciuti, con
 //! la chiave fissata al primo abbinamento e l'ultimo indirizzo visto.
 
-use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
+use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
@@ -58,7 +58,9 @@ pub fn normalize_id(s: &str) -> String {
     raw.as_bytes().chunks(4).map(|c| String::from_utf8_lossy(c).into_owned()).collect::<Vec<_>>().join("-")
 }
 
-/// Codice di abbinamento a 6 cifre (uguale sui due PC).
+/// Codice di abbinamento a 6 cifre (uguale sui due PC), come lo facevano le
+/// versioni prima della 0.5: dipende solo dalle chiavi, e chi ne prova tante
+/// ne trova una con lo stesso codice. Resta per i PC non aggiornati.
 pub fn pairing_code(server_public: &[u8; 32], client_public: &[u8; 32]) -> String {
     let mut h = Sha256::new();
     h.update(b"lanusb-pair-code-v1");
@@ -67,6 +69,29 @@ pub fn pairing_code(server_public: &[u8; 32], client_public: &[u8; 32]) -> Strin
     let d = h.finalize();
     let n = u32::from_be_bytes([d[0], d[1], d[2], d[3]]) % 1_000_000;
     format!("{:03} {:03}", n / 1000, n % 1000)
+}
+
+/// Codice di abbinamento dalla 0.5. Il client sceglie un numero e ne manda
+/// prima solo l'impronta ([`pair_commit`]), il server risponde con il suo,
+/// poi il client svela il proprio: chi si mette in mezzo deve scegliere prima
+/// di sapere che codice verrà, e lo indovina una volta su un milione.
+pub fn pairing_code_v2(server_public: &[u8; 32], client_public: &[u8; 32], client_nonce: &str, server_nonce: &str) -> String {
+    let mut h = Sha256::new();
+    h.update(b"lanusb-pair-code-v2");
+    h.update(server_public);
+    h.update(client_public);
+    for n in [client_nonce, server_nonce] {
+        h.update((n.len() as u64).to_be_bytes());
+        h.update(n);
+    }
+    let d = h.finalize();
+    let n = u32::from_be_bytes([d[0], d[1], d[2], d[3]]) % 1_000_000;
+    format!("{:03} {:03}", n / 1000, n % 1000)
+}
+
+/// Impronta del numero del client, da mandare prima del numero.
+pub fn pair_commit(client_nonce: &str) -> String {
+    hex(&Sha256::digest(format!("lanusb-pair-commit-v2|{client_nonce}")))
 }
 
 pub fn hex(b: &[u8]) -> String {
@@ -94,9 +119,14 @@ pub fn random_nonce() -> String {
 
 /// Verifica una firma (chiave e firma in hex).
 pub fn verify(public: &[u8; 32], message: &str, signature_hex: &str) -> bool {
+    unhex(signature_hex).is_some_and(|sig| verify_bytes(public, message.as_bytes(), &sig))
+}
+
+/// Come [`verify`], con i byte così come sono.
+pub fn verify_bytes(public: &[u8; 32], message: &[u8], signature: &[u8]) -> bool {
     let Ok(key) = VerifyingKey::from_bytes(public) else { return false };
-    let Some(sig) = unhex(signature_hex).and_then(|b| <[u8; 64]>::try_from(b).ok()) else { return false };
-    key.verify(message.as_bytes(), &Signature::from_bytes(&sig)).is_ok()
+    let Ok(sig) = <[u8; 64]>::try_from(signature) else { return false };
+    key.verify_strict(message, &Signature::from_bytes(&sig)).is_ok()
 }
 
 /// Messaggi firmati: il prefisso impedisce di riusare una firma per
@@ -171,6 +201,21 @@ impl Identity {
         }
     }
 
+    /// Butta l'identità di questo PC: la prossima lettura ne crea una nuova.
+    /// Con lei gli abbinamenti, che erano legati a quella. Restituisce
+    /// l'identificativo di prima.
+    pub fn renew(data_dir: &Path) -> std::io::Result<Option<String>> {
+        let old = Self::load(data_dir).ok().map(|i| i.id());
+        match std::fs::remove_file(Self::path(data_dir)) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+            _ => {}
+        }
+        let mut k = KnownServers::load(data_dir);
+        (k.servers, k.last_used, k.pairing) = Default::default();
+        k.save()?;
+        Ok(old)
+    }
+
     pub fn load(data_dir: &Path) -> std::io::Result<Self> {
         let bytes = std::fs::read(Self::path(data_dir))?;
         let f: IdentityFile = serde_json::from_slice(&bytes).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
@@ -190,6 +235,18 @@ impl Identity {
 
     pub fn id(&self) -> String {
         id_from_public(&self.public())
+    }
+
+    /// La chiave come la vogliono le librerie TLS (PKCS#8). Resta su questo PC.
+    pub fn pkcs8(&self) -> Vec<u8> {
+        const HEAD: [u8; 16] = [0x30, 0x2e, 2, 1, 0, 0x30, 5, 6, 3, 0x2b, 0x65, 0x70, 4, 0x22, 4, 0x20];
+        [&HEAD[..], &self.key.to_bytes()].concat()
+    }
+
+    /// Numero di questo client per il codice di abbinamento: uguale per il
+    /// servizio e la finestra, diverso a ogni giro, segreto finché non si svela.
+    pub fn pair_nonce(&self, server_id: &str, round: u64) -> String {
+        hex(&Sha256::digest(self.sign(&format!("lanusb-pair-nonce-v2|{server_id}|{round}"))))
     }
 
     pub fn sign(&self, message: &str) -> String {
@@ -241,7 +298,36 @@ pub struct ClientRecord {
     pub last_seen: String,
     pub last_ip: String,
     /// Codice di abbinamento da confrontare con quello della postazione.
+    /// Vuoto finché i due PC non si sono scambiati i numeri.
     pub code: String,
+    /// Impronta del numero del client (vedi [`pairing_code_v2`]); vuota con i
+    /// client prima della 0.5.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub commit: String,
+    /// Numero del server per questo client.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub nonce: String,
+    /// Un altro client già accettato con lo stesso nome (calcolato, mai salvato).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub twin: Option<Twin>,
+}
+
+/// Il client già accettato che ha lo stesso nome di uno in attesa.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Twin {
+    pub id: String,
+    pub last_seen: String,
+    pub last_ip: String,
+    /// Si è collegato da poco, da un altro indirizzo: è un altro PC acceso,
+    /// non lo stesso reinstallato.
+    pub alive: bool,
+}
+
+/// Quello che il client manda per il codice: impronta e poi numero.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Proof<'a> {
+    pub commit: Option<&'a str>,
+    pub nonce: Option<&'a str>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -255,6 +341,11 @@ pub enum PairOutcome {
 pub struct ClientRegistry {
     clients: BTreeMap<String, ClientRecord>,
     path: Option<PathBuf>,
+    /// Numeri dati di recente a ogni client: chi ne chiede tanti sta
+    /// provando a indovinare un codice.
+    rounds: BTreeMap<String, Vec<std::time::Instant>>,
+    /// Ultimo contatto in questa sessione del servizio.
+    seen: BTreeMap<String, std::time::Instant>,
 }
 
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
@@ -267,9 +358,17 @@ pub enum PairError {
     BadName,
     #[error("{}", crate::tr!("troppi client in attesa: approvare o rifiutare quelli presenti", "too many clients waiting: approve or refuse the ones in the list"))]
     TooManyPending,
+    #[error("{}", crate::tr!("troppe richieste di abbinamento da questo PC: riprova tra un minuto", "too many pairing requests from this PC: try again in a minute"))]
+    TooFast,
 }
 
 const MAX_PENDING: usize = 50;
+/// Numeri nuovi che un client può farsi dare in un minuto.
+const ROUNDS_A_MINUTE: usize = 3;
+/// Richiesta lasciata a metà: dopo questo tempo libera il posto.
+const HALF_DONE: std::time::Duration = std::time::Duration::from_secs(600);
+/// Visto entro questo tempo: il PC è acceso.
+const ALIVE: std::time::Duration = std::time::Duration::from_secs(1800);
 
 impl ClientRegistry {
     pub fn path(data_dir: &Path) -> PathBuf {
@@ -279,7 +378,7 @@ impl ClientRegistry {
     pub fn load(data_dir: &Path) -> Self {
         let path = Self::path(data_dir);
         let list: Vec<ClientRecord> = std::fs::read(&path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-        Self { clients: list.into_iter().map(|c| (c.id.clone(), c)).collect(), path: Some(path) }
+        Self { clients: list.into_iter().map(|c| (c.id.clone(), c)).collect(), path: Some(path), ..Self::default() }
     }
 
     pub fn in_memory() -> Self {
@@ -289,17 +388,27 @@ impl ClientRegistry {
     fn save(&self) {
         if let Some(p) = &self.path {
             let list: Vec<&ClientRecord> = self.clients.values().collect();
-            if let Ok(b) = serde_json::to_vec_pretty(&list) {
-                let tmp = p.with_extension("json.tmp");
-                if std::fs::write(&tmp, b).is_ok() {
-                    let _ = std::fs::rename(&tmp, p);
-                }
+            // Con il disco pieno resta l'elenco di prima, intero.
+            if let Err(e) = serde_json::to_vec_pretty(&list).map_err(std::io::Error::other).and_then(|b| crate::fsutil::write_atomic(p, &b)) {
+                tracing::warn!("elenco dei client non salvato: {e}");
             }
         }
     }
 
     pub fn list(&self) -> Vec<ClientRecord> {
-        self.clients.values().cloned().collect()
+        self.clients.values().map(|c| ClientRecord { twin: self.twin(c), ..c.clone() }).collect()
+    }
+
+    /// Il client accettato con lo stesso nome di uno che non lo è ancora.
+    fn twin(&self, of: &ClientRecord) -> Option<Twin> {
+        if of.status == ClientStatus::Approved {
+            return None;
+        }
+        self.clients
+            .values()
+            .filter(|c| c.id != of.id && c.status == ClientStatus::Approved && c.name.eq_ignore_ascii_case(&of.name))
+            .map(|c| Twin { id: c.id.clone(), last_seen: c.last_seen.clone(), last_ip: c.last_ip.clone(), alive: c.last_ip != of.last_ip && self.seen.get(&c.id).is_some_and(|t| t.elapsed() < ALIVE) })
+            .max_by_key(|t| t.alive)
     }
 
     pub fn get(&self, id: &str) -> Option<&ClientRecord> {
@@ -318,6 +427,7 @@ impl ClientRegistry {
         signature: &str,
         ip: &str,
         now: &str,
+        proof: Proof<'_>,
     ) -> Result<PairOutcome, PairError> {
         let public = public_from_hex(public_hex).ok_or(PairError::BadId)?;
         if id_from_public(&public) != client_id {
@@ -338,14 +448,18 @@ impl ClientRegistry {
             if c.status == ClientStatus::Pending {
                 c.name = name.to_string();
             }
+            let told = Self::exchange(c, server, &public, proof, &mut self.rounds)?;
             let out = c.clone();
             self.save();
-            return Ok(PairOutcome::Known(out));
+            return Ok(if told && out.status == ClientStatus::Pending { PairOutcome::New(out) } else { PairOutcome::Known(out) });
         }
+        // Richieste lasciate a metà da tempo: non occupano il posto.
+        let rounds = &self.rounds;
+        self.clients.retain(|id, c| c.status != ClientStatus::Pending || !c.code.is_empty() || rounds.get(id).and_then(|r| r.last()).is_some_and(|t| t.elapsed() < HALF_DONE));
         if self.clients.values().filter(|c| c.status == ClientStatus::Pending).count() >= MAX_PENDING {
             return Err(PairError::TooManyPending);
         }
-        let rec = ClientRecord {
+        let mut rec = ClientRecord {
             id: client_id.to_string(),
             public_key: public_hex.to_string(),
             name: name.to_string(),
@@ -353,11 +467,53 @@ impl ClientRegistry {
             first_seen: now.to_string(),
             last_seen: now.to_string(),
             last_ip: ip.to_string(),
-            code: pairing_code(&server.public(), &public),
+            code: String::new(),
+            commit: String::new(),
+            nonce: String::new(),
+            twin: None,
         };
+        let told = Self::exchange(&mut rec, server, &public, proof, &mut self.rounds)?;
         self.clients.insert(client_id.to_string(), rec.clone());
         self.save();
-        Ok(PairOutcome::New(rec))
+        Ok(if told { PairOutcome::New(rec) } else { PairOutcome::Known(rec) })
+    }
+
+    /// Scambio dei numeri per il codice. Vero quando il codice è appena nato.
+    fn exchange(c: &mut ClientRecord, server: &Identity, public: &[u8; 32], proof: Proof<'_>, rounds: &mut BTreeMap<String, Vec<std::time::Instant>>) -> Result<bool, PairError> {
+        if c.status == ClientStatus::Rejected {
+            return Ok(false);
+        }
+        match proof.commit {
+            None => {
+                // Client prima della 0.5.
+                if c.code.is_empty() && c.commit.is_empty() {
+                    c.code = pairing_code(&server.public(), public);
+                    return Ok(true);
+                }
+                return Ok(false);
+            }
+            Some(h) if h != c.commit => {
+                if h.len() != 64 {
+                    return Err(PairError::BadSignature);
+                }
+                let r = rounds.entry(c.id.clone()).or_default();
+                r.retain(|t| t.elapsed().as_secs() < 60);
+                if r.len() >= ROUNDS_A_MINUTE {
+                    return Err(PairError::TooFast);
+                }
+                r.push(std::time::Instant::now());
+                (c.commit, c.nonce, c.code) = (h.to_string(), random_nonce(), String::new());
+            }
+            Some(_) => {}
+        }
+        if let Some(n) = proof.nonce.filter(|_| c.code.is_empty()) {
+            if pair_commit(n) != c.commit {
+                return Err(PairError::BadSignature);
+            }
+            c.code = pairing_code_v2(&server.public(), public, n, &c.nonce);
+            return Ok(true);
+        }
+        Ok(false)
     }
 
     /// Trova una postazione per identificativo (anche scritto a mano o
@@ -378,8 +534,21 @@ impl ClientRegistry {
     /// Approva: le altre postazioni approvate con lo stesso nome (es. lo
     /// stesso PC prima di una reinstallazione) vengono tolte, perché le
     /// regole dei dispositivi usano il nome. Restituisce quelle tolte.
+    ///
+    /// Se però quella con lo stesso nome è accesa adesso sono due PC diversi:
+    /// restano tutte e due, e quella nuova diventa «NOME 2», senza prendersi
+    /// le regole dell'altra.
     pub fn approve(&mut self, id: &str) -> Option<Vec<ClientRecord>> {
-        let name = self.clients.get(id)?.name.clone();
+        let rec = self.clients.get(id)?;
+        if self.twin(rec).is_some_and(|t| t.alive) {
+            let base = rec.name.clone();
+            let name = (2..).map(|n| format!("{base} {n}")).find(|n| !self.clients.values().any(|c| c.name.eq_ignore_ascii_case(n)))?;
+            let c = self.clients.get_mut(id)?;
+            (c.name, c.status) = (name, ClientStatus::Approved);
+            self.save();
+            return Some(vec![]);
+        }
+        let name = rec.name.clone();
         let replaced: Vec<String> =
             self.clients.values().filter(|c| c.id != id && c.status == ClientStatus::Approved && c.name.eq_ignore_ascii_case(&name)).map(|c| c.id.clone()).collect();
         let removed = replaced.iter().filter_map(|r| self.clients.remove(r)).collect();
@@ -411,6 +580,7 @@ impl ClientRegistry {
 
     pub fn touch(&mut self, id: &str, ip: &str, now: &str) {
         if let Some(c) = self.clients.get_mut(id) {
+            self.seen.insert(id.to_string(), std::time::Instant::now());
             let changed = c.last_ip != ip;
             c.last_ip = ip.to_string();
             c.last_seen = now.to_string();
@@ -435,6 +605,40 @@ pub struct KnownServer {
     /// Ultimo indirizzo a cui ha risposto ("192.168.1.20:7340").
     pub last_addr: String,
     pub last_seen: String,
+    /// Ha già parlato cifrato (dalla 0.5): da allora in chiaro non si
+    /// accetta più, altrimenti basterebbe disturbare la rete per leggere.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub secure: bool,
+    /// Il server, da un collegamento cifrato, ha detto che torna a una
+    /// versione prima della 0.5: fino a quest'ora (secondi dal 1970) lo si
+    /// accetta anche in chiaro.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub plain_until: u64,
+    /// Codice di abbinamento che nessuno ha ancora confrontato con quello sul
+    /// server. Finché c'è, un aggiornamento da questo server vale solo se è
+    /// uguale a quello ufficiale. Vuoto: confrontato (o server di prima della 0.5).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub to_check: String,
+}
+
+fn is_zero(n: &u64) -> bool {
+    *n == 0
+}
+
+impl KnownServer {
+    /// Si parla solo cifrato con questo server?
+    pub fn only_secure(&self) -> bool {
+        self.secure && self.plain_until < crate::time::now_secs()
+    }
+}
+
+/// Abbinamento in corso con un server: quale numero si sta usando.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Pairing {
+    pub round: u64,
+    /// Numero del server a cui si è già svelato il proprio.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub nonce: String,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -442,6 +646,8 @@ pub struct KnownServers {
     pub servers: Vec<KnownServer>,
     /// Principale usato per ultimo (quello predefinito per i comandi).
     pub last_used: Option<String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub pairing: BTreeMap<String, Pairing>,
     #[serde(skip)]
     path: Option<PathBuf>,
 }
@@ -469,7 +675,14 @@ impl KnownServers {
         let data = serde_json::to_vec_pretty(self)?;
         if p.exists() {
             // Riscritto sul posto: così restano i permessi dati dal servizio
-            // (gli utenti abbinano i principali anche dall'interfaccia).
+            // (gli utenti abbinano i principali anche dall'interfaccia). Prima
+            // però si prova che ci sia posto: a metà si perderebbe tutto.
+            let probe = p.with_extension(format!("json.{}", std::process::id()));
+            let room = std::fs::write(&probe, &data);
+            let _ = std::fs::remove_file(&probe);
+            if room.as_ref().is_err_and(|e| matches!(e.kind(), std::io::ErrorKind::StorageFull | std::io::ErrorKind::QuotaExceeded)) {
+                return room;
+            }
             return std::fs::write(p, data);
         }
         let tmp = p.with_extension(format!("json.{}", std::process::id()));
@@ -532,8 +745,17 @@ impl KnownServers {
                 k.name = s.name;
                 k.last_addr = s.last_addr;
                 k.last_seen = s.last_seen;
+                k.secure |= s.secure;
             }
             None => self.servers.push(s),
+        }
+    }
+
+    /// Il server torna a una versione prima della 0.5: per un'ora si accetta
+    /// anche in chiaro. Da chiamare solo se l'ha detto lui, cifrato.
+    pub fn allow_plain(&mut self, id: &str) {
+        if let Some(k) = self.servers.iter_mut().find(|k| k.id == id) {
+            k.plain_until = crate::time::now_secs() + 3600;
         }
     }
 
@@ -592,13 +814,13 @@ mod tests {
         let sig = c1.sign(&pair_message(&server.id(), &c1.id(), "LAB-1"));
 
         // Firma di un'altra operazione o identificativo falso: rifiutati.
-        assert_eq!(r.pair(&server, &c1.id(), &c1.public_hex(), "LAB-1", &c1.sign("altro"), "10.0.0.5", "t0"), Err(PairError::BadSignature));
-        assert_eq!(r.pair(&server, &Identity::generate().id(), &c1.public_hex(), "LAB-1", &sig, "10.0.0.5", "t0"), Err(PairError::BadId));
+        assert_eq!(r.pair(&server, &c1.id(), &c1.public_hex(), "LAB-1", &c1.sign("altro"), "10.0.0.5", "t0", Proof::default()), Err(PairError::BadSignature));
+        assert_eq!(r.pair(&server, &Identity::generate().id(), &c1.public_hex(), "LAB-1", &sig, "10.0.0.5", "t0", Proof::default()), Err(PairError::BadId));
 
-        let PairOutcome::New(rec) = r.pair(&server, &c1.id(), &c1.public_hex(), "LAB-1", &sig, "10.0.0.5", "t0").unwrap() else { panic!() };
+        let PairOutcome::New(rec) = r.pair(&server, &c1.id(), &c1.public_hex(), "LAB-1", &sig, "10.0.0.5", "t0", Proof::default()).unwrap() else { panic!() };
         assert_eq!(rec.status, ClientStatus::Pending);
         assert_eq!(rec.code, pairing_code(&server.public(), &c1.public()));
-        assert!(matches!(r.pair(&server, &c1.id(), &c1.public_hex(), "LAB-1", &sig, "10.0.0.9", "t1"), Ok(PairOutcome::Known(_))));
+        assert!(matches!(r.pair(&server, &c1.id(), &c1.public_hex(), "LAB-1", &sig, "10.0.0.9", "t1", Proof::default()), Ok(PairOutcome::Known(_))));
         assert_eq!(r.find("lab-1").unwrap().last_ip, "10.0.0.9");
         assert_eq!(r.find(&c1.id()[..4]).unwrap().id, c1.id());
 
@@ -611,7 +833,7 @@ mod tests {
         // sostituisce il vecchio.
         let c1b = Identity::generate();
         let sig = c1b.sign(&pair_message(&server.id(), &c1b.id(), "LAB-1"));
-        r.pair(&server, &c1b.id(), &c1b.public_hex(), "LAB-1", &sig, "10.0.0.5", "t2").unwrap();
+        r.pair(&server, &c1b.id(), &c1b.public_hex(), "LAB-1", &sig, "10.0.0.5", "t2", Proof::default()).unwrap();
         let removed = r.approve(&c1b.id()).unwrap();
         assert_eq!(removed.len(), 1);
         assert!(r.get(&c1.id()).is_none());
@@ -622,11 +844,54 @@ mod tests {
     }
 
     #[test]
+    fn the_code_is_born_only_after_both_have_chosen() {
+        let (server, c) = (Identity::generate(), Identity::generate());
+        let mut r = ClientRegistry::in_memory();
+        let sig = c.sign(&pair_message(&server.id(), &c.id(), "BANCO-1"));
+        let mut ask = |commit: &str, nonce: Option<&str>| r.pair(&server, &c.id(), &c.public_hex(), "BANCO-1", &sig, "10.0.0.5", "t", Proof { commit: Some(commit), nonce });
+        let mine = c.pair_nonce(&server.id(), 0);
+        let h = pair_commit(&mine);
+        let PairOutcome::Known(a) = ask(&h, None).unwrap() else { panic!("ancora niente da mostrare") };
+        assert!(a.code.is_empty() && !a.nonce.is_empty());
+        assert_eq!(ask(&h, Some("un altro numero")), Err(PairError::BadSignature));
+        let PairOutcome::New(b) = ask(&h, Some(&mine)).unwrap() else { panic!() };
+        assert_eq!(b.code, pairing_code_v2(&server.public(), &c.public(), &mine, &a.nonce));
+        // Ripetuta: lo stesso codice, senza chiedere di nuovo.
+        assert!(matches!(ask(&h, Some(&mine)).unwrap(), PairOutcome::Known(k) if k.code == b.code));
+        // Chi continua a cambiare numero per avere il codice che vuole si ferma subito.
+        let tries: Vec<_> = (1..5).map(|n| ask(&pair_commit(&c.pair_nonce(&server.id(), n)), None).is_ok()).collect();
+        assert_eq!(tries, [true, true, false, false]);
+    }
+
+    #[test]
+    fn two_pcs_with_the_same_name_stay_apart() {
+        let server = Identity::generate();
+        let mut r = ClientRegistry::in_memory();
+        let add = |r: &mut ClientRegistry, ip: &str| {
+            let c = Identity::generate();
+            let sig = c.sign(&pair_message(&server.id(), &c.id(), "BANCO-1"));
+            r.pair(&server, &c.id(), &c.public_hex(), "BANCO-1", &sig, ip, "t", Proof::default()).unwrap();
+            c.id()
+        };
+        let one = add(&mut r, "10.0.0.5");
+        r.approve(&one).unwrap();
+        r.touch(&one, "10.0.0.5", "t1");
+        let two = add(&mut r, "10.0.0.6");
+        assert!(r.list().iter().find(|c| c.id == two).unwrap().twin.as_ref().unwrap().alive);
+        assert_eq!(r.approve(&two), Some(vec![]));
+        assert_eq!((r.get(&one).unwrap().name.as_str(), r.get(&two).unwrap().name.as_str()), ("BANCO-1", "BANCO-1 2"));
+        // Lo stesso PC reinstallato torna con lo stesso indirizzo: prende il suo posto.
+        let again = add(&mut r, "10.0.0.5");
+        assert_eq!(r.approve(&again).unwrap().len(), 1);
+        assert!(r.get(&one).is_none());
+    }
+
+    #[test]
     fn known_servers() {
         let d = tempfile::tempdir().unwrap();
         let mut k = KnownServers::load(d.path());
         assert!(k.default_server().is_none());
-        let s = KnownServer { id: "ABCD-EFGH-JKMN-PQRS".into(), public_key: "00".into(), name: "PC-STAMPA".into(), last_addr: "192.168.1.20:7340".into(), last_seen: "t".into() };
+        let s = KnownServer { id: "ABCD-EFGH-JKMN-PQRS".into(), public_key: "00".into(), name: "PC-STAMPA".into(), last_addr: "192.168.1.20:7340".into(), last_seen: "t".into(), secure: false, plain_until: 0, to_check: String::new() };
         k.upsert(s.clone());
         assert_eq!(k.default_server().unwrap().id, s.id);
         k.upsert(KnownServer { last_addr: "192.168.1.33:7340".into(), public_key: "ff".into(), ..s.clone() });

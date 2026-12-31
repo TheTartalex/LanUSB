@@ -509,6 +509,11 @@ impl Portal {
                     note: None,
                     hours: None,
                     closed: false,
+                    pool: false,
+                    pool_id: None,
+                    pool_mix: false,
+                    pool_roll: None,
+                    mini: false,
                 }
             })
             .collect()
@@ -1072,7 +1077,7 @@ async fn print(State(s): State<Arc<Server>>, who: Option<axum::Extension<AuthCli
     use lanusb_core::autoshare::print::{FitMode, PrintSettings};
     let (_, me) = mailbox(&who)?;
     let st = PrintSettings { copies: q.copies.unwrap_or(1).clamp(1, 99), fit: Some(if q.whole == Some(1) { FitMode::Fit } else { FitMode::Fill }), ..Default::default() };
-    let v = tokio::task::spawn_blocking(move || s.portal_print(&key, &me, &q.name, st, &body)).await.map_err(|e| fail(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))??;
+    let v = s.portal_print(&key, &me, &q.name, st, body).await?;
     Ok(Json(serde_json::json!({ "id": v.id })))
 }
 

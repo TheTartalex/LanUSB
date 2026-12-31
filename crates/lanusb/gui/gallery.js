@@ -18,9 +18,9 @@ function gallery(box, o) {
   const files = o.entries.filter((f) => !f.dir), shots = files.filter((f) => isPhoto(f.name) || previewKind(f.name) === 'video');
   const cell = (f, i) => {
     const on = o.sel.has(f.name);
-    if (f.dir) return `<div class="ph dir"><button type="button" class="ph-b" data-dir="${esc(f.name)}" title="${esc(f.name)}"><span class="ph-i">📁</span></button><div class="ph-n" title="${esc(f.name)}">${esc(f.name)}</div></div>`;
+    if (f.dir) return `<div class="ph dir"><button type="button" class="ph-b" data-dir="${esc(f.name)}" title="${esc(f.name)}"><span class="ph-i">${gl('folder')}</span></button><div class="ph-n" title="${esc(f.name)}">${esc(f.name)}</div></div>`;
     const ext = extOf(f.name).toUpperCase();
-    return `<div class="ph ${on ? 'on' : ''}" style="--i:${Math.min(i, 24)}"><button type="button" class="ph-b" data-f="${esc(f.name)}" title="${esc(f.name)} · ${size(f.size)}"><span class="ph-i">${isRaw(f.name) ? '📷' : fileIcon(f.name)}</span>${isPhoto(f.name) ? '<img alt="" decoding="async" hidden>' : ''}${isRaw(f.name) || !isPhoto(f.name) ? `<i class="ph-x">${esc(ext)}</i>` : ''}</button>
+    return `<div class="ph ${on ? 'on' : ''}" style="--i:${Math.min(i, 24)}"><button type="button" class="ph-b" data-f="${esc(f.name)}" title="${esc(f.name)} · ${size(f.size)}"><span class="ph-i">${isRaw(f.name) ? gl('still_camera') : fileIcon(f.name)}</span>${isPhoto(f.name) ? '<img alt="" decoding="async" hidden>' : ''}${isRaw(f.name) || !isPhoto(f.name) ? `<i class="ph-x">${esc(ext)}</i>` : ''}</button>
       <label class="ph-c" title="${L('Scegli (con Maiusc: tutte quelle in mezzo)', 'Select (with Shift: everything in between)')}"><input type="checkbox" data-sel="${esc(f.name)}" ${on ? 'checked' : ''} aria-label="${esc(f.name)}"></label><div class="ph-n" title="${esc(f.name)}">${esc(f.name)}</div></div>`;
   };
   box.innerHTML = `<div class="gal">${o.entries.map(cell).join('')}</div>`;
@@ -121,19 +121,21 @@ async function printFromDisk(photos, o) {
   if (!list.length) { toast(L('Nessuna stampante in AutoShare su questo server', 'No AutoShare printer on this server'), true); return; }
   let d = list[0];
   if (list.length > 1) {
-    const k = await dialog(`<h3>${L('Con quale stampante?', 'With which printer?')}</h3><div class="pickp">${list.map((x, i) => `<button class="btn" value="${i + 1}">🖨️ <b>${esc(x.name)}</b><small>${esc(x.printer_queue || '')}</small></button>`).join('')}</div>`);
+    const k = await dialog(`<h3>${L('Con quale stampante?', 'With which printer?')}</h3><div class="pickp">${list.map((x, i) => `<button class="btn" value="${i + 1}">${gl('printer')}<b>${esc(x.name)}</b><small>${esc(x.printer_queue || '')}</small></button>`).join('')}</div>`);
     if (!k) return;
     d = list[+k - 1];
   }
-  const out = [], bar = o.bar;
+  const out = [], bar = o.bar, seen = new Map();
   try {
     for (const [i, f] of photos.entries()) {
       bar(L(`Preparo ${i + 1} di ${photos.length}…`, `Preparing ${i + 1} of ${photos.length}…`));
       if (f.file) { out.push(f.file); continue; }
+      const had = seen.get(f.name); // la stessa foto in due formati: si scarica una volta
+      if (had) { out.push(Object.assign(new File([had], had.name, { type: had.type }), { copies: f.copies || 1, fmt: f.fmt })); continue; }
       const r = await fetch(isRaw(f.name) ? o.thumb(f, 2) : o.url(f.name), { credentials: 'same-origin' });
       if (!r.ok) throw new Error(`${f.name}: ${L('non leggibile', 'not readable')}`);
       out.push(new File([await r.blob()], (isRaw(f.name) ? f.name.replace(/\.\w+$/, '.jpg') : f.name).replace(/\//g, ' - '), { type: isRaw(f.name) ? 'image/jpeg' : mimeOf(f.name) }));
-      if (f.copies) out[i].copies = f.copies;
+      if (f.copies) out[i].copies = f.copies; if (f.fmt) out[i].fmt = f.fmt; seen.set(f.name, out[i]);
     }
   } finally { bar(''); }
   await printStudio(d, out, { preset: o.preset, from: o.from });

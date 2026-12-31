@@ -16,7 +16,7 @@ use std::time::Duration;
 pub const MAX_HOOKS: usize = 20;
 
 /// Avvenimenti che si possono scegliere.
-pub const KINDS: &[&str] = &["job_done", "job_failed", "job_waiting_confirm", "printer_alert", "granted", "revoked", "handoff_requested", "plugged", "unplugged", "motion", "guest"];
+pub const KINDS: &[&str] = &["job_received", "job_done", "job_failed", "job_waiting_confirm", "printer_alert", "granted", "revoked", "handoff_requested", "plugged", "unplugged", "motion", "guest", "security"];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -59,9 +59,11 @@ fn kind_name(k: &EventKind) -> Option<&'static str> {
         EventKind::Revoked { .. } => "revoked",
         EventKind::HandoffRequested { .. } => "handoff_requested",
         EventKind::JobWaitingConfirm { .. } => "job_waiting_confirm",
+        EventKind::JobReceived { .. } => "job_received",
         EventKind::JobDone { .. } => "job_done",
         EventKind::JobFailed { .. } => "job_failed",
         EventKind::PrinterAlert { .. } => "printer_alert",
+        EventKind::Security { .. } => "security",
         EventKind::Motion { .. } => "motion",
         EventKind::Guest { .. } => "guest",
         EventKind::Plugged => "plugged",

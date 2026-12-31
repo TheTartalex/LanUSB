@@ -325,7 +325,7 @@ pub fn paper_of(queue: &str) -> Paper {
     let mut out = Paper::default();
     let driver = lanusb_core::spooler::windows_queue_state(queue).map(|q| q.driver).unwrap_or_else(|| queue.replace('_', " "));
     let mut said = None;
-    if let Some((r, _)) = crate::surelab::is_one(&driver).then(|| crate::surelab::status(&driver)).flatten() {
+    if let Some((r, _)) = crate::surelab::is_one(&driver).then(|| crate::surelab::status(queue, &driver)).flatten() {
         out.paper = r.paper.map(|p| p.2).filter(|n| !n.is_empty());
         out.finish = out.paper.as_deref().and_then(crate::surelab::finish);
         // Il profilo dell'ultima stampa vale solo per la stessa superficie.

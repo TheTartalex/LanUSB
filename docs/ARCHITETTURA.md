@@ -119,6 +119,10 @@ Scritto in Rust: libreria `lanusb-core` usata da servizio (Windows/macOS/Linux),
   * **policy per dispositivo**: tempo massimo di possesso, grazia, rilascio
     per inattività, client ammessi;
   * API HTTP/JSON + dashboard web (`http://server:7340`).
+  * nel codice, `server.rs` avvia tutto e ogni argomento ha il suo file in
+    `server/`: prestiti (`sessions.rs`), stampe e scansioni (`printing.rs`),
+    client (`clients.rs`), dischi (`disks.rs`), aggiornamenti (`updates.rs`),
+    controlli di sicurezza (`watch.rs`) e così via;
 * `lanusb client` — gira su ogni client:
   * `lanusb client use <dispositivo>`: chiede il lease, attende il turno,
     esegue `usbip attach`, mantiene l'heartbeat, e al termine/CTRL+C fa
@@ -199,3 +203,6 @@ collegarsi a un dispositivo *condiviso*. Mitigazioni:
 * dalla 0.3.5 i client abbinati passano da un **tunnel cifrato** (porta
   7343, Noise NN + firme ed25519 dell'abbinamento) che il server apre
   solo per il titolare del dispositivo: vedi [RETE.md](RETE.md).
+* dalla 0.5 anche i comandi sulla porta 7340 sono cifrati (TLS 1.3, con la
+  chiave del server fissata all'abbinamento). Che cosa succede con PC falsi,
+  nomi o indirizzi doppi e virus è in [SICUREZZA.md](SICUREZZA.md).

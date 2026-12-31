@@ -38,7 +38,11 @@ pub fn jobs(queue: &str) -> Result<Vec<SysJob>> {
 #[cfg(unix)]
 fn ask(path: &std::path::Path, queue: &str, user: &str, identify: bool) -> Result<(u16, Vec<u8>)> {
     use std::io::Write;
-    let mut s = std::os::unix::net::UnixStream::connect(path)?;
+    let mut s = std::os::unix::net::UnixStream::connect(path).map_err(|e| match e.kind() {
+        // Non «NotFound»: per chi chiama vuol dire «coda inesistente».
+        ErrorKind::ConnectionRefused | ErrorKind::NotFound => Error::new(ErrorKind::NotConnected, crate::tr!("il servizio di stampa (CUPS) è spento", "the print service (CUPS) is off")),
+        _ => e,
+    })?;
     let limit = Some(std::time::Duration::from_secs(5));
     s.set_read_timeout(limit)?;
     s.set_write_timeout(limit)?;

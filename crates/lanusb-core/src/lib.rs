@@ -35,6 +35,7 @@ pub mod media;
 pub mod abr;
 pub mod bitstream;
 pub mod model;
+pub mod plain;
 pub mod policy;
 pub mod power;
 pub mod probe;
@@ -48,6 +49,7 @@ pub mod spooler;
 pub mod system_changes;
 pub mod text;
 pub mod time;
+pub mod trust;
 pub mod usbids;
 pub mod update;
 

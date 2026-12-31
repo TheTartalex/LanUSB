@@ -5,18 +5,20 @@ const RP_DAYS = () => [[0, L('non tenerle', 'do not keep them')], [1, L('1 giorn
 
 /** Riquadro «Ristampa» di «Attività e code». */
 async function reprintBox(box, alive) {
-  let r, find = '', more = 24;
+  let r, find = '', more = 24, days = 7;
   const load = async () => { r = await srv('/prints', { fresh: true }).catch(() => null); };
   const url = (p, what) => `/api/p/s/prints/${enc(p.id)}/${what}`;
   const setConf = (c, msg) => act(() => srv('/prints', { method: 'PUT', json: { ...r.conf, ...c } }), msg);
   const daysSel = `<select id="rp-days" aria-label="${L('Per quanto tenerle', 'How long to keep them')}">`;
   function draw() {
     if (!alive() || !r) { box.innerHTML = ''; return; }
+    if (menuOpen() && box.querySelector('select:open')) return;
     const on = r.conf.days > 0;
-    const opts = RP_DAYS().filter(([d]) => on || d).map(([d, t]) => `<option value="${d}" ${d === (r.conf.days || 7) ? 'selected' : ''}>${t}</option>`).join('');
+    const opts = RP_DAYS().filter(([d]) => on || d).map(([d, t]) => `<option value="${d}" ${d === (r.conf.days || days) ? 'selected' : ''}>${t}</option>`).join('');
     if (!on) {
-      box.innerHTML = r.can_change ? `<h2>${L('Ristampa', 'Reprint')}</h2><div class="rp-off"><span class="rp-ic" aria-hidden="true">🔁</span><div><b>${L('Rifare una stampa con un clic, senza cercare di nuovo la foto', 'Print something again with one click, without looking for the photo again')}</b><p class="meta">${L('Il server tiene una copia delle stampe mandate con LanUSB, poi la cancella da solo. Al massimo 4 GB.', 'The server keeps a copy of the prints sent with LanUSB, then deletes it by itself. 4 GB at most.')}</p></div><label>${L('Tienile per', 'Keep them for')} ${daysSel}${opts}</select></label><button class="btn p" type="button" id="rp-on">${L('Attiva', 'Turn on')}</button></div>` : '';
-      const b = box.querySelector('#rp-on'); if (b) b.onclick = async () => { if (await setConf({ days: +box.querySelector('#rp-days').value }, L('Attivata: le prossime stampe compaiono qui', 'On: the next prints show up here'))) { await load(); draw(); } };
+      box.innerHTML = r.can_change ? `<h2>${L('Ristampa', 'Reprint')}</h2><div class="rp-off"><span class="rp-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3"/></svg></span><div><b>${L('Rifare una stampa con un clic, senza cercare di nuovo la foto', 'Print something again with one click, without looking for the photo again')}</b><p class="meta">${L('Il server tiene una copia delle stampe mandate con LanUSB, poi la cancella da solo. Al massimo 4 GB.', 'The server keeps a copy of the prints sent with LanUSB, then deletes it by itself. 4 GB at most.')}</p></div><label>${L('Tienile per', 'Keep them for')} ${daysSel}${opts}</select></label><button class="btn p" type="button" id="rp-on">${L('Attiva', 'Turn on')}</button></div>` : '';
+      // La pagina si ridisegna da sola: la scelta non ancora attivata resta.
+      const b = box.querySelector('#rp-on'), n = box.querySelector('#rp-days'); if (n) n.onchange = () => { days = +n.value; }; if (b) b.onclick = async () => { if (await setConf({ days }, L('Attivata: le prossime stampe compaiono qui', 'On: the next prints show up here'))) { await load(); draw(); } };
       return;
     }
     box.innerHTML = `<div class="rp-head"><h2>${L('Ristampa', 'Reprint')}</h2><input type="search" id="rp-find" placeholder="${L('Cerca per nome, PC o stampante', 'Search by name, PC or printer')}" value="${esc(find)}"><span class="grow"></span>${r.can_change ? `<label class="check"><input type="checkbox" id="rp-all" ${r.conf.everyone ? 'checked' : ''}> ${L('Ognuno vede quelle di tutti', 'Everyone sees all of them')}</label><label class="meta">${L('Tienile per', 'Keep them for')} ${daysSel}${opts}</select></label>` : ''}</div><div class="rp-grid"></div><button class="btn" type="button" id="rp-more" hidden>${L('Mostra altre', 'Show more')}</button>`;

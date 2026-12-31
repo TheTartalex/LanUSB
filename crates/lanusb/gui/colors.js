@@ -289,7 +289,7 @@ async function colorDialog(first = null) {
   const save = async (change) => { const e = { ...entry(), ...change }; await srv(`/devices/${enc($p.value)}/colors?paper=${enc(fin())}`, { method: 'PUT', json: e }); (all[$p.value] = all[$p.value] || {})[fin()] = e; };
   async function look() {
     const d = dev(), p = await paperInfo(d); if (!alive() || d !== dev()) return; paper = p; const e = entry();
-    $('#cc-paper').textContent = [paper.finish ? L(`Carta ${finishText(paper.finish).toLowerCase()}`, `${finishText(paper.finish)} paper`) : '', paper.profile ? L(`profilo ${paper.profile}`, `profile ${paper.profile}`) : L('nessun profilo colore trovato: si giudica senza', 'no colour profile found: judged without one'), e.ref ? L(`campione del ${new Date(e.ref.at).toLocaleDateString(LOC)}`, `reference of ${new Date(e.ref.at).toLocaleDateString(LOC)}`) : ''].filter(Boolean).join(' · ');
+    $('#cc-paper').textContent = capital([paper.finish ? L(`Carta ${finishText(paper.finish).toLowerCase()}`, `${finishText(paper.finish)} paper`) : '', paper.profile ? L(`profilo ${paper.profile}`, `profile ${paper.profile}`) : L('nessun profilo colore trovato: si giudica senza', 'no colour profile found: judged without one'), e.ref ? L(`campione del ${new Date(e.ref.at).toLocaleDateString(LOC)}`, `reference of ${new Date(e.ref.at).toLocaleDateString(LOC)}`) : ''].filter(Boolean).join(' · '));
     loop();
   }
   // Prima di leggere o stampare serve sapere che carta c'è.

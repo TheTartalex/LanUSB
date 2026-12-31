@@ -462,7 +462,20 @@ enum Cmd {
         /// Minuti di attesa dell'approvazione.
         #[arg(long, default_value_t = 10)]
         wait: u64,
+        /// Codice letto sul server: se è diverso l'abbinamento si annulla.
+        #[arg(long)]
+        code: Option<String>,
     },
+    /// Identificativo di questo PC. Con --new ne crea uno nuovo: serve sui PC
+    /// fatti copiando il disco di un altro.
+    Identity {
+        /// Crea un'identità nuova (poi vanno rifatti gli abbinamenti).
+        #[arg(long)]
+        new: bool,
+    },
+    /// Dice se un file (un setup scaricato o ricevuto) è uno di quelli
+    /// pubblicati da LanUSB. Senza file controlla il programma installato.
+    Verify { file: Option<PathBuf> },
     /// Server abbinati a questo client.
     Servers,
     /// Dimentica un server abbinato.
@@ -841,6 +854,9 @@ enum SystemAction {
     },
     /// Elenca le modifiche fatte al sistema.
     Changes,
+    /// Accetta gli aggiornamenti di questo server anche quando non sono tra
+    /// quelli ufficiali (versioni di prova, client senza Internet).
+    TrustServer { server: String },
     /// Avvio automatico: client (all'accesso), server (all'accensione),
     /// entrambi o nessuno. Senza valore mostra la scelta attuale.
     Autostart {
@@ -971,6 +987,11 @@ mod cli_en {
     }
 
     const EN: &[(&str, &str)] = &[
+        ("Codice letto sul server: se è diverso l'abbinamento si annulla", "Code read on the server: if it differs the pairing is cancelled"),
+        ("Identificativo di questo PC. Con --new ne crea uno nuovo: serve sui PC fatti copiando il disco di un altro", "Identifier of this PC. With --new it creates a new one: needed on PCs made by copying another one's disk"),
+        ("Crea un'identità nuova (poi vanno rifatti gli abbinamenti)", "Creates a new identity (then the pairings must be redone)"),
+        ("Dice se un file (un setup scaricato o ricevuto) è uno di quelli pubblicati da LanUSB. Senza file controlla il programma installato", "Tells whether a file (a setup you downloaded or received) is one of those published by LanUSB. Without a file it checks the installed program"),
+        ("Accetta gli aggiornamenti di questo server anche quando non sono tra quelli ufficiali (versioni di prova, client senza Internet)", "Accepts updates from this server even when they are not among the official ones (test versions, clients without Internet)"),
         ("Condivisione di dispositivi USB in rete locale", "Sharing USB devices over the local network"),
         ("AutoShare: fotocamera del server (serve gphoto2 sul server): foto sulla scheda, scarico e scatto", "AutoShare: the server's camera (needs gphoto2 on the server): photos on the card, download and shooting"),
         ("Foto e video sulla scheda (i più recenti prima)", "Photos and videos on the card (newest first)"),
@@ -1364,6 +1385,10 @@ async fn run() -> anyhow::Result<()> {
             let connector = lanusb::net::Connector::system();
             tracing::info!("identificativo di questo PC: {}", lanusb_core::identity::Identity::load_or_create(&connector.data_dir)?.id());
             lanusb_core::identity::KnownServers::share_with_users(&connector.data_dir);
+            // Dopo l'elenco dei server: la prima volta ci si fida di quelli.
+            if let Err(e) = lanusb_core::trust::start(&connector.data_dir) {
+                tracing::warn!("cartella degli aggiornamenti non protetta: {e}");
+            }
             // Ruolo cambiato dalle Impostazioni: questo processo si chiude e
             // il supervisore lo riapre con quello nuovo.
             if cfg.role.is_some() {
@@ -1818,7 +1843,35 @@ async fn run() -> anyhow::Result<()> {
             }
         }
 
-        Cmd::Pair { server, name, wait } => {
+        Cmd::Identity { new } => {
+            let dir = lanusb::config::data_dir();
+            if new {
+                let old = lanusb_core::identity::Identity::renew(&dir).context(lanusb_core::tr!("identità non cambiata (serve l'amministratore)", "identity not changed (administrator rights needed)"))?;
+                if let Some(o) = old {
+                    println!("{}", lanusb_core::tr!(format!("Identità di prima: {o}"), format!("Previous identity: {o}")));
+                }
+                println!("{}", lanusb_core::tr!("Riavvia il PC, poi abbina di nuovo questo client.", "Restart the PC, then pair this client again."));
+            }
+            let me = lanusb_core::identity::Identity::load_or_create(&dir)?;
+            println!("{} · {}", client::default_client_name(), me.id());
+        }
+
+        Cmd::Verify { file } => {
+            let v = match &file {
+                Some(f) => lanusb::genuine::file(f).await,
+                None => lanusb::genuine::this_program().await,
+            };
+            let v = v.map_err(|e| match e.downcast_ref::<std::io::Error>() {
+                Some(_) => e,
+                None => anyhow::anyhow!("{} ({e})", lanusb_core::tr!("non controllato: GitHub non si raggiunge", "not checked: GitHub cannot be reached")),
+            })?;
+            println!("{}: {}", file.map_or("LanUSB".into(), |f| f.display().to_string()), v.text());
+            if matches!(v, lanusb::genuine::Verdict::Different | lanusb::genuine::Verdict::Unknown) {
+                std::process::exit(1);
+            }
+        }
+
+        Cmd::Pair { server, name, wait, code } => {
             let mut c = lanusb::net::Connector::system();
             if let Some(n) = name {
                 c.client_name = n;
@@ -1834,6 +1887,28 @@ async fn run() -> anyhow::Result<()> {
                     }
                 })
                 .await?;
+            let to_check = c.known().get(&h.id).map(|k| k.to_check.clone()).unwrap_or_default();
+            if !to_check.is_empty() {
+                let digits = |s: &str| s.chars().filter(char::is_ascii_digit).collect::<String>();
+                let same = match &code {
+                    Some(t) => Some(digits(t) == digits(&to_check)),
+                    None if std::io::IsTerminal::is_terminal(&std::io::stdin()) => {
+                        println!("{}", lanusb_core::tr!(format!("Sul server, nella pagina «Client», accanto a questo PC c'è il codice {to_check}? [s/N]"), format!("On the server, in the “Clients” page, is the code next to this PC {to_check}? [y/N]")));
+                        let mut a = String::new();
+                        std::io::stdin().read_line(&mut a)?;
+                        Some(matches!(a.trim().chars().next().map(|c| c.to_ascii_lowercase()), Some('s' | 'y' | 'j' | 'o' | 't')))
+                    }
+                    None => None,
+                };
+                match same {
+                    Some(true) => c.checked(&h.id)?,
+                    Some(false) => {
+                        c.forget(&h.id)?;
+                        anyhow::bail!("{}", lanusb_core::tr!("i codici sono diversi: abbinamento annullato. Può averlo accettato un altro PC al posto del tuo server", "the codes differ: pairing cancelled. Another PC may have accepted it instead of your server"));
+                    }
+                    None => println!("{}", lanusb_core::tr!(format!("Controlla che sul server il codice sia {to_check}."), format!("Check that the code on the server is {to_check}."))),
+                }
+            }
             println!("{}", lanusb_core::tr!(format!("Abbinata a «{}». Da ora si ricollega da sola anche se cambia indirizzo.", h.name), format!("Paired with “{}”. From now on it reconnects on its own even if the address changes.", h.name)));
         }
 
@@ -2676,6 +2751,9 @@ async fn run_agent() -> anyhow::Result<()> {
             if let Err(e) = std::process::Command::new(&launcher).arg("gui").spawn() {
                 tracing::warn!("finestra all'accesso non aperta: {e}");
             }
+        } else if work {
+            // Le finestrelle scelte sul server per le stampanti.
+            tokio::spawn(lanusb::gui::minis_at_sign_in(launcher.clone()));
         }
     }
     let places = default_places(platform);
@@ -2791,12 +2869,30 @@ async fn run_agent() -> anyhow::Result<()> {
                                 continue;
                             }
                             asked.insert(c.id.clone(), std::time::Instant::now());
+                            // Quello che può far pensare a uno scambio di persona.
+                            let mut extra = String::new();
+                            if let Some(t) = &c.twin {
+                                extra = if t.alive {
+                                    lanusb_core::tr!(
+                                        format!("\n\nATTENZIONE: c'è già un «{}» acceso adesso ({}). È un altro PC: se accetti questo diventa «{} 2».", c.name, t.last_ip, c.name),
+                                        format!("\n\nWARNING: a “{}” is already on right now ({}). It is another PC: if you accept, this one becomes “{} 2”.", c.name, t.last_ip, c.name)
+                                    )
+                                } else {
+                                    lanusb_core::tr!(
+                                        format!("\n\nATTENZIONE: c'è già un client «{}». Se accetti, questo prende il suo posto e i suoi permessi. Fallo solo se è lo stesso PC, per esempio dopo aver reinstallato Windows.", c.name),
+                                        format!("\n\nWARNING: there is already a client “{}”. If you accept, this one takes its place and its permissions. Do it only if it is the same PC, for example after reinstalling Windows.", c.name)
+                                    )
+                                };
+                            }
+                            if c.commit.is_empty() {
+                                extra += lanusb_core::tr!("\n\nQuesto client ha una versione vecchia di LanUSB: accetta solo se sai chi è.", "\n\nThis client has an old version of LanUSB: accept only if you know who it is.");
+                            }
                             let text = lanusb_core::tr!(format!(
-                                "Il client «{}» chiede di collegarsi a questo PC.\n\nIdentificativo: {}\nIndirizzo: {}\nCodice di abbinamento: {}\n\nAccettarlo? Il codice deve essere lo stesso mostrato sul client.\n(Se rifiuti non potrà usare i dispositivi)",
-                                c.name, c.id, c.last_ip, c.code
+                                "Il client «{}» chiede di collegarsi a questo PC.\n\nCodice di abbinamento: {}\nIndirizzo: {}\nIdentificativo: {}{extra}\n\nIl codice è uguale a quello mostrato sul client?\nSe non hai chiesto tu il collegamento, rifiuta.",
+                                c.name, c.code, c.last_ip, c.id
                             ), format!(
-                                "The client “{}” asks to connect to this PC.\n\nID: {}\nAddress: {}\nPairing code: {}\n\nAccept it? The code must be the same as the one shown on the client.\n(If you refuse, it will not be able to use the devices)",
-                                c.name, c.id, c.last_ip, c.code
+                                "The client “{}” asks to connect to this PC.\n\nPairing code: {}\nAddress: {}\nID: {}{extra}\n\nIs the code the same as the one shown on the client?\nIf you did not ask for this connection, refuse.",
+                                c.name, c.code, c.last_ip, c.id
                             ));
                             let answer = tokio::task::spawn_blocking(move || lanusb::shortcuts_sync::ask(lanusb_core::tr!("LanUSB · nuovo client", "LanUSB · new client"), &text, lanusb_core::tr!("Accetta", "Accept"), lanusb_core::tr!("Rifiuta", "Refuse"))).await.ok().flatten();
                             let r = match answer {
@@ -2967,9 +3063,7 @@ async fn watch_events() {
                                                 }
                                             }
                                             lanusb::tellfree::seen(e, &api, &host);
-                                            if let Some(n) = lanusb::events::notification(e, &host) {
-                                                lanusb::notify::show(n);
-                                            }
+                                            lanusb::events::tell(e, &host);
                                         }
                                     }
                                     since = Some(page.last);
@@ -3052,6 +3146,11 @@ async fn system_command(action: SystemAction) -> anyhow::Result<()> {
                 purge_everything(&data);
             }
             println!("{}", lanusb_core::tr!(format!("Sistema riportato allo stato precedente{}.", if failed.is_empty() { "" } else { lanusb_core::tr!(" (con le eccezioni elencate)", " (with the exceptions listed)") }), format!("System restored to its previous state{}.", if failed.is_empty() { "" } else { lanusb_core::tr!(" (con le eccezioni elencate)", " (with the exceptions listed)") })));
+        }
+        SystemAction::TrustServer { server } => {
+            let k = lanusb_core::identity::KnownServers::load(&data).find(&server).cloned().with_context(|| lanusb_core::tr!(format!("nessun server abbinato «{server}»"), format!("no paired server “{server}”")))?;
+            lanusb_core::trust::trust(&data, &k.id).context(lanusb_core::tr!("serve l'amministratore", "administrator rights needed"))?;
+            println!("{}", lanusb_core::tr!(format!("Gli aggiornamenti di «{}» sono accettati.", k.name), format!("Updates from “{}” are accepted.", k.name)));
         }
         SystemAction::Changes => {
             for c in Journal::load(&data).changes {
@@ -3293,6 +3392,10 @@ impl UseNotifier {
         use lanusb::notify::{show_now, Note};
         use lanusb_core::tr;
         let d = &self.device;
+        let problem = matches!(end, UseEnd::Lost | UseEnd::Revoked(lanusb_core::arbiter::RevokeReason::DeviceRemoved | lanusb_core::arbiter::RevokeReason::HeartbeatLost));
+        if problem && !lanusb::notify::wanted(lanusb::notify::Topic::Problems) {
+            return;
+        }
         match end {
             UseEnd::Released | UseEnd::Revoked(lanusb_core::arbiter::RevokeReason::Released) => {}
             UseEnd::Revoked(lanusb_core::arbiter::RevokeReason::IdleAlone) => show_now(Note {

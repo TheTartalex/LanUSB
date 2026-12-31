@@ -79,4 +79,8 @@ craft-libs / LightCraft - MIT - https://github.com/storytold/craft-libs
   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
   SOFTWARE.
 
+YuNet, rete che trova i volti (pesi) - https://github.com/opencv/opencv_zoo
+MIT License, Copyright (c) 2020 Shiqi Yu
+Il testo della licenza MIT è quello riportato sopra.
+
 Installer creato con NSIS (licenza zlib/libpng).

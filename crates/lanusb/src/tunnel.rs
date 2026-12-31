@@ -363,6 +363,10 @@ pub struct Admission {
 
 pub trait Gate: Send + Sync + 'static {
     fn identity(&self) -> &Identity;
+    /// Da qui si può bussare?
+    fn near(&self, _peer: IpAddr) -> bool {
+        true
+    }
     /// Verifica la postazione (firma su `hash`) e il dispositivo.
     fn admit(&self, proof: &ClientProof, hash: &[u8], peer: IpAddr) -> Result<Admission, String>;
     /// Appunti condivisi: smistamento, identificativo e nome di chi si
@@ -392,7 +396,7 @@ pub async fn serve(gate: Arc<dyn Gate>, listener: TcpListener) {
                 continue;
             }
         };
-        if crate::portal::hotspot::stranger(peer.ip()) {
+        if crate::portal::hotspot::stranger(peer.ip()) || !gate.near(peer.ip()) {
             continue;
         }
         let Ok(permit) = pending.clone().try_acquire_owned() else {

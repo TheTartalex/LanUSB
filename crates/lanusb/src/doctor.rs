@@ -569,6 +569,17 @@ fn plan_here() -> Vec<Job> {
             Some(tr!("la crea il servizio al primo avvio (o il primo abbinamento)", "the service creates it at first start (or the first pairing)").into()),
         ),
     }}));
+    if !cfg!(target_os = "macos") {
+        out.push(wait_for(pc, tr!("Programma originale", "Genuine program"), async move {
+            use crate::genuine::Verdict;
+            let name = tr!("Programma originale", "Genuine program");
+            vec![match crate::genuine::this_program().await {
+                Ok(v @ (Verdict::Official(_) | Verdict::Unpublished)) => check(pc, name, Status::Ok, v.text(), None),
+                Ok(v) => check(pc, name, Status::Fail, v.text(), Some(tr!("scarica di nuovo LanUSB dalla pagina ufficiale su GitHub, e controlla il PC con l’antivirus", "download LanUSB again from the official GitHub page, and check the PC with the antivirus").into())),
+                Err(_) => check(pc, name, Status::Warn, tr!("non controllato: GitHub non si raggiunge", "not checked: GitHub cannot be reached"), None),
+            }]
+        }));
+    }
     out.push(look(pc, tr!("Finestra di LanUSB", "LanUSB window"), move || match crate::gui::app_browsers().first() {
         Some(b) => check(pc, tr!("Finestra di LanUSB", "LanUSB window"), Status::Ok, b.display().to_string(), None),
         None => check(
@@ -632,6 +643,21 @@ fn plan_here() -> Vec<Job> {
             )
             .fix("service"),
         }]}));
+        out.push(look(srv, tr!("Porte aperte", "Open ports"), move || {
+            let p = crate::server_admin::ServerSettings::system().net_ports();
+            let public: Vec<String> = crate::net::own_addresses().into_iter().filter(|i| i.is_ipv4() && !crate::net::is_private(*i)).map(|i| i.to_string()).collect();
+            let list = [Some(p.control), Some(p.tunnel), Some(p.internet), Some(p.portal).filter(|x| *x != 0), p.direct_usbip.then_some(lanusb_core::USBIP_PORT)].into_iter().flatten().map(|x| x.to_string()).collect::<Vec<_>>().join(", ");
+            let name = tr!("Porte aperte", "Open ports");
+            if p.any_network {
+                check(srv, name, Status::Warn, tr!(format!("{list}: rispondono da qualunque rete"), format!("{list}: they answer from any network")), Some(tr!("Server → «Raggiungibile da»: scegli la rete locale", "Server → “Reachable from”: choose the local network").into()))
+            } else if p.direct_usbip {
+                check(srv, name, Status::Warn, tr!(format!("{list}: la {} non è cifrata e non chiede chi si collega", lanusb_core::USBIP_PORT), format!("{list}: {} is not encrypted and does not ask who connects", lanusb_core::USBIP_PORT)), Some(tr!("Server → spegni «Anche USB/IP non cifrato»: i client di LanUSB usano il tunnel", "Server → turn off “Plain USB/IP too”: LanUSB clients use the tunnel").into()))
+            } else if let Some(ip) = public.first() {
+                check(srv, name, Status::Warn, tr!(format!("{list}: questo PC è direttamente su internet ({ip})"), format!("{list}: this PC is directly on the internet ({ip})")), Some(tr!("LanUSB risponde solo alla rete locale, ma conviene mettere il PC dietro un router", "LanUSB only answers the local network, but it is better to put the PC behind a router").into()))
+            } else {
+                check(srv, name, Status::Ok, tr!(format!("{list}: rispondono solo alla rete locale e alla VPN"), format!("{list}: they answer only the local network and the VPN")), None)
+            }
+        }));
         if cfg!(windows) {
             out.push(look(srv, "usbipd-win", move || tool(srv, "usbipd-win",
                 find_tool("usbipd", &[r"C:\Program Files\usbipd-win\usbipd.exe"]),

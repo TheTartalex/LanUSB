@@ -79,6 +79,7 @@ fn fast_opts(name: &str) -> UseOptions {
         poll_every: Duration::from_millis(100),
         heartbeat_every: Duration::from_millis(150),
         attach_attempts: 3,
+        give_up: Duration::from_secs(60),
     }
 }
 

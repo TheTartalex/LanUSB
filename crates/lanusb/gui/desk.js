@@ -3,7 +3,7 @@
 
 async function pageDesk(main, _arg, alive) {
   if (!(await ensureConnected())) return needServer(main);
-  main.innerHTML = `<div class="head"><div><h1>${L('Un mouse e una tastiera per più PC', 'One mouse and keyboard for several PCs')}</h1><p class="sub">${L('Il puntatore passa da un PC all’altro oltrepassando il bordo dello schermo.', 'The pointer moves from one PC to the next by crossing the screen edge.')}</p></div><div class="actions"><a class="btn" href="#/strumenti">${L('Strumenti', 'Tools')}</a></div></div><div id="dk2"></div>`;
+  main.innerHTML = `<div class="head"><div>${toKit()}<h1>${L('Un mouse e una tastiera per più PC', 'One mouse and keyboard for several PCs')}</h1><p class="sub">${L('Il puntatore passa da un PC all’altro oltrepassando il bordo dello schermo.', 'The pointer moves from one PC to the next by crossing the screen edge.')}</p></div></div><div id="dk2"></div>`;
   await deskBox($('#dk2'), alive); if (alive() && !$('#dk2').innerHTML.trim()) $('#dk2').innerHTML = `<div class="empty">${L('Il server va aggiornato per questa funzione.', 'The server needs an update for this.')}</div>`;
 }
 
@@ -35,7 +35,7 @@ async function deskBox(box, alive) {
       return `<label class="mon m-${k} ${n ? 'set' : ''} ${ready ? 'ready' : ''} ${live ? 'live' : ''}"><small>${n ? (live ? L('ci sei adesso', 'you are here now') : ready ? L('pronto', 'ready') : L('non pronto', 'not ready')) : label}</small><select data-side="${k}" aria-label="${L('PC', 'PC')} ${label}"><option value="">${L('nessuno', 'none')}</option>${names.map((x) => `<option ${eq(x, n) ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>`;
     };
     const map = $('#dk2-map');
-    if (!map.contains(document.activeElement) || document.activeElement.tagName !== 'SELECT') {
+    if (!menuOpen() && (!map.contains(document.activeElement) || document.activeElement.tagName !== 'SELECT')) {
       map.innerHTML = SIDES.map(mon).join('') + `<div class="mon me ${state.driving ? '' : 'live'}"><small>${L('questo PC', 'this PC')}</small><b>${esc(S.me.name)}</b></div>`;
       map.querySelectorAll('select').forEach((s) => (s.onchange = () => {
         // Un PC sta da una parte sola: si sposta.

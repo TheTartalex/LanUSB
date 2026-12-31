@@ -42,9 +42,9 @@ async function sendBox(box, alive) {
     for (const n of picked) if (!people.some((p) => p.name === n)) picked.delete(n);
     if (was !== JSON.stringify(people) || was === '[]') { paintPeople(); ready(); }
     const sent = r.sent.slice(0, 8), list = got.list.slice(0, 12);
-    const html = `${list.length ? `<div><h3>${L('Ricevuti', 'Received')}</h3><ul>${list.map((x) => `<li><span class="mi">${x.name ? fileIcon(x.name) : '💬'}</span><div class="mt"><b>${x.name ? esc(x.name) : linkify(x.text)}</b><small>${L('da', 'from')} ${esc(x.from)} · ${ago(x.at)}${x.name ? ' · ' + size(x.size) : ''}${x.name && !x.there ? ' · ' + L('spostato o eliminato', 'moved or deleted') : ''}</small></div>
+    const html = `${list.length ? `<div><h3>${L('Ricevuti', 'Received')}</h3><ul>${list.map((x) => `<li><span class="mi">${x.name ? fileIcon(x.name) : gl('chat')}</span><div class="mt"><b>${x.name ? esc(x.name) : linkify(x.text)}</b><small>${L('da', 'from')} ${esc(x.from)} · ${ago(x.at)}${x.name ? ' · ' + size(x.size) : ''}${x.name && !x.there ? ' · ' + L('spostato o eliminato', 'moved or deleted') : ''}</small></div>
         <div class="mb">${x.name ? (x.there ? `${x.opens ? `<button class="btn" type="button" data-rx="open" data-id="${esc(x.id)}">${L('Apri', 'Open')}</button>` : ''}<button class="btn" type="button" data-rx="folder" data-id="${esc(x.id)}">${L('Cartella', 'Folder')}</button>` : '') : `<button class="btn" type="button" data-rx="copy" data-id="${esc(x.id)}">${L('Copia', 'Copy')}</button>`}<button class="btn x" type="button" data-rx="forget" data-id="${esc(x.id)}" aria-label="${L('Togli dall\'elenco', 'Remove from the list')}" title="${L('Togli dall\'elenco (il file resta)', 'Remove from the list (the file stays)')}">✕</button></div></li>`).join('')}</ul></div>` : ''}
-      ${sent.length ? `<div><h3>${L('Inviati', 'Sent')}</h3><ul>${sent.map((p) => { const left = p.to.filter((t) => !p.got.some((g) => g.toLowerCase() === t.toLowerCase())); return `<li><span class="mi">${p.name ? fileIcon(p.name) : '💬'}</span><div class="mt"><b>${esc(p.name || (p.text ? p.text.slice(0, 90) : L('Testo', 'Text')))}</b><small>${L('a', 'to')} ${esc(p.to.join(', '))} · ${ago(p.at)} · ${!p.ready ? L('in caricamento', 'uploading') : left.length ? L(`in attesa di ${esc(left.join(', '))}`, `waiting for ${esc(left.join(', '))}`) : `<span class="okk">✓ ${L('consegnato', 'delivered')}</span>`}</small></div>${left.length && p.ready ? `<div class="mb"><button class="btn x" type="button" data-cancel="${esc(p.id)}" title="${L('Annulla l\'invio', 'Cancel')}" aria-label="${L('Annulla', 'Cancel')}">✕</button></div>` : ''}</li>`; }).join('')}</ul></div>` : ''}
+      ${sent.length ? `<div><h3>${L('Inviati', 'Sent')}</h3><ul>${sent.map((p) => { const left = p.to.filter((t) => !p.got.some((g) => g.toLowerCase() === t.toLowerCase())); return `<li><span class="mi">${p.name ? fileIcon(p.name) : gl('chat')}</span><div class="mt"><b>${esc(p.name || (p.text ? p.text.slice(0, 90) : L('Testo', 'Text')))}</b><small>${L('a', 'to')} ${esc(p.to.join(', '))} · ${ago(p.at)} · ${!p.ready ? L('in caricamento', 'uploading') : left.length ? L(`in attesa di ${esc(left.join(', '))}`, `waiting for ${esc(left.join(', '))}`) : `<span class="okk">✓ ${L('consegnato', 'delivered')}</span>`}</small></div>${left.length && p.ready ? `<div class="mb"><button class="btn x" type="button" data-cancel="${esc(p.id)}" title="${L('Annulla l\'invio', 'Cancel')}" aria-label="${L('Annulla', 'Cancel')}">✕</button></div>` : ''}</li>`; }).join('')}</ul></div>` : ''}
       ${got.agent === false ? `<p class="meta">${L('Su questo PC l\'icona di LanUSB vicino all\'orologio non è attiva: senza, non arriva niente.', 'The LanUSB icon near the clock is not running on this PC: without it nothing arrives.')} <a href="#/diagnostica">${L('Diagnostica', 'Diagnostics')}</a></p>` : ''}`;
     const m = $('#sd-mail');
     if (m.dataset.was === html) return;
@@ -65,7 +65,7 @@ async function sendBox(box, alive) {
   async function sendFile(f) {
     const row = document.createElement('div');
     row.className = 'xfer';
-    row.innerHTML = `<div class="row"><span class="name" style="flex:1">➤ ${esc(f.name)}</span><span class="meta" data-st></span></div><div class="bar"><i style="width:0%"></i></div>`;
+    row.innerHTML = `<div class="row"><span class="name" style="flex:1">${gl('send')}${esc(f.name)}</span><span class="meta" data-st></span></div><div class="bar"><i style="width:0%"></i></div>`;
     $('#sd-up').append(row);
     const bar = row.querySelector('.bar > i'), st = row.querySelector('[data-st]'), t0 = performance.now(), CH = 16 << 20;
     try {
@@ -125,13 +125,13 @@ function netAdvice(p, down, up, link, who = '') {
   const lossy = p.lost / Math.max(1, p.sent) > 0.02, rows = [];
   const add = (icon, name, ok, text) => rows.push({ icon, name, ok, text });
   const q = (good, fair) => (good ? 2 : fair ? 1 : 0);
-  add('🖱️', L('Programmi remoti', 'Remote programs'), q(p.p95 < 15 && down > 40 && !lossy, p.p95 < 45 && down > 12), [L('scatti e ritardo evidenti', 'visible lag'), L('usabili, con un po\' di ritardo', 'usable, slight lag'), L('come se fossero qui', 'as if they were here')]);
-  add('📷', L('Webcam e schede video in AutoShare', 'Webcams and capture cards in AutoShare'), q(down > 60 && p.jitter < 8, down > 15), [L('solo a bassa qualità', 'low quality only'), L('fluide in 1080p', 'smooth in 1080p'), L('fluide anche in 4K', 'smooth in 4K too')]);
-  add('🎥', L('Webcam in USB fisico', 'Webcams as physical USB'), q(down > 350 && p.p95 < 4 && link.kind !== 'wifi', down > 180 && p.p95 < 10), [L('meglio AutoShare', 'better with AutoShare'), L('a risoluzione ridotta', 'at reduced resolution'), L('va bene', 'fine')]);
-  add('🎙️', L('Microfoni e audio', 'Microphones and audio'), q(p.jitter < 6 && !lossy, p.jitter < 25), [L('possibili interruzioni', 'possible drop-outs'), L('bene, con un cuscinetto più lungo', 'fine, with a longer buffer'), L('nessuna interruzione', 'no drop-outs')]);
-  add('🔑', L('Chiavi di licenza, controller, porte COM', 'Licence keys, controllers, COM ports'), q(p.p95 < 10 && !lossy, p.p95 < 40), [L('il programma può perderle', 'the program may lose them'), L('funzionano, risposta più lenta', 'they work, slower reply'), L('risposta immediata', 'instant reply')]);
-  add('💾', L('Dischi e file', 'Disks and files'), q(Math.min(down, up) > 400, Math.min(down, up) > 80), [L(`circa ${num(down / 8, 1)} MB/s: lento con i file grandi`, `about ${num(down / 8, 1)} MB/s: slow with large files`), L(`circa ${num(down / 8)} MB/s`, `about ${num(down / 8)} MB/s`), L(`circa ${num(down / 8)} MB/s: come un disco USB`, `about ${num(down / 8)} MB/s: like a USB disk`)]);
-  add('🖨️', L('Stampa e scansione', 'Printing and scanning'), q(up > 30, up > 5), [L('attese lunghe con le foto', 'long waits with photos'), L('bene', 'fine'), L('immediate', 'immediate')]);
+  add('mouse', L('Programmi remoti', 'Remote programs'), q(p.p95 < 15 && down > 40 && !lossy, p.p95 < 45 && down > 12), [L('scatti e ritardo evidenti', 'visible lag'), L('usabili, con un po\' di ritardo', 'usable, slight lag'), L('come se fossero qui', 'as if they were here')]);
+  add('webcam', L('Webcam e schede video in AutoShare', 'Webcams and capture cards in AutoShare'), q(down > 60 && p.jitter < 8, down > 15), [L('solo a bassa qualità', 'low quality only'), L('fluide in 1080p', 'smooth in 1080p'), L('fluide anche in 4K', 'smooth in 4K too')]);
+  add('webcam', L('Webcam in USB fisico', 'Webcams as physical USB'), q(down > 350 && p.p95 < 4 && link.kind !== 'wifi', down > 180 && p.p95 < 10), [L('meglio AutoShare', 'better with AutoShare'), L('a risoluzione ridotta', 'at reduced resolution'), L('va bene', 'fine')]);
+  add('audio', L('Microfoni e audio', 'Microphones and audio'), q(p.jitter < 6 && !lossy, p.jitter < 25), [L('possibili interruzioni', 'possible drop-outs'), L('bene, con un cuscinetto più lungo', 'fine, with a longer buffer'), L('nessuna interruzione', 'no drop-outs')]);
+  add('key', L('Chiavi di licenza, controller, porte COM', 'Licence keys, controllers, COM ports'), q(p.p95 < 10 && !lossy, p.p95 < 40), [L('il programma può perderle', 'the program may lose them'), L('funzionano, risposta più lenta', 'they work, slower reply'), L('risposta immediata', 'instant reply')]);
+  add('storage', L('Dischi e file', 'Disks and files'), q(Math.min(down, up) > 400, Math.min(down, up) > 80), [L(`circa ${num(down / 8, 1)} MB/s: lento con i file grandi`, `about ${num(down / 8, 1)} MB/s: slow with large files`), L(`circa ${num(down / 8)} MB/s`, `about ${num(down / 8)} MB/s`), L(`circa ${num(down / 8)} MB/s: come un disco USB`, `about ${num(down / 8)} MB/s: like a USB disk`)]);
+  add('printer', L('Stampa e scansione', 'Printing and scanning'), q(up > 30, up > 5), [L('attese lunghe con le foto', 'long waits with photos'), L('bene', 'fine'), L('immediate', 'immediate')]);
   const tips = [];
   if (link.kind === 'wifi') tips.push(who ? L(`${who} è in Wi‑Fi${link.signal ? ` (segnale ${link.signal}%)` : ''}: con il cavo il ritardo scende e resta costante.`, `${who} is on Wi‑Fi${link.signal ? ` (signal ${link.signal}%)` : ''}: with a cable the latency drops and stays steady.`) : L(`Questo PC è in Wi‑Fi${link.signal ? ` (segnale ${link.signal}%)` : ''}: con il cavo il ritardo scende e resta costante.`, `This PC is on Wi‑Fi${link.signal ? ` (signal ${link.signal}%)` : ''}: with a cable the latency drops and stays steady.`));
   if (link.kind === 'wired' && link.mbit && link.mbit <= 100) tips.push(L('La presa di rete va a 100 Mbit/s: un cavo Cat 5e e uno switch gigabit la portano a 1000.', 'The network port runs at 100 Mbit/s: a Cat 5e cable and a gigabit switch bring it to 1000.'));
@@ -216,7 +216,7 @@ async function netTestDialog() {
         if (stop) return;
         const { rows, tips } = netAdvice(p, d, u, link, far), M = [['✗', 'bad'], ['!', 'warn'], ['✓', 'ok']];
         $('#nt-r').innerHTML = `<p class="meta">${link.kind ? (link.kind === 'wifi' ? 'Wi‑Fi' : L('Cavo di rete', 'Network cable')) + (link.mbit ? ` ${num(link.mbit)} Mbit/s` : '') + ' · ' : ''}${L('variazione', 'jitter')} ${num(p.jitter, 1)} ms · ${L('il 95% entro', '95% within')} ${num(p.p95, 1)} ms${p.lost ? ` · ${L('persi', 'lost')} ${p.lost}/${p.sent}` : ''}</p>
-          <ul>${rows.map((r, i) => `<li style="--i:${i}"><span>${r.icon}</span><b>${r.name}</b><small>${r.text[r.ok]}</small><span class="pill ${M[r.ok][1]}">${M[r.ok][0]}</span></li>`).join('')}</ul>${tips.map((t) => `<p class="tipb">💡 ${esc(t)}</p>`).join('')}`;
+          <ul>${rows.map((r, i) => `<li style="--i:${i}"><span>${gl(r.icon)}</span><b>${r.name}</b><small>${r.text[r.ok]}</small><span class="pill ${M[r.ok][1]}">${M[r.ok][0]}</span></li>`).join('')}</ul>${tips.map((t) => `<p class="tipb">${gl('bulb')}${esc(t)}</p>`).join('')}`;
         try { localStorage.setItem('nettest', JSON.stringify({ at: Date.now(), server: S.current.name, ms: p.median, down: d, up: u })); } catch (_) {}
       } catch (e) {
         if (!stop) $('#nt-r').innerHTML = `<p class="bad">${esc(e.message)}</p>`;
@@ -285,8 +285,8 @@ async function pageUsage(main, _arg, alive) {
   if (!(await ensureConnected())) return needServer(main);
   const M = METRICS();
   let days = 30, metric = '', by = 'device', only = '';
-  main.innerHTML = `<div class="head"><div><h1>${L('Statistiche', 'Statistics')}</h1><p class="sub">${L(`Quanto e da chi sono usati i dispositivi di ${esc(S.current.name)}.`, `How much, and by whom, the devices of ${esc(S.current.name)} are used.`)}</p></div>
-    <div class="actions"><button class="btn" type="button" id="us-cost">${L('Costo delle stampe…', 'Cost of prints…')}</button><button class="btn" type="button" id="us-csv" disabled>${L('Esporta CSV', 'Export CSV')}</button><a class="btn" href="#/attivita">${L('Attività e code', 'Activity and queues')}</a><a class="btn" href="#/strumenti">${L('Strumenti', 'Tools')}</a></div></div>
+  main.innerHTML = `<div class="head"><div>${toKit()}<h1>${L('Statistiche', 'Statistics')}</h1><p class="sub">${L(`Quanto e da chi sono usati i dispositivi di ${esc(S.current.name)}.`, `How much, and by whom, the devices of ${esc(S.current.name)} are used.`)}</p></div>
+    <div class="actions"><button class="btn" type="button" id="us-cost">${L('Costo delle stampe…', 'Cost of prints…')}</button><button class="btn" type="button" id="us-csv" disabled>${L('Esporta CSV', 'Export CSV')}</button><a class="btn" href="#/attivita">${L('Attività e code', 'Activity and queues')}</a></div></div>
     <div class="us-f"><div class="seg" id="us-days">${[[7, L('7 giorni', '7 days')], [30, L('30 giorni', '30 days')], [90, L('3 mesi', '3 months')], [365, L('1 anno', '1 year')]].map(([d, n]) => `<button type="button" data-d="${d}">${n}</button>`).join('')}</div><div class="seg" id="us-m">${Object.entries(M).map(([k, m]) => `<button type="button" data-m="${k}">${m.name}</button>`).join('')}</div></div><div id="us"></div>`;
   if (!(await features()).includes('usage')) { $('#us').innerHTML = `<div class="empty">${L('Il server va aggiornato a LanUSB 0.4.4: da quel momento comincia a contare.', 'The server needs LanUSB 0.4.4: it starts counting from then.')}</div>`; return; }
   let data = null;
@@ -440,44 +440,44 @@ function paletteItems() {
   for (const d of S.devices || []) {
     const sv = servicesOf(d), using = (S.uses || []).some((u) => u.key === d.key), more = `${kindText(d) || ''} ${d.vendor || ''} ${d.product || ''}`;
     const a = (icon, verb, act_, w) => out.push({ icon, name: `${verb} ${d.name}`, more: more + ' ' + w, hint: L('Dispositivo', 'Device'), dev: 1, run: () => deviceAction(act_, d.key) });
-    if (sv.includes('video')) a('📷', L('Guarda live', 'Watch live'), 'watch', 'webcam video cam');
-    if (sv.includes('print')) a('🖨️', L('Stampa con', 'Print with'), 'print', 'foto fototessera photo');
-    if (sv.includes('scan')) a('📄', L('Scansiona con', 'Scan with'), 'scan', 'pdf fotocopia copy');
-    if (sv.includes('audio')) a('🎙️', L('Ascolta', 'Listen to'), 'listen', 'microfono microphone');
-    if (sv.includes('files')) a('💾', L('Apri i file di', 'Open the files of'), 'files', 'disco chiavetta disk');
-    if (sv.includes('files')) out.push({ icon: '🛟', name: `${L('Copia di sicurezza su', 'Back up to')} ${d.name}`, more: more + ' backup salva cartella', hint: L('Dispositivo', 'Device'), dev: 1, run: async () => { const i = await srv(`/devices/${enc(d.key)}/storage?client=${enc(S.me.name)}`); await backupDialog(d, 0, i.volumes[0]); } });
-    if (sv.includes('files') && (S.features || []).includes('disktest')) out.push({ icon: '⏱️', name: `${L('Prova la velocità di', 'Test the speed of')} ${d.name}`, more: more + ' ' + L('chiavetta falsa capacità lenta', 'fake drive capacity slow'), hint: L('Dispositivo', 'Device'), dev: 1, run: async () => { const x = await act(() => srv(`/devices/${enc(d.key)}/storage?client=${enc(S.me.name)}`, { fresh: true })); if (x && x.volumes.length) diskTestDialog(d, 0, x.volumes[0]); } });
-    if (sv.includes('files')) out.push({ icon: '📥', name: `${L('Importa foto da', 'Import photos from')} ${d.name}`, more: more + ' ' + L('scheda sd copia', 'sd card copy'), hint: L('Dispositivo', 'Device'), dev: 1, run: () => importDialog(d) });
-    a(using ? '⏏️' : '🔌', using ? L('Rilascia', 'Release') : L('Usa in USB fisico', 'Use as physical USB'), using ? 'release' : 'use', L('collega connetti', 'connect'));
-    if (d.online && (S.features || []).includes('restart')) a('🔁', L('Riavvia', 'Restart'), 'restart', L('stacca riattacca cavo bloccato incantato', 'unplug replug cable stuck'));
-    a('⚙️', L('Impostazioni di', 'Settings of'), 'settings', '');
+    if (sv.includes('video')) a('webcam', L('Guarda live', 'Watch live'), 'watch', 'webcam video cam');
+    if (sv.includes('print')) a('printer', L('Stampa con', 'Print with'), 'print', 'foto fototessera photo');
+    if (sv.includes('scan')) a('scanner', L('Scansiona con', 'Scan with'), 'scan', 'pdf fotocopia copy');
+    if (sv.includes('audio')) a('audio', L('Ascolta', 'Listen to'), 'listen', 'microfono microphone');
+    if (sv.includes('files')) a('storage', L('Apri i file di', 'Open the files of'), 'files', 'disco chiavetta disk');
+    if (sv.includes('files')) out.push({ icon: 'shield', name: `${L('Copia di sicurezza su', 'Back up to')} ${d.name}`, more: more + ' backup salva cartella', hint: L('Dispositivo', 'Device'), dev: 1, run: async () => { const i = await srv(`/devices/${enc(d.key)}/storage?client=${enc(S.me.name)}`); await backupDialog(d, 0, i.volumes[0]); } });
+    if (sv.includes('files') && (S.features || []).includes('disktest')) out.push({ icon: 'clock', name: `${L('Prova la velocità di', 'Test the speed of')} ${d.name}`, more: more + ' ' + L('chiavetta falsa capacità lenta', 'fake drive capacity slow'), hint: L('Dispositivo', 'Device'), dev: 1, run: async () => { const x = await act(() => srv(`/devices/${enc(d.key)}/storage?client=${enc(S.me.name)}`, { fresh: true })); if (x && x.volumes.length) diskTestDialog(d, 0, x.volumes[0]); } });
+    if (sv.includes('files')) out.push({ icon: 'down', name: `${L('Importa foto da', 'Import photos from')} ${d.name}`, more: more + ' ' + L('scheda sd copia', 'sd card copy'), hint: L('Dispositivo', 'Device'), dev: 1, run: () => importDialog(d) });
+    a(using ? 'eject' : 'other', using ? L('Rilascia', 'Release') : L('Usa in USB fisico', 'Use as physical USB'), using ? 'release' : 'use', L('collega connetti', 'connect'));
+    if (d.online && (S.features || []).includes('restart')) a('reprint', L('Riavvia', 'Restart'), 'restart', L('stacca riattacca cavo bloccato incantato', 'unplug replug cable stuck'));
+    a('nav:impostazioni', L('Impostazioni di', 'Settings of'), 'settings', '');
   }
-  page('🖥️', L('Dispositivi', 'Devices'), 'usb', '#/dispositivi');
-  page('🎬', L('Regia: tutte le webcam', 'Control room: all webcams'), 'live video', '#/regia');
-  page('📸', L('Cabina foto', 'Photo booth'), L('photobooth strisce festa eventi matrimonio conto alla rovescia webcam stampa', 'photobooth strips party event wedding countdown webcam print'), '#/cabina');
-  page('🖼️', 'LanChoice', L('eventi foto tablet studio scegliere consegna cresima matrimonio listino cartella rete nas cliente', 'events photos tablet studio choose hand over confirmation wedding price list network folder nas customer'), '#/lanchoice');
-  page('📷', L('Clienti con il telefono', 'Customers with a phone'), L('qr foto negozio ricevere mandare banco cartello', 'qr photos shop receive send counter sign'), '#/clienti');
-  page('🏷️', L('Etichette', 'Labels'), L('codici a barre qr ean prezzi scaffali spedizioni zebra dymo brother csv excel', 'barcode qr ean prices shelves shipping zebra dymo brother csv excel'), '#/etichette');
-  page('🧩', L('Programmi remoti', 'Remote programs'), 'app', '#/programmi');
-  page('➤', L('Invia a un PC', 'Send to a PC'), L('file testo link condivisi', 'files text link shared'), '#/condivisi');
-  page('📈', L('Statistiche', 'Statistics'), L('uso ore conteggi', 'usage hours counts'), '#/statistiche');
-  if (S.current) page('✨', L('Strumenti', 'Tools'), L('tutte le funzioni cosa posso fare', 'all functions what can I do'), '#/strumenti');
-  if (S.current) page('📸', L('Scatto in studio', 'Studio shooting'), L('fotocamera collegata tethering reflex nikon canon sala di posa', 'tethered shooting camera dslr nikon canon'), '#/scatto');
-  if (S.current) page('🔁', L('Ristampa', 'Reprint'), L('rifare stampa ancora copie ultime stampe', 'print again copies last prints'), '#/attivita/ristampa');
-  page('📋', L('Attività e code', 'Activity and queues'), L('stampe registro', 'prints log'), '#/attivita');
-  page('🌐', 'Internet', L('rete wifi', 'network wifi'), '#/rete');
-  page('🗄️', 'Server', L('abbina cerca', 'pair find'), '#/principali');
-  if (S.local) page('📱', L('Client e telefoni', 'Clients and phones'), 'qr tablet', '#/postazioni');
-  page('🩺', L('Diagnostica', 'Diagnostics'), L('problemi ripara log', 'problems repair log'), '#/diagnostica');
-  page('⚙️', L('Impostazioni', 'Settings'), L('tema lingua avvio scorciatoie', 'theme language startup shortcuts'), '#/impostazioni');
-  if (S.current) out.push({ icon: '⚡', name: L('Prova la rete', 'Test the network'), more: L('velocità ritardo ping', 'speed latency ping'), hint: L('Azione', 'Action'), run: netTestDialog });
-  out.push({ icon: '⌨️', name: L('Prova tastiera, mouse e lettore', 'Test keyboard, mouse and reader'), more: L('tasti hz frequenza doppio clic codici a barre scanner barcode', 'keys hz polling rate double click bar code scanner'), hint: L('Strumento', 'Tool'), run: inputDialog });
-  out.push({ icon: '🎮', name: L('Prova un controller', 'Test a controller'), more: L('gamepad joystick levette vibrazione deriva', 'gamepad joystick sticks rumble drift'), hint: L('Strumento', 'Tool'), run: padDialog });
-  out.push({ icon: '⌨️', name: L('Console seriale', 'Serial console'), more: L('com arduino esp32 stampante 3d gcode terminale', 'com arduino esp32 3d printer gcode terminal'), hint: L('Strumento', 'Tool'), run: () => serialDialog(null) });
-  if (S.current) page('📋', L('Appunti condivisi', 'Shared clipboard'), L('copia incolla sincronizza ctrl+c', 'copy paste sync ctrl+c'), '#/condivisi/appunti');
-  if (S.current) page('📱', L('Programmi sul telefono', 'Programs on the phone'), L('trasmetti finestra schermo guardare tablet osservare', 'cast window screen watch tablet view'), '#/trasmetti');
-  if (S.current) page('🖱️', L('Un mouse e una tastiera per più PC', 'One mouse and keyboard for several PCs'), L('mouse tastiera condivisi kvm bordo schermo comandare', 'shared mouse keyboard kvm screen edge control'), '#/mouse');
-  out.push({ icon: '⏏️', name: L('Scollega tutto da questo PC', 'Disconnect everything from this PC'), more: L('rilascia', 'release'), hint: L('Azione', 'Action'), run: () => act(() => call('/api/disconnect-all', { method: 'POST' }), L('Scollegato tutto', 'Everything disconnected')).then(() => route()) });
+  page('nav:dispositivi', L('Dispositivi', 'Devices'), 'usb', '#/dispositivi');
+  page('regia', L('Regia: tutte le webcam', 'Control room: all webcams'), 'live video', '#/regia');
+  page('booth', L('Cabina foto', 'Photo booth'), L('photobooth strisce festa eventi matrimonio conto alla rovescia webcam stampa', 'photobooth strips party event wedding countdown webcam print'), '#/cabina');
+  page('choice', 'LanChoice', L('eventi foto tablet studio scegliere consegna cresima matrimonio listino cartella rete nas cliente', 'events photos tablet studio choose hand over confirmation wedding price list network folder nas customer'), '#/lanchoice');
+  page('guests', L('Clienti con il telefono', 'Customers with a phone'), L('qr foto negozio ricevere mandare banco cartello', 'qr photos shop receive send counter sign'), '#/clienti');
+  page('labels', L('Etichette', 'Labels'), L('codici a barre qr ean prezzi scaffali spedizioni zebra dymo brother csv excel', 'barcode qr ean prices shelves shipping zebra dymo brother csv excel'), '#/etichette');
+  page('nav:programmi', L('Programmi remoti', 'Remote programs'), 'app', '#/programmi');
+  page('send', L('Invia a un PC', 'Send to a PC'), L('file testo link condivisi', 'files text link shared'), '#/condivisi');
+  page('stats', L('Statistiche', 'Statistics'), L('uso ore conteggi', 'usage hours counts'), '#/statistiche');
+  if (S.current) page('nav:strumenti', L('Strumenti', 'Tools'), L('tutte le funzioni cosa posso fare', 'all functions what can I do'), '#/strumenti');
+  if (S.current) page('studio', L('Scatto in studio', 'Studio shooting'), L('fotocamera collegata tethering reflex nikon canon sala di posa', 'tethered shooting camera dslr nikon canon'), '#/scatto');
+  if (S.current) page('reprint', L('Ristampa', 'Reprint'), L('rifare stampa ancora copie ultime stampe', 'print again copies last prints'), '#/attivita/ristampa');
+  page('nav:attivita', L('Attività e code', 'Activity and queues'), L('stampe registro', 'prints log'), '#/attivita');
+  page('web', 'Internet', L('rete wifi', 'network wifi'), '#/rete');
+  page('nav:principali', 'Server', L('abbina cerca', 'pair find'), '#/principali');
+  if (S.local) page('nav:postazioni', L('Client e telefoni', 'Clients and phones'), 'qr tablet', '#/postazioni');
+  page('nav:diagnostica', L('Diagnostica', 'Diagnostics'), L('problemi ripara log', 'problems repair log'), '#/diagnostica');
+  page('nav:impostazioni', L('Impostazioni', 'Settings'), L('tema lingua avvio scorciatoie', 'theme language startup shortcuts'), '#/impostazioni');
+  if (S.current) out.push({ icon: 'net', name: L('Prova la rete', 'Test the network'), more: L('velocità ritardo ping', 'speed latency ping'), hint: L('Azione', 'Action'), run: netTestDialog });
+  out.push({ icon: 'keys', name: L('Prova tastiera, mouse e lettore', 'Test keyboard, mouse and reader'), more: L('tasti hz frequenza doppio clic codici a barre scanner barcode', 'keys hz polling rate double click bar code scanner'), hint: L('Strumento', 'Tool'), run: inputDialog });
+  out.push({ icon: 'pad', name: L('Prova un controller', 'Test a controller'), more: L('gamepad joystick levette vibrazione deriva', 'gamepad joystick sticks rumble drift'), hint: L('Strumento', 'Tool'), run: padDialog });
+  out.push({ icon: 'serial', name: L('Console seriale', 'Serial console'), more: L('com arduino esp32 stampante 3d gcode terminale', 'com arduino esp32 3d printer gcode terminal'), hint: L('Strumento', 'Tool'), run: () => serialDialog(null) });
+  if (S.current) page('clip', L('Appunti condivisi', 'Shared clipboard'), L('copia incolla sincronizza ctrl+c', 'copy paste sync ctrl+c'), '#/condivisi/appunti');
+  if (S.current) page('cast', L('Programmi sul telefono', 'Programs on the phone'), L('trasmetti finestra schermo guardare tablet osservare', 'cast window screen watch tablet view'), '#/trasmetti');
+  if (S.current) page('mouse', L('Un mouse e una tastiera per più PC', 'One mouse and keyboard for several PCs'), L('mouse tastiera condivisi kvm bordo schermo comandare', 'shared mouse keyboard kvm screen edge control'), '#/mouse');
+  out.push({ icon: 'eject', name: L('Scollega tutto da questo PC', 'Disconnect everything from this PC'), more: L('rilascia', 'release'), hint: L('Azione', 'Action'), run: () => act(() => call('/api/disconnect-all', { method: 'POST' }), L('Scollegato tutto', 'Everything disconnected')).then(() => route()) });
   return out;
 }
 
@@ -496,7 +496,7 @@ async function palette() {
       list = w.length ? items.map((it) => ({ it, s: score(w, it.name, it.more) })).filter((x) => x.s).sort((a, b) => b.s - a.s).map((x) => x.it).slice(0, 12)
         : [...recent.map((n) => items.find((i) => i.name === n)).filter(Boolean), ...items.filter((i) => !recent.includes(i.name) && !i.dev)].slice(0, 12);
       sel = 0;
-      box.innerHTML = list.length ? list.map((it) => `<button type="button" role="option"><span>${it.icon}</span><b>${esc(it.name)}</b><small>${it.hint}</small></button>`).join('') : `<p class="meta">${L('Nessun risultato.', 'No results.')}</p>`;
+      box.innerHTML = list.length ? list.map((it) => `<button type="button" role="option"><span>${gl(it.icon)}</span><b>${esc(it.name)}</b><small>${it.hint}</small></button>`).join('') : `<p class="meta">${L('Nessun risultato.', 'No results.')}</p>`;
       box.querySelectorAll('button').forEach((b, i) => { b.onclick = () => go(i); b.onpointermove = () => { if (sel !== i) { sel = i; mark(); } }; });
       mark();
     };
@@ -557,8 +557,8 @@ function dialogOver(html, okText, onOpen) {
 }
 
 // ---------------------------------------------------------------- avvisi ad altri programmi
-const HOOK_KINDS = () => [['job_done', L('Stampa o scansione finita', 'Print or scan done')], ['job_failed', L('Lavoro non riuscito', 'Job failed')], ['printer_alert', L('Problema della stampante (carta, inchiostro)', 'Printer problem (paper, ink)')], ['job_waiting_confirm', L('Aspetta l’originale sullo scanner', 'Waiting for the original on the scanner')],
-  ['granted', L('Dispositivo preso', 'Device taken')], ['revoked', L('Dispositivo lasciato', 'Device released')], ['handoff_requested', L('Qualcuno chiede un dispositivo', 'Someone asks for a device')], ['guest', L('Un cliente manda o sceglie foto', 'A customer sends or chooses photos')], ['plugged', L('Collegato al server', 'Plugged into the server')], ['unplugged', L('Staccato dal server', 'Unplugged from the server')], ['motion', L('Movimento davanti a una webcam', 'Movement in front of a webcam')]];
+const HOOK_KINDS = () => [['job_received', L('Stampa ricevuta', 'Print received')], ['job_done', L('Stampa o scansione finita', 'Print or scan done')], ['job_failed', L('Lavoro non riuscito', 'Job failed')], ['printer_alert', L('Problema della stampante (carta, inchiostro)', 'Printer problem (paper, ink)')], ['job_waiting_confirm', L('Aspetta l’originale sullo scanner', 'Waiting for the original on the scanner')],
+  ['granted', L('Dispositivo preso', 'Device taken')], ['revoked', L('Dispositivo lasciato', 'Device released')], ['handoff_requested', L('Qualcuno chiede un dispositivo', 'Someone asks for a device')], ['security', L('Un tentativo di accesso o un PC sospetto', 'An access attempt or a suspicious PC')], ['guest', L('Un cliente manda o sceglie foto', 'A customer sends or chooses photos')], ['plugged', L('Collegato al server', 'Plugged into the server')], ['unplugged', L('Staccato dal server', 'Unplugged from the server')], ['motion', L('Movimento davanti a una webcam', 'Movement in front of a webcam')]];
 function hooksBox(box, list, loc) {
   const host = (u) => { try { return new URL(u).hostname; } catch (e) { return u; } };
   const names = (h) => HOOK_KINDS().filter(([k]) => h.on.includes(k)).map(([, t]) => t.toLowerCase()).join(', ');

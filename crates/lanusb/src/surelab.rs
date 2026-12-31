@@ -35,8 +35,37 @@ pub fn is_one(driver: &str) -> bool {
 /// Il driver di una coda e la cartella del log («EPSON SL-D800 Series», anche
 /// per la coda interna «… Com Driver»).
 fn same_model(driver: &str, folder: &str) -> bool {
-    let clean = |t: &str| t.trim().to_ascii_uppercase().trim_end_matches("COM DRIVER").trim().to_string();
-    clean(driver) == clean(folder)
+    plain(driver) == plain(folder)
+}
+
+/// Il nome senza «Com Driver», che la coda interna del driver ha in più.
+fn plain(t: &str) -> String {
+    t.to_ascii_uppercase().replace("COM DRIVER", " ").split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Di quale stampante parla una riga: il nome tra parentesi quadre in fondo.
+/// Due stampanti uguali sullo stesso PC scrivono nello stesso log.
+fn tag(line: &str) -> Option<&str> {
+    let (_, n) = line.trim_end().strip_suffix(']')?.rsplit_once('[')?;
+    n.to_ascii_uppercase().contains("COM DRIVER").then_some(n)
+}
+
+/// Le righe della stampante di `queue`, e il nome con cui il log la chiama:
+/// quello della coda, o quello scritto subito dopo averla aperta. None se il
+/// log non la nomina.
+fn only<'a>(text: &'a str, queue: &str) -> Option<(std::borrow::Cow<'a, str>, &'a str)> {
+    let (want, mut named, mut open) = (plain(queue), None, false);
+    for l in text.lines() {
+        if let Some((_, r)) = l.split_once("PSMOpenPrinter\tIN Name[") {
+            open = r.split(']').next().is_some_and(|n| plain(n) == want);
+        } else if let Some((_, r)) = l.split_once("\tIN Printer=").filter(|_| open) {
+            (named, open) = (Some(r.trim()), false);
+        }
+    }
+    let name = named.or_else(|| text.lines().filter_map(tag).find(|t| plain(t) == want))?;
+    let one = text.lines().filter_map(tag).all(|t| t == name);
+    // Una stampante sola: valgono anche le righe senza nome (eventi, profili).
+    Some((if one { text.into() } else { text.lines().filter(|l| tag(l) == Some(name)).collect::<Vec<_>>().join("\n").into() }, name))
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -59,6 +88,9 @@ pub struct Reading {
     pub event: Option<u32>,
     /// Ora (secondi dalla mezzanotte) dell'ultima riga letta.
     pub clock: Option<u32>,
+    /// Il log non dice che è proprio questa stampante: con due uguali sullo
+    /// stesso PC può essere l'altra.
+    pub guess: bool,
 }
 
 fn clock(t: &str) -> Option<u32> {
@@ -214,7 +246,7 @@ pub fn apply(r: &Reading, age: u64, st: &mut PrinterStatus) {
         if *cm <= FEW_CM {
             add("media-low-warning".into());
         }
-        st.paper = Some(Paper { kind: "roll", size: None, width_mm: Some(*width), left_cm: Some(*cm), finish: finish(name), name: Some(name.clone()).filter(|n| !n.is_empty()), left: None, full: None, swapped: r.swapped.map(|c| format!("{:02}:{:02}", c / 3600, c / 60 % 60)) });
+        st.paper = Some(Paper { kind: "roll", size: None, width_mm: Some(*width), left_cm: Some(*cm), finish: finish(name), name: Some(name.clone()).filter(|n| !n.is_empty()), left: None, full: None, swapped: r.swapped.map(|c| format!("{:02}:{:02}", c / 3600, c / 60 % 60)), guess: r.guess });
     }
     if age <= FRESH {
         match r.status {
@@ -258,8 +290,27 @@ pub fn why(r: &Reading, age: u64, want: Option<f64>) -> Option<String> {
     Some(tr!(format!("codice {n}, guarda lo schermo della stampante"), format!("code {n}, look at the printer screen")))
 }
 
+/// Le code che il log non nomina, e quando le si è cercate: non lo si rilegge
+/// tutto a ogni giro.
+static UNNAMED: std::sync::Mutex<std::collections::BTreeMap<String, std::time::Instant>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+const LOOK_AGAIN: std::time::Duration = std::time::Duration::from_secs(600);
+
+/// Prima le righe di questa coda; se il log non la nomina, le ultime scritte.
+fn read_folder(dir: &Path, now: u32, queue: &str) -> Option<(Reading, u64)> {
+    let list = || UNNAMED.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let id = format!("{}|{queue}", dir.display());
+    if list().get(&id).is_none_or(|t| t.elapsed() > LOOK_AGAIN) {
+        if let Some(r) = read_as(dir, now, Some(queue)) {
+            list().remove(&id);
+            return Some(r);
+        }
+        list().insert(id, std::time::Instant::now());
+    }
+    read_as(dir, now, None).map(|(r, a)| (Reading { guess: true, ..r }, a))
+}
+
 /// Legge i log più recenti della cartella finché trova carta o inchiostri.
-fn read_folder(dir: &Path, now: u32) -> Option<(Reading, u64)> {
+fn read_as(dir: &Path, now: u32, queue: Option<&str>) -> Option<(Reading, u64)> {
     let mut files: Vec<(SystemTime, std::path::PathBuf)> = std::fs::read_dir(dir)
         .ok()?
         .flatten()
@@ -281,7 +332,11 @@ fn read_folder(dir: &Path, now: u32) -> Option<(Reading, u64)> {
         }
         for (i, max) in TAIL.iter().enumerate() {
             let Ok((b, cut)) = crate::printer_logs::read_end(&path, *max) else { break };
-            let r = parse(&crate::printer_logs::decode(&b));
+            let text = crate::printer_logs::decode(&b);
+            let r = match queue {
+                Some(q) => only(&text, q).map(|(t, _)| parse(&t)).unwrap_or_default(),
+                None => parse(&text),
+            };
             let whole = !r.inks.is_empty() && (r.paper.is_some() || r.no_paper);
             if whole || ((!cut || i + 1 == TAIL.len()) && (!r.inks.is_empty() || r.paper.is_some())) {
                 let a = r.clock.map_or(written, |c| age(c, now, written));
@@ -295,12 +350,12 @@ fn read_folder(dir: &Path, now: u32) -> Option<(Reading, u64)> {
     None
 }
 
-/// Lettura per la coda con questo driver (bloccante). None se il driver non ha
-/// ancora scritto niente.
-pub fn status(driver: &str) -> Option<(Reading, u64)> {
+/// Lettura per la coda `queue` con questo driver (bloccante). None se il driver
+/// non ha ancora scritto niente.
+pub fn status(queue: &str, driver: &str) -> Option<(Reading, u64)> {
     let now = clock(crate::logfile::local_now().get(11..)?)?;
     let dirs = crate::printer_logs::folders(&crate::printer_logs::roots());
-    dirs.iter().filter(|(m, _)| same_model(driver, m)).filter_map(|(_, d)| read_folder(d, now)).min_by_key(|(_, a)| *a)
+    dirs.iter().filter(|(m, _)| same_model(driver, m)).filter_map(|(_, d)| read_folder(d, now, queue)).min_by_key(|(r, a)| (r.guess, *a))
 }
 
 #[cfg(test)]
@@ -428,8 +483,24 @@ mod tests {
         std::fs::write(d.path().join("EKP_0001.log"), log()).unwrap();
         std::thread::sleep(std::time::Duration::from_millis(20));
         std::fs::write(d.path().join("EKP_0002.log"), "").unwrap();
-        let (r, a) = read_folder(d.path(), 18 * 3600 + 22 * 60).unwrap();
-        assert_eq!((r.inks.len(), a), (6, 17));
-        assert!(read_folder(&d.path().join("manca"), 0).is_none());
+        let (r, a) = read_folder(d.path(), 18 * 3600 + 22 * 60, "EPSON SL-D800 Series").unwrap();
+        assert_eq!((r.inks.len(), a, r.guess), (6, 17, false));
+        assert!(read_folder(&d.path().join("manca"), 0, "x").is_none());
+        // Coda con un altro nome: gli stessi valori, ma può essere un'altra.
+        assert!(read_folder(d.path(), 18 * 3600 + 22 * 60, "Banco").unwrap().0.guess);
+    }
+
+    /// Due D800 sullo stesso PC, una da 12,7 e una da 15,2: stesso log.
+    #[test]
+    fn two_equal_printers_are_told_apart() {
+        let second = |t: String| t.replace("Series Com Driver]", "Series (Copy 1) Com Driver]").replace("PaperWidth[127]", "PaperWidth[152]");
+        let t = log() + &second(log()) + &log().lines().next().map(|l| format!("{l}\r\n")).unwrap();
+        let wide = |t: &str, q: &str| only(t, q).map(|(t, _)| parse(&t).paper.unwrap().0);
+        assert_eq!(wide(&t, "EPSON SL-D800 Series"), Some(127));
+        assert_eq!(wide(&t, "EPSON SL-D800 Series (Copy 1)"), Some(152));
+        assert_eq!(wide(&t, "Banco"), None);
+        // Coda rinominata: il nome interno sta subito dopo l'apertura.
+        let open = "INF\t10:43:20.741\t1\t2\tPSMSDKMain.cpp(202)\tCPSMSDKMain::PSMOpenPrinter\tIN Name[Banco] Event[4a10f2b0]\r\nINF\t10:43:20.750\t1\t2\tPSMPrinter.cpp(98)\tCPSMPrinter::CPSMPrinter\tIN Printer=EPSON SL-D800 Series (Copy 1) Com Driver\r\n";
+        assert_eq!(wide(&format!("{open}{t}"), "Banco"), Some(152));
     }
 }

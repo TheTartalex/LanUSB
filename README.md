@@ -45,10 +45,12 @@ consente.
 - [Riconoscimento automatico di dispositivi e programmi](docs/RICONOSCIMENTO.md)
 - [Installazione, disinstallazione e aggiornamenti automatici](docs/INSTALLAZIONE.md)
 - [Rete: ricerca dei server, identità dei PC, abbinamento e approvazione](docs/RETE.md)
+- [Sicurezza: porte, PC falsi, nomi e indirizzi doppi, virus](docs/SICUREZZA.md)
 - [Gaming: controller, volanti, VR e streaming di giochi](docs/GAMING.md)
 - [Stampanti 3D, laser e CNC](docs/STAMPANTI_3D_LASER.md)
 - [Homelab: installazione in una riga, API di automazione e MCP](docs/HOMELAB.md)
 - [Telefoni e tablet: pagina web con file condivisi, webcam e microfono del telefono](docs/TELEFONI.md)
+- [Windows, Debian e macOS: differenze, stati delle stampanti, errori](docs/SISTEMI.md)
 - [Pacchetto dei log di tutti i PC e invio automatico](docs/LOG.md)
 - [Licenze dei componenti e permessi](docs/LICENZE.md)
 
@@ -92,6 +94,40 @@ controllate ma vanno provate su un PC Windows. Cosa manca: vedi
 di Windows 11, con l'icona di LanUSB; le finestre dei programmi remoti e di
 «Stampa immagini» non restano più ferme su «Collegamento al server…»: se il
 server non si raggiunge mostrano il motivo e riprovano da sole.
+
+**0.5.0** (sicurezza e stabilità):
+
+- Tra i PC passa tutto **cifrato**. Al primo collegamento i due PC mostrano lo stesso
+  codice: basta confrontarlo.
+- Un PC con il **nome o l'indirizzo del server** non viene scambiato per lui. Due client
+  con lo stesso nome restano distinti, e se due PC usano lo stesso indirizzo il server avvisa.
+- Il server risponde **solo alla rete locale** e alle VPN. Se un client comincia a rovinare
+  i file di un disco condiviso, come fa un ransomware, gli toglie la scrittura e avvisa.
+- I client installano solo aggiornamenti uguali a quelli ufficiali; `lanusb verify` dice se
+  un setup è quello vero.
+- Se il server sparisce, i dispositivi non restano più «in uso» sul client.
+- **Notifiche** separate: errori e avvisi, stampa ricevuta e stampa uscita si accendono e si
+  spengono ognuna per conto suo, su ogni PC, in «Impostazioni» → «Notifiche».
+- I client dalla 0.4 continuano a funzionare e non vanno abbinati di nuovo.
+
+Tutto spiegato in [SICUREZZA.md](docs/SICUREZZA.md).
+
+**0.4.30**: in «Stampa foto» il taglio si sceglie con un doppio clic e la rotellina, e si
+mette da solo sui **volti**; Avanzata rifatta a schede, senza voci nascoste; tutti i menu a
+tendina con la grafica di LanUSB. La finestrella della stampante ha una barra tutta sua:
+icona, nome e chiusura, senza quella del browser né il suo menu; ogni stampante può avere la
+sua, aperta da sola all'avvio su tutti i PC. **Smistamento della coda**: più stampanti
+lavorano come una, anche di marche diverse (una Fuji con una Epson): ogni foto va a quella
+col rotolo giusto e, a parità di carta, due uguali se le dividono; e la stessa foto si stampa in più formati in un ordine solo.
+Le **stampe in attesa** si ritrovano dopo un riavvio del server, e se la rete cade mentre se
+ne manda una il client riprova senza farla uscire due volte. Gli errori sono detti in parole
+semplici, uguali su Windows, Debian e Mac ([SISTEMI.md](docs/SISTEMI.md)); icone, caselle e
+spaziature uguali in tutte le pagine.
+
+**0.4.29**: la finestrella della stampante è una finestra a sé (niente indirizzo in alto,
+resta aperta chiudendo LanUSB, misura giusta, menu delle stampanti rifatto); in «Stampa
+foto» il **tipo di carta** ha il suo pulsante, già su quella montata, e sui rotoli il primo
+numero è la larghezza («15×10»); mandata la stampa LanUSB torna a icona da solo; il setup di Windows ha dentro le librerie Visual C++.
 
 **0.4.28**:
 
@@ -233,7 +269,7 @@ velocità USB del dispositivo e, alla caduta, i messaggi del kernel («dal
 kernel: …»). Una webcam USB 3 che manda immagini non compresse può superare
 da sola la rete gigabit: in USB fisico conviene una porta o un cavo USB 2.
 **Stampa automatica da una cartella**: per ogni stampante AutoShare si
-sceglie una cartella del client («Stampa automatica…»), con copie e preset.
+sceglie una cartella del client («Da cartella…» sulla scheda), con copie e preset.
 Le foto lasciate lì si stampano da sole, in ordine, e passano in «Stampate»;
 quelle rifiutate o fallite in «Non stampate». Si accende solo su una cartella
 senza foto; con il server spento le foto aspettano.

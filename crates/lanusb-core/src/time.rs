@@ -77,6 +77,11 @@ impl Clock {
 }
 
 /// Ora attuale UTC in formato RFC 3339 ("2026-12-08T17:05:00Z").
+/// Secondi dal 1970.
+pub fn now_secs() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
+}
+
 pub fn now_rfc3339() -> String {
     let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     rfc3339(secs)

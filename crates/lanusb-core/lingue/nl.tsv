@@ -73,10 +73,11 @@ repair tried recently	reparatie onlangs geprobeerd
 installer not included in this copy of LanUSB	installatieprogramma niet inbegrepen in deze LanUSB-kopie
 connection to {}/{} not found after attach	verbinding met {}/{} niet gevonden na koppelen
 USB device {}	Usb-apparaat {}
-command `{}` not found or cannot be run: {}	opdracht `{}` niet gevonden of niet uitvoerbaar: {}
-command `{}` failed (code {}): {}	opdracht `{}` mislukt (code {}): {}
-unexpected answer from `{}`: {}	onverwacht antwoord van `{}`: {}
+unexpected answer from “{}”: {}	onverwacht antwoord van “{}”: {}
 device {} not found	apparaat {} niet gevonden
+the program “{}” is missing on this PC	het programma “{}” ontbreekt op deze pc
+“{}” does not start: {}	“{}” start niet: {}
+“{}” failed{}{}	“{}” mislukt{}{}
 no answer after {} s	geen antwoord na {} s
 USB keyboard	Usb-toetsenbord
 Windows Fax and Scan	Windows Faxen en scannen
@@ -93,12 +94,14 @@ USB class of the device	usb-klasse van het apparaat
 no clue: generic type	geen aanwijzing: algemeen type
 chosen by the user	gekozen door de gebruiker
 the print service (CUPS) is not installed or not running	de afdrukdienst (CUPS) is niet geïnstalleerd of draait niet
+the print service (CUPS) is off	de afdrukservice (CUPS) staat uit
 invalid key	ongeldige sleutel
 waiting for approval	wacht op goedkeuring
 the key does not match the identifier	de sleutel hoort niet bij de identificatie
 invalid signature	ongeldige handtekening
 client name missing or too long	clientnaam ontbreekt of is te lang
 too many clients waiting: approve or refuse the ones in the list	te veel wachtende clients: keur die in de lijst goed of weiger ze
+too many pairing requests from this PC: try again in a minute	te veel koppelverzoeken van deze pc: probeer het over een minuut opnieuw
 webcam stream forwarded without re-encoding: {} Mbit/s × {} clients	webcamstream doorgestuurd zonder hercodering: {} Mbit/s × {} clients
 the server re-encodes to {} ({}) and sends to all clients	de server hercodeert naar {} ({}) en verzendt naar alle clients
 the server sends a single stream to {}, which re-encodes it to {} ({}) and redistributes it: load moved to the client	de server stuurt één stream naar {}, die hem hercodeert naar {} ({}) en verdeelt: belasting verplaatst naar de client
@@ -117,6 +120,26 @@ Network	Netwerk
 Physical USB	Fysieke USB
 Shared	Gedeeld
 Not shared	Niet gedeeld
+it is in use by another program	wordt door een ander programma gebruikt
+the device is not connected or not ready	het apparaat is niet aangesloten of niet gereed
+the device does not respond: try unplugging and replugging it	het apparaat reageert niet: koppel het los en sluit het weer aan
+the network folder cannot be reached	de netwerkmap is niet bereikbaar
+wrong user name or password	verkeerde gebruikersnaam of verkeerd wachtwoord
+the Windows print service is stopped	de afdrukservice van Windows is gestopt
+the printer is no longer in Windows	de printer staat niet meer in Windows
+nobody answers: the program or service is off	niemand antwoordt: het programma of de service staat uit
+the connection was interrupted	de verbinding is verbroken
+no answer in time	geen antwoord op tijd
+cannot be reached: PC off or network disconnected	niet bereikbaar: pc uit of netwerk verbroken
+the port is already used by another program	de poort wordt al door een ander programma gebruikt
+this address no longer belongs to this PC	dit adres hoort niet meer bij deze pc
+not there: moved, deleted or disconnected	niet aanwezig: verplaatst, verwijderd of losgekoppeld
+permission is missing	toestemming ontbreekt
+it already exists	bestaat al
+the disk is full: free up some space	de schijf is vol: maak wat ruimte vrij
+the disk is read-only	de schijf is alleen-lezen
+out of memory	onvoldoende geheugen
+ (error {})	 (fout {})
 1 print queued	1 afdruk in de wachtrij
 {} prints queued	{} afdrukken in de wachtrij
 in use (marked by hand)	in gebruik (handmatig gemarkeerd)
@@ -227,6 +250,7 @@ Windows 11 menu	Windows 11-menu
 · start-up without desktop: already so	· opstarten zonder bureaublad: al zo
   from the next start-up no desktop: sign in from the console (Ctrl+Alt+F2) or SSH; for the desktop once: sudo systemctl start gdm	  vanaf de volgende start geen bureaublad: meld je aan via de console (Ctrl+Alt+F2) of SSH; eenmalig het bureaublad: sudo systemctl start gdm
 invalid duration	ongeldige duur
+server not paired	server niet gekoppeld
 the network name is 1 to 32 characters	de netwerknaam heeft 1 tot 32 tekens
 on Windows the network needs a password: the QR code fills it in	op Windows heeft het netwerk een wachtwoord nodig: de QR-code vult het in
 the password is 8 to 63 characters, without accents	het wachtwoord heeft 8 tot 63 tekens, zonder accenten
@@ -263,7 +287,6 @@ this folder is already backed up to this disk	van deze map wordt al een back-up 
 Backups	Back-ups
 _Versions	_Versies
 it changed while being copied	het veranderde tijdens het kopiëren
-the disk is read-only	de schijf is alleen-lezen
 the disk of this backup is not on the server	de schijf van deze back-up zit niet in de server
 Backup stopped	Back-up gestopt
 {} has not been backed up for {} days: {}	van {} is al {} dagen geen back-up gemaakt: {}
@@ -310,9 +333,10 @@ Not available on Mac yet.	Nog niet beschikbaar op Mac.
 On Linux an X11 graphical session is needed.	Op Linux is een grafische X11-sessie nodig.
 no server here	geen server hier
 the server does not have this function	de server heeft deze functie niet
-server not paired	server niet gekoppeld
 the program is not open, or that PC no longer shows it	het programma is niet open, of die pc toont het niet meer
 {} is minimized on {}: you will see it when it is back on the screen	{} is geminimaliseerd op {}: je ziet het als het weer op het scherm staat
+{} answers without encryption, but your server used it: it may be another PC. If you put a version before 0.5 back on the server, remove the server from the list and pair it again	{} antwoordt zonder versleuteling, maar uw server gebruikte die wel: het kan een andere pc zijn. Als u op de server een versie vóór 0.5 hebt teruggezet, verwijder hem dan uit de lijst en koppel hem opnieuw
+another PC answers at {}, not your server	op {} antwoordt een andere pc, niet uw server
 {} does not answer: {}	{} antwoordt niet: {}
 {} is not a LanUSB server: {}	{} is geen LanUSB-server: {}
 unreadable server key	serversleutel onleesbaar
@@ -418,6 +442,9 @@ install LanUSB to get the service, icons and automatic start	installeer LanUSB v
 Identity	Identiteit
 not created yet	nog niet gemaakt
 the service creates it at first start (or the first pairing)	de service maakt die bij de eerste start (of de eerste koppeling)
+Genuine program	Origineel programma
+download LanUSB again from the official GitHub page, and check the PC with the antivirus	download LanUSB opnieuw van de officiële GitHub-pagina en controleer de pc met de virusscanner
+not checked: GitHub cannot be reached	niet gecontroleerd: GitHub is niet bereikbaar
 LanUSB window	LanUSB-venster
 neither Edge nor Chrome/Chromium: it opens in the default browser	geen Edge of Chrome/Chromium: opent in de standaardbrowser
 install Microsoft Edge or Google Chrome	installeer Microsoft Edge of Google Chrome
@@ -431,6 +458,14 @@ switch it on in Settings → Automatic start	zet het aan bij Instellingen → Au
 port	poort
 does not answer on port {}	antwoordt niet op poort {}
 Task Scheduler → LanUSB → Servizio → Run (or restart the PC)	Taakplanner → LanUSB → Servizio → Uitvoeren (of herstart de pc)
+Open ports	Open poorten
+{}: they answer from any network	{}: antwoorden vanaf elk netwerk
+Server → “Reachable from”: choose the local network	Server → ‘Bereikbaar vanuit’: kies het lokale netwerk
+{}: {} is not encrypted and does not ask who connects	{}: {} is niet versleuteld en vraagt niet wie verbinding maakt
+Server → turn off “Plain USB/IP too”: LanUSB clients use the tunnel	Server → zet ‘Ook onversleutelde USB/IP’ uit: LanUSB-clients gebruiken de tunnel
+{}: this PC is directly on the internet ({})	{}: deze pc staat rechtstreeks op internet ({})
+LanUSB only answers the local network, but it is better to put the PC behind a router	LanUSB antwoordt alleen het lokale netwerk, maar zet de pc liever achter een router
+{}: they answer only the local network and the VPN	{}: antwoorden alleen het lokale netwerk en de VPN
 sharing devices as physical USB	apparaten delen als fysieke USB
 kernel module loaded	kernelmodule geladen
 kernel module not loaded	kernelmodule niet geladen
@@ -500,6 +535,7 @@ The file manager did not connect the drive (GVfs): connect it by hand with the a
 {} taken from {} ({})	{} afgenomen van {} ({})
 {} asks {} for {}	{} vraagt {} om {}
 {}: “{}” from {} waits for the original	{}: ‘{}’ van {} wacht op het origineel
+{}: “{}” from {} queued	{}: ‘{}’ van {} in de wachtrij
 {}: “{}” from {} done	{}: ‘{}’ van {} klaar
 {}: “{}” from {} failed: {}	{}: ‘{}’ van {} mislukt: {}
 {} plugged into the server	{} aangesloten op de server
@@ -512,6 +548,10 @@ A customer	Een klant
 {} chose {} photos	{} koos {} foto’s
 {} sent one file	{} stuurde één bestand
 {} sent {} files	{} stuurde {} bestanden
+{} prints received by {}	{} afdrukken ontvangen door {}
+Print received by {}	Afdruk ontvangen door {}
+They are queued on the server.	Ze staan in de wachtrij op de server.
+“{}” is queued.	‘{}’ staat in de wachtrij.
 Open	Openen
 Your turn on {}	Jouw beurt op {}
 “{}”: place the original on the scanner and confirm in LanUSB.	‘{}’: leg het origineel op de scanner en bevestig in LanUSB.
@@ -524,14 +564,17 @@ Bluetooth send failed	Verzenden via Bluetooth mislukt
 Print completed on {}	Afdruk klaar op {}
 Movement in front of {}	Beweging voor {}
 Recording has started by itself on the server.	De opname is vanzelf gestart op de server.
+LanUSB: check the security	LanUSB: controleer de beveiliging
 It still prints for now: keep the replacement ready.	Voorlopig print hij nog: houd de vervanging klaar.
 The server's printer needs attention: prints are waiting.	De printer van de server vraagt aandacht: er wachten afdrukken.
 Job failed on {}	Taak mislukt op {}
 unreadable server version	serverversie onleesbaar
 the installation did not finish	de installatie is niet voltooid
 The server has version {}, but it does not have the package for this system, and that version is not on GitHub yet.	De server heeft versie {}, maar niet het pakket voor dit systeem, en die versie staat nog niet op GitHub.
+the server's version is not among the official ones: installing it needs an administrator's permission	de versie van de server is geen officiële: voor het installeren is toestemming van een beheerder nodig
 unsupported system	systeem niet ondersteund
 the server does not have the package for this system	de server heeft het pakket voor dit systeem niet
+the server's package is not the official one: discarded	het pakket van de server is niet het officiële: geweigerd
 package received from the server with a different checksum: discarded	van de server ontvangen pakket met een andere controlesom: verwijderd
 LanUSB {} is available	LanUSB {} is beschikbaar
 The server does not have the update for this PC: you can take the latest official version.	De server heeft de update voor deze pc niet: je kunt de nieuwste officiële versie nemen.
@@ -543,6 +586,10 @@ on	aan
 off	uit
 queued	in de wachtrij
 cancelled	geannuleerd
+it is the official one ({})	het is het officiële ({})
+test version: it is not on GitHub, there is nothing to compare it with	testversie: staat niet op GitHub, er is niets om mee te vergelijken
+it differs from the official one: do not use it	wijkt af van het officiële: niet gebruiken
+it is not among the published LanUSB files: do not open it if you do not know where it comes from	hoort niet bij de gepubliceerde bestanden van LanUSB: open het niet als u niet weet waar het vandaan komt
 internal error: {}	interne fout: {}
 open LanUSB from its shortcut	open LanUSB via de snelkoppeling
 Link expired: open LanUSB again.	Link verlopen: open LanUSB opnieuw.
@@ -609,6 +656,7 @@ Wi‑Fi profile refused by Windows (error {}, reason {})	wifi-profiel geweigerd 
 connection failed: wrong password or network too far?	verbinding mislukt: verkeerd wachtwoord of netwerk te ver weg?
 Wi‑Fi management not yet available on this system	wifibeheer nog niet beschikbaar op dit systeem
 file not saved: {}	bestand niet opgeslagen: {}
+the server restarted while it was printing: check whether it came out, and send it again if not	de server is tijdens het afdrukken herstart: kijk of de afdruk er is en stuur hem anders opnieuw
 Preview	Voorbeeld
 Separate photos {} dpi	Aparte foto’s {} dpi
 this server is missing the device's print queue (settings → print queue)	op deze server ontbreekt de afdrukwachtrij van het apparaat (instellingen → afdrukwachtrij)
@@ -659,8 +707,13 @@ scan	scannen
 never	nooit
 Saved. It applies within a few seconds, if LanUSB is running.	Opgeslagen. Het geldt binnen enkele seconden, als LanUSB actief is.
 Automation API turned off. To turn it on again: lanusb automation	Automatiserings-API uitgeschakeld. Weer inschakelen: lanusb automation
+\n\nWARNING: a “{}” is already on right now ({}). It is another PC: if you accept, this one becomes “{} 2”.	\n\nLET OP: er staat nu al een ‘{}’ aan ({}). Het is een andere pc: als u accepteert, wordt deze ‘{} 2’.
+\n\nWARNING: there is already a client “{}”. If you accept, this one takes its place and its permissions. Do it only if it is the same PC, for example after reinstalling Windows.	\n\nLET OP: er is al een client ‘{}’. Als u accepteert, neemt deze zijn plaats en rechten over. Doe dit alleen als het dezelfde pc is, bijvoorbeeld na het opnieuw installeren van Windows.
+\n\nThis client has an old version of LanUSB: accept only if you know who it is.	\n\nDeze client heeft een oude versie van LanUSB: accepteer alleen als u weet wie het is.
+The client “{}” asks to connect to this PC.\n\nPairing code: {}\nAddress: {}\nID: {}{}\n\nIs the code the same as the one shown on the client?\nIf you did not ask for this connection, refuse.	De client ‘{}’ vraagt om verbinding met deze pc.\n\nKoppelcode: {}\nAdres: {}\nID: {}{}\n\nIs de code dezelfde als op de client?\nHebt u deze verbinding niet gevraagd, weiger dan.
 Accept	Accepteren
 Refuse	Weigeren
+no paired server “{}”	geen gekoppelde server ‘{}’
 identity of this PC not available in {} (is LanUSB installed? The service creates it at first start)	identiteit van deze pc niet beschikbaar in {} (is LanUSB geïnstalleerd? De service maakt die bij de eerste start)
 this client is paired with several servers: pick one with --server\n{}	deze client is aan meerdere servers gekoppeld: kies er een met --server\n{}
 no LanUSB server found on the network: is it on, with LanUSB running, on the same network?	geen LanUSB-server gevonden op het netwerk: staat hij aan, met LanUSB actief, op hetzelfde netwerk?
@@ -673,9 +726,9 @@ there are several servers on the network, say which one:\n{}	er zijn meerdere se
 the PC {} claims to be “{}” but its key differs from the paired one: possible impostor	de pc {} zegt ‘{}’ te zijn, maar zijn sleutel verschilt van de gekoppelde: mogelijke bedrieger
 it is this very PC: no need to pair it	dit is deze pc zelf: koppelen is niet nodig
 pairing approved but not saved in {} (an administrator is needed)	koppeling goedgekeurd maar niet opgeslagen in {} (beheerder nodig)
+the server changes its number at every request: try again in a minute	de server verandert zijn getal bij elk verzoek: probeer het over een minuut opnieuw
 the server “{}” refused this client	de server ‘{}’ heeft deze client geweigerd
 still waiting for approval on the server “{}”: the request stays valid, try again later	wacht nog op goedkeuring op de server ‘{}’: het verzoek blijft geldig, probeer het later opnieuw
-no paired server “{}”	geen gekoppelde server ‘{}’
 invalid address: {}	ongeldig adres: {}
 No more time can be granted: the limit has been reached.	Er kan geen extra tijd worden gegeven: de limiet is bereikt.
 unknown action: {}	onbekende actie: {}
@@ -871,62 +924,40 @@ port closed: nobody was watching	poort gesloten: niemand keek
 {} is busy: a program on the server is using it	{} is bezet: een programma op de server gebruikt hem
 the device was unplugged	het apparaat is losgekoppeld
 PC identity unreadable: {}	pc-identiteit onleesbaar: {}
-outside sharing hours: this device is shared {}	buiten de deeltijden: dit apparaat wordt gedeeld {}
-unknown device	onbekend apparaat
-remote programs are chosen on the server PC	externe programma’s kies je op de server-pc
 the server only allows these changes from its own PC	de server staat deze wijzigingen alleen toe vanaf zijn eigen pc
+only available on the server	alleen beschikbaar op de server
+can only be changed on the server	alleen op de server te wijzigen
+less than a minute	minder dan een minuut
+invalid VPN network: {}	ongeldig VPN-netwerk: {}
+Virtual screen: Windows did not accept the change ({})	Virtueel scherm: Windows accepteerde de wijziging niet ({})
+choose what to save	kies wat je wilt opslaan
+this server cannot be stopped from here	deze server kan hier niet worden gestopt
+this server is not the system service: close and restart it by hand	deze server is niet de systeemservice: sluit en herstart hem met de hand
+icon not available	pictogram niet beschikbaar
+program no longer offered by this PC	programma niet meer aangeboden door deze pc
+this client is not allowed to use this program	deze client mag dit programma niet gebruiken
+nobody is signed in to Windows on the server: a signed-in user is needed to open programs	niemand is aangemeld bij Windows op de server: voor het openen van programma’s is een aangemelde gebruiker nodig
+nobody is watching this program any more	niemand kijkt meer naar dit programma
+stream superseded	stream vervangen
+nobody is signed in to Windows on the server: a signed-in user is needed to show programs	niemand is aangemeld bij Windows op de server: voor het tonen van programma’s is een aangemelde gebruiker nodig
+this phone is not (or no longer) authorised by the server	deze telefoon is niet (meer) toegestaan door de server
+not available from the phone page	niet beschikbaar vanaf de telefoonpagina
+client not recognised: a pairing approved by the server is needed	client niet herkend: er is een door de server goedgekeurde koppeling nodig
+unknown device	onbekend apparaat
+invalid challenge	ongeldige uitdaging
+challenge expired: try again	uitdaging verlopen: probeer het opnieuw
+unknown client: it must first be paired with the server	onbekende client: hij moet eerst aan de server worden gekoppeld
+waiting for approval on the server (code {})	wacht op goedkeuring op de server (code {})
+this client was refused by the server	deze client is door de server geweigerd
+no client “{}”	geen client ‘{}’
+outside sharing hours: this device is shared {}	buiten de deeltijden: dit apparaat wordt gedeeld {}
+remote programs are chosen on the server PC	externe programma’s kies je op de server-pc
 this client may not use the device, so it cannot change its settings either	deze client mag het apparaat niet gebruiken, dus ook de instellingen niet wijzigen
 “{}”: remote programs can only be added on the server	‘{}’: externe programma’s kunnen alleen op de server worden toegevoegd
 invalid value: {}	ongeldige waarde: {}
 no image for this device	geen afbeelding voor dit apparaat
 the device is plugged in: unplug it from the server first	het apparaat is aangesloten: koppel het eerst los van de server
 saving failed: {}	opslaan mislukt: {}
-client name missing	clientnaam ontbreekt
-the device is not plugged into the server	het apparaat is niet op de server aangesloten
-client {} is not allowed for this device	client {} is niet toegestaan voor dit apparaat
-icon not available	pictogram niet beschikbaar
-program no longer offered by this PC	programma niet meer aangeboden door deze pc
-this client is not allowed to use this program	deze client mag dit programma niet gebruiken
-nobody is signed in to Windows on the server: a signed-in user is needed to open programs	niemand is aangemeld bij Windows op de server: voor het openen van programma’s is een aangemelde gebruiker nodig
-only available on the server	alleen beschikbaar op de server
-nobody is watching this program any more	niemand kijkt meer naar dit programma
-stream superseded	stream vervangen
-nobody is signed in to Windows on the server: a signed-in user is needed to show programs	niemand is aangemeld bij Windows op de server: voor het tonen van programma’s is een aangemelde gebruiker nodig
-updates not active on this PC	updates niet actief op deze pc
-package not available	pakket niet beschikbaar
-the settings backup failed: not changing version	de back-up van de instellingen is mislukt: versie niet gewijzigd
-the device is not shared by the server	het apparaat wordt niet door de server gedeeld
-{} is not {}	{} is niet {}
-a scanner	een scanner
-a printer	een printer
-no print queue set for the device	geen afdrukwachtrij ingesteld voor het apparaat
-print queue not read: {}	afdrukwachtrij niet gelezen: {}
-invalid print settings: {}	ongeldige afdrukinstellingen: {}
-this print is no longer there	deze afdruk is er niet meer
-invalid colour data	ongeldige kleurgegevens
-the printer is with another PC	de printer is bij een andere pc
-invalid printer data	ongeldige printergegevens
-the job is no longer in the queue	de taak staat niet meer in de wachtrij
-the job belongs to another workstation: it can only be deleted when it is stuck	de taak is van een andere client: alleen te verwijderen als hij vastzit
-server operator	serverbeheerder
-the system did not delete the job: {}	het systeem heeft de taak niet verwijderd: {}
-the printer is lent in physical USB: the queue restarts when it comes back to the server	de printer is uitgeleend als fysieke USB: de wachtrij gaat verder als hij terug is bij de server
-the queue is not stuck	de wachtrij zit niet vast
-queue resumed	wachtrij hervat
-queue not resumed: {}	wachtrij niet hervat: {}
-removed the document stuck “deleting” (print service restarted)	document dat bleef hangen bij ‘verwijderen’ is weggehaald (printservice herstart)
-removed {} documents stuck “deleting” (print service restarted)	{} documenten die bleven hangen bij ‘verwijderen’ zijn weggehaald (printservice herstart)
-jobs “deleting” not removed: {}	taken in ‘verwijderen’ niet weggehaald: {}
-“{}” sent to print again	‘{}’ opnieuw naar de printer gestuurd
-“{}” not sent again: {}	‘{}’ niet opnieuw verzonden: {}
-the printer needs attention, or delete it	de printer vraagt aandacht, of verwijder de taak
-file no longer available	bestand niet meer beschikbaar
-"Print Pictures" is a Windows feature: the server is not a Windows PC	‘Afbeeldingen afdrukken’ is een Windows-functie: de server is geen Windows-pc
-file not found in the exchange folder	bestand niet gevonden in de uitwisselingsmap
-Print Pictures	Afbeeldingen afdrukken
-invalid file name	ongeldige bestandsnaam
-file too large (1 GB at most)	bestand te groot (hoogstens 1 GB)
-file too large (8 GB at most)	bestand te groot (hoogstens 8 GB)
 {} is not a USB drive or disk	{} is geen usb-stick of -schijf
 the disk is not shared by the server	de schijf wordt niet door de server gedeeld
 the disk is not plugged into the server	de schijf is niet op de server aangesloten
@@ -935,13 +966,10 @@ read-only disk (setting of the server)	alleen-lezen schijf (instelling van de se
 no readable volume on the disk (format not recognised by the server?)	geen leesbaar volume op de schijf (indeling niet herkend door de server?)
 path not found	pad niet gevonden
 another restart is already running	er loopt al een andere herstart
+the device is not plugged into the server	het apparaat is niet op de server aangesloten
 this client cannot use the device	deze client mag het apparaat niet gebruiken
 {} is using it: release it first	{} gebruikt het: geef het eerst vrij
-not a shared serial port	geen gedeelde seriële poort
-{} is using it as physical USB	{} gebruikt het als fysieke USB
-the server does not see the serial port: the board driver is missing, or it was just plugged in	de server ziet de seriële poort niet: het stuurprogramma van de board ontbreekt, of hij is net aangesloten
-choose the port: {}	kies de poort: {}
-unknown port	onbekende poort
+server operator	serverbeheerder
 the server itself runs from this disk: it cannot be tested from here	de server zelf draait vanaf deze schijf: hij kan hier niet worden getest
 a folder with this name already exists	er bestaat al een map met deze naam
 not enough space on the disk: {} MB free	niet genoeg ruimte op de schijf: {} MB vrij
@@ -953,6 +981,18 @@ an item with this name already exists	er bestaat al een item met deze naam
 network drives are off in the server settings	netwerkstations staan uit in de serverinstellingen
 unknown volume	onbekend volume
 no readable volume on the disk	geen leesbaar volume op de schijf
+client name missing	clientnaam ontbreekt
+"Print Pictures" is a Windows feature: the server is not a Windows PC	‘Afbeeldingen afdrukken’ is een Windows-functie: de server is geen Windows-pc
+file not found in the exchange folder	bestand niet gevonden in de uitwisselingsmap
+Print Pictures	Afbeeldingen afdrukken
+invalid file name	ongeldige bestandsnaam
+file too large (1 GB at most)	bestand te groot (hoogstens 1 GB)
+file too large (8 GB at most)	bestand te groot (hoogstens 8 GB)
+this workstation is not allowed for the server's Wi‑Fi adapter	deze client mag de wifi-adapter van de server niet gebruiken
+the server does not share its connection: share the Wi‑Fi adapter or turn on “Share internet with clients” on the server, in Tools → Internet	de server deelt zijn verbinding niet: deel de wifi-adapter of zet ‘Internet delen met clients’ aan op de server, bij Hulpmiddelen → Internet
+{} is not on	{} staat niet aan
+log collection already finished	logs verzamelen al voltooid
+package no longer available	pakket niet meer beschikbaar
 the phone is not sending its camera	de telefoon verzendt zijn camera niet
 {} is not a webcam	{} is geen webcam
 the webcam is not shared by the server	de webcam wordt niet door de server gedeeld
@@ -961,6 +1001,7 @@ client {} is not allowed for this webcam	client {} is niet toegestaan voor deze 
 the phone is not sending its microphone	de telefoon verzendt zijn microfoon niet
 {} has no audio input	{} heeft geen audio-ingang
 the device is not shared by the server (AutoShare)	het apparaat wordt niet door de server gedeeld (AutoShare)
+client {} is not allowed for this device	client {} is niet toegestaan voor dit apparaat
 {} is not a camera	{} is geen camera
 the camera is not shared with AutoShare	de camera is niet met AutoShare gedeeld
 the camera is not plugged into the server	de camera is niet op de server aangesloten
@@ -978,38 +1019,59 @@ ffmpeg is missing on the server	ffmpeg ontbreekt op de server
 unknown recording	onbekende opname
 unknown recording or still running	onbekende of nog lopende opname
 no image from the webcam	geen beeld van de webcam
-this phone is not (or no longer) authorised by the server	deze telefoon is niet (meer) toegestaan door de server
-not available from the phone page	niet beschikbaar vanaf de telefoonpagina
-client not recognised: a pairing approved by the server is needed	client niet herkend: er is een door de server goedgekeurde koppeling nodig
-invalid challenge	ongeldige uitdaging
-challenge expired: try again	uitdaging verlopen: probeer het opnieuw
-unknown client: it must first be paired with the server	onbekende client: hij moet eerst aan de server worden gekoppeld
-waiting for approval on the server (code {})	wacht op goedkeuring op de server (code {})
-this client was refused by the server	deze client is door de server geweigerd
-{} is not on	{} staat niet aan
-log collection already finished	logs verzamelen al voltooid
-package no longer available	pakket niet meer beschikbaar
-no client “{}”	geen client ‘{}’
-client not paired or not approved	client niet gekoppeld of niet goedgekeurd
-invalid client key	ongeldige clientsleutel
-invalid client signature	ongeldige clienthandtekening
-only from this PC	alleen vanaf deze pc
-device not plugged into the server	apparaat niet op de server aangesloten
-{} is not assigned to {} right now	{} is nu niet aan {} toegewezen
+the device is not shared by the server	het apparaat wordt niet door de server gedeeld
+{} is not {}	{} is niet {}
+a scanner	een scanner
+a printer	een printer
+no print queue set for the device	geen afdrukwachtrij ingesteld voor het apparaat
+print queue not read: {}	afdrukwachtrij niet gelezen: {}
+invalid print settings: {}	ongeldige afdrukinstellingen: {}
+this print is no longer there	deze afdruk is er niet meer
+invalid colour data	ongeldige kleurgegevens
+the printer is with another PC	de printer is bij een andere pc
+invalid printer data	ongeldige printergegevens
+the job is no longer in the queue	de taak staat niet meer in de wachtrij
+the job belongs to another workstation: it can only be deleted when it is stuck	de taak is van een andere client: alleen te verwijderen als hij vastzit
+the system did not delete the job: {}	het systeem heeft de taak niet verwijderd: {}
+the printer is lent in physical USB: the queue restarts when it comes back to the server	de printer is uitgeleend als fysieke USB: de wachtrij gaat verder als hij terug is bij de server
+the queue is not stuck	de wachtrij zit niet vast
+queue resumed	wachtrij hervat
+queue not resumed: {}	wachtrij niet hervat: {}
+removed the document stuck “deleting” (print service restarted)	document dat bleef hangen bij ‘verwijderen’ is weggehaald (printservice herstart)
+removed {} documents stuck “deleting” (print service restarted)	{} documenten die bleven hangen bij ‘verwijderen’ zijn weggehaald (printservice herstart)
+jobs “deleting” not removed: {}	taken in ‘verwijderen’ niet weggehaald: {}
+“{}” sent to print again	‘{}’ opnieuw naar de printer gestuurd
+“{}” not sent again: {}	‘{}’ niet opnieuw verzonden: {}
+the printer needs attention, or delete it	de printer vraagt aandacht, of verwijder de taak
+file no longer available	bestand niet meer beschikbaar
 {} is not a Bluetooth adapter	{} is geen Bluetooth-adapter
 the adapter is not shared by the server	de adapter wordt niet door de server gedeeld
 the adapter is not plugged into the server	de adapter is niet op de server aangesloten
 the adapter is in physical USB use on {}: available again once released	de adapter is als fysieke USB in gebruik bij {}: weer beschikbaar na vrijgave
 client {} is not allowed for this adapter	client {} is niet toegestaan voor deze adapter
 recipient missing	ontvanger ontbreekt
-this workstation is not allowed for the server's Wi‑Fi adapter	deze client mag de wifi-adapter van de server niet gebruiken
-the server does not share its connection: share the Wi‑Fi adapter or turn on “Share internet with clients” on the server, in Tools → Internet	de server deelt zijn verbinding niet: deel de wifi-adapter of zet ‘Internet delen met clients’ aan op de server, bij Hulpmiddelen → Internet
-can only be changed on the server	alleen op de server te wijzigen
-invalid VPN network: {}	ongeldig VPN-netwerk: {}
-Virtual screen: Windows did not accept the change ({})	Virtueel scherm: Windows accepteerde de wijziging niet ({})
-choose what to save	kies wat je wilt opslaan
-this server cannot be stopped from here	deze server kan hier niet worden gestopt
-this server is not the system service: close and restart it by hand	deze server is niet de systeemservice: sluit en herstart hem met de hand
+not a shared serial port	geen gedeelde seriële poort
+{} is using it as physical USB	{} gebruikt het als fysieke USB
+the server does not see the serial port: the board driver is missing, or it was just plugged in	de server ziet de seriële poort niet: het stuurprogramma van de board ontbreekt, of hij is net aangesloten
+choose the port: {}	kies de poort: {}
+unknown port	onbekende poort
+updates not active on this PC	updates niet actief op deze pc
+package not available	pakket niet beschikbaar
+the settings backup failed: not changing version	de back-up van de instellingen is mislukt: versie niet gewijzigd
+where updates come from can only be changed by an administrator, in the file update.json in the data folder	waar updates vandaan komen kan alleen een beheerder wijzigen, in het bestand update.json in de gegevensmap
+client not paired or not approved	client niet gekoppeld of niet goedgekeurd
+invalid client key	ongeldige clientsleutel
+invalid client signature	ongeldige clienthandtekening
+only from this PC	alleen vanaf deze pc
+device not plugged into the server	apparaat niet op de server aangesloten
+{} is not assigned to {} right now	{} is nu niet aan {} toegewezen
+a connection from outside the network was refused ({})	een verbinding van buiten het netwerk is geweigerd ({})
+too many wrong access attempts from {}	te veel foute toegangspogingen van {}
+two running PCs use the same identity as “{}” (cloned disk?): on the copy run “lanusb identity --new”	twee ingeschakelde pc’s gebruiken dezelfde identiteit als ‘{}’ (gekloonde schijf?): voer op de kopie ‘lanusb identity --new’ uit
+two PCs use the same address {}: one is “{}”. Give one of them another address	twee pc’s gebruiken hetzelfde adres {}: een ervan is ‘{}’. Geef een van beide een ander adres
+“{}” was damaging the files of a shared disk, as ransomware does: it can no longer write to it. Check that PC with the antivirus	‘{}’ was de bestanden van een gedeelde schijf aan het beschadigen, zoals ransomware doet: schrijven kan niet meer. Controleer die pc met de virusscanner
+writing blocked by the server: this PC was damaging many files at once. Check it with the antivirus, then press “Allow” in Diagnostics on the server	schrijven geblokkeerd door de server: deze pc beschadigde veel bestanden tegelijk. Controleer hem met de virusscanner en klik daarna op de server op ‘Toestaan’ in Diagnose
+too many wrong attempts: try again in a minute	te veel foute pogingen: probeer het over een minuut opnieuw
 ports go from 1024 to 65535	poorten gaan van 1024 tot 65535
 each TCP port must differ from the others (and from 3240)	elke TCP-poort moet verschillen van de andere (en van 3240)
 7342 is used by search replies: pick another one	7342 wordt gebruikt voor zoekantwoorden: kies een andere
@@ -1158,21 +1220,21 @@ serial port	seriële poort
 network	netwerk
 Multifunction	Multifunctional
 Smart card reader	Smartcardlezer
-🎹 MIDI	🎹 MIDI
-✏️ Drawing tablet	✏️ Tekentablet
-🎛 Macro keypad	🎛 Macrotoetsenbord
-🏷 Barcode reader	🏷 Barcodelezer
-🏎 Wheel/sim gear	🏎 Stuur/simulator
-🥽 VR	🥽 VR
-🧱 3D printer	🧱 3D-printer
-🛠 CNC	🛠 CNC
-🔌 Serial port	🔌 Seriële poort
-🔑 License key	🔑 Licentiesleutel
+Tools	Hulpmiddelen
+MIDI	MIDI
+Drawing tablet	Tekentablet
+Macro keypad	Macrotoetsenbord
+Barcode reader	Barcodelezer
+Wheel/sim gear	Stuur/simulator
+VR	VR
+3D printer	3D-printer
+CNC	CNC
+Serial port	Seriële poort
+License key	Licentiesleutel
 Automatic	Automatisch
 Standard	Standaard
 Always ready (gaming, MIDI, tablets)	Altijd klaar (gaming, MIDI, tablets)
 Long jobs	Lange taken
-License key	Licentiesleutel
 Always ready: not released for inactivity; no USB suspend on a Linux server.	Altijd klaar: wordt niet vrijgegeven bij inactiviteit; geen USB-slaapstand op een Linux-server.
 Long jobs: while data flows the job is not interrupted (up to 48 hours).	Lange taken: zolang er gegevens stromen, wordt de taak niet onderbroken (tot 48 uur).
 License key: one PC at a time over physical USB; it is never released for inactivity, and it is handed over only after at least 5 minutes’ notice.	Licentiesleutel: één pc tegelijk via fysieke USB; wordt nooit vrijgegeven bij inactiviteit en gaat pas over na minstens 5 minuten waarschuwing.
@@ -1261,6 +1323,10 @@ What the device is: it decides which buttons its card shows.	Wat het apparaat is
 detected automatically.	automatisch herkend.
 change it only if it was detected wrongly, for example a printer shown as “Other”.	alleen wijzigen als het verkeerd herkend is, bijvoorbeeld een printer als ‘Overig’.
 Every photo printed by LanUSB goes through the correction found for the loaded paper. Prints from other programs do not change.	Elke foto die LanUSB afdrukt gaat door de correctie die voor het geladen papier is gevonden. Afdrukken van andere programma’s veranderen niet.
+Several printers work as one, even of different models and makers: each photo goes to the one with the right paper for its size. Two identical ones with the same paper share out the photos, and whichever finishes first takes those waiting for the other.	Meerdere printers werken als één, ook van verschillende modellen en merken: elke foto gaat naar de printer met het juiste papier voor het formaat. Twee gelijke met hetzelfde papier verdelen de foto’s, en wie het eerst klaar is neemt de wachtende van de andere over.
+off: each printer only does its own.	uit: elke printer doet alleen de eigen taken.
+turn it on if you have several printers with different papers, or two with the same paper to finish sooner.	zet het aan als je meerdere printers met verschillend papier hebt, of twee met hetzelfde papier om sneller klaar te zijn.
+When LanUSB opens, the small window of this printer appears too, always in view: status, paper, inks, and you can drop photos on it. It applies to every PC that can use it, the server included.	Als LanUSB opent, verschijnt ook het kleine venster van deze printer, altijd in beeld: status, papier, inkt, en je kunt er foto’s op neerzetten. Dit geldt voor elke pc die hem mag gebruiken, ook de server.
 Whether the other PCs can use it.	Of de andere pc’s het kunnen gebruiken.
 clients see it and use it.	de clients zien en gebruiken het.
 only the server keeps it: clients do not see it and every request is refused.	het blijft alleen bij de server: clients zien het niet en elk verzoek wordt geweigerd.
@@ -1321,6 +1387,7 @@ try MJPEG if the server is slow and the PCs are wired.	probeer MJPEG als de serv
 Which audio input of the server matches this device.	Welke audio-ingang van de server bij dit apparaat hoort.
 picked automatically.	automatisch gekozen.
 pick it only if you hear nothing or another microphone.	alleen kiezen als je niets hoort of een andere microfoon.
+Only for this PC. Requests from others, messages, ready scans and security notices always arrive. Who receives the errors of a printer is chosen in its settings, under “Alerts”.	Alleen voor deze pc. Verzoeken van anderen, berichten, klare scans en beveiligingsmeldingen komen altijd aan. Wie de fouten van een printer ontvangt, kies je in de instellingen ervan, onder ‘Meldingen’.
 The notification when a cartridge, the ribbon or the paper runs out, the tank is full or the printer reports an error. “All” means the PCs with LanUSB running and connected to this server.	De melding wanneer een cartridge, het lint of het papier op is, de tank vol is of de printer een fout meldt. “Alle” zijn de pc’s waarop LanUSB draait en met deze server verbonden is.
 The Windows (or Linux) printer on the server that prints the jobs sent remotely.	De Windows- (of Linux-)printer op de server die de op afstand verzonden taken afdrukt.
 none: no remote printing, physical USB only.	geen: niet op afstand afdrukken, alleen fysieke USB.
@@ -1571,7 +1638,7 @@ Long job: while data flows it is not taken from this PC. In your program (LightB
 Scan…	Scannen…
 Print photo…	Foto afdrukken…
 Photos dropped into a folder on this PC are printed automatically	Foto’s die je in een map op deze pc zet, worden vanzelf afgedrukt
-Automatic printing…	Automatisch afdrukken…
+From a folder…	Vanuit map…
 Automatic printing on	Automatisch afdrukken aan
 Watch live	Live kijken
 Stop virtual webcam	Virtuele webcam stoppen
@@ -1613,7 +1680,7 @@ Remove from the list	Uit de lijst halen
 On the server	Op de server
 Settings…	Instellingen…
 The device settings on the server, valid for everyone	De apparaatinstellingen op de server, geldig voor iedereen
-📱 phone or tablet	📱 telefoon of tablet
+phone or tablet	telefoon of tablet
 Blocked: clients cannot use it	Geblokkeerd: clients kunnen het niet gebruiken
 Unblocked and shared	Gedeblokkeerd en gedeeld
 Take the whole {} on this PC? Other clients cannot use it until you give it back.	{} helemaal op deze pc overnemen? Andere clients kunnen het pas weer gebruiken als je het teruggeeft.
@@ -1694,6 +1761,17 @@ If there is an error	Bij een fout
 Alert whoever is using it	Degene die het gebruikt waarschuwen
 Alert all connected PCs	Alle verbonden pc’s waarschuwen
 Alert nobody	Niemand waarschuwen
+Open its small window at start-up	Het kleine venster openen bij het starten
+On every PC, server and clients.	Op alle pc’s, server en clients.
+Queue sorting	Wachtrij verdelen
+Work together with other printers	Samenwerken met andere printers
+Each photo goes to the one with the right paper. Choose which ones:	Elke foto gaat naar de printer met het juiste papier. Kies welke:
+another model	ander model
+Share the photos with the other models too	Foto’s ook met de andere modellen verdelen
+With the same paper it is faster, but the colours vary a little from one to the other. Off, another model only takes over when this one is stopped.	Met hetzelfde papier gaat het sneller, maar de kleuren verschillen iets. Uit: een ander model neemt het alleen over als deze stilstaat.
+Loaded roll	Geplaatste rol
+The printer says	De printer geeft het aan
+Choose it by hand only if LanUSB cannot read it, and remember to change it with the roll.	Kies hem alleen met de hand als LanUSB hem niet kan lezen, en vergeet niet hem samen met de rol te wijzigen.
 Settings on <b>{}</b>: they apply to every client.	Instellingen op <b>{}</b>: ze gelden voor alle clients.
 General	Algemeen
 Group	Groep
@@ -1896,7 +1974,6 @@ Choose the recipient first	Kies eerst de ontvanger
 Uploading {} to the server…	{} uploaden naar de server…
 Server's internet	Internet van de server
 Internet connection and Wi‑Fi of {}, shared with clients	Internetverbinding en wifi van {}, gedeeld met de clients
-Tools	Hulpmiddelen
 Server Wi‑Fi adapters	Wifi-adapters van de server
 Available networks	Beschikbare netwerken
 Scan networks	Netwerken zoeken
@@ -1928,7 +2005,7 @@ Network settings restored	Netwerkinstellingen hersteld
 Connected to “{}”	Verbonden met ‘{}’
 No Wi‑Fi adapter on the server: it uses its wired connection.	Geen wifi-adapter op de server: hij gebruikt zijn kabelverbinding.
 Disconnect the server Wi‑Fi? If it is its only connection, clients lose the internet.	Wifi van de server verbreken? Als dat zijn enige verbinding is, hebben de clients geen internet meer.
-🔒 secured	🔒 beveiligd
+secured	beveiligd
 Known	Bekend
 No networks found. Press “Scan networks”.	Geen netwerken gevonden. Klik op ‘Netwerken zoeken’.
 Password of the “{}” network:	Wachtwoord van het netwerk ‘{}’:
@@ -2076,6 +2153,9 @@ Search the network	Zoeken op het netwerk
 Paired	Gekoppeld
 Last address	Laatste adres
 in use	in gebruik
+encrypted	versleuteld
+Code to check:	Te controleren code:
+Check	Controleren
 Use this one	Deze gebruiken
 No server paired. Search the network and pair one: the server has to accept this client.	Geen server gekoppeld. Zoek op het netwerk en koppel er een: de server moet deze client accepteren.
 On the network	Op het netwerk
@@ -2087,6 +2167,8 @@ Searching on port {}…	Zoeken op poort {}…
 Searching the local network…	Zoeken op het lokale netwerk…
 Address	Adres
 Version	Versie
+Not yours: it only has the same name	Niet de uwe: heeft alleen dezelfde naam
+Duplicate name on the network	Dubbele naam in het netwerk
 Pair	Koppelen
 Server name or address	Naam of adres van de server
 e.g. 192.168.1.20 or OFFICE-PC:7340	bijv. 192.168.1.20 of KANTOOR-PC:7340
@@ -2104,6 +2186,7 @@ Restart the service	Service herstarten
 Some saved settings apply from the next service restart.	Sommige opgeslagen instellingen gelden pas na de volgende herstart van de service.
 Restart now	Nu herstarten
 Network addresses	Netwerkadressen
+1 client connected	1 client verbonden
 clients connected	clients verbonden
 Clients can change the device settings	Clients mogen de apparaatinstellingen wijzigen
 Virtual screen for hidden programs	Virtueel scherm voor verborgen programma’s
@@ -2154,6 +2237,12 @@ Restored: restart the server to use it	Hersteld: herstart de server om het te ge
 Server settings saved	Serverinstellingen opgeslagen
 Some changes apply after the service restarts. Restart it now?	Sommige wijzigingen gelden pas na een herstart van de service. Nu herstarten?
 The changes apply from the next service restart.	De wijzigingen gelden vanaf de volgende herstart van de service.
+Is it the same code?	Is het dezelfde code?
+On the server <b>{}</b>, in the “Clients” page, next to <b>{}</b> there must be:	Op de server <b>{}</b> moet op de pagina ‘Clients’ naast <b>{}</b> staan:
+No, it is different	Nee, hij is anders
+I will check later	Later controleren
+Yes, it is the same	Ja, hij is gelijk
+Pairing cancelled: another PC answered instead of your server.	Koppeling geannuleerd: een andere pc antwoordde in plaats van uw server.
 Paired with {}	Gekoppeld met {}
 Pairing with	Koppelen met
 The request from <b>{}</b> appears on the server. Check that the code is the same and have it accepted:	Op de server verschijnt de aanvraag van <b>{}</b>. Controleer of de code gelijk is en laat hem accepteren:
@@ -2190,6 +2279,9 @@ Remove the phone? It will have to ask for access again.	Telefoon verwijderen? Hi
 Phone removed	Telefoon verwijderd
 New name of the phone:	Nieuwe naam van de telefoon:
 Name changed	Naam gewijzigd
+Name already used	Naam al in gebruik
+Another “{}” is on right now: this one becomes “{} 2”.	Een andere ‘{}’ staat nu aan: deze wordt ‘{} 2’.
+If you accept it, it takes the place and permissions of the previous one.	Als u hem accepteert, neemt hij de plaats en rechten van de vorige over.
 No client has asked to connect yet.	Nog geen client heeft gevraagd om verbinding te maken.
 Client accepted	Client geaccepteerd
 Client refused	Client geweigerd
@@ -2216,6 +2308,7 @@ Check now	Nu controleren
 Update now	Nu updaten
 Checked	Gecontroleerd
 Go back to the official {}? A full settings backup is saved first. Functions added after {} disappear until you update again; clients that are on go back by themselves. The service restarts: connected clients wait a few minutes.	Terug naar de officiële {}? Eerst wordt een volledige back-up van de instellingen gemaakt. Functies die na {} zijn toegevoegd, verdwijnen tot je weer updatet; clients die aanstaan gaan vanzelf terug. De service herstart: verbonden clients wachten een paar minuten.
+Clients that are off at that moment will have to be paired again.	Clients die dan uit staan, moeten opnieuw worden gekoppeld.
 Update now? The service restarts: connected clients wait a few seconds.	Nu updaten? De service herstart: verbonden clients wachten een paar seconden.
 Aligned	Zelfde versie
 Downloading…	Downloaden…
@@ -2225,6 +2318,8 @@ Service stopped	Service gestopt
 Meanwhile you can take the latest official one, <b>{}</b>. When the server has the right package, this PC aligns by itself.	Intussen kun je de nieuwste officiële nemen, <b>{}</b>. Zodra de server het juiste pakket heeft, loopt deze pc vanzelf weer gelijk.
 The LanUSB service does not answer on this PC: restart the PC, or look in Diagnostics.	De LanUSB-service antwoordt niet op deze pc: start de pc opnieuw op of kijk bij Diagnose.
 The client keeps the same version as the server. It checks when you open and close LanUSB, and the server tells it when it updates.	De client houdt dezelfde versie als de server. Hij controleert dit wanneer je LanUSB opent en sluit, en de server meldt het wanneer hij wordt bijgewerkt.
+If the server is yours, you can accept its updates even when they are not published (test versions, PCs without Internet).	Als de server van u is, kunt u zijn updates accepteren ook als ze niet gepubliceerd zijn (testversies, pc’s zonder internet).
+Accept updates from this server…	Updates van deze server accepteren…
 Align now	Nu gelijkzetten
 Update to {}	Bijwerken naar {}
 Windows will ask for administrator permission.	Windows vraagt om beheerdersrechten.
@@ -2246,7 +2341,17 @@ LanUSB only starts when you open it.	LanUSB start alleen als je het opent.
 Also open the LanUSB window	Ook het LanUSB-venster openen
 At every sign-in. Without it only the icon near the clock starts.	Bij elke aanmelding. Anders start alleen het pictogram bij de klok.
 LanUSB is not installed on this PC (started from the command line): automatic start can be chosen after installation.	LanUSB is niet op deze pc geïnstalleerd (gestart vanaf de opdrachtregel): automatisch starten kun je na de installatie kiezen.
+Notifications	Meldingen
+Errors and alerts	Fouten en waarschuwingen
+Failed print, paper or ink out, connection lost.	Afdruk mislukt, papier of inkt op, verbinding verbroken.
+Print received	Afdruk ontvangen
+The server has queued your print.	De server heeft je afdruk in de wachtrij gezet.
+Print finished	Afdruk klaar
+The printer has finished.	De printer is klaar.
 Shortcuts	Snelkoppelingen
+Print photos	Foto’s afdrukken
+Minimise LanUSB after printing	LanUSB na het afdrukken minimaliseren
+As soon as the photos are queued. If something fails the window stays open.	Zodra de foto’s in de wachtrij staan. Als er iets misgaat, blijft het venster open.
 Small printer window	Klein printervenster
 Open it when I take a printer as physical USB	Openen als ik een printer als fysieke USB overneem
 Always in view, with status, paper and inks. It closes by itself when you release the printer. To open it whenever you want: click the paper of the printer, then “Keep in view”.	Altijd in beeld, met status, papier en inkt. Sluit vanzelf wanneer u de printer vrijgeeft. Openen wanneer u wilt: klik op het papier van de printer en dan op ‘In beeld houden’.
@@ -2292,6 +2397,13 @@ No server connected.	Geen server verbonden.
 Notification not shown: {}	Melding niet getoond: {}
 Notification sent. If it does not appear, check "Do not disturb" in the Windows settings.	Melding verzonden. Verschijnt hij niet, controleer dan ‘Niet storen’ in de Windows-instellingen.
 The agent (notification area icon, notifications, client requests) was not running: started now.	De agent (pictogram, meldingen, clientaanvragen) was niet actief: nu gestart.
+Security	Beveiliging
+Cannot write to the disks	Kan niet op de schijven schrijven
+First check that PC with the antivirus.	Controleer die pc eerst met de virusscanner.
+Allow	Toestaan
+times	keer
+“{}” will be able to change the files on the disks again. Did you check that PC?	‘{}’ kan de bestanden op de schijven weer wijzigen. Hebt u die pc gecontroleerd?
+It can write again	Kan weer schrijven
 checking…	controleren…
 Asks for administrator rights	Vraagt om beheerdersrechten
 Last check: today {}{} · {}	Laatste controle: vandaag {}{} · {}
@@ -2851,6 +2963,7 @@ Waiting for the original on the scanner	Wacht op het origineel op de scanner
 Device taken	Apparaat in gebruik genomen
 Device released	Apparaat vrijgegeven
 Someone asks for a device	Iemand vraagt om een apparaat
+An access attempt or a suspicious PC	Een toegangspoging of een verdachte pc
 A customer sends or chooses photos	Een klant verstuurt of kiest foto’s
 Plugged into the server	Aangesloten op de server
 Unplugged from the server	Losgekoppeld van de server
@@ -3063,6 +3176,8 @@ Being prepared	In voorbereiding
 Scan the code and send your photos to print	Scan de code en stuur je foto’s om af te drukken
 In the package	In het pakket
 {} chosen of {} included	{} gekozen, {} inbegrepen
+The whole order	De hele bestelling
+Print all…	Alles afdrukken…
 {} photos, {} {}	{} foto’s, {} {}
 Together	Samen
 Total	Totaal
@@ -3193,31 +3308,63 @@ The server is not connected to the internet	De server is niet verbonden met inte
 Fast	Snel
 Best quality	Beste kwaliteit
 High quality	Hoge kwaliteit
-Print photos	Foto’s afdrukken
+Roll	Rol
+Ribbon {}	Lint {}
+Zoom out	Uitzoomen
+Zoom in	Inzoomen
+Put the crop on the faces	Uitsnede op de gezichten zetten
+On the faces	Op gezichten
+Crop in the centre, no zoom	Uitsnede in het midden, zonder zoom
+Centred	Midden
+Rotate left	Linksom draaien
+Rotate right	Rechtsom draaien
+See also what is cut off (double click on the photo)	Ook zien wat wordt afgesneden (dubbelklik op de foto)
+Choose the area	Gebied kiezen
 Mode	Modus
 Quick	Snel
-Paper and size	Papier en formaat
+Size and format	Afmetingen en formaat
 Fit	Passend
 Speed	Snelheid
+Paper type	Papiersoort
 Improve	Verbeteren
 Print preview	Afdrukvoorbeeld
 Drop photos, folders or PDFs here	Sleep foto’s, mappen of pdf’s hierheen
 or click to choose them, or paste with Ctrl+V	of klik om ze te kiezen, of plak met Ctrl+V
+Crop	Uitsnede
+Drag to choose the area, wheel to zoom	Sleep om het gebied te kiezen, wiel om te zoomen
 {} roll	rol {}
 to trim	bij te snijden
 {} left	nog {}
 to suit the photo	naar de foto
 different sizes	verschillende formaten
+The one loaded in each	Wat in elke printer zit
+As the printer is set	Zoals de printer staat
+{} · loaded: {}	{} · geplaatst: {}
+{} · the loaded one	{} · het geplaatste
 All: they fill the paper	Alle: vullen het papier
 No: whole photos	Nee: hele foto’s
-As the printer is set	Zoals de printer staat
+Each its own	Elk zijn eigen
 The printer decides	De printer beslist
 Other sizes	Andere formaten
+Finish	Afwerking
+loaded now	nu geplaatst
 One less	Eén minder
 One more	Eén meer
 On: the photo fills the paper and what is left over is cut. Off: whole photo, with white borders.	Aan: de foto vult het papier en wat uitsteekt wordt afgesneden. Uit: hele foto, met witte randen.
+Zoom and area to print (double click on the photo)	Zoom en afdrukgebied (dubbelklik op de foto)
+Zoom and area to print	Zoom en afdrukgebied
+Size of this photo	Formaat van deze foto
+Print this photo in another size too	Deze foto ook in een ander formaat afdrukken
++ size	+ formaat
 Few pixels for this size: it may look soft. A smaller size is better.	Weinig pixels voor dit formaat: het kan onscherp worden. Beter een kleiner formaat.
 low resolution	lage resolutie
+Looking for faces… {} to go	Gezichten zoeken… nog {}
+<b>{} photos.</b> Should the “Fit” crop follow the faces?	<b>{} foto’s.</b> Moet de uitsnede van ‘Aanpassen’ de gezichten volgen?
+Centre on the faces	Op gezichten centreren
+Leave it centred	In het midden laten
+No faces can be seen in this photo	Op deze foto zijn geen gezichten te zien
+low resolution: it may look soft	lage resolutie: kan onscherp ogen
+drag to choose the area, wheel to zoom	sleep om het gebied te kiezen, wiel om te zoomen
 Print 1 photo	1 foto afdrukken
 Print {} photos	{} foto’s afdrukken
 Another roll is loaded right now: load the {} cm one.	Er zit nu een andere rol in: plaats die van {} cm.
@@ -3228,22 +3375,27 @@ Not enough ribbon: {} prints needed, {} left.	Te weinig lint: {} afdrukken nodig
 They come out two at a time: one more avoids wasting half a panel.	Ze komen per twee uit: met één extra verspilt u geen half lint.
 They come out two at a time, already cut.	Ze komen per twee uit, al gesneden.
 Some have to be trimmed along the marks.	Sommige moeten langs de tekens worden bijgesneden.
-All photos	Alle foto’s
-Only this one	Alleen deze
+Photo	Foto
+Colour	Kleur
+Borders and text	Randen en tekst
+More	Meer
 Length mm	Lengte mm
 Orientation	Stand
 Portrait	Staand
 Landscape	Liggend
-Driver settings	Driverinstellingen
-They apply to all the photos of this print. The printer keeps its own settings.	Ze gelden voor alle foto’s van deze afdruk. De printer houdt zijn eigen instellingen.
-Photo	Foto
 On the paper	Op het papier
 Whole	Heel
+It fills the paper and what is left over is cut. Drag the photo to choose the area, use the wheel to zoom, double click to see also what is cut off.	Vult het papier en wat over is wordt afgesneden. Sleep de foto om het gebied te kiezen, wiel om te zoomen, dubbelklik om ook te zien wat wordt afgesneden.
+All of it is visible, with white borders where the paper is left over.	Helemaal zichtbaar, met witte randen waar papier overblijft.
+Faces	Gezichten
+Centre the crop on the faces	Uitsnede op gezichten centreren
+This PC finds them, the photos never leave it. Photos you move by hand stay where you put them.	Deze pc vindt ze, de foto’s blijven hier. Foto’s die je zelf verschuift blijven staan waar je ze zet.
 Rotate	Draaien
-Rotate left	Linksom draaien
-Rotate right	Rechtsom draaien
+Left	Links
+Right	Rechts
 Leave this photo as it is	Deze foto laten zoals ze is
 See how it was	Bekijk hoe het was
+By hand	Handmatig
 See on {} paper	Bekijken op papier: {}
 See on paper	Bekijken op papier
 Colour correction of this printer	Kleurcorrectie van deze printer
@@ -3260,27 +3412,35 @@ Bottom right	Rechtsonder
 Bottom centre	Middenonder
 Bottom left	Linksonder
 Below the photo, on the border	Onder de foto, op de rand
-Colour	Kleur
 Logo or signature	Logo of handtekening
 Choose a picture…	Afbeelding kiezen…
+Sort between these printers	Verdelen over deze printers
+They apply to the photos it prints. For the other printers choose one of their photos and “Only this one”.	Ze gelden voor de foto’s die deze printer afdrukt. Kies voor de andere printers een van hun foto’s en ‘Alleen deze’.
+They apply to all the photos of this print. The printer keeps its own settings.	Ze gelden voor alle foto’s van deze afdruk. De printer houdt zijn eigen instellingen.
+The driver of this printer offers no other choices.	De driver van deze printer biedt geen andere keuzes.
 Several photos on a sheet	Meerdere foto’s op een vel
 Test sheet and sizes	Testvel en maten
 Saved settings	Bewaarde instellingen
 Put everything back	Alles terugzetten
+Changed	Gewijzigd
+All photos	Alle foto’s
+Only this one	Alleen deze
 “{}” saved	‘{}’ bewaard
 This printer does not have the paper “{}”: check the chosen one	Deze printer heeft het papier ‘{}’ niet: controleer het gekozen papier
 Logo too big to be remembered: it only counts now	Logo te groot om te onthouden: geldt alleen nu
 Improving the photos… {} to go	Foto’s verbeteren… nog {}
+Sizes to choose by hand: {}	Met de hand te kiezen formaten: {}
 Reading the photos… {} of {}	Foto’s lezen… {} van {}
 {}: unreadable image	{}: afbeelding onleesbaar
 pasted	geplakt
 sending stopped	verzenden gestopt
 Preparing photo {} of {}…	Foto {} van {} wordt voorbereid…
 sheet not created	vel niet gemaakt
-Photo queued for printing	Foto in de afdrukwachtrij
 {} photos queued for printing	{} foto’s in de afdrukwachtrij
+Photo queued for printing	Foto in de afdrukwachtrij
 Not sent: 	Niet verzonden: 
  ({} jobs are already queued)	 ({} taken staan al in de wachtrij)
+Sorting: 	Verdeling: 
 {} {} cm roll, {} left	{}, rol van {} cm, nog {}
 ribbon {}, {} prints	lint {}, {} afdrukken
 Format “{}” set.	Formaat ‘{}’ ingesteld.
@@ -3305,7 +3465,6 @@ Text (the first line is bigger)	Tekst (de eerste regel is groter)
 Code 128 (letters and digits)	Code 128 (letters en cijfers)
 Code content	Inhoud van de code
 Alignment	Uitlijning
-Left	Links
 Centre	Midden
 Also write the code in plain text	De code ook als tekst tonen
 Thin border	Dunne rand
@@ -3442,7 +3601,6 @@ Remove “{}” from the customer’s photos?	‘{}’ uit de foto’s van de kl
 Which photos?	Welke foto’s?
 the ones shared by everyone	die voor iedereen
 The page for phones and tablets is off on this server.	De pagina voor telefoons en tablets staat uit op deze server.
-Zoom out	Uitzoomen
 Zoom in (also with the wheel)	Inzoomen (ook met het muiswiel)
 Fill the frame	Kader vullen
 Rotate by 90°	90° draaien
@@ -3504,11 +3662,13 @@ The browser blocked the small window	De browser heeft het kleine venster geblokk
 Drop here to print	Laat hier los om af te drukken
 You cannot print from here	Hiervandaan kan niet worden afgedrukt
 There are no photos or PDFs in there	Daar zitten geen foto’s of pdf’s in
-Printer not connected	Printer niet verbonden
+LanUSB is not responding: open it and try again.	LanUSB reageert niet: open het en probeer het opnieuw.
 Disconnected	Niet verbonden
 Stopped	Gestopt
 physical USB on this PC	fysieke USB op deze pc
 physical USB on {}	fysieke USB op {}
+Printer not connected	Printer niet verbonden
+Change printer	Andere printer kiezen
 Paper and inks come from the PC using it: one moment…	Papier en inkt komen van de pc die hem gebruikt: een ogenblik…
 This printer does not report paper and inks.	Deze printer meldt papier en inkt niet.
 drop photos, folders or PDFs here	sleep foto’s, mappen of pdf’s hierheen
@@ -3745,7 +3905,6 @@ Matte	Mat
 Maintenance tank: {}% free	Onderhoudstank: {}% vrij
 Tank free	Tank vrij
 Roll put back at {}. If it is new, set the paper type and metres in the Epson Maintenance Tool, “Paper Settings”: the printer cannot tell by itself and keeps the previous count.	Rol teruggeplaatst om {}. Is hij nieuw, stel dan papiersoort en meters in het Epson-onderhoudsprogramma in, “Papierinstellingen”: de printer merkt het niet zelf en telt door met de oude waarde.
-Ribbon {}	Lint {}
 Ribbon	Lint
 for {} prints	voor {} afdrukken
 or {} of {}	of {} van {}
@@ -3906,7 +4065,6 @@ in use, next time	in gebruik, volgende keer
 waiting to start	wacht op de start
 Keeps the folders of this PC copied on this disk. When a file changes the previous one stays among the versions; what you delete from the PC stays in the backup.	Houdt een kopie van de mappen van deze pc op deze schijf. Verandert een bestand, dan blijft het vorige bij de versies; wat je van de pc verwijdert, blijft in de back-up.
 Backups are made by the LanUSB icon near the clock, not running now: start it or turn on automatic start in Settings.	Back-ups worden gemaakt door het LanUSB-pictogram bij de klok, nu niet actief: start het of zet automatisch starten aan in Instellingen.
-Check	Controleren
 Previous versions	Vorige versies
 Add and back up	Toevoegen en back-up maken
 Back up now	Nu back-up maken
@@ -3923,14 +4081,12 @@ Label printer	Labelprinter
 Receipt printer	Bonprinter
 Card printer	Kaartprinter
 Workshop	Werkplaats
-3D printer	3D-printer
 Laser engraver	Lasergraveerder
 CNC mill	CNC-frees
 Serial port, Arduino	Seriële poort, Arduino
 Document scanner	Documentscanner
 Film scanner	Filmscanner
 Overhead scanner	Bovenscanner
-Barcode reader	Barcodelezer
 Photo and video	Foto en video
 Mirrorless camera	Systeemcamera
 Action camera	Actioncamera
@@ -3953,8 +4109,6 @@ Mixer	Mengpaneel
 MIDI keyboard or instrument	MIDI-keyboard of -instrument
 Mice, keyboards and gaming	Muizen, toetsenborden en games
 Mouse	Muis
-Drawing tablet	Tekentablet
-Macro keypad	Macrotoetsenbord
 Presentation remote	Presentatie-afstandsbediening
 Game controller	Gamecontroller
 Wheel, pedals or joystick	Stuur, pedalen of joystick
@@ -3963,7 +4117,6 @@ Network and radio	Netwerk en radio
 Wired network adapter	Bekabelde netwerkadapter
 4G or 5G modem	4G- of 5G-modem
 Zigbee, Z‑Wave or SDR radio	Zigbee-, Z‑Wave- of SDR-radio
-Security	Beveiliging
 Fingerprint reader	Vingerafdruklezer
 Security key (FIDO)	Beveiligingssleutel (FIDO)
 Other	Overig
@@ -4235,7 +4388,7 @@ This photo	Deze foto
 A note for us about this photo	Een opmerking voor ons over deze foto
 What would you like?	Wat wil je graag?
 E.g. remove the reflection on the glasses, brighter	Bijv. de weerspiegeling in de bril weghalen, lichter
-Crop	Bijsnijden
+Crop	Uitsnede
 Move the frame, pull the corners	Verplaats het kader, trek aan de hoeken
 Landscape	Liggend
 Portrait	Staand

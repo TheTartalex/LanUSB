@@ -201,7 +201,7 @@ pub struct TlsListener {
 }
 
 impl TlsListener {
-    pub fn new(tcp: tokio::net::TcpListener, tls: Arc<Tls>) -> anyhow::Result<Self> {
+    pub fn new(tcp: tokio::net::TcpListener, tls: Arc<Tls>, near: impl Fn(std::net::IpAddr) -> bool + Send + 'static) -> anyhow::Result<Self> {
         let local = tcp.local_addr()?;
         let acceptor = tokio_rustls::TlsAcceptor::from(tls.server_config()?);
         let (tx, rx) = tokio::sync::mpsc::channel(64);
@@ -217,6 +217,9 @@ impl TlsListener {
                 };
                 if tx.is_closed() {
                     return;
+                }
+                if !near(peer.ip()) {
+                    continue;
                 }
                 let (acceptor, tx) = (acceptor.clone(), tx.clone());
                 tokio::spawn(async move {

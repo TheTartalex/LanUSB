@@ -25,20 +25,38 @@ conosce ancora semplicemente non compare.
 ogni pezzo di carta: si vede ogni stampa come esce. Si passa dalla modalità
 Rapida all'Avanzata con un clic, le foto restano dove sono.
 
-**Rapida**: quattro pulsanti e le foto.
+**Rapida**: cinque pulsanti e le foto.
 
-- **Carta e formato**: i formati che escono con il rotolo o il nastro montati, con
-  quante stampe restano, e la finitura se il driver la offre;
+- **Misure e formato**: fino a sei formati, i più stampati tra quelli che escono con il
+  rotolo o il nastro montati (sul 15: 15×10, 15×20, 15×23, 15×15…), con quante stampe
+  restano. Tutti gli altri sono nel menu sotto, a partire da quelli dello stesso rotolo.
+  Sui rotoli il primo numero è la larghezza del rotolo («15×10» su quello da 15,2);
+- **Un formato per foto** (dalla 0.4.30): sotto ogni foto c'è il suo formato, e «+ formato»
+  la mette un'altra volta nell'elenco per stamparla anche in una misura diversa. Gli
+  ordini dei clienti con più formati si stampano in una volta con «Stampa tutto…»;
 - **Adatta**: come in Windows, la foto riempie la carta e quello che avanza si taglia.
   Un clic vale per tutte; l'interruttore sotto ogni foto (o un clic sulla foto) vale
   solo per quella. Spento, la foto esce intera con i bordi bianchi;
+- **Taglio e zoom** (dalla 0.4.30): doppio clic sulla foto, o la lente, e si vede anche
+  la parte che si taglia. Si trascina per scegliere la zona, la rotellina (o il cursore)
+  ingrandisce, Invio conferma, Esc annulla;
+- **Centra sui volti** (dalla 0.4.30): con «Adatta» il taglio si mette da solo sui volti,
+  senza prendere teste e capelli. Fino a 30 foto lo fa senza chiedere, sopra lo propone.
+  Lo calcola il PC, in meno di un decimo di secondo a foto: le foto non escono. Quelle
+  spostate a mano restano dove sono;
 - **Velocità**: le qualità o le risoluzioni che ha il driver, dalla più svelta;
+- **Tipo carta**: tutti i tipi che dichiara il driver, due o dieci che siano; se non ce
+  n'è da scegliere il pulsante non compare. È già scelto quello che la stampante dice di
+  avere montato; se ne scegli un altro il pulsante lo segnala;
 - **Migliora**: la correzione di LanUSB, accesa e spenta con un clic.
 
 ![Stampa foto, Avanzata](img/pc-stampa-avanzata.png)
 
+![Il taglio di «Adatta»](img/pc-stampa-taglio.png)
+
 **Avanzata**: la foto grande, da spostare e ingrandire, e tutte le impostazioni, per
-tutte le foto o solo per quella che si vede:
+tutte le foto o solo per quella che si vede. Stanno in sei schede con il loro nome
+(Carta, Foto, Colore, Bordi e testo, Stampante, Altro); un pallino segna quelle cambiate:
 
 - carta, lunghezza a scelta sul rotolo, verso automatico, verticale o orizzontale;
 - **impostazioni del driver**: tutte le voci che il driver della stampante dichiara
@@ -604,13 +622,55 @@ stampa 3D. Per i programmi (Arduino IDE, PrusaSlicer, LightBurn) serve invece
   - Rotolo nuovo: la stampante riconosce la larghezza, non i metri né il tipo. Vanno
     messi nello Strumento di manutenzione Epson. Se il rotolo è stato tolto e rimesso
     senza farlo, LanUSB lo segnala.
+- **Niente stampe perse o doppie** (dalla 0.4.30): quelle in attesa restano in coda anche se
+  il server si riavvia. Se si ferma mentre una esce, quella non si ripete da sola: resta in
+  elenco come non riuscita, da controllare. Se la rete cade durante l'invio il client riprova
+  e il server riconosce che è la stessa ([tutti i casi](SISTEMI.md#quando-qualcosa-si-interrompe)).
+- **Smistamento della coda** (dalla 0.4.30): più stampanti lavorano come una, uguali o di
+  modelli e marche diverse (una D700 con una D800, una Fuji con una Epson). Si accende
+  nelle Impostazioni del dispositivo, scegliendo le compagne.
+  - Carte diverse (una col 10, una col 15): «Stampa foto» mostra i formati di tutte, e
+    ogni foto va a quella col rotolo giusto. In fondo c'è scritto quante ne fa ognuna.
+  - Stessa carta, stesso modello: le foto si dividono. Le serie da 12 copie in su vanno a
+    metà, e chi finisce prima prende quelle in attesa delle altre.
+  - Stessa carta, modelli diversi: i colori cambiano un po' da una all'altra, quindi
+    stampa quella scelta e l'altra la sostituisce solo quando è ferma. Per dividerle
+    comunque c'è «Dividi le foto anche con gli altri modelli».
+  - Ogni modello usa i formati, le voci del driver e la correzione dei colori suoi. Se il
+    suo driver non ha quel formato, la foto non ci va. Con foto su modelli diversi la
+    velocità si cambia in Avanzata, scegliendo una foto e «Solo questa».
+  - Tra modelli diversi si possono scegliere solo le stampanti da foto.
+  - Una stampante spenta, in errore o presa in USB fisico viene saltata. Un lavoro già
+    partito non si sposta.
+  - Se LanUSB non legge il rotolo di una delle due, lo si sceglie a mano nella stessa
+    sezione (e va cambiato insieme al rotolo). Finché non si sa, a lei arrivano solo le
+    stampe chieste proprio a lei.
+  - Il foglio di prova dei colori resta sempre sulla stampante scelta.
+
+  ![Una foto in due formati, su due stampanti uguali](img/pc-stampa-smistamento.png)
+  ![Tre formati su tre stampanti, due Epson e una Fuji](img/pc-stampa-marche.png)
+  ![Smistamento della coda e finestrella all'avvio nelle Impostazioni](img/pc-imp-smistamento.png)
+
 - **Finestrella della stampante**: «Tieni in vista» nella finestra della carta apre un
   riquadro sempre in primo piano con stato, chi la usa, carta, nastro e inchiostri. Si
   apre da sola quando si prende una stampante in USB fisico, e si chiude quando la si
-  rilascia (la spunta in basso la disattiva). Sempre in primo piano con Chrome ed Edge; con gli
-  altri browser è una finestra normale. Trascinandoci sopra foto, una cartella o un PDF
+  rilascia (si disattiva nelle Impostazioni). È una finestra a sé: resta anche chiudendo
+  quella grande, e si riapre dove l'avevi messa. Cliccando sul nome si passa a un'altra
+  stampante (dalla 0.4.29). Su Mac la apre il browser, e si chiude con quella grande.
+  Si adatta da sola alla stampante: più alta o più larga secondo carta, nastro, inchiostri e
+  nome, sempre tutta nello schermo.
+  Dalla 0.4.30 ogni stampante ha la sua, e «Apri la sua finestrella all'avvio»
+  (Impostazioni del dispositivo → Avvisi) la fa comparire da sola all'avvio di LanUSB su
+  tutti i PC, server e client. Se la chiudi resta chiusa fino all'avvio dopo.
+  In alto ha solo l'icona, «LanUSB» e la × (dalla 0.4.30): la barra del browser, col suo
+  menu del tasto destro, non c'è più. Si sposta trascinandola da lì (su Windows e su X11).
+  Trascinandoci sopra foto, una cartella o un PDF
   (dalla 0.4.26) si apre la pagina di stampa di quella stampante con i file già dentro; il
   pulsante «Stampa» della finestrella fa lo stesso scegliendo i file.
+- **Dopo la stampa** (dalla 0.4.29): quando le foto sono in coda LanUSB torna a icona da
+  solo; la finestrella resta. Se l'invio non riesce la finestra resta aperta con l'errore.
+  Stampando da un ordine di un cliente resta sull'ordine. Si disattiva in Impostazioni →
+  «Stampa foto».
 - **PDF in Stampa foto** (dalla 0.4.26): ogni pagina diventa un foglio, a 300 punti per
   pollice, fino a 200 pagine; se ha una password la chiede. Word, Excel e gli altri
   documenti vanno prima salvati in PDF.

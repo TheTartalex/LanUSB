@@ -470,7 +470,7 @@ pub async fn run(client: String) {
             next.insert(b.id.clone(), Instant::now() + Duration::from_secs(u64::from(wait) * 60));
             if st.error.is_empty() {
                 told.remove(&b.id);
-            } else if st.ok_at > 0 && now().saturating_sub(st.ok_at) > 3 * 86_400 && told.insert(b.id.clone()) {
+            } else if st.ok_at > 0 && now().saturating_sub(st.ok_at) > 3 * 86_400 && told.insert(b.id.clone()) && crate::notify::wanted(crate::notify::Topic::Problems) {
                 let days = now().saturating_sub(st.ok_at) / 86_400;
                 crate::notify::show(crate::notify::Note {
                     title: tr!("Copia di sicurezza ferma", "Backup stopped").into(),

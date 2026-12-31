@@ -73,10 +73,11 @@ repair tried recently	réparation tentée récemment
 installer not included in this copy of LanUSB	installateur non inclus dans cette copie de LanUSB
 connection to {}/{} not found after attach	connexion à {}/{} introuvable après l’attachement
 USB device {}	Appareil USB {}
-command `{}` not found or cannot be run: {}	commande `{}` introuvable ou impossible à lancer : {}
-command `{}` failed (code {}): {}	échec de la commande `{}` (code {}) : {}
-unexpected answer from `{}`: {}	réponse inattendue de `{}` : {}
+unexpected answer from “{}”: {}	réponse inattendue de « {} » : {}
 device {} not found	appareil {} introuvable
+the program “{}” is missing on this PC	le programme « {} » est absent de ce PC
+“{}” does not start: {}	« {} » ne démarre pas : {}
+“{}” failed{}{}	échec de « {} »{}{}
 no answer after {} s	pas de réponse après {} s
 USB keyboard	Clavier USB
 Windows Fax and Scan	Télécopie et numérisation Windows
@@ -94,12 +95,14 @@ USB class of the device	classe USB de l’appareil
 no clue: generic type	aucun indice : type générique
 chosen by the user	choisi par l’utilisateur
 the print service (CUPS) is not installed or not running	le service d’impression (CUPS) n’est pas installé ou n’est pas démarré
+the print service (CUPS) is off	le service d’impression (CUPS) est arrêté
 invalid key	clé non valide
 waiting for approval	en attente d’approbation
 the key does not match the identifier	la clé ne correspond pas à l’identifiant
 invalid signature	signature non valide
 client name missing or too long	nom du poste manquant ou trop long
 too many clients waiting: approve or refuse the ones in the list	trop de postes en attente : approuvez ou refusez ceux de la liste
+too many pairing requests from this PC: try again in a minute	trop de demandes d’association depuis ce PC : réessayez dans une minute
 webcam stream forwarded without re-encoding: {} Mbit/s × {} clients	flux de la webcam transmis sans réencodage : {} Mbit/s × {} postes
 the server re-encodes to {} ({}) and sends to all clients	le serveur réencode en {} ({}) et envoie à tous les postes
 hardware	matériel
@@ -122,6 +125,26 @@ Network	Réseau
 Physical USB	USB physique
 Shared	Partagé
 Not shared	Non partagé
+it is in use by another program	utilisé par un autre programme
+the device is not connected or not ready	l’appareil n’est pas branché ou pas prêt
+the device does not respond: try unplugging and replugging it	l’appareil ne répond pas : débranchez-le puis rebranchez-le
+the network folder cannot be reached	le dossier réseau est inaccessible
+wrong user name or password	nom d’utilisateur ou mot de passe incorrect
+the Windows print service is stopped	le service d’impression de Windows est arrêté
+the printer is no longer in Windows	l’imprimante n’est plus dans Windows
+nobody answers: the program or service is off	personne ne répond : le programme ou le service est arrêté
+the connection was interrupted	la connexion a été interrompue
+no answer in time	pas de réponse à temps
+cannot be reached: PC off or network disconnected	injoignable : PC éteint ou réseau déconnecté
+the port is already used by another program	le port est déjà utilisé par un autre programme
+this address no longer belongs to this PC	cette adresse n’est plus celle de ce PC
+not there: moved, deleted or disconnected	introuvable : déplacé, supprimé ou débranché
+permission is missing	autorisation manquante
+it already exists	existe déjà
+the disk is full: free up some space	le disque est plein : libérez de l’espace
+the disk is read-only	le disque est en lecture seule
+out of memory	mémoire insuffisante
+ (error {})	 (erreur {})
 1 print queued	1 impression en file
 {} prints queued	{} impressions en file
 in use (marked by hand)	en cours d’utilisation (indiqué à la main)
@@ -232,6 +255,7 @@ Windows 11 menu	menu Windows 11
 · start-up without desktop: already so	· démarrage sans bureau : déjà ainsi
   from the next start-up no desktop: sign in from the console (Ctrl+Alt+F2) or SSH; for the desktop once: sudo systemctl start gdm	  dès le prochain démarrage, pas de bureau : connectez-vous par la console (Ctrl+Alt+F2) ou SSH ; pour le bureau une fois : sudo systemctl start gdm
 invalid duration	durée non valide
+server not paired	serveur non associé
 the network name is 1 to 32 characters	le nom du réseau fait de 1 à 32 caractères
 on Windows the network needs a password: the QR code fills it in	sous Windows, le réseau a besoin d’un mot de passe : le code QR le remplit
 the password is 8 to 63 characters, without accents	le mot de passe fait de 8 à 63 caractères, sans accents
@@ -267,7 +291,6 @@ the folder {} does not exist on this PC	le dossier {} n’existe pas sur ce PC
 this folder is already backed up to this disk	ce dossier est déjà sauvegardé sur ce disque
 Backups	Sauvegardes
 it changed while being copied	il a changé pendant la copie
-the disk is read-only	le disque est en lecture seule
 the disk of this backup is not on the server	le disque de cette sauvegarde n’est pas sur le serveur
 Backup stopped	Sauvegarde arrêtée
 {} has not been backed up for {} days: {}	{} n’a pas été sauvegardé depuis {} jours : {}
@@ -314,9 +337,10 @@ Not available on Mac yet.	Pas encore disponible sur Mac.
 On Linux an X11 graphical session is needed.	Sous Linux, il faut une session graphique X11.
 no server here	pas de serveur ici
 the server does not have this function	le serveur n’a pas cette fonction
-server not paired	serveur non associé
 the program is not open, or that PC no longer shows it	le programme n’est pas ouvert, ou ce PC ne le montre plus
 {} is minimized on {}: you will see it when it is back on the screen	{} est réduit sur {} : vous le verrez quand il reviendra à l’écran
+{} answers without encryption, but your server used it: it may be another PC. If you put a version before 0.5 back on the server, remove the server from the list and pair it again	{} répond sans chiffrement, alors que votre serveur l’utilisait : c’est peut-être un autre PC. Si vous avez remis une version antérieure à la 0.5 sur le serveur, retirez-le de la liste et associez-le de nouveau
+another PC answers at {}, not your server	un autre PC répond à {}, pas votre serveur
 {} does not answer: {}	{} ne répond pas : {}
 {} is not a LanUSB server: {}	{} n’est pas un serveur LanUSB : {}
 unreadable server key	clé du serveur illisible
@@ -425,6 +449,9 @@ install LanUSB to get the service, icons and automatic start	installez LanUSB po
 Identity	Identité
 not created yet	pas encore créée
 the service creates it at first start (or the first pairing)	le service la crée au premier démarrage (ou à la première association)
+Genuine program	Programme authentique
+download LanUSB again from the official GitHub page, and check the PC with the antivirus	téléchargez de nouveau LanUSB depuis la page officielle sur GitHub et vérifiez le PC avec l’antivirus
+not checked: GitHub cannot be reached	non vérifié : GitHub est injoignable
 LanUSB window	Fenêtre LanUSB
 neither Edge nor Chrome/Chromium: it opens in the default browser	ni Edge ni Chrome/Chromium : elle s’ouvre dans le navigateur par défaut
 install Microsoft Edge or Google Chrome	installez Microsoft Edge ou Google Chrome
@@ -437,6 +464,14 @@ off: the server does not share the devices	désactivé : le serveur ne partage p
 switch it on in Settings → Automatic start	activez-le dans Paramètres → Démarrage automatique
 does not answer on port {}	ne répond pas sur le port {}
 Task Scheduler → LanUSB → Servizio → Run (or restart the PC)	Planificateur de tâches → LanUSB → Servizio → Exécuter (ou redémarrez le PC)
+Open ports	Ports ouverts
+{}: they answer from any network	{} : ils répondent depuis n’importe quel réseau
+Server → “Reachable from”: choose the local network	Serveur → « Accessible depuis » : choisissez le réseau local
+{}: {} is not encrypted and does not ask who connects	{} : le {} n’est pas chiffré et ne demande pas qui se connecte
+Server → turn off “Plain USB/IP too”: LanUSB clients use the tunnel	Serveur → désactivez « Aussi l’USB/IP non chiffré » : les postes LanUSB utilisent le tunnel
+{}: this PC is directly on the internet ({})	{} : ce PC est directement sur internet ({})
+LanUSB only answers the local network, but it is better to put the PC behind a router	LanUSB ne répond qu’au réseau local, mais mieux vaut placer le PC derrière un routeur
+{}: they answer only the local network and the VPN	{} : ils ne répondent qu’au réseau local et au VPN
 sharing devices as physical USB	partager les appareils en USB physique
 kernel module loaded	module du noyau chargé
 kernel module not loaded	module du noyau non chargé
@@ -506,6 +541,7 @@ The file manager did not connect the drive (GVfs): connect it by hand with the a
 {} taken from {} ({})	{} retiré à {} ({})
 {} asks {} for {}	{} demande {} pour {}
 {}: “{}” from {} waits for the original	{} : « {} » de {} attend l’original
+{}: “{}” from {} queued	{} : « {} » de {} en file d’attente
 {}: “{}” from {} done	{} : « {} » de {} terminé
 {}: “{}” from {} failed: {}	{} : échec de « {} » de {} : {}
 {} plugged into the server	{} branché au serveur
@@ -518,6 +554,10 @@ A customer	Un client
 {} chose {} photos	{} a choisi {} photos
 {} sent one file	{} a envoyé un fichier
 {} sent {} files	{} a envoyé {} fichiers
+{} prints received by {}	{} impressions reçues par {}
+Print received by {}	Impression reçue par {}
+They are queued on the server.	Elles sont en file d’attente sur le serveur.
+“{}” is queued.	« {} » est en file d’attente.
 Open	Ouvrir
 Your turn on {}	À vous sur {}
 “{}”: place the original on the scanner and confirm in LanUSB.	« {} » : posez l’original sur le scanner et confirmez dans LanUSB.
@@ -530,14 +570,17 @@ Bluetooth send failed	Échec de l’envoi Bluetooth
 Print completed on {}	Impression terminée sur {}
 Movement in front of {}	Mouvement devant {}
 Recording has started by itself on the server.	L’enregistrement a démarré tout seul sur le serveur.
+LanUSB: check the security	LanUSB : vérifiez la sécurité
 It still prints for now: keep the replacement ready.	Elle imprime encore pour l’instant : préparez le remplacement.
 The server's printer needs attention: prints are waiting.	L’imprimante du serveur demande une intervention : des impressions attendent.
 Job failed on {}	Échec du travail sur {}
 unreadable server version	version du serveur illisible
 the installation did not finish	l’installation n’est pas allée au bout
 The server has version {}, but it does not have the package for this system, and that version is not on GitHub yet.	Le serveur a la version {}, mais pas le paquet pour ce système, et cette version n’est pas encore sur GitHub.
+the server's version is not among the official ones: installing it needs an administrator's permission	la version du serveur n’est pas parmi les officielles : l’installer demande l’accord d’un administrateur
 unsupported system	système non pris en charge
 the server does not have the package for this system	le serveur n’a pas le paquet pour ce système
+the server's package is not the official one: discarded	le paquet du serveur n’est pas l’officiel : écarté
 package received from the server with a different checksum: discarded	paquet reçu du serveur avec une empreinte différente : rejeté
 LanUSB {} is available	LanUSB {} est disponible
 The server does not have the update for this PC: you can take the latest official version.	Le serveur n’a pas la mise à jour pour ce PC : tu peux prendre la dernière version officielle.
@@ -549,6 +592,10 @@ on	allumé
 off	éteint
 queued	en attente
 cancelled	annulé
+it is the official one ({})	c’est l’officiel ({})
+test version: it is not on GitHub, there is nothing to compare it with	version d’essai : elle n’est pas sur GitHub, il n’y a rien à quoi la comparer
+it differs from the official one: do not use it	il diffère de l’officiel : ne l’utilisez pas
+it is not among the published LanUSB files: do not open it if you do not know where it comes from	il n’est pas parmi les fichiers publiés de LanUSB : ne l’ouvrez pas si vous ne savez pas d’où il vient
 internal error: {}	erreur interne : {}
 open LanUSB from its shortcut	ouvrez LanUSB depuis son raccourci
 Link expired: open LanUSB again.	Lien expiré : rouvrez LanUSB.
@@ -615,6 +662,7 @@ Wi‑Fi profile refused by Windows (error {}, reason {})	profil Wi‑Fi refusé 
 connection failed: wrong password or network too far?	échec de la connexion : mauvais mot de passe ou réseau trop loin ?
 Wi‑Fi management not yet available on this system	gestion du Wi‑Fi pas encore disponible sur ce système
 file not saved: {}	fichier non enregistré : {}
+the server restarted while it was printing: check whether it came out, and send it again if not	le serveur a redémarré pendant l’impression : vérifiez si elle est sortie et renvoyez-la sinon
 Preview	Aperçu
 Separate photos {} dpi	Photos séparées {} ppp
 Scan {} dpi	Numérisation {} ppp
@@ -663,8 +711,13 @@ scan	numérisation
 never	jamais
 Saved. It applies within a few seconds, if LanUSB is running.	Enregistré. Cela s’applique en quelques secondes si LanUSB est en cours d’exécution.
 Automation API turned off. To turn it on again: lanusb automation	API d’automatisation désactivée. Pour la réactiver : lanusb automation
+\n\nWARNING: a “{}” is already on right now ({}). It is another PC: if you accept, this one becomes “{} 2”.	\n\nATTENTION : un « {} » est déjà allumé en ce moment ({}). C’est un autre PC : si vous acceptez, celui-ci devient « {} 2 ».
+\n\nWARNING: there is already a client “{}”. If you accept, this one takes its place and its permissions. Do it only if it is the same PC, for example after reinstalling Windows.	\n\nATTENTION : il y a déjà un poste « {} ». Si vous acceptez, celui-ci prend sa place et ses droits. Seulement si c’est le même PC, par exemple après avoir réinstallé Windows.
+\n\nThis client has an old version of LanUSB: accept only if you know who it is.	\n\nCe poste a une ancienne version de LanUSB : n’acceptez que si vous savez qui c’est.
+The client “{}” asks to connect to this PC.\n\nPairing code: {}\nAddress: {}\nID: {}{}\n\nIs the code the same as the one shown on the client?\nIf you did not ask for this connection, refuse.	Le poste « {} » demande à se connecter à ce PC.\n\nCode d’association : {}\nAdresse : {}\nIdentifiant : {}{}\n\nLe code est-il le même que sur le poste ?\nSi vous n’avez pas demandé cette connexion, refusez.
 Accept	Accepter
 Refuse	Refuser
+no paired server “{}”	aucun serveur associé « {} »
 identity of this PC not available in {} (is LanUSB installed? The service creates it at first start)	identité de ce PC indisponible dans {} (LanUSB est-il installé ? Le service la crée au premier démarrage)
 this client is paired with several servers: pick one with --server\n{}	ce poste est associé à plusieurs serveurs : choisissez-en un avec --server\n{}
 no LanUSB server found on the network: is it on, with LanUSB running, on the same network?	aucun serveur LanUSB trouvé sur le réseau : est-il allumé, avec LanUSB actif, sur le même réseau ?
@@ -677,9 +730,9 @@ there are several servers on the network, say which one:\n{}	il y a plusieurs se
 the PC {} claims to be “{}” but its key differs from the paired one: possible impostor	le PC {} prétend être « {} » mais sa clé diffère de celle associée : possible imposteur
 it is this very PC: no need to pair it	c’est ce PC même : inutile de l’associer
 pairing approved but not saved in {} (an administrator is needed)	association approuvée mais non enregistrée dans {} (il faut un administrateur)
+the server changes its number at every request: try again in a minute	le serveur change de numéro à chaque demande : réessayez dans une minute
 the server “{}” refused this client	le serveur « {} » a refusé ce poste
 still waiting for approval on the server “{}”: the request stays valid, try again later	toujours en attente d’approbation sur le serveur « {} » : la demande reste valable, réessayez plus tard
-no paired server “{}”	aucun serveur associé « {} »
 invalid address: {}	adresse non valide : {}
 No more time can be granted: the limit has been reached.	Impossible d’accorder plus de temps : la limite est atteinte.
 unknown action: {}	action inconnue : {}
@@ -869,62 +922,40 @@ port closed: nobody was watching	port fermé : personne ne regardait
 {} is busy: a program on the server is using it	{} est occupé : un programme du serveur l’utilise
 the device was unplugged	l’appareil a été débranché
 PC identity unreadable: {}	identité du PC illisible : {}
-outside sharing hours: this device is shared {}	hors des heures de partage : cet appareil est partagé {}
-unknown device	appareil inconnu
-remote programs are chosen on the server PC	les programmes à distance se choisissent sur le PC serveur
 the server only allows these changes from its own PC	le serveur n’autorise ces modifications que depuis son propre PC
+only available on the server	disponible seulement sur le serveur
+can only be changed on the server	se change seulement sur le serveur
+less than a minute	moins d’une minute
+invalid VPN network: {}	réseau VPN non valide : {}
+Virtual screen: Windows did not accept the change ({})	Écran virtuel : Windows n’a pas accepté la modification ({})
+choose what to save	choisissez ce qu’il faut enregistrer
+this server cannot be stopped from here	ce serveur ne peut pas être arrêté d’ici
+this server is not the system service: close and restart it by hand	ce serveur n’est pas le service système : fermez-le et relancez-le à la main
+icon not available	icône indisponible
+program no longer offered by this PC	programme qui n’est plus proposé par ce PC
+this client is not allowed to use this program	ce poste n’est pas autorisé à utiliser ce programme
+nobody is signed in to Windows on the server: a signed-in user is needed to open programs	personne n’a ouvert de session Windows sur le serveur : il en faut une pour ouvrir des programmes
+nobody is watching this program any more	plus personne ne regarde ce programme
+stream superseded	diffusion remplacée
+nobody is signed in to Windows on the server: a signed-in user is needed to show programs	personne n’a ouvert de session Windows sur le serveur : il en faut une pour montrer des programmes
+this phone is not (or no longer) authorised by the server	ce téléphone n’est pas (ou plus) autorisé par le serveur
+not available from the phone page	indisponible depuis la page pour téléphones
+client not recognised: a pairing approved by the server is needed	poste non reconnu : il faut une association approuvée par le serveur
+unknown device	appareil inconnu
+invalid challenge	défi non valide
+challenge expired: try again	défi expiré : réessayez
+unknown client: it must first be paired with the server	poste inconnu : il doit d’abord être associé au serveur
+waiting for approval on the server (code {})	en attente d’approbation sur le serveur (code {})
+this client was refused by the server	ce poste a été refusé par le serveur
+no client “{}”	aucun poste « {} »
+outside sharing hours: this device is shared {}	hors des heures de partage : cet appareil est partagé {}
+remote programs are chosen on the server PC	les programmes à distance se choisissent sur le PC serveur
 this client may not use the device, so it cannot change its settings either	ce poste ne peut pas utiliser l’appareil, donc pas non plus changer ses paramètres
 “{}”: remote programs can only be added on the server	« {} » : les programmes à distance ne s’ajoutent que sur le serveur
 invalid value: {}	valeur non valide : {}
 no image for this device	aucune image pour cet appareil
 the device is plugged in: unplug it from the server first	l’appareil est branché : débranchez-le d’abord du serveur
 saving failed: {}	échec de l’enregistrement : {}
-client name missing	nom du poste manquant
-the device is not plugged into the server	l’appareil n’est pas branché au serveur
-client {} is not allowed for this device	le poste {} n’est pas autorisé pour cet appareil
-icon not available	icône indisponible
-program no longer offered by this PC	programme qui n’est plus proposé par ce PC
-this client is not allowed to use this program	ce poste n’est pas autorisé à utiliser ce programme
-nobody is signed in to Windows on the server: a signed-in user is needed to open programs	personne n’a ouvert de session Windows sur le serveur : il en faut une pour ouvrir des programmes
-only available on the server	disponible seulement sur le serveur
-nobody is watching this program any more	plus personne ne regarde ce programme
-stream superseded	diffusion remplacée
-nobody is signed in to Windows on the server: a signed-in user is needed to show programs	personne n’a ouvert de session Windows sur le serveur : il en faut une pour montrer des programmes
-updates not active on this PC	mises à jour inactives sur ce PC
-package not available	paquet indisponible
-the settings backup failed: not changing version	la sauvegarde des paramètres a échoué : la version n’est pas changée
-the device is not shared by the server	l’appareil n’est pas partagé par le serveur
-{} is not {}	{} n’est pas {}
-a scanner	un scanner
-a printer	une imprimante
-no print queue set for the device	aucune file d’impression définie pour l’appareil
-print queue not read: {}	file d’impression non lue : {}
-invalid print settings: {}	réglages d’impression non valides : {}
-this print is no longer there	cette impression n’est plus là
-invalid colour data	données de couleur non valides
-the printer is with another PC	l’imprimante est sur un autre PC
-invalid printer data	données d’imprimante non valides
-the job is no longer in the queue	le travail n’est plus dans la file
-the job belongs to another workstation: it can only be deleted when it is stuck	le travail appartient à un autre poste : on ne peut le supprimer que s’il est bloqué
-server operator	opérateur du serveur
-the system did not delete the job: {}	le système n’a pas supprimé le travail : {}
-the printer is lent in physical USB: the queue restarts when it comes back to the server	l’imprimante est prêtée en USB physique : la file repart quand elle revient au serveur
-the queue is not stuck	la file n’est pas bloquée
-queue resumed	file relancée
-queue not resumed: {}	file non relancée : {}
-removed the document stuck “deleting” (print service restarted)	document resté « en cours de suppression » retiré (service d’impression redémarré)
-removed {} documents stuck “deleting” (print service restarted)	{} documents restés « en cours de suppression » retirés (service d’impression redémarré)
-jobs “deleting” not removed: {}	travaux « en cours de suppression » non retirés : {}
-“{}” sent to print again	« {} » renvoyé à l’impression
-“{}” not sent again: {}	« {} » non renvoyé : {}
-the printer needs attention, or delete it	l’imprimante demande une intervention, ou supprimez-le
-file no longer available	fichier plus disponible
-"Print Pictures" is a Windows feature: the server is not a Windows PC	« Imprimer les images » est une fonction de Windows : le serveur n’est pas un PC Windows
-file not found in the exchange folder	fichier introuvable dans le dossier d’échange
-Print Pictures	Imprimer les images
-invalid file name	nom de fichier non valide
-file too large (1 GB at most)	fichier trop gros (1 Go au maximum)
-file too large (8 GB at most)	fichier trop gros (8 Go au maximum)
 {} is not a USB drive or disk	{} n’est pas une clé USB ni un disque
 the disk is not shared by the server	le disque n’est pas partagé par le serveur
 the disk is not plugged into the server	le disque n’est pas branché au serveur
@@ -933,13 +964,10 @@ read-only disk (setting of the server)	disque en lecture seule (réglage du serv
 no readable volume on the disk (format not recognised by the server?)	aucun volume lisible sur le disque (format non reconnu par le serveur ?)
 path not found	chemin introuvable
 another restart is already running	un autre redémarrage est déjà en cours
+the device is not plugged into the server	l’appareil n’est pas branché au serveur
 this client cannot use the device	ce poste ne peut pas utiliser l’appareil
 {} is using it: release it first	{} l’utilise : il faut d’abord le libérer
-not a shared serial port	ce n’est pas un port série partagé
-{} is using it as physical USB	{} l’utilise en USB physique
-the server does not see the serial port: the board driver is missing, or it was just plugged in	le serveur ne voit pas le port série : le pilote de la carte manque, ou elle vient d’être branchée
-choose the port: {}	choisissez le port : {}
-unknown port	port inconnu
+server operator	opérateur du serveur
 the server itself runs from this disk: it cannot be tested from here	le serveur lui-même tourne depuis ce disque : on ne peut pas le tester d’ici
 a folder with this name already exists	un dossier portant ce nom existe déjà
 not enough space on the disk: {} MB free	pas assez de place sur le disque : {} Mo libres
@@ -951,6 +979,18 @@ an item with this name already exists	un élément portant ce nom existe déjà
 network drives are off in the server settings	les lecteurs réseau sont désactivés dans les paramètres du serveur
 unknown volume	volume inconnu
 no readable volume on the disk	aucun volume lisible sur le disque
+client name missing	nom du poste manquant
+"Print Pictures" is a Windows feature: the server is not a Windows PC	« Imprimer les images » est une fonction de Windows : le serveur n’est pas un PC Windows
+file not found in the exchange folder	fichier introuvable dans le dossier d’échange
+Print Pictures	Imprimer les images
+invalid file name	nom de fichier non valide
+file too large (1 GB at most)	fichier trop gros (1 Go au maximum)
+file too large (8 GB at most)	fichier trop gros (8 Go au maximum)
+this workstation is not allowed for the server's Wi‑Fi adapter	ce poste n’est pas autorisé pour l’adaptateur Wi‑Fi du serveur
+the server does not share its connection: share the Wi‑Fi adapter or turn on “Share internet with clients” on the server, in Tools → Internet	le serveur ne partage pas sa connexion : partagez l’adaptateur Wi‑Fi ou activez « Partager internet avec les postes » sur le serveur, dans Outils → Internet
+{} is not on	{} n’est pas allumé
+log collection already finished	collecte des journaux déjà terminée
+package no longer available	paquet plus disponible
 the phone is not sending its camera	le téléphone n’envoie pas son appareil photo
 {} is not a webcam	{} n’est pas une webcam
 the webcam is not shared by the server	la webcam n’est pas partagée par le serveur
@@ -959,6 +999,7 @@ client {} is not allowed for this webcam	le poste {} n’est pas autorisé pour 
 the phone is not sending its microphone	le téléphone n’envoie pas son micro
 {} has no audio input	{} n’a pas d’entrée audio
 the device is not shared by the server (AutoShare)	l’appareil n’est pas partagé par le serveur (AutoShare)
+client {} is not allowed for this device	le poste {} n’est pas autorisé pour cet appareil
 {} is not a camera	{} n’est pas un appareil photo
 the camera is not shared with AutoShare	l’appareil photo n’est pas partagé avec AutoShare
 the camera is not plugged into the server	l’appareil photo n’est pas branché au serveur
@@ -976,38 +1017,59 @@ ffmpeg is missing on the server	ffmpeg manque sur le serveur
 unknown recording	enregistrement inconnu
 unknown recording or still running	enregistrement inconnu ou encore en cours
 no image from the webcam	aucune image de la webcam
-this phone is not (or no longer) authorised by the server	ce téléphone n’est pas (ou plus) autorisé par le serveur
-not available from the phone page	indisponible depuis la page pour téléphones
-client not recognised: a pairing approved by the server is needed	poste non reconnu : il faut une association approuvée par le serveur
-invalid challenge	défi non valide
-challenge expired: try again	défi expiré : réessayez
-unknown client: it must first be paired with the server	poste inconnu : il doit d’abord être associé au serveur
-waiting for approval on the server (code {})	en attente d’approbation sur le serveur (code {})
-this client was refused by the server	ce poste a été refusé par le serveur
-{} is not on	{} n’est pas allumé
-log collection already finished	collecte des journaux déjà terminée
-package no longer available	paquet plus disponible
-no client “{}”	aucun poste « {} »
-client not paired or not approved	poste non associé ou non approuvé
-invalid client key	clé du poste non valide
-invalid client signature	signature du poste non valide
-only from this PC	seulement depuis ce PC
-device not plugged into the server	appareil non branché au serveur
-{} is not assigned to {} right now	{} n’est pas attribué à {} en ce moment
+the device is not shared by the server	l’appareil n’est pas partagé par le serveur
+{} is not {}	{} n’est pas {}
+a scanner	un scanner
+a printer	une imprimante
+no print queue set for the device	aucune file d’impression définie pour l’appareil
+print queue not read: {}	file d’impression non lue : {}
+invalid print settings: {}	réglages d’impression non valides : {}
+this print is no longer there	cette impression n’est plus là
+invalid colour data	données de couleur non valides
+the printer is with another PC	l’imprimante est sur un autre PC
+invalid printer data	données d’imprimante non valides
+the job is no longer in the queue	le travail n’est plus dans la file
+the job belongs to another workstation: it can only be deleted when it is stuck	le travail appartient à un autre poste : on ne peut le supprimer que s’il est bloqué
+the system did not delete the job: {}	le système n’a pas supprimé le travail : {}
+the printer is lent in physical USB: the queue restarts when it comes back to the server	l’imprimante est prêtée en USB physique : la file repart quand elle revient au serveur
+the queue is not stuck	la file n’est pas bloquée
+queue resumed	file relancée
+queue not resumed: {}	file non relancée : {}
+removed the document stuck “deleting” (print service restarted)	document resté « en cours de suppression » retiré (service d’impression redémarré)
+removed {} documents stuck “deleting” (print service restarted)	{} documents restés « en cours de suppression » retirés (service d’impression redémarré)
+jobs “deleting” not removed: {}	travaux « en cours de suppression » non retirés : {}
+“{}” sent to print again	« {} » renvoyé à l’impression
+“{}” not sent again: {}	« {} » non renvoyé : {}
+the printer needs attention, or delete it	l’imprimante demande une intervention, ou supprimez-le
+file no longer available	fichier plus disponible
 {} is not a Bluetooth adapter	{} n’est pas un adaptateur Bluetooth
 the adapter is not shared by the server	l’adaptateur n’est pas partagé par le serveur
 the adapter is not plugged into the server	l’adaptateur n’est pas branché au serveur
 the adapter is in physical USB use on {}: available again once released	l’adaptateur est en USB physique sur {} : de nouveau disponible une fois libéré
 client {} is not allowed for this adapter	le poste {} n’est pas autorisé pour cet adaptateur
 recipient missing	destinataire manquant
-this workstation is not allowed for the server's Wi‑Fi adapter	ce poste n’est pas autorisé pour l’adaptateur Wi‑Fi du serveur
-the server does not share its connection: share the Wi‑Fi adapter or turn on “Share internet with clients” on the server, in Tools → Internet	le serveur ne partage pas sa connexion : partagez l’adaptateur Wi‑Fi ou activez « Partager internet avec les postes » sur le serveur, dans Outils → Internet
-can only be changed on the server	se change seulement sur le serveur
-invalid VPN network: {}	réseau VPN non valide : {}
-Virtual screen: Windows did not accept the change ({})	Écran virtuel : Windows n’a pas accepté la modification ({})
-choose what to save	choisissez ce qu’il faut enregistrer
-this server cannot be stopped from here	ce serveur ne peut pas être arrêté d’ici
-this server is not the system service: close and restart it by hand	ce serveur n’est pas le service système : fermez-le et relancez-le à la main
+not a shared serial port	ce n’est pas un port série partagé
+{} is using it as physical USB	{} l’utilise en USB physique
+the server does not see the serial port: the board driver is missing, or it was just plugged in	le serveur ne voit pas le port série : le pilote de la carte manque, ou elle vient d’être branchée
+choose the port: {}	choisissez le port : {}
+unknown port	port inconnu
+updates not active on this PC	mises à jour inactives sur ce PC
+package not available	paquet indisponible
+the settings backup failed: not changing version	la sauvegarde des paramètres a échoué : la version n’est pas changée
+where updates come from can only be changed by an administrator, in the file update.json in the data folder	l’origine des mises à jour ne se change que par un administrateur, dans le fichier update.json du dossier de données
+client not paired or not approved	poste non associé ou non approuvé
+invalid client key	clé du poste non valide
+invalid client signature	signature du poste non valide
+only from this PC	seulement depuis ce PC
+device not plugged into the server	appareil non branché au serveur
+{} is not assigned to {} right now	{} n’est pas attribué à {} en ce moment
+a connection from outside the network was refused ({})	une connexion venue de l’extérieur du réseau a été refusée ({})
+too many wrong access attempts from {}	trop de tentatives d’accès erronées depuis {}
+two running PCs use the same identity as “{}” (cloned disk?): on the copy run “lanusb identity --new”	deux PC allumés utilisent la même identité que « {} » (disque cloné ?) : sur la copie, lancez « lanusb identity --new »
+two PCs use the same address {}: one is “{}”. Give one of them another address	deux PC utilisent la même adresse {} : l’un est « {} ». Donnez une autre adresse à l’un des deux
+“{}” was damaging the files of a shared disk, as ransomware does: it can no longer write to it. Check that PC with the antivirus	« {} » abîmait les fichiers d’un disque partagé, comme le fait un rançongiciel : il ne peut plus y écrire. Vérifiez ce PC avec l’antivirus
+writing blocked by the server: this PC was damaging many files at once. Check it with the antivirus, then press “Allow” in Diagnostics on the server	écriture bloquée par le serveur : ce PC abîmait beaucoup de fichiers à la fois. Vérifiez-le avec l’antivirus, puis cliquez sur « Autoriser » dans Diagnostic sur le serveur
+too many wrong attempts: try again in a minute	trop de tentatives erronées : réessayez dans une minute
 ports go from 1024 to 65535	les ports vont de 1024 à 65535
 each TCP port must differ from the others (and from 3240)	chaque port TCP doit être différent des autres (et du 3240)
 7342 is used by search replies: pick another one	le 7342 sert aux réponses de la recherche : choisissez-en un autre
@@ -1160,22 +1222,22 @@ serial port	port série
 network	réseau
 Multifunction	Multifonction
 Smart card reader	Lecteur de carte à puce
-🎹 MIDI	🎹 MIDI
-✏️ Drawing tablet	✏️ Tablette graphique
-🎛 Macro keypad	🎛 Clavier de macros
-🏷 Barcode reader	🏷 Lecteur de codes-barres
-🔋 UPS	🔋 Onduleur
-🎮 Controller	🎮 Manette
-🏎 Wheel/sim gear	🏎 Volant/simulateur
-🥽 VR	🥽 VR
-🧱 3D printer	🧱 Imprimante 3D
-🛠 CNC	🛠 CNC
-🔌 Serial port	🔌 Port série
-🔑 License key	🔑 Clé de licence
+Tools	Outils
+MIDI	MIDI
+Drawing tablet	Tablette graphique
+Macro keypad	Pavé de macros
+Barcode reader	Lecteur de codes-barres
+UPS	Onduleur
+Controller	Manette
+Wheel/sim gear	Volant/simulateur
+VR	VR
+3D printer	Imprimante 3D
+CNC	CNC
+Serial port	Port série
+License key	Clé de licence
 Automatic	Automatique
 Always ready (gaming, MIDI, tablets)	Toujours prêt (jeux, MIDI, tablettes)
 Long jobs	Travaux longs
-License key	Clé de licence
 Always ready: not released for inactivity; no USB suspend on a Linux server.	Toujours prêt : n’est pas libéré en cas d’inactivité ; pas de mise en veille USB sur un serveur Linux.
 Long jobs: while data flows the job is not interrupted (up to 48 hours).	Travaux longs : tant que des données circulent, le travail n’est pas interrompu (jusqu’à 48 heures).
 License key: one PC at a time over physical USB; it is never released for inactivity, and it is handed over only after at least 5 minutes’ notice.	Clé de licence : un seul PC à la fois en USB physique ; jamais libérée pour inactivité, elle ne change de poste qu’après un préavis d’au moins 5 minutes.
@@ -1265,6 +1327,10 @@ What the device is: it decides which buttons its card shows.	Ce qu’est l’app
 detected automatically.	détecté automatiquement.
 change it only if it was detected wrongly, for example a printer shown as “Other”.	à changer seulement s’il a été mal reconnu, par exemple une imprimante vue comme « Autre ».
 Every photo printed by LanUSB goes through the correction found for the loaded paper. Prints from other programs do not change.	Chaque photo imprimée par LanUSB passe par la correction trouvée pour le papier chargé. Les impressions des autres programmes ne changent pas.
+Several printers work as one, even of different models and makers: each photo goes to the one with the right paper for its size. Two identical ones with the same paper share out the photos, and whichever finishes first takes those waiting for the other.	Plusieurs imprimantes travaillent comme une seule, même de modèles et de marques différents : chaque photo va à celle qui a le bon papier pour son format. Deux identiques avec le même papier se partagent les photos, et la première qui finit prend celles en attente chez l’autre.
+off: each printer only does its own.	désactivé : chaque imprimante ne fait que les siennes.
+turn it on if you have several printers with different papers, or two with the same paper to finish sooner.	à activer si vous avez plusieurs imprimantes avec des papiers différents, ou deux avec le même papier pour finir plus vite.
+When LanUSB opens, the small window of this printer appears too, always in view: status, paper, inks, and you can drop photos on it. It applies to every PC that can use it, the server included.	À l’ouverture de LanUSB, la petite fenêtre de cette imprimante apparaît aussi, toujours visible : état, papier, encres, et on peut y déposer des photos. Cela vaut pour chaque PC qui peut l’utiliser, serveur compris.
 Whether the other PCs can use it.	Si les autres PC peuvent l’utiliser.
 clients see it and use it.	les postes le voient et l’utilisent.
 only the server keeps it: clients do not see it and every request is refused.	il reste au serveur seul : les postes ne le voient pas et toute demande est refusée.
@@ -1324,6 +1390,7 @@ try MJPEG if the server is slow and the PCs are wired.	essayez MJPEG si le serve
 Which audio input of the server matches this device.	Quelle entrée audio du serveur correspond à cet appareil.
 picked automatically.	choisie automatiquement.
 pick it only if you hear nothing or another microphone.	à choisir seulement si vous n’entendez rien ou un autre micro.
+Only for this PC. Requests from others, messages, ready scans and security notices always arrive. Who receives the errors of a printer is chosen in its settings, under “Alerts”.	Uniquement pour ce PC. Les demandes des autres, les messages, les numérisations prêtes et les avis de sécurité arrivent toujours. Qui reçoit les erreurs d’une imprimante se choisit dans ses paramètres, sous « Alertes ».
 The notification when a cartridge, the ribbon or the paper runs out, the tank is full or the printer reports an error. “All” means the PCs with LanUSB running and connected to this server.	La notification quand une cartouche, le ruban ou le papier est épuisé, que le réservoir est plein ou que l’imprimante signale une erreur. « Tous » désigne les PC où LanUSB est ouvert et connecté à ce serveur.
 The Windows (or Linux) printer on the server that prints the jobs sent remotely.	L’imprimante Windows (ou Linux) du serveur qui imprime les travaux envoyés à distance.
 none: no remote printing, physical USB only.	aucune : pas d’impression à distance, USB physique seulement.
@@ -1571,7 +1638,7 @@ Long job: while data flows it is not taken from this PC. In your program (LightB
 Scan…	Numériser…
 Print photo…	Imprimer une photo…
 Photos dropped into a folder on this PC are printed automatically	Les photos déposées dans un dossier de ce PC s’impriment toutes seules
-Automatic printing…	Impression automatique…
+From a folder…	Depuis un dossier…
 Automatic printing on	Impression automatique activée
 Watch live	Voir en direct
 Stop virtual webcam	Arrêter la webcam virtuelle
@@ -1613,7 +1680,7 @@ Remove from the list	Retirer de la liste
 On the server	Sur le serveur
 Settings…	Paramètres…
 The device settings on the server, valid for everyone	Les paramètres de l’appareil sur le serveur, valables pour tous
-📱 phone or tablet	📱 téléphone ou tablette
+phone or tablet	téléphone ou tablette
 Blocked: clients cannot use it	Bloqué : les postes ne peuvent pas l’utiliser
 Unblocked and shared	Débloqué et partagé
 Take the whole {} on this PC? Other clients cannot use it until you give it back.	Prendre {} en entier sur ce PC ? Les autres postes ne pourront pas l’utiliser avant que vous le rendiez.
@@ -1691,6 +1758,17 @@ If there is an error	En cas d’erreur
 Alert whoever is using it	Prévenir la personne qui l’utilise
 Alert all connected PCs	Prévenir tous les PC connectés
 Alert nobody	Ne prévenir personne
+Open its small window at start-up	Ouvrir sa petite fenêtre au démarrage
+On every PC, server and clients.	Sur tous les PC, serveur et clients.
+Queue sorting	Répartition de la file
+Work together with other printers	Travailler avec d’autres imprimantes
+Each photo goes to the one with the right paper. Choose which ones:	Chaque photo va à celle qui a le bon papier. Choisissez lesquelles :
+another model	autre modèle
+Share the photos with the other models too	Partager les photos aussi avec les autres modèles
+With the same paper it is faster, but the colours vary a little from one to the other. Off, another model only takes over when this one is stopped.	Avec le même papier c’est plus rapide, mais les couleurs varient un peu de l’une à l’autre. Désactivé, un autre modèle ne prend le relais que si celle-ci est arrêtée.
+Loaded roll	Rouleau chargé
+The printer says	L’imprimante l’indique
+Choose it by hand only if LanUSB cannot read it, and remember to change it with the roll.	Choisissez-le à la main seulement si LanUSB ne peut pas le lire, et pensez à le changer avec le rouleau.
 Settings on <b>{}</b>: they apply to every client.	Paramètres sur <b>{}</b> : ils valent pour tous les postes.
 General	Général
 Group	Groupe
@@ -1891,7 +1969,6 @@ Choose the recipient first	Choisissez d’abord le destinataire
 Uploading {} to the server…	Envoi de {} au serveur…
 Server's internet	Internet du serveur
 Internet connection and Wi‑Fi of {}, shared with clients	Connexion Internet et Wi‑Fi de {}, partagés avec les postes
-Tools	Outils
 Status	État
 Server Wi‑Fi adapters	Cartes Wi‑Fi du serveur
 Available networks	Réseaux disponibles
@@ -1924,7 +2001,7 @@ Network settings restored	Paramètres réseau rétablis
 Connected to “{}”	Connectée à « {} »
 No Wi‑Fi adapter on the server: it uses its wired connection.	Aucune carte Wi‑Fi sur le serveur : il utilise sa connexion filaire.
 Disconnect the server Wi‑Fi? If it is its only connection, clients lose the internet.	Déconnecter le Wi‑Fi du serveur ? Si c’est sa seule connexion, les postes perdent Internet.
-🔒 secured	🔒 sécurisé
+secured	sécurisé
 open	ouvert
 Known	Connu
 No networks found. Press “Scan networks”.	Aucun réseau trouvé. Cliquez sur « Chercher les réseaux ».
@@ -2073,6 +2150,9 @@ Search the network	Chercher sur le réseau
 Paired	Associés
 Last address	Dernière adresse
 in use	en cours d’utilisation
+encrypted	chiffré
+Code to check:	Code à vérifier :
+Check	Vérifier
 Use this one	Utiliser celui-ci
 No server paired. Search the network and pair one: the server has to accept this client.	Aucun serveur associé. Cherchez sur le réseau et associez-en un : le serveur doit accepter ce poste.
 On the network	Sur le réseau
@@ -2083,6 +2163,8 @@ Server forgotten	Serveur oublié
 Searching on port {}…	Recherche sur le port {}…
 Searching the local network…	Recherche sur le réseau local…
 Address	Adresse
+Not yours: it only has the same name	Pas le vôtre : il porte seulement le même nom
+Duplicate name on the network	Nom en double sur le réseau
 Pair	Associer
 Server name or address	Nom ou adresse du serveur
 e.g. 192.168.1.20 or OFFICE-PC:7340	ex. 192.168.1.20 ou PC-BUREAU:7340
@@ -2101,6 +2183,7 @@ Restart the service	Redémarrer le service
 Some saved settings apply from the next service restart.	Certains paramètres enregistrés s’appliqueront au prochain redémarrage du service.
 Restart now	Redémarrer maintenant
 Network addresses	Adresses réseau
+1 client connected	1 client connecté
 clients connected	postes connectés
 Clients can change the device settings	Les postes peuvent modifier les paramètres des appareils
 Virtual screen for hidden programs	Écran virtuel pour les programmes cachés
@@ -2150,6 +2233,12 @@ Restored: restart the server to use it	Restauré : redémarrez le serveur pour l
 Server settings saved	Paramètres du serveur enregistrés
 Some changes apply after the service restarts. Restart it now?	Certaines modifications s’appliquent après le redémarrage du service. Le redémarrer maintenant ?
 The changes apply from the next service restart.	Les modifications s’appliqueront au prochain redémarrage du service.
+Is it the same code?	Est-ce le même code ?
+On the server <b>{}</b>, in the “Clients” page, next to <b>{}</b> there must be:	Sur le serveur <b>{}</b>, dans la page « Postes », à côté de <b>{}</b>, il doit y avoir :
+No, it is different	Non, il est différent
+I will check later	Je vérifierai plus tard
+Yes, it is the same	Oui, c’est le même
+Pairing cancelled: another PC answered instead of your server.	Association annulée : un autre PC a répondu à la place de votre serveur.
 Paired with {}	Associé à {}
 Pairing with	Association avec
 The request from <b>{}</b> appears on the server. Check that the code is the same and have it accepted:	La demande de <b>{}</b> apparaît sur le serveur. Vérifiez que le code est identique et faites-la accepter :
@@ -2186,6 +2275,9 @@ Remove the phone? It will have to ask for access again.	Retirer le téléphone ?
 Phone removed	Téléphone retiré
 New name of the phone:	Nouveau nom du téléphone :
 Name changed	Nom modifié
+Name already used	Nom déjà utilisé
+Another “{}” is on right now: this one becomes “{} 2”.	Un autre « {} » est allumé en ce moment : celui-ci devient « {} 2 ».
+If you accept it, it takes the place and permissions of the previous one.	Si vous l’acceptez, il prend la place et les droits du précédent.
 No client has asked to connect yet.	Aucun poste n’a encore demandé à se connecter.
 Client accepted	Poste accepté
 Client refused	Poste refusé
@@ -2213,6 +2305,7 @@ Check now	Vérifier maintenant
 Update now	Mettre à jour maintenant
 Checked	Vérifié
 Go back to the official {}? A full settings backup is saved first. Functions added after {} disappear until you update again; clients that are on go back by themselves. The service restarts: connected clients wait a few minutes.	Revenir à la {} officielle ? Une sauvegarde complète des paramètres est d’abord enregistrée. Les fonctions ajoutées après la {} disparaissent jusqu’à la prochaine mise à jour ; les postes allumés reviennent en arrière tout seuls. Le service redémarre : les postes connectés attendent quelques minutes.
+Clients that are off at that moment will have to be paired again.	Les postes éteints à ce moment-là devront être associés de nouveau.
 Update now? The service restarts: connected clients wait a few seconds.	Mettre à jour maintenant ? Le service redémarre : les postes connectés attendent quelques secondes.
 Aligned	Même version
 Downloading…	Téléchargement…
@@ -2222,6 +2315,8 @@ Service stopped	Service arrêté
 Meanwhile you can take the latest official one, <b>{}</b>. When the server has the right package, this PC aligns by itself.	En attendant, tu peux prendre la dernière version officielle, <b>{}</b>. Quand le serveur aura le bon paquet, ce PC s’alignera tout seul.
 The LanUSB service does not answer on this PC: restart the PC, or look in Diagnostics.	Le service LanUSB ne répond pas sur ce PC : redémarre le PC ou regarde dans Diagnostic.
 The client keeps the same version as the server. It checks when you open and close LanUSB, and the server tells it when it updates.	Le client garde la même version que le serveur. Il vérifie quand tu ouvres et fermes LanUSB, et le serveur le prévient quand il se met à jour.
+If the server is yours, you can accept its updates even when they are not published (test versions, PCs without Internet).	Si le serveur est le vôtre, vous pouvez accepter ses mises à jour même non publiées (versions d’essai, PC sans internet).
+Accept updates from this server…	Accepter les mises à jour de ce serveur…
 Align now	Aligner maintenant
 Update to {}	Mettre à jour vers {}
 Windows will ask for administrator permission.	Windows demandera l’autorisation d’administrateur.
@@ -2243,7 +2338,16 @@ LanUSB only starts when you open it.	LanUSB ne démarre que lorsque vous l’ouv
 Also open the LanUSB window	Ouvrir aussi la fenêtre de LanUSB
 At every sign-in. Without it only the icon near the clock starts.	À chaque ouverture de session. Sinon, seule l’icône près de l’horloge démarre.
 LanUSB is not installed on this PC (started from the command line): automatic start can be chosen after installation.	LanUSB n’est pas installé sur ce PC (lancé en ligne de commande) : le démarrage automatique se choisit après l’installation.
+Errors and alerts	Erreurs et alertes
+Failed print, paper or ink out, connection lost.	Impression échouée, papier ou encre épuisés, connexion perdue.
+Print received	Impression reçue
+The server has queued your print.	Le serveur a mis votre impression en file d’attente.
+Print finished	Impression terminée
+The printer has finished.	L’imprimante a terminé.
 Shortcuts	Raccourcis
+Print photos	Imprimer des photos
+Minimise LanUSB after printing	Réduire LanUSB après l’impression
+As soon as the photos are queued. If something fails the window stays open.	Dès que les photos sont dans la file d’attente. En cas d’échec, la fenêtre reste ouverte.
 Small printer window	Petite fenêtre de l’imprimante
 Open it when I take a printer as physical USB	L’ouvrir quand je prends une imprimante en USB physique
 Always in view, with status, paper and inks. It closes by itself when you release the printer. To open it whenever you want: click the paper of the printer, then “Keep in view”.	Toujours visible, avec l’état, le papier et les encres. Elle se ferme seule quand vous libérez l’imprimante. Pour l’ouvrir quand vous voulez : cliquez sur le papier de l’imprimante, puis « Garder à l’écran ».
@@ -2290,6 +2394,13 @@ No server connected.	Aucun serveur connecté.
 Notification not shown: {}	Notification non affichée : {}
 Notification sent. If it does not appear, check "Do not disturb" in the Windows settings.	Notification envoyée. Si elle n’apparaît pas, vérifiez « Ne pas déranger » dans les paramètres Windows.
 The agent (notification area icon, notifications, client requests) was not running: started now.	L’agent (icône de notification, notifications, demandes des postes) n’était pas actif : il vient d’être démarré.
+Security	Sécurité
+Cannot write to the disks	Ne peut plus écrire sur les disques
+First check that PC with the antivirus.	Vérifiez d’abord ce PC avec l’antivirus.
+Allow	Autoriser
+times	fois
+“{}” will be able to change the files on the disks again. Did you check that PC?	« {} » pourra de nouveau modifier les fichiers des disques. Avez-vous vérifié ce PC ?
+It can write again	Il peut de nouveau écrire
 checking…	vérification…
 Asks for administrator rights	Demande les droits d’administrateur
 Last check: today {}{} · {}	Dernière vérification : aujourd’hui {}{} · {}
@@ -2842,6 +2953,7 @@ Waiting for the original on the scanner	En attente de l’original sur le scanne
 Device taken	Appareil pris
 Device released	Appareil libéré
 Someone asks for a device	Quelqu’un demande un appareil
+An access attempt or a suspicious PC	Une tentative d’accès ou un PC suspect
 A customer sends or chooses photos	Un client envoie ou choisit des photos
 Plugged into the server	Branché au serveur
 Unplugged from the server	Débranché du serveur
@@ -3054,6 +3166,8 @@ Scan the code and send your photos to print	Scannez le code et envoyez vos photo
 In the package	Dans le forfait
 {} chosen of {} included	{} choisies sur {} comprises
 {} extra	{} en plus
+The whole order	Toute la commande
+Print all…	Tout imprimer…
 Together	Ensemble
 Order number	Numéro de commande
 choosing on {}	choisit sur {}
@@ -3180,30 +3294,62 @@ The server is not connected to the internet	Le serveur n’est pas connecté à 
 Fast	Rapide
 Best quality	Qualité maximale
 High quality	Haute qualité
-Print photos	Imprimer des photos
+Roll	Rouleau
+Ribbon {}	Ruban {}
+Zoom out	Réduire
+Zoom in	Agrandir
+Put the crop on the faces	Placer le recadrage sur les visages
+On the faces	Sur les visages
+Crop in the centre, no zoom	Recadrage au centre, sans zoom
+Centred	Centré
+Rotate left	Tourner à gauche
+Rotate right	Tourner à droite
+See also what is cut off (double click on the photo)	Voir aussi ce qui est coupé (double clic sur la photo)
+Choose the area	Choisir la zone
 Quick	Rapide
-Paper and size	Papier et format
+Size and format	Dimensions et format
 Fit	Ajuster
 Speed	Vitesse
+Paper type	Type de papier
 Improve	Améliorer
 Print preview	Aperçu avant impression
 Drop photos, folders or PDFs here	Dépose ici des photos, dossiers ou PDF
 or click to choose them, or paste with Ctrl+V	ou cliquez pour les choisir, ou collez avec Ctrl+V
+Crop	Recadrage
+Drag to choose the area, wheel to zoom	Glissez pour choisir la zone, molette pour zoomer
 {} roll	rouleau {}
 to trim	à rogner
 {} left	reste {}
 to suit the photo	selon la photo
 different sizes	formats différents
+The one loaded in each	Celui chargé dans chacune
+As the printer is set	Selon le réglage de l’imprimante
+{} · loaded: {}	{} · chargé : {}
+{} · the loaded one	{} · celui chargé
 All: they fill the paper	Toutes : elles remplissent le papier
 No: whole photos	Non : photos entières
-As the printer is set	Selon le réglage de l’imprimante
+Each its own	Chacune la sienne
 The printer decides	L’imprimante décide
 Other sizes	Autres formats
+Finish	Finition
+loaded now	chargé maintenant
 One less	Une de moins
 One more	Une de plus
 On: the photo fills the paper and what is left over is cut. Off: whole photo, with white borders.	Activé : la photo remplit le papier et ce qui dépasse est coupé. Désactivé : photo entière, avec des bords blancs.
+Zoom and area to print (double click on the photo)	Zoom et zone à imprimer (double clic sur la photo)
+Zoom and area to print	Zoom et zone à imprimer
+Size of this photo	Format de cette photo
+Print this photo in another size too	Imprimer aussi cette photo dans un autre format
++ size	+ format
 Few pixels for this size: it may look soft. A smaller size is better.	Peu de pixels pour ce format : elle peut paraître floue. Mieux vaut un format plus petit.
 low resolution	basse résolution
+Looking for faces… {} to go	Recherche des visages… encore {}
+<b>{} photos.</b> Should the “Fit” crop follow the faces?	<b>{} photos.</b> Le recadrage « Ajuster » doit-il suivre les visages ?
+Centre on the faces	Centrer sur les visages
+Leave it centred	Laisser au centre
+No faces can be seen in this photo	Aucun visage visible sur cette photo
+low resolution: it may look soft	basse résolution : peut paraître floue
+drag to choose the area, wheel to zoom	glissez pour choisir la zone, molette pour zoomer
 Print 1 photo	Imprimer 1 photo
 Print {} photos	Imprimer {} photos
 Another roll is loaded right now: load the {} cm one.	Un autre rouleau est chargé en ce moment : mettez celui de {} cm.
@@ -3214,20 +3360,25 @@ Not enough ribbon: {} prints needed, {} left.	Ruban insuffisant : il faut {} tir
 They come out two at a time: one more avoids wasting half a panel.	Elles sortent par deux : une de plus évite de gaspiller un demi-ruban.
 They come out two at a time, already cut.	Elles sortent par deux, déjà coupées.
 Some have to be trimmed along the marks.	Certaines sont à rogner le long des repères.
-All photos	Toutes les photos
-Only this one	Celle-ci seulement
+Colour	Couleur
+Borders and text	Bords et texte
+More	Plus
 Length mm	Longueur mm
 Portrait	Vertical
 Landscape	Horizontal
-Driver settings	Réglages du pilote
-They apply to all the photos of this print. The printer keeps its own settings.	Ils valent pour toutes les photos de cette impression. L’imprimante garde ses propres réglages.
 On the paper	Sur le papier
 Whole	Entière
+It fills the paper and what is left over is cut. Drag the photo to choose the area, use the wheel to zoom, double click to see also what is cut off.	Elle remplit le papier et ce qui dépasse est coupé. Glissez la photo pour choisir la zone, molette pour zoomer, double clic pour voir aussi ce qui est coupé.
+All of it is visible, with white borders where the paper is left over.	Elle est visible en entier, avec des bords blancs là où le papier dépasse.
+Faces	Visages
+Centre the crop on the faces	Centrer le recadrage sur les visages
+This PC finds them, the photos never leave it. Photos you move by hand stay where you put them.	Ce PC les trouve, les photos n’en sortent pas. Celles que vous déplacez à la main restent où vous les mettez.
 Rotate	Pivoter
-Rotate left	Tourner à gauche
-Rotate right	Tourner à droite
+Left	Gauche
+Right	Droite
 Leave this photo as it is	Laisser cette photo telle quelle
 See how it was	Voir l’avant
+By hand	À la main
 See on {} paper	Voir sur papier {}
 See on paper	Voir sur papier
 Colour correction of this printer	Correction des couleurs de cette imprimante
@@ -3244,27 +3395,35 @@ Bottom right	En bas à droite
 Bottom centre	En bas au centre
 Bottom left	En bas à gauche
 Below the photo, on the border	Sous la photo, sur le bord
-Colour	Couleur
 Logo or signature	Logo ou signature
 Choose a picture…	Choisir une image…
+Sort between these printers	Répartir entre ces imprimantes
+They apply to the photos it prints. For the other printers choose one of their photos and “Only this one”.	Elles valent pour les photos qu’elle imprime. Pour les autres imprimantes, choisissez une de leurs photos et « Celle-ci seulement ».
+They apply to all the photos of this print. The printer keeps its own settings.	Ils valent pour toutes les photos de cette impression. L’imprimante garde ses propres réglages.
+The driver of this printer offers no other choices.	Le pilote de cette imprimante n’offre pas d’autres choix.
 Several photos on a sheet	Plusieurs photos sur une feuille
 Test sheet and sizes	Feuille de test et mesures
 Saved settings	Réglages enregistrés
 Put everything back	Tout remettre comme avant
+Changed	Modifié
+All photos	Toutes les photos
+Only this one	Celle-ci seulement
 “{}” saved	« {} » enregistré
 This printer does not have the paper “{}”: check the chosen one	Cette imprimante n’a pas le papier « {} » : vérifiez celui choisi
 Logo too big to be remembered: it only counts now	Logo trop lourd pour être mémorisé : il ne compte que maintenant
 Improving the photos… {} to go	Amélioration des photos… encore {}
+Sizes to choose by hand: {}	Formats à choisir à la main : {}
 Reading the photos… {} of {}	Lecture des photos… {} sur {}
 {}: unreadable image	{} : image illisible
 pasted	collée
 sending stopped	envoi arrêté
 Preparing photo {} of {}…	Préparation de la photo {} sur {}…
 sheet not created	feuille non créée
-Photo queued for printing	Photo en file d’impression
 {} photos queued for printing	{} photos dans la file d’impression
+Photo queued for printing	Photo en file d’impression
 Not sent: 	Non envoyée : 
  ({} jobs are already queued)	 ({} travaux sont déjà dans la file)
+Sorting: 	Répartition : 
 {} {} cm roll, {} left	{}, rouleau de {} cm, reste {}
 ribbon {}, {} prints	ruban {}, {} tirages
 Format “{}” set.	Format « {} » appliqué.
@@ -3289,7 +3448,6 @@ Text (the first line is bigger)	Texte (la première ligne est plus grande)
 Code 128 (letters and digits)	Code 128 (lettres et chiffres)
 Code content	Contenu du code
 Alignment	Alignement
-Left	Gauche
 Also write the code in plain text	Écrire aussi le code en clair
 Thin border	Bordure fine
 How many	Combien
@@ -3424,7 +3582,6 @@ Remove “{}” from the customer’s photos?	Retirer « {} » des photos du cli
 Which photos?	Quelles photos ?
 the ones shared by everyone	celles communes à tous
 The page for phones and tablets is off on this server.	La page pour téléphones et tablettes est désactivée sur ce serveur.
-Zoom out	Réduire
 Zoom in (also with the wheel)	Agrandir (aussi avec la molette)
 Fill the frame	Remplir le cadre
 Rotate by 90°	Pivoter de 90°
@@ -3487,11 +3644,13 @@ The browser blocked the small window	Le navigateur a bloqué la petite fenêtre
 Drop here to print	Dépose ici pour imprimer
 You cannot print from here	Impression impossible d’ici
 There are no photos or PDFs in there	Il n’y a ni photos ni PDF là-dedans
-Printer not connected	Imprimante non connectée
+LanUSB is not responding: open it and try again.	LanUSB ne répond pas : ouvrez-le et réessayez.
 Disconnected	Déconnectée
 Stopped	Arrêté
 physical USB on this PC	USB physique sur ce PC
 physical USB on {}	USB physique sur {}
+Printer not connected	Imprimante non connectée
+Change printer	Changer d'imprimante
 Paper and inks come from the PC using it: one moment…	Papier et encres arrivent du PC qui l’utilise : un instant…
 This printer does not report paper and inks.	Cette imprimante n’indique pas le papier ni les encres.
 drop photos, folders or PDFs here	dépose ici photos, dossiers ou PDF
@@ -3723,7 +3882,6 @@ Matte	Mat
 Maintenance tank: {}% free	Réservoir de maintenance : {} % libre
 Tank free	Réservoir libre
 Roll put back at {}. If it is new, set the paper type and metres in the Epson Maintenance Tool, “Paper Settings”: the printer cannot tell by itself and keeps the previous count.	Rouleau remis à {}. S’il est neuf, indiquez le type de papier et les mètres dans l’outil de maintenance Epson, « Réglages papier » : l’imprimante ne le sait pas toute seule et garde l’ancien compte.
-Ribbon {}	Ruban {}
 Ribbon	Ruban
 for {} prints	pour {} tirages
 or {} of {}	ou {} de {}
@@ -3886,7 +4044,6 @@ in use, next time	en cours d’utilisation, la prochaine fois
 waiting to start	en attente de démarrage
 Keeps the folders of this PC copied on this disk. When a file changes the previous one stays among the versions; what you delete from the PC stays in the backup.	Garde sur ce disque une copie des dossiers de ce PC. Quand un fichier change, le précédent reste parmi les versions ; ce que vous supprimez du PC reste dans la sauvegarde.
 Backups are made by the LanUSB icon near the clock, not running now: start it or turn on automatic start in Settings.	Les sauvegardes sont faites par l’icône LanUSB près de l’horloge, inactive en ce moment : démarrez-la ou activez le démarrage automatique dans Paramètres.
-Check	Vérifier
 Previous versions	Versions précédentes
 Add and back up	Ajouter et sauvegarder
 Back up now	Sauvegarder maintenant
@@ -3903,14 +4060,12 @@ Label printer	Imprimante d’étiquettes
 Receipt printer	Imprimante de tickets
 Card printer	Imprimante de cartes
 Workshop	Atelier
-3D printer	Imprimante 3D
 Laser engraver	Graveur laser
 CNC mill	Fraiseuse CNC
 Serial port, Arduino	Port série, Arduino
 Document scanner	Scanner de documents
 Film scanner	Scanner de films
 Overhead scanner	Scanner vertical
-Barcode reader	Lecteur de codes-barres
 Photo and video	Photo et vidéo
 Mirrorless camera	Appareil photo hybride
 Action camera	Caméra d’action
@@ -3934,8 +4089,6 @@ Mixer	Table de mixage
 MIDI keyboard or instrument	Clavier ou instrument MIDI
 Mice, keyboards and gaming	Souris, claviers et jeux
 Mouse	Souris
-Drawing tablet	Tablette graphique
-Macro keypad	Pavé de macros
 Presentation remote	Télécommande de présentation
 Game controller	Manette de jeu
 Wheel, pedals or joystick	Volant, pédales ou joystick
@@ -3944,13 +4097,11 @@ Network and radio	Réseau et radio
 Wired network adapter	Carte réseau filaire
 4G or 5G modem	Modem 4G ou 5G
 Zigbee, Z‑Wave or SDR radio	Radio Zigbee, Z‑Wave ou SDR
-Security	Sécurité
 Fingerprint reader	Lecteur d’empreintes
 Security key (FIDO)	Clé de sécurité (FIDO)
 Other	Autre
 Phone or tablet	Téléphone ou tablette
 Colour calibrator	Sonde de calibrage
-UPS	Onduleur
 Docking station	Station d’accueil
 USB hub	Hub USB
 Detected	Détecté
@@ -4218,7 +4369,7 @@ This photo	Cette photo
 A note for us about this photo	Une note pour nous sur cette photo
 What would you like?	Que souhaitez-vous ?
 E.g. remove the reflection on the glasses, brighter	Ex. enlever le reflet sur les lunettes, plus claire
-Crop	Recadrer
+Crop	Recadrage
 Move the frame, pull the corners	Déplacez le cadre, tirez les coins
 Landscape	Horizontal
 Portrait	Vertical

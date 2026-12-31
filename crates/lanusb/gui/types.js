@@ -88,5 +88,5 @@ const typeKind = (v) => v.split(':')[0];
 function typeSelect(d, st) {
   const cur = st.kind_override ? ((devTypes()[st.device_type] || {}).kind === st.kind_override ? `${st.kind_override}:${st.device_type}` : st.kind_override) : '';
   const opt = (v, n) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${esc(n)}</option>`;
-  return `<select name="kind">${opt('', L('Riconosciuto', 'Detected') + (cur ? '' : ` (${kindText(d)})`))}${TYPE_GROUPS().map(([g, base, l]) => `<optgroup label="${esc(g)}">${base.split(' ').filter(Boolean).map((k) => opt(k, k === 'other' ? L('Altro dispositivo', 'Other device') : KIND[k])).join('')}${l.map(([id, k, , n]) => opt(`${k}:${id}`, n)).join('')}</optgroup>`).join('')}</select>`;
+  return `<select name="kind">${opt('', L('Riconosciuto', 'Detected') + (cur ? '' : `: ${kindText(d)}`))}${TYPE_GROUPS().map(([g, base, l]) => `<optgroup label="${esc(g)}">${base.split(' ').filter(Boolean).map((k) => opt(k, k === 'other' ? L('Altro dispositivo', 'Other device') : KIND[k])).join('')}${l.map(([id, k, , n]) => opt(`${k}:${id}`, n)).join('')}</optgroup>`).join('')}</select>`;
 }

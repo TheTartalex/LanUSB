@@ -14,12 +14,12 @@ use lanusb_core::settings::AlertsTo;
 use lanusb_core::arbiter::RevokeReason;
 use lanusb_core::tr;
 use serde::{Deserialize, Serialize};
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 use std::sync::Mutex;
 use std::time::Duration;
 
 /// Quanti avvenimenti tiene il principale.
-const KEEP: usize = 200;
+const KEEP: usize = 400;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Event {
@@ -47,6 +47,8 @@ pub enum EventKind {
     HandoffRequested { client: String, to: String },
     JobWaitingConfirm { client: String, job: String, title: String },
     JobDone { client: String, job: String, title: String, scan: bool },
+    /// Il server ha preso una stampa e l'ha messa in coda (dalla 0.5).
+    JobReceived { client: String, job: String, title: String },
     JobFailed { client: String, job: String, title: String, error: String },
     /// La stampante segnala un problema (carta finita, consumabile...).
     /// `client`: chi ha stampato per ultimo, se si sa.
@@ -66,6 +68,9 @@ pub enum EventKind {
     /// Il PC server chiede a un client la prova della rete (dalla 0.4.25,
     /// vedi [`crate::nettest`]).
     NetTest { client: String, run: String },
+    /// Il guardiano ha visto qualcosa di strano (dalla 0.5). `client`: il PC
+    /// server, che riceve la notifica.
+    Security { client: String, text: String },
     /// I programmi offerti possono essere cambiati (dalla 0.4.25): gli agenti
     /// rileggono le icone adesso, invece di chiederle ogni minuto.
     AppsChanged,
@@ -84,9 +89,11 @@ impl EventKind {
             | EventKind::HandoffRequested { client, .. }
             | EventKind::JobWaitingConfirm { client, .. }
             | EventKind::JobDone { client, .. }
+            | EventKind::JobReceived { client, .. }
             | EventKind::JobFailed { client, .. }
             | EventKind::Motion { client }
             | EventKind::NetTest { client, .. }
+            | EventKind::Security { client, .. }
             | EventKind::Guest { client, .. }
             | EventKind::PrinterAlert { client, .. } => client,
             EventKind::Plugged | EventKind::Unplugged | EventKind::LogRequest { .. } | EventKind::AppsChanged | EventKind::Other => "",
@@ -193,8 +200,10 @@ pub fn describe(e: &Event) -> String {
         EventKind::Revoked { client, reason } => tr!(format!("{d} tolto a {client} ({})", reason.label_it()), format!("{d} taken from {client} ({})", reason.label_it())),
         EventKind::HandoffRequested { client, to } => tr!(format!("{to} chiede {d} a {client}"), format!("{to} asks {client} for {d}")),
         EventKind::JobWaitingConfirm { client, title, .. } => tr!(format!("{d}: «{title}» di {client} aspetta l'originale"), format!("{d}: “{title}” from {client} waits for the original")),
+        EventKind::JobReceived { client, title, .. } => tr!(format!("{d}: «{title}» di {client} in coda"), format!("{d}: “{title}” from {client} queued")),
         EventKind::JobDone { client, title, .. } => tr!(format!("{d}: «{title}» di {client} completato"), format!("{d}: “{title}” from {client} done")),
         EventKind::JobFailed { client, title, error, .. } => tr!(format!("{d}: «{title}» di {client} non riuscito: {error}"), format!("{d}: “{title}” from {client} failed: {error}")),
+        EventKind::Security { text, .. } => text.clone(),
         EventKind::PrinterAlert { text, .. } => format!("{d}: {text}"),
         EventKind::Plugged => tr!(format!("{d} collegato al server"), format!("{d} plugged into the server")),
         EventKind::Unplugged => tr!(format!("{d} staccato dal server"), format!("{d} unplugged from the server")),
@@ -213,6 +222,61 @@ fn guest_text(name: &str, n: u32, chosen: bool) -> String {
         (true, _) => tr!(format!("{who} ha scelto {n} foto"), format!("{who} chose {n} photos")),
         (false, 1) => tr!(format!("{who} ha mandato un file"), format!("{who} sent one file")),
         (false, _) => tr!(format!("{who} ha mandato {n} file"), format!("{who} sent {n} files")),
+    }
+}
+
+/// Di che gruppo è la notifica: ognuno si accende e si spegne per conto suo.
+/// `None`: arriva sempre (richieste, messaggi, sicurezza).
+fn topic(k: &EventKind) -> Option<crate::notify::Topic> {
+    use crate::notify::Topic;
+    match k {
+        EventKind::JobFailed { .. } | EventKind::PrinterAlert { .. } => Some(Topic::Problems),
+        EventKind::JobReceived { .. } => Some(Topic::PrintIn),
+        EventKind::JobDone { scan: false, job, .. } if !job.starts_with("bt-") => Some(Topic::PrintOut),
+        _ => None,
+    }
+}
+
+/// Mostra la notifica dell'avvenimento, se questo PC la vuole.
+pub fn tell(e: &Event, server: &str) {
+    if !e.mine || topic(&e.kind).is_some_and(|t| !crate::notify::wanted(t)) {
+        return;
+    }
+    if let EventKind::JobReceived { title, .. } = &e.kind {
+        return received(&e.device_name, title);
+    }
+    if let Some(n) = notification(e, server) {
+        crate::notify::show(n);
+    }
+}
+
+/// Venti foto mandate insieme sono una notifica sola.
+fn received(device: &str, title: &str) {
+    static WAITING: Mutex<BTreeMap<String, Vec<String>>> = Mutex::new(BTreeMap::new());
+    let take = |d: &str| WAITING.lock().unwrap_or_else(std::sync::PoisonError::into_inner).remove(d);
+    let first = {
+        let mut g = WAITING.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let v = g.entry(device.into()).or_default();
+        v.push(title.into());
+        v.len() == 1
+    };
+    if first {
+        let d = device.to_string();
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_secs(4)).await;
+            if let Some(v) = take(&d) {
+                crate::notify::show(received_note(&d, &v));
+            }
+        });
+    }
+}
+
+fn received_note(d: &str, titles: &[String]) -> crate::notify::Note {
+    let n = titles.len();
+    crate::notify::Note {
+        title: if n > 1 { tr!(format!("{n} stampe ricevute da {d}"), format!("{n} prints received by {d}")) } else { tr!(format!("Stampa ricevuta da {d}"), format!("Print received by {d}")) },
+        body: if n > 1 { tr!("Sono in coda sul server.", "They are queued on the server.").into() } else { tr!(format!("«{}» è in coda.", titles[0]), format!("“{}” is queued.", titles[0])) },
+        actions: vec![],
     }
 }
 
@@ -262,6 +326,11 @@ pub fn notification(e: &Event, server: &str) -> Option<crate::notify::Note> {
             body: tr!("La registrazione è partita da sola sul server.", "Recording has started by itself on the server.").into(),
             actions: vec![],
         },
+        EventKind::Security { text, .. } => Note {
+            title: tr!("LanUSB: controlla la sicurezza", "LanUSB: check the security").into(),
+            body: text.clone(),
+            actions: vec![NoteAction { label: tr!("Apri", "Open").into(), url: crate::notify::url("open", &[("page", "diagnostica")]) }],
+        },
         // Quasi finito: si stampa ancora.
         EventKind::PrinterAlert { text, reason, .. } if reason.ends_with("-low") || reason.ends_with("-almost-full") => Note {
             title: format!("{d}: {text}"),
@@ -285,6 +354,20 @@ pub fn notification(e: &Event, server: &str) -> Option<crate::notify::Note> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn errors_and_prints_are_separate_choices() {
+        use crate::notify::Topic;
+        let s = String::new;
+        assert_eq!(topic(&EventKind::JobFailed { client: s(), job: s(), title: s(), error: s() }), Some(Topic::Problems));
+        assert_eq!(topic(&EventKind::PrinterAlert { client: s(), reason: s(), text: s() }), Some(Topic::Problems));
+        assert_eq!(topic(&EventKind::JobReceived { client: s(), job: s(), title: s() }), Some(Topic::PrintIn));
+        assert_eq!(topic(&EventKind::JobDone { client: s(), job: s(), title: s(), scan: false }), Some(Topic::PrintOut));
+        // Una scansione pronta va ritirata, la sicurezza non si zittisce.
+        assert_eq!(topic(&EventKind::JobDone { client: s(), job: s(), title: s(), scan: true }), None);
+        assert_eq!(topic(&EventKind::Security { client: s(), text: s() }), None);
+        assert!(received_note("D800", &["a".into(), "b".into()]).title.contains('2'));
+    }
 
     /// Un campo con lo stesso nome di uno dell'avvenimento («id», «at»…)
     /// renderebbe illeggibile tutta la pagina ai client.

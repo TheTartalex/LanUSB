@@ -41,6 +41,7 @@ gdi32.dll CreateCompatibleDC
 gdi32.dll CreateDCW
 gdi32.dll CreateDIBSection
 gdi32.dll CreateFontW
+gdi32.dll CreateRectRgn
 gdi32.dll CreateSolidBrush
 gdi32.dll DeleteDC
 gdi32.dll DeleteObject
@@ -363,6 +364,7 @@ user32.dll EnumDisplayMonitors
 user32.dll EnumDisplaySettingsW
 user32.dll EnumWindows
 user32.dll FillRect
+user32.dll FindWindowExW
 user32.dll FrameRect
 user32.dll GetAsyncKeyState
 user32.dll GetClassNameW
@@ -386,6 +388,7 @@ user32.dll GetWindow
 user32.dll GetWindowLongPtrW
 user32.dll GetWindowLongW
 user32.dll GetWindowRect
+user32.dll GetWindowRgnBox
 user32.dll GetWindowTextW
 user32.dll GetWindowThreadProcessId
 user32.dll InvalidateRect
@@ -431,6 +434,7 @@ user32.dll SetThreadDpiAwarenessContext
 user32.dll SetTimer
 user32.dll SetWindowLongPtrW
 user32.dll SetWindowPos
+user32.dll SetWindowRgn
 user32.dll SetWindowsHookExW
 user32.dll ShowWindow
 user32.dll ShowWindowAsync

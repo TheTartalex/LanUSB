@@ -77,6 +77,60 @@ pub fn parse_url(u: &str) -> Option<(String, Vec<(String, String)>)> {
     Some((action, params.collect()))
 }
 
+/// Gruppi di notifiche che si accendono e si spengono, ognuno per conto suo.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Topic {
+    /// Errori e avvisi: lavori non riusciti, carta e inchiostri, collegamenti persi.
+    Problems,
+    /// Il server ha ricevuto una stampa di questo PC.
+    PrintIn,
+    /// Una stampa di questo PC è uscita.
+    PrintOut,
+}
+
+/// Quelle che vuole chi usa questo PC.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Wanted {
+    pub problems: bool,
+    pub print_in: bool,
+    pub print_out: bool,
+}
+
+impl Default for Wanted {
+    fn default() -> Self {
+        Self { problems: true, print_in: false, print_out: true }
+    }
+}
+
+fn wanted_file() -> std::path::PathBuf {
+    crate::gui::user_dir().join("notifiche.json")
+}
+
+impl Wanted {
+    pub fn load() -> Self {
+        std::fs::read(wanted_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    }
+
+    pub fn save(&self) -> std::io::Result<()> {
+        std::fs::create_dir_all(crate::gui::user_dir())?;
+        lanusb_core::fsutil::write_atomic(&wanted_file(), &serde_json::to_vec(self)?)
+    }
+
+    fn has(&self, t: Topic) -> bool {
+        match t {
+            Topic::Problems => self.problems,
+            Topic::PrintIn => self.print_in,
+            Topic::PrintOut => self.print_out,
+        }
+    }
+}
+
+/// La vuole? Si legge ogni volta: la scelta può cambiare nella finestra.
+pub fn wanted(t: Topic) -> bool {
+    Wanted::load().has(t)
+}
+
 /// Notifiche spente o scritte nel file delle prove: `true` se è già fatta.
 fn handled_without_showing(note: &Note) -> bool {
     if std::env::var_os("LANUSB_NO_NOTIFY").is_some() {
