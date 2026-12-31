@@ -3633,7 +3633,7 @@ async function sameCode(r) {
   const v = await dialog(`<h3>${L('È lo stesso codice?', 'Is it the same code?')}</h3>
     <p>${L(`Sul server <b>${esc(r.server_name)}</b>, nella pagina «Client», accanto a <b>${esc(r.name)}</b> deve esserci:`, `On the server <b>${esc(r.server_name)}</b>, in the “Clients” page, next to <b>${esc(r.name)}</b> there must be:`)}</p>
     <div class="code">${esc(r.code)}</div>
-    <div class="dlg-actions"><button class="btn danger" value="no">${L('No, è diverso', 'No, it is different')}</button><button class="btn" value="">${L('Controllo dopo', 'I will check later')}</button><button class="btn p" value="yes">${L('Sì, è uguale', 'Yes, it is the same')}</button></div>`);
+    <div class="dlg-actions"><button class="btn danger" value="no">${L('No, è diverso', 'No, it is different')}</button><button class="btn" value="" autofocus>${L('Controllo dopo', 'I will check later')}</button><button class="btn p" value="yes">${L('Sì, è uguale', 'Yes, it is the same')}</button></div>`);
   if (v === 'yes') { await act(() => call('/api/pair/checked', { method: 'POST', json: { server: r.server_id } })); return true; }
   if (v !== 'no') return true;
   await act(() => call('/api/forget', { method: 'POST', json: { server: r.server_id } }));
@@ -3712,7 +3712,7 @@ async function pageClients(main, _arg, alive) {
       a.push(`<button class="btn" type="button" data-ph="rename" data-id="${esc(p.id)}">${L('Rinomina', 'Rename')}</button><button class="btn danger" type="button" data-ph="remove" data-id="${esc(p.id)}">${L('Rimuovi', 'Remove')}</button>`);
       const live = (p.live || []).map((k) => gl(k.endsWith('-cam') ? 'webcam' : 'audio')).join(' ');
       const guest = p.expires ? ` · ${L('ospite fino a', 'guest until')} ${until(p.expires)}` : '';
-      return `<tr><td><b>${gl('guests')}${esc(p.name)}</b> ${live}<div class="meta">${esc(p.agent || '')} · ${esc(p.last_ip || '')}</div></td><td><b>${esc(p.code)}</b></td><td><span class="pill ${cls}">${l}</span><div class="meta">${guest}</div></td><td class="meta">${p.last_seen ? until(p.last_seen) : ''}</td><td><div class="actions">${a.join('')}</div></td></tr>`;
+      return `<tr><td><b>${gl('guests')}${esc(p.name)}</b> ${live}<div class="meta">${esc(p.agent || '')} · ${esc(p.last_ip || '')}</div></td><td class="nowrap"><b>${esc(p.code)}</b></td><td><span class="pill ${cls}">${l}</span><div class="meta">${guest}</div></td><td class="meta">${p.last_seen ? until(p.last_seen) : ''}</td><td><div class="actions">${a.join('')}</div></td></tr>`;
     }).join('');
     if (qrFor !== url || !$('#qr-box')) {
       qrFor = url;
@@ -3757,7 +3757,7 @@ async function pageClients(main, _arg, alive) {
         if (c.status !== 'approved') a.push(`<button class="btn p" type="button" data-do="approve" data-id="${esc(c.id)}">${L('Accetta', 'Accept')}</button>`);
         if (c.status !== 'rejected') a.push(`<button class="btn" type="button" data-do="reject" data-id="${esc(c.id)}">${L('Rifiuta', 'Refuse')}</button>`);
         a.push(`<button class="btn" type="button" data-do="rename" data-id="${esc(c.id)}">${L('Rinomina', 'Rename')}</button><button class="btn danger" type="button" data-do="remove" data-id="${esc(c.id)}">${L('Rimuovi', 'Remove')}</button>`);
-        return `<tr><td><b>${esc(c.name)}</b><div class="meta">${esc(c.id)} · ${esc(c.last_ip)}</div>${c.status === 'pending' && c.twin ? `<div class="meta"><span class="pill warn">${L('Nome già usato', 'Name already used')}</span> ${c.twin.alive ? L(`Un altro «${esc(c.name)}» è acceso adesso: questo diventa «${esc(c.name)} 2».`, `Another “${esc(c.name)}” is on right now: this one becomes “${esc(c.name)} 2”.`) : L('Se lo accetti prende il posto e i permessi di quello di prima.', 'If you accept it, it takes the place and permissions of the previous one.')}</div>` : ''}</td><td><b>${esc(c.code || '…')}</b></td><td><span class="pill ${cls}">${l}</span></td><td class="meta">${c.last_seen ? esc(new Date(c.last_seen).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) : ''}</td><td><div class="actions">${a.join('')}</div></td></tr>`;
+        return `<tr><td><b>${esc(c.name)}</b><div class="meta">${esc(c.id)} · ${esc(c.last_ip)}</div>${c.status === 'pending' && c.twin ? `<div class="meta"><span class="pill warn">${L('Nome già usato', 'Name already used')}</span> ${c.twin.alive ? L(`Un altro «${esc(c.name)}» è acceso adesso: questo diventa «${esc(c.name)} 2».`, `Another “${esc(c.name)}” is on right now: this one becomes “${esc(c.name)} 2”.`) : L('Se lo accetti prende il posto e i permessi di quello di prima.', 'If you accept it, it takes the place and permissions of the previous one.')}</div>` : ''}</td><td class="nowrap"><b>${esc(c.code || '…')}</b></td><td><span class="pill ${cls}">${l}</span></td><td class="meta">${c.last_seen ? esc(new Date(c.last_seen).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) : ''}</td><td><div class="actions">${a.join('')}</div></td></tr>`;
       })
       .join('')}</tbody></table>` : `<div class="empty">${L('Nessun client ha ancora chiesto di collegarsi.', 'No client has asked to connect yet.')}</div>`;
     $('#clients').querySelectorAll('[data-do]').forEach((b) => (b.onclick = async () => {
@@ -4047,7 +4047,7 @@ async function guardBox(box, alive) {
   const when = (t) => new Date(t * 1000).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   box.innerHTML = `<div class="card"><div class="name">${L('Sicurezza', 'Security')}</div>
     ${r.blocked.map((c) => `<div class="row"><div style="flex:1"><b>${esc(c)}</b> <span class="pill bad">${L('Non può scrivere sui dischi', 'Cannot write to the disks')}</span><p class="meta">${L('Prima controlla quel PC con l’antivirus.', 'First check that PC with the antivirus.')}</p></div><button class="btn" type="button" data-allow="${esc(c)}">${L('Consenti', 'Allow')}</button></div>`).join('')}
-    ${r.notes.map((n) => `<p><span class="meta">${when(n.at)}</span> ${esc(n.text)}${n.times > 1 ? ` <span class="meta">· ${n.times} ${L('volte', 'times')}</span>` : ''}</p>`).join('')}</div>`;
+    ${r.notes.map((n) => `<p><span class="meta">${when(n.at)}</span> ${esc(n.text.charAt(0).toUpperCase() + n.text.slice(1))}${n.times > 1 ? ` <span class="meta">· ${n.times} ${L('volte', 'times')}</span>` : ''}</p>`).join('')}</div>`;
   box.querySelectorAll('[data-allow]').forEach((b) => (b.onclick = async () => {
     if (!(await sure(L(`«${b.dataset.allow}» potrà di nuovo cambiare i file dei dischi. Hai controllato quel PC?`, `“${b.dataset.allow}” will be able to change the files on the disks again. Did you check that PC?`)))) return;
     await act(() => loc('/security/allow', { method: 'POST', json: { client: b.dataset.allow } }), L('Può scrivere di nuovo', 'It can write again'));

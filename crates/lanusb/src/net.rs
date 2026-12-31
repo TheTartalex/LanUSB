@@ -390,9 +390,10 @@ pub fn is_near(ip: std::net::IpAddr, vpn: &[String]) -> bool {
         return true;
     }
     // Certe reti (università, uffici) danno indirizzi pubblici ai propri PC.
+    // Una maschera larghissima (modem, PPP) vorrebbe dire «tutta internet».
     if_addrs::get_if_addrs().unwrap_or_default().iter().any(|i| match &i.addr {
-        if_addrs::IfAddr::V4(a) => in_network(ip, &format!("{}/{}", a.ip, u32::from(a.netmask).count_ones())),
-        if_addrs::IfAddr::V6(a) => in_network(ip, &format!("{}/{}", a.ip, u128::from(a.netmask).count_ones())),
+        if_addrs::IfAddr::V4(a) => u32::from(a.netmask).count_ones() >= 16 && in_network(ip, &format!("{}/{}", a.ip, u32::from(a.netmask).count_ones())),
+        if_addrs::IfAddr::V6(a) => u128::from(a.netmask).count_ones() >= 48 && in_network(ip, &format!("{}/{}", a.ip, u128::from(a.netmask).count_ones())),
     })
 }
 

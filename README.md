@@ -95,6 +95,21 @@ di Windows 11, con l'icona di LanUSB; le finestre dei programmi remoti e di
 «Stampa immagini» non restano più ferme su «Collegamento al server…»: se il
 server non si raggiunge mostrano il motivo e riprovano da sole.
 
+**0.5.0** (sicurezza e stabilità):
+
+- Tra i PC passa tutto **cifrato**. Al primo collegamento i due PC mostrano lo stesso
+  codice: basta confrontarlo.
+- Un PC con il **nome o l'indirizzo del server** non viene scambiato per lui. Due client
+  con lo stesso nome restano distinti, e se due PC usano lo stesso indirizzo il server avvisa.
+- Il server risponde **solo alla rete locale** e alle VPN. Se un client comincia a rovinare
+  i file di un disco condiviso, come fa un ransomware, gli toglie la scrittura e avvisa.
+- I client installano solo aggiornamenti uguali a quelli ufficiali; `lanusb verify` dice se
+  un setup è quello vero.
+- Se il server sparisce, i dispositivi non restano più «in uso» sul client.
+- I client dalla 0.4 continuano a funzionare e non vanno abbinati di nuovo.
+
+Tutto spiegato in [SICUREZZA.md](docs/SICUREZZA.md).
+
 **0.4.30**: in «Stampa foto» il taglio si sceglie con un doppio clic e la rotellina, e si
 mette da solo sui **volti**; Avanzata rifatta a schede, senza voci nascoste; tutti i menu a
 tendina con la grafica di LanUSB. La finestrella della stampante ha una barra tutta sua:

@@ -576,7 +576,7 @@ fn plan_here() -> Vec<Job> {
             vec![match crate::genuine::this_program().await {
                 Ok(v @ (Verdict::Official(_) | Verdict::Unpublished)) => check(pc, name, Status::Ok, v.text(), None),
                 Ok(v) => check(pc, name, Status::Fail, v.text(), Some(tr!("scarica di nuovo LanUSB dalla pagina ufficiale su GitHub, e controlla il PC con l’antivirus", "download LanUSB again from the official GitHub page, and check the PC with the antivirus").into())),
-                Err(_) => check(pc, name, Status::Ok, tr!("non controllato: GitHub non si raggiunge", "not checked: GitHub cannot be reached"), None),
+                Err(_) => check(pc, name, Status::Warn, tr!("non controllato: GitHub non si raggiunge", "not checked: GitHub cannot be reached"), None),
             }]
         }));
     }
