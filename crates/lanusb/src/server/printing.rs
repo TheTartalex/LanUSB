@@ -648,7 +648,7 @@ pub(super) async fn list_events(State(s): State<Arc<Server>>, ConnectInfo(addr):
     };
     if q.ext < 1 {
         use crate::events::EventKind as K;
-        page.events.retain(|e| !matches!(e.kind, K::PrinterAlert { .. } | K::Plugged | K::Unplugged | K::Motion { .. } | K::Guest { .. }));
+        page.events.retain(|e| !matches!(e.kind, K::JobReceived { .. } | K::Security { .. } | K::PrinterAlert { .. } | K::Plugged | K::Unplugged | K::Motion { .. } | K::Guest { .. }));
     }
     // Dei dispositivi bloccati i client non sanno niente.
     if !s.at_server(&addr, &who) {

@@ -203,6 +203,7 @@ impl Follow {
                 let known = tries.missing.filter(|(v, t, _)| *v == server && !forced && t.elapsed() < AFTER_FAILURE);
                 match fetch_and_install(&api, data_dir, server, known.is_none()).await {
                     Ok(()) => {
+                        tries.broken = 0;
                         tries.started = Some((server, Instant::now()));
                         self.set(|s| s.phase = Phase::Installing);
                         Ok((api, Next::Rest(INSTALL_LIMIT)))
