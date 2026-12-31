@@ -75,6 +75,8 @@ struct Tries {
     /// Pacchetto del server introvabile (né lì né su GitHub), con quello che
     /// si propone: GitHub non si richiede prima di un'ora.
     missing: Option<(Version, Instant, Option<Version>)>,
+    /// Scaricamenti non riusciti di fila.
+    broken: u32,
 }
 
 /// Dopo un controllo: aspettare un po', o restare in linea con il server
@@ -123,6 +125,15 @@ fn retry_after(misses: u32) -> Duration {
         13..=20 => 15,
         21..=26 => 60,
         _ => 300,
+    })
+}
+
+/// Attesa dopo uno scaricamento non riuscito: 5 minuti, 15, poi un'ora.
+fn after_broken(times: u32) -> Duration {
+    Duration::from_secs(match times {
+        0 | 1 => 300,
+        2 => 900,
+        _ => 3600,
     })
 }
 
@@ -224,8 +235,13 @@ impl Follow {
                         tracing::warn!("allineamento alla versione {server}: {e:#}");
                         let ask = e.downcast_ref::<NotTrusted>().is_some();
                         self.set(|s| (s.phase, s.error, s.trust) = (Phase::Failed, Some(format!("{e:#}")), api.server_id().filter(|_| ask).map(Into::into)));
-                        // Rete caduta a metà: si ritenta presto, non all'infinito.
-                        Ok((api, Next::Rest(Duration::from_secs(300))))
+                        if ask {
+                            // Si aspetta chi deve dire di sì, o un altro pacchetto.
+                            return Ok((api, Next::Hold(Some(AFTER_FAILURE))));
+                        }
+                        // Rete caduta a metà: si ritenta presto, poi sempre meno.
+                        tries.broken += 1;
+                        Ok((api, Next::Rest(after_broken(tries.broken))))
                     }
                 }
             }
@@ -378,16 +394,17 @@ async fn fetch_and_install(api: &ApiClient, data_dir: &Path, v: Version, github:
         }
         absent = !status.packages.contains_key(&target);
         let (_, sha) = status.packages.get(&target).cloned().ok_or_else(|| anyhow::anyhow!("{}", lanusb_core::tr!("il server non ha il pacchetto per questo sistema", "the server does not have the package for this system")))?;
-        let bytes = api.update_package(target).await?;
-        if update::sha256_hex(&bytes) != sha {
-            anyhow::bail!("{}", lanusb_core::tr!("pacchetto ricevuto dal server con impronta diversa: scartato", "package received from the server with a different checksum: discarded"));
-        }
+        // Prima si guarda se va bene, poi si scarica: sono 100 MB.
         match official_sha(&repo, v, target).await {
             Ok(official) if official == sha => {}
             Ok(_) => anyhow::bail!("{}", lanusb_core::tr!("il pacchetto del server non è quello ufficiale: scartato", "the server's package is not the official one: discarded")),
             // Versione di prova, o niente internet.
             Err(e) if trusted => tracing::info!("la {v} non si può confrontare con quella ufficiale ({e:#}): vale la fiducia nel server"),
             Err(_) => return Err(NotTrusted.into()),
+        }
+        let bytes = api.update_package(target).await?;
+        if update::sha256_hex(&bytes) != sha {
+            anyhow::bail!("{}", lanusb_core::tr!("pacchetto ricevuto dal server con impronta diversa: scartato", "package received from the server with a different checksum: discarded"));
         }
         anyhow::Ok(bytes)
     };
@@ -530,6 +547,13 @@ mod tests {
         assert_eq!(x.decide(own, new, true, later), Todo::Install);
         x.failed = Some((new, later));
         assert_eq!(x.decide(own, new, false, later + AFTER_FAILURE), Todo::Install);
+    }
+
+    #[test]
+    fn a_broken_package_is_not_downloaded_every_five_minutes() {
+        let day: u64 = (1..).map(|n| after_broken(n).as_secs()).scan(0, |t, s| { *t += s; Some(*t) }).take_while(|t| *t < 86_400).count() as u64;
+        assert!(day <= 26, "{day}");
+        assert_eq!(after_broken(1), Duration::from_secs(300));
     }
 
     #[test]

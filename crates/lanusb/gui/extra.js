@@ -557,7 +557,7 @@ function dialogOver(html, okText, onOpen) {
 }
 
 // ---------------------------------------------------------------- avvisi ad altri programmi
-const HOOK_KINDS = () => [['job_done', L('Stampa o scansione finita', 'Print or scan done')], ['job_failed', L('Lavoro non riuscito', 'Job failed')], ['printer_alert', L('Problema della stampante (carta, inchiostro)', 'Printer problem (paper, ink)')], ['job_waiting_confirm', L('Aspetta l’originale sullo scanner', 'Waiting for the original on the scanner')],
+const HOOK_KINDS = () => [['job_received', L('Stampa ricevuta', 'Print received')], ['job_done', L('Stampa o scansione finita', 'Print or scan done')], ['job_failed', L('Lavoro non riuscito', 'Job failed')], ['printer_alert', L('Problema della stampante (carta, inchiostro)', 'Printer problem (paper, ink)')], ['job_waiting_confirm', L('Aspetta l’originale sullo scanner', 'Waiting for the original on the scanner')],
   ['granted', L('Dispositivo preso', 'Device taken')], ['revoked', L('Dispositivo lasciato', 'Device released')], ['handoff_requested', L('Qualcuno chiede un dispositivo', 'Someone asks for a device')], ['security', L('Un tentativo di accesso o un PC sospetto', 'An access attempt or a suspicious PC')], ['guest', L('Un cliente manda o sceglie foto', 'A customer sends or chooses photos')], ['plugged', L('Collegato al server', 'Plugged into the server')], ['unplugged', L('Staccato dal server', 'Unplugged from the server')], ['motion', L('Movimento davanti a una webcam', 'Movement in front of a webcam')]];
 function hooksBox(box, list, loc) {
   const host = (u) => { try { return new URL(u).hostname; } catch (e) { return u; } };

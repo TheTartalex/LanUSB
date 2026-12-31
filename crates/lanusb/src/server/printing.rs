@@ -101,6 +101,7 @@ impl Server {
             let mut out: Option<JobView> = None;
             let mut sent = Vec::new();
             let many = to.len() > 1;
+            let target = to.first().map(|(d, ..)| (d.key.0.clone(), d.name.clone())).unwrap_or_default();
             for (dev, prio, st, paper) in to {
                 let n = st.copies;
                 let v = match s.jobs.print(&dev, &client, prio, &name, st, paper, &data, once.as_deref(), s.now()) {
@@ -118,6 +119,9 @@ impl Server {
                 if many {
                     v.parts.push(part);
                 }
+            }
+            if let Some(v) = &out {
+                s.events.push(&target.0, &target.1, crate::events::EventKind::JobReceived { client, job: v.id.0.to_string(), title: v.title.clone() });
             }
             out.ok_or_else(|| api_err(StatusCode::INTERNAL_SERVER_ERROR, "print"))
         });

@@ -106,6 +106,8 @@ server non si raggiunge mostrano il motivo e riprovano da sole.
 - I client installano solo aggiornamenti uguali a quelli ufficiali; `lanusb verify` dice se
   un setup è quello vero.
 - Se il server sparisce, i dispositivi non restano più «in uso» sul client.
+- **Notifiche** separate: errori e avvisi, stampa ricevuta e stampa uscita si accendono e si
+  spengono ognuna per conto suo, su ogni PC, in «Impostazioni» → «Notifiche».
 - I client dalla 0.4 continuano a funzionare e non vanno abbinati di nuovo.
 
 Tutto spiegato in [SICUREZZA.md](docs/SICUREZZA.md).

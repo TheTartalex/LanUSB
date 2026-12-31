@@ -3063,9 +3063,7 @@ async fn watch_events() {
                                                 }
                                             }
                                             lanusb::tellfree::seen(e, &api, &host);
-                                            if let Some(n) = lanusb::events::notification(e, &host) {
-                                                lanusb::notify::show(n);
-                                            }
+                                            lanusb::events::tell(e, &host);
                                         }
                                     }
                                     since = Some(page.last);
@@ -3394,6 +3392,10 @@ impl UseNotifier {
         use lanusb::notify::{show_now, Note};
         use lanusb_core::tr;
         let d = &self.device;
+        let problem = matches!(end, UseEnd::Lost | UseEnd::Revoked(lanusb_core::arbiter::RevokeReason::DeviceRemoved | lanusb_core::arbiter::RevokeReason::HeartbeatLost));
+        if problem && !lanusb::notify::wanted(lanusb::notify::Topic::Problems) {
+            return;
+        }
         match end {
             UseEnd::Released | UseEnd::Revoked(lanusb_core::arbiter::RevokeReason::Released) => {}
             UseEnd::Revoked(lanusb_core::arbiter::RevokeReason::IdleAlone) => show_now(Note {

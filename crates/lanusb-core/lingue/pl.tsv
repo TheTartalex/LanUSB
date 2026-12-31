@@ -548,6 +548,7 @@ The file manager did not connect the drive (GVfs): connect it by hand with the a
 {} taken from {} ({})	{} odebrano: {} ({})
 {} asks {} for {}	{} prosi {} o {}
 {}: “{}” from {} waits for the original	{}: „{}” od {} czeka na oryginał
+{}: “{}” from {} queued	{}: „{}” od {} w kolejce
 {}: “{}” from {} done	{}: „{}” od {} gotowe
 {}: “{}” from {} failed: {}	{}: „{}” od {} nie powiodło się: {}
 {} plugged into the server	{} – podłączono do serwera
@@ -560,6 +561,10 @@ A customer	Klient
 {} chose {} photos	{}: wybrane zdjęcia: {}
 {} sent one file	{}: wysłano jeden plik
 {} sent {} files	{}: wysłane pliki: {}
+{} prints received by {}	{} – wydruki przyjęte przez {}
+Print received by {}	Wydruk przyjęty przez {}
+They are queued on the server.	Są w kolejce na serwerze.
+“{}” is queued.	„{}” jest w kolejce.
 Open	Otwórz
 Your turn on {}	Twoja kolej: {}
 “{}”: place the original on the scanner and confirm in LanUSB.	„{}”: połóż oryginał na skanerze i potwierdź w LanUSB.
@@ -582,8 +587,8 @@ The server has version {}, but it does not have the package for this system, and
 the server's version is not among the official ones: installing it needs an administrator's permission	wersja serwera nie należy do oficjalnych: do jej instalacji potrzebna jest zgoda administratora
 unsupported system	system nieobsługiwany
 the server does not have the package for this system	serwer nie ma pakietu dla tego systemu
-package received from the server with a different checksum: discarded	pakiet z serwera ma inną sumę kontrolną: odrzucono
 the server's package is not the official one: discarded	pakiet z serwera nie jest oficjalny: odrzucono
+package received from the server with a different checksum: discarded	pakiet z serwera ma inną sumę kontrolną: odrzucono
 LanUSB {} is available	LanUSB {} jest dostępny
 The server does not have the update for this PC: you can take the latest official version.	Serwer nie ma aktualizacji dla tego komputera: możesz pobrać najnowszą oficjalną wersję.
 unplugged from the server	odłączone od serwera
@@ -1411,6 +1416,7 @@ try MJPEG if the server is slow and the PCs are wired.	spróbuj MJPEG, jeśli se
 Which audio input of the server matches this device.	Które wejście audio serwera odpowiada temu urządzeniu.
 picked automatically.	wybierane automatycznie.
 pick it only if you hear nothing or another microphone.	wybierz tylko, gdy nic nie słychać lub słychać inny mikrofon.
+Only for this PC. Requests from others, messages, ready scans and security notices always arrive. Who receives the errors of a printer is chosen in its settings, under “Alerts”.	Tylko dla tego komputera. Prośby innych, wiadomości, gotowe skany i powiadomienia o bezpieczeństwie przychodzą zawsze. Kto otrzymuje błędy drukarki, wybiera się w jej ustawieniach, w sekcji „Powiadomienia”.
 The notification when a cartridge, the ribbon or the paper runs out, the tank is full or the printer reports an error. “All” means the PCs with LanUSB running and connected to this server.	Powiadomienie, gdy skończy się wkład, taśma lub papier, zbiornik jest pełny albo drukarka zgłasza błąd. „Wszyscy” to komputery z uruchomionym LanUSB połączone z tym serwerem.
 The Windows (or Linux) printer on the server that prints the jobs sent remotely.	Drukarka systemu Windows (lub Linux) na serwerze, która drukuje zadania wysłane zdalnie.
 none: no remote printing, physical USB only.	brak: bez drukowania zdalnego, tylko fizyczne USB.
@@ -2377,6 +2383,13 @@ LanUSB only starts when you open it.	LanUSB uruchamia się tylko po otwarciu.
 Also open the LanUSB window	Otwieraj też okno LanUSB
 At every sign-in. Without it only the icon near the clock starts.	Przy każdym logowaniu. Bez tego uruchamia się tylko ikona obok zegara.
 LanUSB is not installed on this PC (started from the command line): automatic start can be chosen after installation.	LanUSB nie jest zainstalowany na tym komputerze (uruchomiony z wiersza poleceń): uruchamianie automatyczne można wybrać po instalacji.
+Notifications	Powiadomienia
+Errors and alerts	Błędy i ostrzeżenia
+Failed print, paper or ink out, connection lost.	Nieudany wydruk, brak papieru lub tuszu, utracone połączenie.
+Print received	Wydruk przyjęty
+The server has queued your print.	Serwer dodał Twój wydruk do kolejki.
+Print finished	Wydruk gotowy
+The printer has finished.	Drukarka skończyła.
 Shortcuts	Skróty
 Print photos	Drukuj zdjęcia
 Minimise LanUSB after printing	Zminimalizuj LanUSB po wydrukowaniu

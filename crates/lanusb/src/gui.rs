@@ -469,6 +469,7 @@ pub fn router(gui: Arc<Gui>) -> Router {
         .route("/api/minimize", post(minimize))
         .route("/api/settings/autostart", post(set_autostart))
         .route("/api/settings/window", post(set_window))
+        .route("/api/settings/notify", post(set_notify))
         .route("/api/settings/theme", post(set_theme))
         .route("/api/settings/language", post(set_language))
         .route("/lang.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], lanusb_core::i18n::script(lanusb_core::i18n::lang(), "finestra")) }))
@@ -1595,6 +1596,7 @@ async fn settings() -> Json<serde_json::Value> {
         "language": crate::language::chosen(),
         "autostart": { "client": cfg.starts_client(), "server": cfg.starts_server() },
         "window": crate::signin::chosen(),
+        "notify": crate::notify::Wanted::load(),
     }))
 }
 
@@ -1652,6 +1654,14 @@ async fn set_theme(Json(r): Json<ThemeReq>) -> Response {
         lanusb_core::fsutil::write_atomic(&theme_file(), &serde_json::to_vec(&r.theme)?)
     };
     match save() {
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Err(e) => fail(StatusCode::INTERNAL_SERVER_ERROR, e),
+    }
+}
+
+/// Quali notifiche mostrare su questo PC, per questo utente.
+async fn set_notify(Json(w): Json<crate::notify::Wanted>) -> Response {
+    match w.save() {
         Ok(()) => StatusCode::NO_CONTENT.into_response(),
         Err(e) => fail(StatusCode::INTERNAL_SERVER_ERROR, e),
     }

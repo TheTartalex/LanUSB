@@ -535,6 +535,7 @@ The file manager did not connect the drive (GVfs): connect it by hand with the a
 {} taken from {} ({})	{} afgenomen van {} ({})
 {} asks {} for {}	{} vraagt {} om {}
 {}: “{}” from {} waits for the original	{}: ‘{}’ van {} wacht op het origineel
+{}: “{}” from {} queued	{}: ‘{}’ van {} in de wachtrij
 {}: “{}” from {} done	{}: ‘{}’ van {} klaar
 {}: “{}” from {} failed: {}	{}: ‘{}’ van {} mislukt: {}
 {} plugged into the server	{} aangesloten op de server
@@ -547,6 +548,10 @@ A customer	Een klant
 {} chose {} photos	{} koos {} foto’s
 {} sent one file	{} stuurde één bestand
 {} sent {} files	{} stuurde {} bestanden
+{} prints received by {}	{} afdrukken ontvangen door {}
+Print received by {}	Afdruk ontvangen door {}
+They are queued on the server.	Ze staan in de wachtrij op de server.
+“{}” is queued.	‘{}’ staat in de wachtrij.
 Open	Openen
 Your turn on {}	Jouw beurt op {}
 “{}”: place the original on the scanner and confirm in LanUSB.	‘{}’: leg het origineel op de scanner en bevestig in LanUSB.
@@ -569,8 +574,8 @@ The server has version {}, but it does not have the package for this system, and
 the server's version is not among the official ones: installing it needs an administrator's permission	de versie van de server is geen officiële: voor het installeren is toestemming van een beheerder nodig
 unsupported system	systeem niet ondersteund
 the server does not have the package for this system	de server heeft het pakket voor dit systeem niet
-package received from the server with a different checksum: discarded	van de server ontvangen pakket met een andere controlesom: verwijderd
 the server's package is not the official one: discarded	het pakket van de server is niet het officiële: geweigerd
+package received from the server with a different checksum: discarded	van de server ontvangen pakket met een andere controlesom: verwijderd
 LanUSB {} is available	LanUSB {} is beschikbaar
 The server does not have the update for this PC: you can take the latest official version.	De server heeft de update voor deze pc niet: je kunt de nieuwste officiële versie nemen.
 unplugged from the server	losgekoppeld van de server
@@ -1382,6 +1387,7 @@ try MJPEG if the server is slow and the PCs are wired.	probeer MJPEG als de serv
 Which audio input of the server matches this device.	Welke audio-ingang van de server bij dit apparaat hoort.
 picked automatically.	automatisch gekozen.
 pick it only if you hear nothing or another microphone.	alleen kiezen als je niets hoort of een andere microfoon.
+Only for this PC. Requests from others, messages, ready scans and security notices always arrive. Who receives the errors of a printer is chosen in its settings, under “Alerts”.	Alleen voor deze pc. Verzoeken van anderen, berichten, klare scans en beveiligingsmeldingen komen altijd aan. Wie de fouten van een printer ontvangt, kies je in de instellingen ervan, onder ‘Meldingen’.
 The notification when a cartridge, the ribbon or the paper runs out, the tank is full or the printer reports an error. “All” means the PCs with LanUSB running and connected to this server.	De melding wanneer een cartridge, het lint of het papier op is, de tank vol is of de printer een fout meldt. “Alle” zijn de pc’s waarop LanUSB draait en met deze server verbonden is.
 The Windows (or Linux) printer on the server that prints the jobs sent remotely.	De Windows- (of Linux-)printer op de server die de op afstand verzonden taken afdrukt.
 none: no remote printing, physical USB only.	geen: niet op afstand afdrukken, alleen fysieke USB.
@@ -2335,6 +2341,13 @@ LanUSB only starts when you open it.	LanUSB start alleen als je het opent.
 Also open the LanUSB window	Ook het LanUSB-venster openen
 At every sign-in. Without it only the icon near the clock starts.	Bij elke aanmelding. Anders start alleen het pictogram bij de klok.
 LanUSB is not installed on this PC (started from the command line): automatic start can be chosen after installation.	LanUSB is niet op deze pc geïnstalleerd (gestart vanaf de opdrachtregel): automatisch starten kun je na de installatie kiezen.
+Notifications	Meldingen
+Errors and alerts	Fouten en waarschuwingen
+Failed print, paper or ink out, connection lost.	Afdruk mislukt, papier of inkt op, verbinding verbroken.
+Print received	Afdruk ontvangen
+The server has queued your print.	De server heeft je afdruk in de wachtrij gezet.
+Print finished	Afdruk klaar
+The printer has finished.	De printer is klaar.
 Shortcuts	Snelkoppelingen
 Print photos	Foto’s afdrukken
 Minimise LanUSB after printing	LanUSB na het afdrukken minimaliseren

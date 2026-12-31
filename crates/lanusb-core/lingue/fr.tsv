@@ -541,6 +541,7 @@ The file manager did not connect the drive (GVfs): connect it by hand with the a
 {} taken from {} ({})	{} retiré à {} ({})
 {} asks {} for {}	{} demande {} pour {}
 {}: “{}” from {} waits for the original	{} : « {} » de {} attend l’original
+{}: “{}” from {} queued	{} : « {} » de {} en file d’attente
 {}: “{}” from {} done	{} : « {} » de {} terminé
 {}: “{}” from {} failed: {}	{} : échec de « {} » de {} : {}
 {} plugged into the server	{} branché au serveur
@@ -553,6 +554,10 @@ A customer	Un client
 {} chose {} photos	{} a choisi {} photos
 {} sent one file	{} a envoyé un fichier
 {} sent {} files	{} a envoyé {} fichiers
+{} prints received by {}	{} impressions reçues par {}
+Print received by {}	Impression reçue par {}
+They are queued on the server.	Elles sont en file d’attente sur le serveur.
+“{}” is queued.	« {} » est en file d’attente.
 Open	Ouvrir
 Your turn on {}	À vous sur {}
 “{}”: place the original on the scanner and confirm in LanUSB.	« {} » : posez l’original sur le scanner et confirmez dans LanUSB.
@@ -575,8 +580,8 @@ The server has version {}, but it does not have the package for this system, and
 the server's version is not among the official ones: installing it needs an administrator's permission	la version du serveur n’est pas parmi les officielles : l’installer demande l’accord d’un administrateur
 unsupported system	système non pris en charge
 the server does not have the package for this system	le serveur n’a pas le paquet pour ce système
-package received from the server with a different checksum: discarded	paquet reçu du serveur avec une empreinte différente : rejeté
 the server's package is not the official one: discarded	le paquet du serveur n’est pas l’officiel : écarté
+package received from the server with a different checksum: discarded	paquet reçu du serveur avec une empreinte différente : rejeté
 LanUSB {} is available	LanUSB {} est disponible
 The server does not have the update for this PC: you can take the latest official version.	Le serveur n’a pas la mise à jour pour ce PC : tu peux prendre la dernière version officielle.
 unplugged from the server	débranché du serveur
@@ -1385,6 +1390,7 @@ try MJPEG if the server is slow and the PCs are wired.	essayez MJPEG si le serve
 Which audio input of the server matches this device.	Quelle entrée audio du serveur correspond à cet appareil.
 picked automatically.	choisie automatiquement.
 pick it only if you hear nothing or another microphone.	à choisir seulement si vous n’entendez rien ou un autre micro.
+Only for this PC. Requests from others, messages, ready scans and security notices always arrive. Who receives the errors of a printer is chosen in its settings, under “Alerts”.	Uniquement pour ce PC. Les demandes des autres, les messages, les numérisations prêtes et les avis de sécurité arrivent toujours. Qui reçoit les erreurs d’une imprimante se choisit dans ses paramètres, sous « Alertes ».
 The notification when a cartridge, the ribbon or the paper runs out, the tank is full or the printer reports an error. “All” means the PCs with LanUSB running and connected to this server.	La notification quand une cartouche, le ruban ou le papier est épuisé, que le réservoir est plein ou que l’imprimante signale une erreur. « Tous » désigne les PC où LanUSB est ouvert et connecté à ce serveur.
 The Windows (or Linux) printer on the server that prints the jobs sent remotely.	L’imprimante Windows (ou Linux) du serveur qui imprime les travaux envoyés à distance.
 none: no remote printing, physical USB only.	aucune : pas d’impression à distance, USB physique seulement.
@@ -2332,6 +2338,12 @@ LanUSB only starts when you open it.	LanUSB ne démarre que lorsque vous l’ouv
 Also open the LanUSB window	Ouvrir aussi la fenêtre de LanUSB
 At every sign-in. Without it only the icon near the clock starts.	À chaque ouverture de session. Sinon, seule l’icône près de l’horloge démarre.
 LanUSB is not installed on this PC (started from the command line): automatic start can be chosen after installation.	LanUSB n’est pas installé sur ce PC (lancé en ligne de commande) : le démarrage automatique se choisit après l’installation.
+Errors and alerts	Erreurs et alertes
+Failed print, paper or ink out, connection lost.	Impression échouée, papier ou encre épuisés, connexion perdue.
+Print received	Impression reçue
+The server has queued your print.	Le serveur a mis votre impression en file d’attente.
+Print finished	Impression terminée
+The printer has finished.	L’imprimante a terminé.
 Shortcuts	Raccourcis
 Print photos	Imprimer des photos
 Minimise LanUSB after printing	Réduire LanUSB après l’impression
