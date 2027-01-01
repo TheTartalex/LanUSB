@@ -1,6 +1,11 @@
 """Sito di LanUSB (GitHub Pages, cartella docs): python3 packaging/sito/crea.py"""
-import json, pathlib, re
+import json, pathlib, re, sys
 from testi import BASE, DEV, FIND, REL, T
+
+# Da fine dicembre 2026 le pagine si ritoccano a mano in docs/: qui i testi sono
+# quelli di prima e rifarle li riporterebbe indietro.
+if '--riscrivi' not in sys.argv:
+    sys.exit('Le pagine in docs/ sono più aggiornate di questi testi. Per rifarle da qui lo stesso: --riscrivi')
 
 DOCS = pathlib.Path(__file__).resolve().parents[2] / 'docs'
 RAW = 'https://raw.githubusercontent.com/TheTartalex/LanUSB/main/scripts/install.sh'

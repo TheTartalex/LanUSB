@@ -76,14 +76,16 @@ fn find<'a>(l: &[([u8; 4], &'a [u8])], kind: &[u8; 4]) -> Option<&'a [u8]> {
     l.iter().find(|(k, _)| k == kind).map(|(_, b)| *b)
 }
 
+/// Dove sta una voce (0 = nel file, 1 = in `idat`) e i suoi pezzi: da, quanti byte.
+type Place = (u64, Vec<(usize, usize)>);
+
 /// Quel che serve del contenitore.
 struct Meta<'a> {
     file: &'a [u8],
     idat: &'a [u8],
     primary: u64,
     kinds: HashMap<u64, [u8; 4]>,
-    /// Per ogni voce: dove si trova (0 = nel file, 1 = in `idat`) e i pezzi.
-    places: HashMap<u64, (u64, Vec<(usize, usize)>)>,
+    places: HashMap<u64, Place>,
     tiles: HashMap<u64, Vec<u64>>,
     /// La miniatura della foto principale.
     small: Option<u64>,
@@ -179,7 +181,7 @@ impl<'a> Meta<'a> {
 }
 
 /// «iloc»: dove stanno i dati di ogni voce.
-fn places(b: &[u8]) -> Option<HashMap<u64, (u64, Vec<(usize, usize)>)>> {
+fn places(b: &[u8]) -> Option<HashMap<u64, Place>> {
     let mut r = Rd(b, 0);
     let v = r.n(4)? >> 24;
     let s = r.u(2)?;
