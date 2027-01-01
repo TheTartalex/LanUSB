@@ -245,6 +245,12 @@ fn natural(who: &[Who], g: V3) -> f32 {
     s / n
 }
 
+/// Quanto un volto grande dice che la luce `g` è quella giusta: da 0 a 1.
+fn told(who: &[Who], g: V3) -> f32 {
+    let large = who.iter().map(|p| p.sure * ramp((p.at[2] * p.at[3]).sqrt(), 0.07, 0.2)).fold(0.0, f32::max);
+    large * ramp(natural(who, g) - natural(who, [1.0; 3]), 0.1, 0.4)
+}
+
 /// Il valore sotto cui sta la parte `f` dei punti.
 fn quantile(v: &mut [f32], f: f32) -> f32 {
     if v.is_empty() {
@@ -355,13 +361,59 @@ fn cast(s: &Small, who: &[Who]) -> V3 {
     let (was, now) = (colour([1.0; 3]), colour(g));
     let back = ((was.0 * now.0 + was.1 * now.1) / (was.0 * was.0 + was.1 * was.1).max(1e-9)).clamp(0.0, 1.0);
     let past = (now.0 - was.0 * back).hypot(now.1 - was.1 * back);
+    // Ancora più colorati di prima: peggio che non fare niente.
+    let past = past * if now.0.hypot(now.1) > was.0.hypot(was.1) { 2.0 } else { 1.0 };
     let hold = 1.0 - ramp(past, 0.003, 0.018) * ramp(whites.len() as f32 / s.px.len() as f32, 0.03, 0.10);
     // A meno che un volto grande non torni del suo colore.
-    let large = who.iter().map(|p| p.sure * ramp((p.at[2] * p.at[3]).sqrt(), 0.07, 0.2)).fold(0.0, f32::max);
-    let hold = hold + (1.0 - hold) * large * ramp(natural(who, g) - natural(who, [1.0; 3]), 0.1, 0.4);
+    let hold = hold + (1.0 - hold) * told(who, g);
     let g = g.map(|v| v.powf(hold));
     let y = dot(g, LUMA);
     g.map(|v| v / y)
+}
+
+/// Quanto della correzione tenere (da 0 a 1), e quanto cielo c'è: un cielo
+/// azzurro, la terra rossa di un campo o una foto tutta di un solo colore (un
+/// tramonto, un viraggio) hanno quel colore davvero. `px` è la foto com'era.
+fn own(px: &[V3], w: usize, g: V3, who: &[Who]) -> (f32, f32) {
+    let half = px.len() / w.max(1) / 2 * w;
+    let (mut up, mut low, mut sky, mut earth) = (0f32, 0f32, 0f32, 0f32);
+    let (mut before, mut after) = (Vec::new(), Vec::new());
+    for (i, p) in px.iter().enumerate() {
+        let y = dot(*p, LUMA);
+        if y < 0.01 {
+            continue;
+        }
+        let (h, c) = hue(lab(p.map(|v| v / y * 0.18)));
+        if i < half {
+            up += 1.0;
+            sky += f32::from(y > 0.06 && (222.0..276.0).contains(&h) && c > if h < 250.0 { 0.040 } else { 0.046 + (h - 250.0) * 0.0015 });
+        } else {
+            low += 1.0;
+            earth += f32::from(c > 0.033 && (35.0..66.0).contains(&h));
+        }
+        if p.iter().all(|v| *v < 0.97) {
+            before.push(c);
+            let (a, b) = tint([p[0] * g[0], p[1] * g[1], p[2] * g[2]]);
+            after.push(a.hypot(b));
+        }
+    }
+    if before.len() < 100 {
+        return (1.0, 0.0);
+    }
+    let sky = ramp(sky / up.max(1.0), 0.3, 0.6);
+    let warms = ramp((g[0] / g[2]).log2(), 0.15, 0.4);
+    // La terra che con quella luce diventerebbe grigia non era grigia.
+    let earth = ramp(earth / low.max(1.0), 0.5, 0.72) * (1.0 - ramp(quantile(&mut after, 0.5), 0.030, 0.045)) * ramp((g[2] / g[0]).log2(), 0.3, 0.6);
+    let single = ramp(quantile(&mut before, 0.1), 0.035, 0.05) * (1.0 - ramp(quantile(&mut after, 0.9), 0.03, 0.05));
+    // Seppia e altri viraggi: nessun punto esce da quella tinta.
+    let all: Vec<V3> = px.iter().map(|p| lab(*p)).collect();
+    let (a, b) = all.iter().fold((0f32, 0f32), |s, o| (s.0 + o[1], s.1 + o[2]));
+    let long = a.hypot(b).max(1e-6);
+    let toned = 1.0 - ramp(quantile(&mut all.iter().map(|o| ((o[1] * b - o[2] * a) / long).abs()).collect::<Vec<_>>(), 0.98), 0.0035, 0.0042);
+    // Se la pelle torna del suo colore, la luce era davvero quella.
+    let skin = 1.0 - told(who, g);
+    let hold = (0.9 * sky * warms).max(0.75 * earth).max(0.8 * single);
+    (1.0 - (hold * skin).max(0.9 * toned), sky)
 }
 
 /// Tramonto o candele: la parte più chiara è calda e il resto no, e il caldo è
@@ -419,6 +471,7 @@ impl Plan {
         let n = s.px.len() as f32;
         // Una dominante forte si toglie in più passi: tolto il grosso, i grigi si
         // riconoscono meglio. Una foto già giusta si ferma al primo.
+        let raw = (s.px.clone(), who.iter().map(|p| p.c).collect::<Vec<_>>());
         for _ in 0..if me.bw { 0 } else { 3 } {
             let g = cast(&s, &who);
             (0..3).for_each(|i| me.gain[i] *= g[i]);
@@ -428,11 +481,27 @@ impl Plan {
             }
         }
         me.gain = me.gain.map(|g| g.clamp(0.3, 3.0));
+        let (keep, sky) = if me.bw { (1.0, 0.0) } else { own(&raw.0, s.w, me.gain, &who) };
+        if keep < 1.0 {
+            let g = me.gain.map(|g| g.powf(keep));
+            let y = dot(g, LUMA);
+            me.gain = g.map(|v| v / y);
+            let fix = |p: V3| -> V3 { std::array::from_fn(|i| p[i] * me.gain[i]) };
+            s.px = raw.0.iter().map(|p| fix(*p)).collect();
+            for (p, c) in who.iter_mut().zip(&raw.1) {
+                p.c = fix(*c);
+            }
+        }
         let gain = me.gain;
         // Velo: il nero più scuro è già chiaro, e tra scuri e chiari c'è poco.
         let mut y: Vec<f32> = s.px.iter().map(|p| enc(dot(*p, LUMA))).collect();
         let (lo, hi) = (quantile(&mut y, 0.005), quantile(&mut y, 0.995));
-        let veil = (lin((lo - 0.05).max(0.0)) * (0.35 + 0.55 * (1.0 - ramp(hi - lo, 0.5, 0.85)))).min(0.12);
+        let veil = (lin((lo - 0.05).max(0.0)) * 0.9 * (1.0 - ramp(hi - lo, 0.58, 0.86))).min(0.12);
+        // La foschia schiarisce tutti e tre i colori: se agli scuri ne manca
+        // uno (il rosso nel mare) è il loro colore, e toglierla li annerisce.
+        let mut least: Vec<f32> = s.px.iter().map(|p| p[0].min(p[1]).min(p[2])).collect();
+        let veil = veil.min(quantile(&mut least, 0.01));
+        let veil = veil * ramp(veil, 0.005, 0.018);
         me.haze = [veil; 3];
         let clear = |p: V3| -> V3 { std::array::from_fn(|i| (p[i] - veil).max(0.0) / (1.0 - veil)) };
         for p in &mut s.px {
@@ -487,10 +556,10 @@ impl Plan {
         // Foto piatta (velata, o fatta attraverso un vetro): tra scuri e chiari
         // c'è poco, e i chiari tornano verso il bianco.
         let flat = 1.0 - ramp(hi - lo, 0.40, 0.80);
-        let ev = ev.max(room.clamp(0.0, 1.2) * 0.7 * flat);
+        let ev = ev.max(room.clamp(0.0, 1.2) * 0.7 * flat * (1.0 - sky));
         // Neve, nebbia, muri: un chiaro grande e grigio deve tornare bianco.
         let bright = { let near = quantile(&mut top, 0.99) * 0.6; top.iter().filter(|v| **v > near).count() as f32 / n };
-        let wide = ramp(bright, 0.25, 0.5) * ramp(enc((-room).exp2()), 0.45, 0.6);
+        let wide = ramp(bright, 0.25, 0.5) * ramp(enc((-room).exp2()), 0.45, 0.6) * (1.0 - sky);
         me.ev = ev.max(room.clamp(0.0, 1.2) * 0.8 * wide);
 
         let up = me.ev.exp2();
@@ -513,7 +582,9 @@ impl Plan {
         let back = ramp(shade, 1.0, 2.6);
         let seen = { let v = enc(lin(face.max(0.02)) * up); let l = lin(v) * (me.open * ramp(v, 0.0, 0.14) * (1.0 - ramp(v, 0.35, 1.0))).exp2(); enc(l) };
         let left = wish(seen);
-        me.fill = if left > 0.0 { left.min(1.6) * (0.45 + 0.5 * back) } else { left.max(-0.7) } * who.iter().map(|p| p.sure).fold(0.0, f32::max);
+        // Un volto già bruciato, scurito, diventa solo grigio.
+        let burnt = who.iter().map(|p| p.c[0].max(p.c[1]).max(p.c[2]) * p.w).sum::<f32>() / all;
+        me.fill = if left > 0.0 { left.min(1.6) * (0.45 + 0.5 * back) } else { left.max(-0.7) * (1.0 - 0.8 * ramp(burnt, 0.75, 0.95)) } * who.iter().map(|p| p.sure).fold(0.0, f32::max);
         // Con delle persone al buio si aprono un po' di più.
         let crowd = ramp(skins / n, 0.02, 0.10).max(count);
         me.lift = 0.26 * ramp(dark, 0.2, 0.6) * (1.0 + 0.25 * crowd) * (0.4 + 0.6 * detail);
@@ -620,6 +691,17 @@ impl Plan {
                 let g = gains[x];
                 c = c.map(|v| v * g);
                 let mut o = lab(c);
+                // Dove la foto è bruciata il colore non c'è più: può solo tornare
+                // verso il bianco, non prendere quello opposto alla dominante.
+                let full = ramp(t[p[0].max(p[1]).max(p[2]) as usize], 0.75, 0.97);
+                if full > 0.0 {
+                    let was = [t[p[0] as usize], t[p[1] as usize], t[p[2] as usize]];
+                    let like = dot(c, LUMA) / dot(was, LUMA).max(1e-4);
+                    let was = lab(was.map(|v| v * like));
+                    let back = ((o[1] * was[1] + o[2] * was[2]) / (was[1] * was[1] + was[2] * was[2]).max(1e-6)).clamp(0.0, 1.0);
+                    o[1] += (was[1] * back - o[1]) * full;
+                    o[2] += (was[2] * back - o[2]) * full;
+                }
                 let s = if self.bw { 0.0 } else { skin(o) };
                 if !self.bw {
                     memory(&mut o, s, dose, self.rich);
@@ -643,6 +725,13 @@ impl Plan {
                     let m = m * down;
                     let l = dot(q, LUMA).clamp(0.0, 1.0);
                     let f = ((1.0 - l) / (m - l).max(1e-6)).clamp(0.0, 1.0);
+                    q = q.map(|v| l + (v - l) * f);
+                }
+                // Sotto il nero: meno colore, non un canale tagliato.
+                let m = q[0].min(q[1]).min(q[2]);
+                if m < 0.0 {
+                    let l = dot(q, LUMA).max(0.0);
+                    let f = l / (l - m).max(1e-6);
                     q = q.map(|v| l + (v - l) * f);
                 }
                 for i in 0..3 {
@@ -774,7 +863,7 @@ fn memory(o: &mut V3, skin: f32, dose: f32, rich: f32) {
     let leaf = ramp(h, 140.0, 150.0) * (1.0 - ramp(h, 162.0, 175.0)) * ramp(c, 0.03, 0.06);
     let turn = (pull(255.0, 0.35 * sky) + pull(138.0, 0.25 * leaf) + pull(52.0, 0.18 * skin)) * dose;
     // Un filo di colore a chi ne ha poco; la pelle quasi niente.
-    let more = 1.0 + dose * rich * (1.0 - ramp(c, 0.05, 0.2)) * (1.0 - 0.8 * skin) * ramp(c, 0.008, 0.03);
+    let more = 1.0 + dose * rich * (1.0 - ramp(c, 0.04, 0.14)) * (1.0 - 0.8 * skin) * ramp(c, 0.008, 0.03) * ramp(o[0], 0.25, 0.5);
     let (sin, cos) = turn.to_radians().sin_cos();
     let (a, b) = (o[1], o[2]);
     o[1] = (a * cos - b * sin) * more;
