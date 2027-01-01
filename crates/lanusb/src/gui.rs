@@ -355,7 +355,7 @@ pub async fn run(page: Option<String>, server: Option<String>, open_window: bool
     }
     let started = Instant::now();
     tokio::spawn(keep_local_server(gui.clone()));
-    tokio::spawn(minis_at_start(gui.clone()));
+    tokio::spawn(minis_at_start(gui.clone(), open_window));
     // Un client guarda se il server ha un'altra versione quando la finestra
     // si apre e quando si chiude (qui sotto).
     let follows = (!gui.connector.local_server).then(|| gui.connector.data_dir.clone());
@@ -736,10 +736,13 @@ impl Windows {
         n
     }
 
-    /// Si è fatta viva la finestrella `n`, con la stampante `key`.
-    fn mini_here(&mut self, w: &str, n: usize, key: &str) {
+    /// Si è fatta viva la finestrella `n`, con la stampante `key`. Restituisce
+    /// quella che c'era già con lo stesso numero.
+    fn mini_here(&mut self, w: &str, n: usize, key: &str) -> Option<String> {
+        let was = self.minis.iter().find(|m| m.n == n && m.w != w && self.open.contains_key(&m.w)).map(|m| m.w.clone());
         self.minis.retain(|m| m.n != n);
         self.minis.push(Mini { w: w.to_string(), key: key.to_string(), n, at: Instant::now() });
+        was
     }
 
     fn woke(&mut self) {
@@ -776,6 +779,20 @@ async fn ping(State(g): State<Arc<Gui>>, Query(q): Query<WindowQuery>) -> Status
     StatusCode::NO_CONTENT
 }
 
+/// Il browser, appena acceso il PC, a volte apre due volte la stessa
+/// finestrella: se dopo un momento ci sono ancora tutte e due (non era una
+/// pagina che si ricaricava) la prima si chiude.
+async fn only_one(g: Arc<Gui>, old: String, new: String) {
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    let both = {
+        let l = g.windows.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        l.open.contains_key(&old) && l.open.contains_key(&new)
+    };
+    if both {
+        let _ = g.show.send((old, "leave".into()));
+    }
+}
+
 /// Collegamento che resta aperto quanto la finestra.
 async fn window_line(State(g): State<Arc<Gui>>, Query(q): Query<WindowQuery>, ws: axum::extract::ws::WebSocketUpgrade) -> Response {
     ws.on_upgrade(move |mut ws| async move {
@@ -788,7 +805,13 @@ async fn window_line(State(g): State<Arc<Gui>>, Query(q): Query<WindowQuery>, ws
                 l.mains.push(q.w.clone());
             }
             if q.mini > 0 {
-                l.mini_here(&q.w, q.mini, &q.key);
+                let first = l.mini_here(&q.w, q.mini, &q.key);
+                // Adesso la finestra c'è di sicuro, per quanto lento sia il PC.
+                let n = q.mini;
+                tokio::task::spawn_blocking(move || crate::winicon::keep_mini_above(n));
+                if let Some(w) = first {
+                    tokio::spawn(only_one(g.clone(), w, q.w.clone()));
+                }
             }
         }
         let mut leaving = g.leaving.subscribe();
@@ -2484,7 +2507,13 @@ const MINI_LOOKS: [u64; 8] = [0, 3, 5, 10, 20, 30, 60, 120];
 
 /// Appena parte LanUSB apre le finestrelle scelte sul server, una volta sola:
 /// quella che si chiude resta chiusa.
-async fn minis_at_start(g: Arc<Gui>) {
+///
+/// Una alla volta: il browser che si sta ancora accendendo confonde più
+/// richieste insieme.
+async fn minis_at_start(g: Arc<Gui>, main: bool) {
+    if main {
+        came(&g, |l| l.ever).await;
+    }
     let mut done = std::collections::HashSet::new();
     for wait in MINI_LOOKS {
         tokio::time::sleep(Duration::from_secs(wait)).await;
@@ -2496,8 +2525,19 @@ async fn minis_at_start(g: Arc<Gui>) {
             if done.insert(key.clone()) {
                 tracing::info!("finestrella all'avvio: {key}");
                 show_mini(&g, &key, false, MINI_SIZE, None);
+                came(&g, |l| l.minis.iter().any(|m| m.key == key && !m.w.is_empty())).await;
             }
         }
+    }
+}
+
+/// Aspetta che una finestra si faccia viva, ma non per sempre.
+async fn came(g: &Gui, here: impl Fn(&Windows) -> bool) {
+    for _ in 0..80 {
+        if here(&g.windows.lock().unwrap_or_else(std::sync::PoisonError::into_inner)) {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await;
     }
 }
 
@@ -2831,6 +2871,18 @@ mod tests {
         w.seen.insert("d".into(), Instant::now() - NO_WINDOW);
         w.woke();
         assert!(!w.gone(started));
+        // La stessa finestrella aperta due volte: si sa qual è quella in più.
+        let mut w = Windows::default();
+        let n = w.new_mini("d800");
+        for (id, was) in [("prima", None), ("seconda", Some("prima".to_string()))] {
+            w.connected(id);
+            assert_eq!(w.mini_here(id, n, "d800"), was);
+        }
+        // Una pagina ricaricata (la vecchia ha salutato) non è una in più.
+        w.bye("seconda");
+        w.bye("prima");
+        w.connected("terza");
+        assert_eq!(w.mini_here("terza", n, "d800"), None);
         // Chiusa quella grande, la finestrella della stampante tiene acceso LanUSB.
         let mut w = Windows::default();
         w.connected("grande");
