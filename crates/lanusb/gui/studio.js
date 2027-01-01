@@ -262,6 +262,13 @@ const BETTER = () => [['', L('Spento', 'Off')], ['light', L('Leggero', 'Gentle')
 const DOSES = { light: 0.6, normal: 1, strong: 1.35 };
 /** Il livello salvato: prima della 0.4.18 era acceso o spento. */
 const levelOf = (v, def) => (v === true ? 'normal' : v === undefined || v === null ? def : DOSES[v] ? v : '');
+/** Che cosa ha riconosciuto «Migliora» in una foto, in una riga. */
+function seenText(plan) {
+  let p; try { p = JSON.parse(plan); } catch { return ''; }
+  const names = { night: L('notte', 'night'), sunset: L('tramonto', 'sunset'), backlight: L('controluce', 'backlight'), flash: L('flash forte', 'strong flash'), snow: L('fondo chiaro', 'light background'), dark: L('foto scura', 'dark photo'), bright: L('foto troppo chiara', 'photo too bright'), haze: L('foto velata', 'hazy photo'), cast: L('luce colorata', 'coloured light'), bw: L('bianco e nero', 'black and white') };
+  const n = (p.faces || []).length, l = [...(n ? [n === 1 ? L('una persona', 'one person') : L(`${n} persone`, `${n} people`)] : []), ...(p.scene || []).map((s) => names[s]).filter(Boolean)];
+  return l.length ? `${L('Riconosciuto', 'Recognised')}: ${l.join(', ')}.` : L('Foto già a posto: cambia poco.', 'This photo is already fine: little changes.');
+}
 async function improvePhoto(im, level, plan, paper = null) {
   const k = Math.min(1, Math.sqrt(60e6 / (im.width * im.height))), c = document.createElement('canvas'), w = c.width = Math.round(im.width * k), h = c.height = Math.round(im.height * k);
   const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, w, h);

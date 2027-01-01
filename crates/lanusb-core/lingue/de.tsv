@@ -3336,6 +3336,8 @@ Arduino, scales and 3D printers, with a chart of the values	Arduino, Waagen und 
 What you can do with the devices of	Was Sie tun können mit den Geräten von
 The server is not connected to the internet	Der Server ist nicht mit dem Internet verbunden
 {} custom length	{} freie Länge
+Fine art	Fine-Art
+Plain	Normal
 Fast	Schnell
 Best quality	Höchste Qualität
 High quality	Hohe Qualität
@@ -3406,6 +3408,7 @@ Not enough ribbon: {} prints needed, {} left.	Zu wenig Farbband: {} Drucke nöti
 They come out two at a time: one more avoids wasting half a panel.	Sie kommen paarweise heraus: Mit einem mehr wird kein halbes Farbband verschwendet.
 They come out two at a time, already cut.	Sie kommen paarweise heraus, schon geschnitten.
 Some have to be trimmed along the marks.	Einige müssen an den Marken zugeschnitten werden.
+Prepared for the paper	Vorbereitet für das Papier
 Photo	Foto
 Colour	Farbe
 Borders and text	Ränder und Text
@@ -3848,6 +3851,20 @@ Collage of all the photos	Collage aller Fotos
 Instant photos with a white frame	Sofortbilder mit weißem Rahmen
 Gentle	Leicht
 Strong	Stark
+night	Nacht
+sunset	Sonnenuntergang
+backlight	Gegenlicht
+strong flash	starker Blitz
+light background	heller Hintergrund
+dark photo	dunkles Foto
+photo too bright	zu helles Foto
+hazy photo	Foto mit Schleier
+coloured light	farbiges Licht
+black and white	schwarzweiß
+one person	eine Person
+{} people	{} Personen
+Recognised	Erkannt
+This photo is already fine: little changes.	Dieses Foto ist schon gut: es ändert sich wenig.
 photo not improved	Foto nicht verbessert
 Loaded roll: {} {} cm	Eingelegte Rolle: {} {} cm
 {} cm roll	Rolle {} cm

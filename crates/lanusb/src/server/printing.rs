@@ -898,12 +898,12 @@ pub(super) struct PrintPaper {
 }
 
 /// Che carta c'è sotto e se ha una correzione dei colori.
-pub(super) async fn print_paper(State(s): State<Arc<Server>>, who: Option<axum::Extension<AuthClient>>, Path(key): Path<String>, Query(q): Query<JobClientQuery>) -> ApiResult<PrintPaper> {
+pub(super) async fn print_paper(State(s): State<Arc<Server>>, who: Option<axum::Extension<AuthClient>>, Path(key): Path<String>, Query(q): Query<PaperQuery>) -> ApiResult<PrintPaper> {
     let client = requester(&who, q.client.as_deref()).unwrap_or_default();
     let (dev, _) = s.job_target(&key, &client, JobKind::Print)?;
     let Some(queue) = dev.printer_queue else { return Ok(Json(PrintPaper::default())) };
     let done = tokio::task::spawn_blocking(move || {
-        let paper = crate::icc::paper_of(&queue);
+        let paper = crate::icc::paper_for(&queue, q.finish.as_deref());
         let all = crate::color_fix::read(&s.cfg.data_dir);
         let fix = crate::color_fix::Lut::of(&all, &key, paper.finish).is_some();
         let sizes = all.get(&key).and_then(|m| m.get(paper.finish.unwrap_or("any"))).and_then(|e| e.get("sizes")).cloned().unwrap_or_default();
@@ -1054,6 +1054,15 @@ pub(super) async fn get_job(State(s): State<Arc<Server>>, Path(id): Path<uuid::U
         Some(v) => Ok(Json(v)),
         None => err(StatusCode::NOT_FOUND, lanusb_core::tr!("lavoro sconosciuto", "unknown job")),
     }
+}
+
+#[derive(serde::Deserialize, Default)]
+pub(super) struct PaperQuery {
+    #[serde(default)]
+    client: Option<String>,
+    /// La superficie scelta, se non è quella montata.
+    #[serde(default)]
+    finish: Option<String>,
 }
 
 #[derive(serde::Deserialize, Default)]

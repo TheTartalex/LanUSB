@@ -3312,6 +3312,8 @@ Arduino, scales and 3D printers, with a chart of the values	Arduino, weegschalen
 What you can do with the devices of	Wat je kunt doen met de apparaten van
 The server is not connected to the internet	De server is niet verbonden met internet
 {} custom length	{} op maat
+Fine art	Fine-art
+Plain	Gewoon
 Fast	Snel
 Best quality	Beste kwaliteit
 High quality	Hoge kwaliteit
@@ -3382,6 +3384,7 @@ Not enough ribbon: {} prints needed, {} left.	Te weinig lint: {} afdrukken nodig
 They come out two at a time: one more avoids wasting half a panel.	Ze komen per twee uit: met één extra verspilt u geen half lint.
 They come out two at a time, already cut.	Ze komen per twee uit, al gesneden.
 Some have to be trimmed along the marks.	Sommige moeten langs de tekens worden bijgesneden.
+Prepared for the paper	Voorbereid voor het papier
 Photo	Foto
 Colour	Kleur
 Borders and text	Randen en tekst
@@ -3824,6 +3827,20 @@ Collage of all the photos	Collage van alle foto’s
 Instant photos with a white frame	Instantfoto’s met wit kader
 Gentle	Licht
 Strong	Sterk
+night	nacht
+sunset	zonsondergang
+backlight	tegenlicht
+strong flash	felle flits
+light background	lichte achtergrond
+dark photo	donkere foto
+photo too bright	te lichte foto
+hazy photo	wazige foto
+coloured light	gekleurd licht
+black and white	zwart-wit
+one person	één persoon
+{} people	{} personen
+Recognised	Herkend
+This photo is already fine: little changes.	Deze foto is al goed: er verandert weinig.
 photo not improved	foto niet verbeterd
 Loaded roll: {} {} cm	Geplaatste rol: {} {} cm
 {} cm roll	Rol van {} cm

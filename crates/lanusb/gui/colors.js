@@ -265,7 +265,7 @@ async function scanGlass(d, say) {
   const r = await fetch(`/api/p/s/jobs/${enc(v.id)}/result/1?client=${enc(S.me.name)}`); if (!r.ok) throw new Error(L('scansione non arrivata', 'the scan did not arrive'));
   return r.blob();
 }
-const paperInfo = async (d) => { const r = await srv(`/devices/${enc(d.key)}/print-paper?client=${enc(S.me.name)}`, { fresh: true }).catch(() => null) || {}; return { finish: r.finish || '', black: r.black == null ? null : r.black, name: r.paper || '', profile: r.profile || '', fix: !!r.fix, auto_fix: !!r.auto_fix, sizes: r.sizes || {}, table: r.table ? Uint8Array.from(atob(r.table), (c) => c.charCodeAt(0)) : null }; };
+const paperInfo = async (d, want = '') => { const r = await srv(`/devices/${enc(d.key)}/print-paper?client=${enc(S.me.name)}${want ? `&finish=${want}` : ''}`, { fresh: true }).catch(() => null) || {}; return { finish: r.finish || '', black: r.black == null ? null : r.black, name: r.paper || '', profile: r.profile || '', fix: !!r.fix, auto_fix: !!r.auto_fix, sizes: r.sizes || {}, table: r.table ? Uint8Array.from(atob(r.table), (c) => c.charCodeAt(0)) : null }; };
 /** Campione e correzione salvati per questa stampante e questa carta. */
 const colorsOf = (all, key, finish) => ((all || {})[key] || {})[finish || 'any'] || null;
 

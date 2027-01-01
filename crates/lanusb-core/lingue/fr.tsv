@@ -3298,6 +3298,8 @@ Arduino, scales and 3D printers, with a chart of the values	Arduino, balances et
 What you can do with the devices of	Ce que vous pouvez faire avec les appareils de
 The server is not connected to the internet	Le serveur n’est pas connecté à Internet
 {} custom length	{} sur mesure
+Metallic	Métallisé
+Plain	Ordinaire
 Fast	Rapide
 Best quality	Qualité maximale
 High quality	Haute qualité
@@ -3367,6 +3369,7 @@ Not enough ribbon: {} prints needed, {} left.	Ruban insuffisant : il faut {} tir
 They come out two at a time: one more avoids wasting half a panel.	Elles sortent par deux : une de plus évite de gaspiller un demi-ruban.
 They come out two at a time, already cut.	Elles sortent par deux, déjà coupées.
 Some have to be trimmed along the marks.	Certaines sont à rogner le long des repères.
+Prepared for the paper	Préparée pour le papier
 Colour	Couleur
 Borders and text	Bords et texte
 More	Plus
@@ -3804,6 +3807,20 @@ Collage of all the photos	Collage de toutes les photos
 Instant photos with a white frame	Photos instantanées à cadre blanc
 Gentle	Léger
 Strong	Fort
+night	nuit
+sunset	coucher de soleil
+backlight	contre-jour
+strong flash	flash fort
+light background	fond clair
+dark photo	photo sombre
+photo too bright	photo trop claire
+hazy photo	photo voilée
+coloured light	lumière colorée
+black and white	noir et blanc
+one person	une personne
+{} people	{} personnes
+Recognised	Reconnu
+This photo is already fine: little changes.	Cette photo est déjà bonne : peu de changements.
 photo not improved	photo non améliorée
 Loaded roll: {} {} cm	Rouleau chargé : {} {} cm
 {} cm roll	Rouleau de {} cm

@@ -321,6 +321,12 @@ pub struct Paper {
 
 /// La carta di una coda di stampa (bloccante).
 pub fn paper_of(queue: &str) -> Paper {
+    paper_for(queue, None)
+}
+
+/// Come [`paper_of`], ma per la superficie scelta da chi stampa (gloss, satin o
+/// matte): se non è quella montata, conta solo il suo profilo (bloccante).
+pub fn paper_for(queue: &str, want: Option<&str>) -> Paper {
     use base64::Engine as _;
     let mut out = Paper::default();
     let driver = lanusb_core::spooler::windows_queue_state(queue).map(|q| q.driver).unwrap_or_else(|| queue.replace('_', " "));
@@ -330,6 +336,10 @@ pub fn paper_of(queue: &str) -> Paper {
         out.finish = out.paper.as_deref().and_then(crate::surelab::finish);
         // Il profilo dell'ultima stampa vale solo per la stessa superficie.
         said = r.profile.filter(|p| out.finish.is_none() || crate::surelab::finish(p) == out.finish);
+    }
+    if let Some(w) = ["gloss", "satin", "matte"].into_iter().find(|w| want == Some(*w) && out.finish != Some(*w)) {
+        out = Paper { finish: Some(w), ..Paper::default() };
+        said = None;
     }
     if let Some((name, p)) = find(said.as_deref(), &driver, out.finish) {
         out.finish = out.finish.or_else(|| crate::surelab::finish(&name));

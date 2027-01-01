@@ -40,6 +40,9 @@ function labReady(papers, roll, rib) {
 }
 /** Finitura detta dal nome che il driver dà alla carta («… Luster [Family]»). */
 const labFinish = (t) => (/semi.?gloss|lust(er|re)|satin|pearl|silk|seta|perla/i.test(t) ? 'satin' : /gloss|lucid|brillant|glänz|brillo/i.test(t) ? 'gloss' : /matt|opac|\bmat\b/i.test(t) ? 'matte' : '');
+/** La carta per «Migliora», dal nome che le dà il driver. */
+const labKind = (t) => (/metal/i.test(t) ? 'metal' : /fine.?art|cotton|coton|cotone|algod|canvas|\btela\b|toile|leinwand|\brag\b|velvet|watercolou?r|hahnem/i.test(t) ? 'art' : labFinish(t) || (/plain|comune|ordinai?r|normalpapier|normaal papier|zwykły|papel (común|normal|simples)/i.test(t) ? 'plain' : ''));
+const surfaceText = (k) => ({ metal: L('Metallizzata', 'Metallic'), art: L('Artistica', 'Fine art'), plain: L('Comune', 'Plain') })[k] || finishText(k);
 /** Come si chiama qui una carta del driver: «Lucida», «Satinata», «Opaca» se
  * bastano a distinguerle tutte; con sei o sette tipi diversi i nomi del driver. */
 function labMedia(m, c) {
@@ -133,7 +136,18 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   const pool = feats.includes('pool') ? poolOf(d) : [d], other = new Map(), mateDrv = {}, othersWait = Promise.all(pool.slice(1).filter((x) => !twinOf(x, d)).map((x) => srv(`/devices/${enc(x.key)}/print-caps?client=${enc(S.me.name)}`).then((c) => other.set(x.key, c)).catch(() => null))), supsWait = Promise.all(pool.slice(1).map((x) => srv(`/devices/${enc(x.key)}/supplies`).catch(() => null)));
   let sups = [], srcs = [{ units: [d], roll: null, rib: null, info: null, mid: '' }];
   const capsOf = (x) => (x.mate ? x.caps : caps), dOf = (x) => (x.mate ? x.drv : drv), linesOf = (x) => (capsOf(x) || {}).options || [], speedOf = (x) => (x.mate ? x.speed : speed);
-  const srcOf = (q) => (q && srcs.includes(q.src) ? q.src : srcs[0]), srcIs = (p) => srcOf(opts(p).paper), infoOf = (p) => { const x = srcIs(p); return x === srcs[0] ? paperIs : x.info; }, finOf = (p) => { const x = srcIs(p).roll; return (x && x.finish) || ''; };
+  const srcOf = (q) => (q && srcs.includes(q.src) ? q.src : srcs[0]), srcIs = (p) => srcOf(opts(p).paper), infoOf = (p) => { const x = srcIs(p); return x === srcs[0] ? paperIs : x.info; }, profiles = new Map();
+  /** La superficie della foto: il tipo di carta scelto, se no quella montata. Le
+   * stampanti a nastro fanno l'opaco con la pellicola: il nero resta nero. */
+  const finOf = (p) => { const x = srcIs(p), m = media(x), id = m && ((x === srcs[0] ? dOf(x)[m.key] : x.mid) || m.current), c = m && m.choices.find((z) => z.id === id), k = (c && labKind(c.name)) || (x.roll && x.roll.finish) || (infoOf(p) || {}).finish || ''; return x.rib && k === 'matte' ? 'satin' : k; };
+  /** La carta con cui preparare la foto. Se non è quella montata il suo profilo si
+   * chiede al server; finché non arriva basta la superficie. */
+  const sheetFor = (p) => {
+    const x = srcIs(p), is = infoOf(p), f = finOf(p); if (!is || !f || is.finish === f || x.rib) return is && f && is.finish !== f ? { ...is, finish: f } : is || (f ? { finish: f } : null);
+    const key = `${x.units[0].key} ${f}`; if (!profiles.has(key)) { profiles.set(key, null); if (['gloss', 'satin', 'matte'].includes(f)) paperInfo(x.units[0], f).then((r) => { if (r.finish !== f || !r.table || !alive()) return; profiles.set(key, r); if (o.auto || proof) refresh(); }).catch(() => {}); }
+    const r = profiles.get(key); return { ...is, finish: f, black: r ? r.black : null, table: r ? r.table : null, profile: r ? r.profile : '' };
+  };
+  const madeFor = (p) => { const s = sheetFor(p); return s ? `${s.finish || ''}${s.table ? '+' : ''}` : ''; };
   /** Le carte delle foto che si stampano: di solito una sola. */
   const inUse = () => [...new Set(photos.map(srcIs))], cs = () => (adv && one && now() ? srcIs(now()) : inUse()[0] || srcOf(o.paper));
   const srcName = (x) => (x.roll ? `${x.roll.finish ? finishText(x.roll.finish) : L('Rotolo', 'Roll')} ${cm(x.roll.width_mm)} cm` : x.rib ? L(`Nastro ${x.rib.size || ''}`, `Ribbon ${x.rib.size || ''}`) : L('Carta', 'Paper')), srcWho = (x) => x.units.map((u) => u.name).join(' + ');
@@ -232,7 +246,7 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   };
 
   // ---- le stampe
-  const shown = (p) => { if (!o.auto || p.asis || was && adv && p === now()) return p.small; if (!p.best || p.best.level !== o.auto || p.best.fin !== finOf(p)) better(); return p.best ? p.best.im : p.small; };
+  const shown = (p) => { if (!o.auto || p.asis || was && adv && p === now()) return p.small; if (!p.best || p.best.level !== o.auto || p.best.fin !== madeFor(p)) better(); return p.best ? p.best.im : p.small; };
   /** Punti per pollice veri: sotto 150 si vede sgranata. */
   const sharp = (p) => { const q = sheetOf(p).items[0].slot, tall = p.rot % 180, w = tall ? p.h : p.w, h = tall ? p.w : p.h, f = opts(p).fit === 'fill' ? Math.min(w / q.w, h / q.h) : Math.max(w / q.w, h / q.h); return f / p.zoom * 25.4; };
   function paintCard(i) {
@@ -398,7 +412,7 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   function big() {
     const p = now(); if (!adv || !p || stage.hidden) return;
     const s = sheetOf(p), r = Math.min(2, devicePixelRatio || 1), k = kpx = Math.max(.1, Math.min((stage.clientWidth - 40) / s.w, (stage.clientHeight - 104) / s.h)); view.style.width = `${s.w * k}px`; view.style.height = `${s.h * k}px`; view.width = Math.round(s.w * k * r); view.height = Math.round(s.h * k * r);
-    const g = view.getContext('2d', { willReadFrequently: true }); drawSheet(g, s, opts(p), k * r, shown, {}); const is = infoOf(p); if (proof && is && is.table) g.putImageData(applyTable(g.getImageData(0, 0, view.width, view.height), is.table), 0, 0); bars();
+    const g = view.getContext('2d', { willReadFrequently: true }); drawSheet(g, s, opts(p), k * r, shown, {}); const is = sheetFor(p); if (proof && is && is.table) g.putImageData(applyTable(g.getImageData(0, 0, view.width, view.height), is.table), 0, 0); bars();
   }
   const paint = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (!alive()) return; big(); if (adv && one) paintCard(cur); else photos.forEach((_, i) => paintCard(i)); sum(); }); };
   view.onpointerdown = (e) => { const p = now(); drag = { x: e.clientX, y: e.clientY, dx: p.dx, dy: p.dy }; view.setPointerCapture(e.pointerId); };
@@ -406,6 +420,7 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   view.onpointerup = view.onpointercancel = () => { drag = null; };
   view.ondblclick = () => openCut(cur);
   stage.onwheel = (e) => { const p = now(); if (!p || !fills(p)) return; e.preventDefault(); const b = view.getBoundingClientRect(); labZoom(p, slotOf(p), p.zoom * Math.exp(-e.deltaY * .0015), (e.clientX - b.left - b.width / 2) / kpx, (e.clientY - b.top - b.height / 2) / kpx); bars(); paint(); };
+  const seenOf = (p) => { const f = finOf(p); return p.asis || !p.plan ? '' : `${seenText(p.plan)}${f ? ` ${L('Preparata per la carta', 'Prepared for the paper')}: ${surfaceText(f).toLowerCase()}.` : ''}`; }, told = () => { const e = $('#lab-seen'), p = now(); if (e && p) e.textContent = seenOf(p); };
   function panel() {
     const p = now(), x = { ...opts(one ? p : null), bw: (one && p && 'bw' in p.set ? p.set.bw : o.bw) }, q = x.paper, seg = (n, list) => `<span class="lab-seg">${list.map(([v, t]) => `<button type="button" data-k="${n}" data-val="${v}" class="${String(x[n]) === String(v) ? 'on' : ''}" aria-pressed="${String(x[n]) === String(v)}">${t}</button>`).join('')}</span>`;
     const row = (t, c) => `<div class="lab-line"><span>${t}</span>${c}</div>`, sld = (n, t, a, b, u = '%', st = 1) => `<label class="lab-r"><span>${t}</span><output>${dec(x[n])}${u}</output><input type="range" data-r="${n}" data-u="${u}" min="${a}" max="${b}" step="${st}" value="${x[n]}"></label>`, col = (n) => `<input type="color" data-c="${n}" value="${x[n]}">`;
@@ -418,9 +433,9 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
       foto: () => part('', row(L('Sulla carta', 'On the paper'), seg('fit', [['fill', L('Adatta', 'Fit')], ['fit', L('Intera', 'Whole')]])) + `<p class="meta">${x.fit === 'fill' ? L('Riempie la carta: quello che avanza si taglia. Trascina la foto per scegliere la zona, rotellina per lo zoom, doppio clic per vedere anche quello che si taglia.', 'It fills the paper and what is left over is cut. Drag the photo to choose the area, use the wheel to zoom, double click to see also what is cut off.') : L('Si vede tutta, con i bordi bianchi dove la carta avanza.', 'All of it is visible, with white borders where the paper is left over.')}</p>`)
         + part(L('Volti', 'Faces'), chk('data-centre', wanted(), L('Centra il taglio sui volti', 'Centre the crop on the faces')) + `<p class="meta">${L('Li trova questo PC, le foto non escono. Le foto che sposti a mano restano dove le metti.', 'This PC finds them, the photos never leave it. Photos you move by hand stay where you put them.')}</p>`)
         + (p ? part('', row(L('Gira', 'Rotate'), `<span class="lab-seg"><button type="button" data-turn="270" aria-label="${L('Gira a sinistra', 'Rotate left')}">↺ ${L('A sinistra', 'Left')}</button><button type="button" data-turn="90" aria-label="${L('Gira a destra', 'Rotate right')}">↻ ${L('A destra', 'Right')}</button></span>`)) : ''),
-      colore: () => part('', row(L('Migliora', 'Improve'), `<select data-auto>${BETTER().map(([v, t]) => `<option value="${v}" ${v === o.auto ? 'selected' : ''}>${t}</option>`).join('')}</select>`) + (o.auto && p ? chk('data-asis', p.asis, L('Questa foto lasciala com’è', 'Leave this photo as it is')) + chk('data-was', was, L('Vedi com’era', 'See how it was')) : ''))
+      colore: () => part('', row(L('Migliora', 'Improve'), `<select data-auto>${BETTER().map(([v, t]) => `<option value="${v}" ${v === o.auto ? 'selected' : ''}>${t}</option>`).join('')}</select>`) + (o.auto && p ? chk('data-asis', p.asis, L('Questa foto lasciala com’è', 'Leave this photo as it is')) + chk('data-was', was, L('Vedi com’era', 'See how it was')) + `<p class="meta" id="lab-seen">${esc(seenOf(p))}</p>` : ''))
         + part(L('A mano', 'By hand'), sld('bri', L('Luminosità', 'Brightness'), 50, 150) + sld('con', L('Contrasto', 'Contrast'), 50, 150) + sld('sat', L('Saturazione', 'Saturation'), 0, 200) + chk('data-b="bw"', x.bw, L('Bianco e nero', 'Black and white')))
-        + (paperIs && (paperIs.table || paperIs.fix) ? part('', (paperIs.table ? chk('data-proof', proof, paperIs.finish ? L(`Vedi su carta ${finishText(paperIs.finish).toLowerCase()}`, `See on ${finishText(paperIs.finish).toLowerCase()} paper`) : L('Vedi su carta', 'See on paper')) : '') + (paperIs.fix ? chk('data-corr', correct, L('Correzione dei colori di questa stampante', 'Colour correction of this printer')) : '')) : ''),
+        + (paperIs && (paperIs.table || paperIs.fix) ? part('', (paperIs.table ? chk('data-proof', proof, p && finOf(p) ? L(`Vedi su carta ${surfaceText(finOf(p)).toLowerCase()}`, `See on ${surfaceText(finOf(p)).toLowerCase()} paper`) : L('Vedi su carta', 'See on paper')) : '') + (paperIs.fix ? chk('data-corr', correct, L('Correzione dei colori di questa stampante', 'Colour correction of this printer')) : '')) : ''),
       bordi: () => part(L('Bordi e riquadri', 'Borders and frames'), sld('border', L('Bordo', 'Border'), 0, 40, ' mm') + row(L('Colore del bordo', 'Border colour'), col('bg')) + sld('frame', L('Riquadro attorno alla foto', 'Frame around the photo'), 0, 8, ' mm', .5) + row(L('Colore del riquadro', 'Frame colour'), col('frameColor')))
         + part(L('Scritta', 'Caption'), `<input type="text" data-t="caption" maxlength="60" value="${esc(x.names ? '' : x.caption)}" ${x.names ? 'disabled' : ''} placeholder="${L('es. data o nome', 'e.g. date or name')}" aria-label="${L('Scritta', 'Caption')}">` + chk('data-b="names"', x.names, L('Il nome del file', 'The file name')) + row(L('Dove', 'Where'), `<select data-s="capAt">${[['br', L('In basso a destra', 'Bottom right')], ['bc', L('In basso al centro', 'Bottom centre')], ['bl', L('In basso a sinistra', 'Bottom left')], ['under', L('Sotto la foto, sul bordo', 'Below the photo, on the border')]].map(([v, t]) => `<option value="${v}" ${v === x.capAt ? 'selected' : ''}>${t}</option>`).join('')}</select>`) + sld('capSize', L('Grandezza', 'Size'), 2, 20, ' mm', .5) + row(L('Colore', 'Colour'), col('capColor')))
         + part(L('Logo o firma', 'Logo or signature'), `<div class="lab-comps"><label class="btn">${L('Scegli immagine…', 'Choose a picture…')}<input type="file" data-logo accept="image/png,image/webp,image/jpeg,image/svg+xml" hidden></label>${o.logo ? `<button type="button" class="btn" data-nologo>${L('Togli', 'Remove')}</button>` : ''}</div>` + (o.logo ? row(L('Dove', 'Where'), `<select data-s="logoAt">${LOGO_AT().map(([v, t]) => `<option value="${v}" ${v === o.logoAt ? 'selected' : ''}>${t}</option>`).join('')}</select>`) + sld('logoSize', L('Grandezza', 'Size'), 8, 60) : '')),
@@ -474,10 +489,10 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
     if (busy) return; busy = true; await paperSoon;
     try {
       for (;;) {
-        const todo = photos.filter((p) => !p.asis && (!p.best || p.best.level !== o.auto || p.best.fin !== finOf(p))); if (!alive() || !o.auto || !todo.length) break;
+        const todo = photos.filter((p) => !p.asis && (!p.best || p.best.level !== o.auto || p.best.fin !== madeFor(p))); if (!alive() || !o.auto || !todo.length) break;
         if (!sending) msg(L(`Miglioro le foto… ne mancano ${todo.length}`, `Improving the photos… ${todo.length} to go`));
-        const p = adv && todo.includes(now()) ? now() : todo[0], fin = finOf(p), b = Object.assign(await improvePhoto(p.small, o.auto, p.plan, infoOf(p)), { fin }); if (p.gone) { b.im.close(); continue; }
-        if (p.best) p.best.im.close(); p.best = b; p.plan = b.plan; if (alive()) { paintCard(photos.indexOf(p)); if (p === now()) big(); }
+        const p = adv && todo.includes(now()) ? now() : todo[0], fin = madeFor(p), b = Object.assign(await improvePhoto(p.small, o.auto, p.plan, sheetFor(p)), { fin }); if (p.gone) { b.im.close(); continue; }
+        if (p.best) p.best.im.close(); p.best = b; p.plan = b.plan; if (alive()) { paintCard(photos.indexOf(p)); if (p === now()) { big(); told(); } }
       }
     } catch (e) { if (alive() && !sending) { o.auto = ''; refresh(); toast(e.message, true); } }
     busy = false; if (alive()) sum();
@@ -513,7 +528,7 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
     if (sending) return; sending = true; openPop(''); $('#lab-go').disabled = true; remember(); o.dpi = dpiNow();
     const cache = new Map(), todo = photos.filter((p) => p.count), total = todo.length + direct.length, went = new Map(); let n = 0, sent = 0;
     const send = async (blob, name, media, times, fit = 'fill', x = srcs[0], prints = times) => { const is = x === srcs[0] ? paperIs : x.info; if (!alive() || !$('#dlg').open) throw new Error(L('invio interrotto', 'sending stopped')); const j = await sendPrint(x.units[0].key, name, { copies: times, media: media || null, fit, options: picks(x), ...(is && is.fix ? { color_fix: !!correct } : {}) }, blob, alone && pool.length > 1); for (const [k, v] of j && j.parts && j.parts.length ? j.parts : [[(j && j.device_name) || d.name, prints]]) went.set(k, (went.get(k) || 0) + v); sent += 1; };
-    const paintFull = async (p) => { if (wanted() && fills(p)) await see(p); msg(L(`Preparo la foto ${++n} di ${total}…`, `Preparing photo ${n} of ${total}…`)); return sheetCanvas(sheetOf(p), opts(p), cache, infoOf(p)); };
+    const paintFull = async (p) => { if (wanted() && fills(p)) await see(p); msg(L(`Preparo la foto ${++n} di ${total}…`, `Preparing photo ${n} of ${total}…`)); return sheetCanvas(sheetOf(p), opts(p), cache, sheetFor(p)); };
     const name = (p) => fixName(p.name.replace(/\.[^.]+$/, ''));
     try {
       await paperSoon;
