@@ -182,6 +182,11 @@ modifiche, che valgono per tutti.
 | `clients.json` | server | client: chiave, nome, stato, codice, ultimo indirizzo e contatto |
 | `servers.json` | client | server abbinati: chiave fissata, nome, ultimo indirizzo, ultimo usato |
 
+Accanto a questi (e a `devices.json`, le impostazioni dei dispositivi) c'è una
+copia `.bak`: se il file si rovina, LanUSB riprende da quella e lascia quello
+rovinato con `.broken`. Per azzerare un elenco si cancella il file, non serve
+toccare la copia.
+
 Cartella dati:
 
 - Windows: `C:\ProgramData\LanUSB`;

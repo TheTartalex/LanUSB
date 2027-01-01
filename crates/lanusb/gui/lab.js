@@ -492,13 +492,14 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
     if (lost.size) toast(L(`Formati da scegliere a mano: ${[...lost].join(', ')}`, `Sizes to choose by hand: ${[...lost].join(', ')}`), true); lost.clear();
   }
   async function add(list) {
-    const all = [...list]; let n = 0;
+    const all = [...list], no = []; let n = 0;
     await eachPicture(all, msg, async (f) => {
       if (!alive()) return false; n++; if (!f.whole) msg(L(`Lettura delle foto… ${n} di ${Math.max(n, all.length)}`, `Reading the photos… ${n} of ${Math.max(n, all.length)}`));
-      try { const p = await loadPhoto(f); if (!alive()) { p.small.close(); return false; } p.set = f.whole ? { fit: 'fit' } : {}; if (f.fmt) p.fmt = f.fmt; photos.push(p); settle(); aim(p); } catch (e) { if (!alive()) return false; if (/tiff?$/i.test(f.name) || /tiff/.test(f.type)) direct.push(f); else toast(L(`${f.name}: immagine non leggibile`, `${f.name}: unreadable image`), true); }
+      try { const p = await loadPhoto(f); if (!alive()) { p.small.close(); return false; } p.set = f.whole ? { fit: 'fit' } : {}; if (f.fmt) p.fmt = f.fmt; photos.push(p); settle(); aim(p); } catch (e) { if (!alive()) return false; if (/tiff?$/i.test(f.name) || /tiff/.test(f.type)) direct.push(f); else no.push(f.name); }
       if (n % 6 === 0) refresh();
       return true;
     });
+    unreadable(no);
     refresh();
   }
   const paste = (e) => { const f = [...(e.clipboardData ? e.clipboardData.files : [])].filter((x) => /^image\//.test(x.type)); if (f.length) { e.preventDefault(); add(f.map((x, i) => (x.name && x.name !== 'image.png' ? x : new File([x], L('incollata', 'pasted') + (photos.length + i + 1) + '.png', { type: x.type })))); } };

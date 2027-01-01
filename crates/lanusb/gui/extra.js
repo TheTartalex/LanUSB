@@ -412,7 +412,7 @@ async function whenDialog(d) {
       $('#wh-run').innerHTML = l.length ? `<small>${L('Aperti adesso:', 'Open now:')}</small> ` + l.slice(0, 14).map((n) => `<button type="button" class="chip" data-p="${esc(n)}">${esc(n)}</button>`).join('') : '';
       $('#wh-run').querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => { $('#wh-prog').value = b.dataset.p; dl.querySelector('[value=program]').checked = true; lay(); }));
     }).catch(() => {});
-    dl.addEventListener('close', () => { S.whenForm = { when: (dl.querySelector('[name=when]:checked') || {}).value, prog: $('#wh-prog').value, a: $('#wh-a').value, b: $('#wh-b').value, days: [...dl.querySelectorAll('[data-day]:checked')].reduce((n, x) => n | (1 << +x.dataset.day), 0) }; }, { once: true, capture: true });
+    dl.addEventListener('close', () => { if (!$('#wh-prog', dl)) return; S.whenForm = { when: (dl.querySelector('[name=when]:checked') || {}).value, prog: $('#wh-prog').value, a: $('#wh-a').value, b: $('#wh-b').value, days: [...dl.querySelectorAll('[data-day]:checked')].reduce((n, x) => n | (1 << +x.dataset.day), 0) }; }, { once: true, capture: true });
   } });
   const w = S.whenForm;
   if (v === 'off') return act(() => call('/api/favorites', { method: 'POST', json: { key: d.key, name: d.name, on: false } }), L(`${d.name} non si collega più da solo`, `${d.name} no longer connects by itself`));

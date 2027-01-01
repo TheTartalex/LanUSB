@@ -281,6 +281,9 @@ impl JobsService {
             return Err(JobsError::Invalid(lanusb_core::tr!("file vuoto", "empty file").into()));
         }
         let safe = safe_name(name);
+        if let Some(why) = unprintable(&safe, data) {
+            return Err(JobsError::Invalid(why));
+        }
         let file = self.dir.join(format!("{}-{safe}", uuid::Uuid::new_v4()));
         // Disco pieno: niente pezzi di foto lasciati lì.
         std::fs::write(&file, data).inspect_err(|_| drop(std::fs::remove_file(&file)))?;
@@ -776,6 +779,32 @@ pub fn zip_name(id: JobId) -> String {
     format!("{}-{}.zip", lanusb_core::tr!("foto", "photos"), &id.0.simple().to_string()[..8])
 }
 
+/// File che nessuna stampante può stampare: la coda del sistema li prenderebbe
+/// lo stesso, buttando carta o fermandosi.
+fn unprintable(name: &str, b: &[u8]) -> Option<String> {
+    let ext = name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).unwrap_or_default();
+    let pdf = b[..b.len().min(1024)].windows(5).any(|w| w == b"%PDF-");
+    let broken = match ext.as_str() {
+        "jpg" | "jpeg" | "png" | "tif" | "tiff" | "bmp" | "gif" => !lanusb_core::autoshare::print::is_picture(b) && !pdf,
+        "pdf" => !pdf && !lanusb_core::autoshare::print::is_picture(b),
+        _ => false,
+    };
+    if broken {
+        return Some(lanusb_core::tr!(format!("«{name}» non si può leggere: il file è rovinato o non è quello che dice il nome"), format!("“{name}” cannot be read: the file is damaged or is not what its name says")));
+    }
+    if [&b"MZ"[..], b"\x7fELF", b"PK\x03\x04"].iter().any(|h| b.starts_with(h)) {
+        return Some(lanusb_core::tr!(format!("«{name}» non è una foto né un PDF"), format!("“{name}” is neither a photo nor a PDF")));
+    }
+    // Un PNG che dichiara misure assurde riempirebbe la memoria del server.
+    if let Some(h) = b.get(16..24).filter(|_| b.starts_with(b"\x89PNG\r\n\x1a\n")) {
+        let side = |x: &[u8]| u64::from(u32::from_be_bytes([x[0], x[1], x[2], x[3]]));
+        if !(1..=2_000_000_000).contains(&side(h).saturating_mul(side(&h[4..]))) {
+            return Some(lanusb_core::tr!(format!("«{name}» ha misure impossibili"), format!("“{name}” has impossible dimensions")));
+        }
+    }
+    None
+}
+
 /// Nome di file innocuo (niente percorsi né caratteri strani).
 pub fn safe_name(name: &str) -> String {
     let base = name.rsplit(['/', '\\']).next().unwrap_or(name);
@@ -809,6 +838,18 @@ fn for_printer(queue: &str, s: &PrintSettings) -> PrintSettings {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn what_cannot_be_printed_is_refused_at_once() {
+        let png = |w: u32, h: u32| [&b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR"[..], &w.to_be_bytes(), &h.to_be_bytes(), &[8, 2, 0, 0, 0]].concat();
+        for (n, b) in [("finta.jpg", &b"ciao ciao"[..]), ("rotto.pdf", b"%PD"), ("prog.exe", b"MZ\x90"), ("foto.zip", b"PK\x03\x04"), ("zero.png", &png(0, 10)), ("bomba.png", &png(60_000, 60_000))] {
+            assert!(super::unprintable(n, b).is_some(), "{n}");
+        }
+        // Il nome sbagliato non conta, se dentro c'è una foto; un rotolo lungo passa.
+        for (n, b) in [("foto.png", &[0xFF, 0xD8, 0xFF][..]), ("senza nome", &[0xFF, 0xD8]), ("a.pdf", b"\n%PDF-1.4"), ("nota.txt", b"ciao"), ("rotolo.png", &png(7_200, 118_000))] {
+            assert_eq!(super::unprintable(n, b), None, "{n}");
+        }
+    }
+
     #[test]
     fn safe_names() {
         assert_eq!(super::safe_name("../../etc/passwd"), "passwd");

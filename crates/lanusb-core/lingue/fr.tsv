@@ -96,7 +96,7 @@ no clue: generic type	aucun indice : type générique
 chosen by the user	choisi par l’utilisateur
 the print service (CUPS) is not installed or not running	le service d’impression (CUPS) n’est pas installé ou n’est pas démarré
 the print service (CUPS) is off	le service d’impression (CUPS) est arrêté
-invalid key	clé non valide
+damaged file	fichier endommagé
 waiting for approval	en attente d’approbation
 the key does not match the identifier	la clé ne correspond pas à l’identifiant
 invalid signature	signature non valide
@@ -673,6 +673,9 @@ all the pages are blank	toutes les pages sont blanches
 PDF not created: {}	PDF non créé : {}
 the scanner did not produce the file	le scanner n’a pas produit de fichier
 print queue not set	file d’impression non définie
+“{}” cannot be read: the file is damaged or is not what its name says	« {} » est illisible : le fichier est endommagé ou ne correspond pas à son nom
+“{}” is neither a photo nor a PDF	« {} » n'est ni une photo ni un PDF
+“{}” has impossible dimensions	« {} » a des dimensions impossibles
 network card address not known	adresse de la carte réseau inconnue
 Cancel	Annuler
 Audio of “{}” → {} ({} Hz, {} channels). CTRL+C to stop.	Audio de « {} » → {} ({} Hz, {} canaux). CTRL+C pour arrêter.
@@ -1017,6 +1020,7 @@ ffmpeg is missing on the server	ffmpeg manque sur le serveur
 unknown recording	enregistrement inconnu
 unknown recording or still running	enregistrement inconnu ou encore en cours
 no image from the webcam	aucune image de la webcam
+“{}” does not exist. You can send to: {}	« {} » n'existe pas. Vous pouvez envoyer à : {}
 the device is not shared by the server	l’appareil n’est pas partagé par le serveur
 {} is not {}	{} n’est pas {}
 a scanner	un scanner
@@ -1203,6 +1207,8 @@ free\=libero	libre
 # finestra
 LanUSB does not answer	LanUSB ne répond pas
 error {}	erreur {}
+{}: unreadable image	{} : image illisible
+{} unreadable images: {}	{} images illisibles : {}
 Printer	Imprimante
 Camera	Appareil photo
 Storage	Stockage
@@ -2247,6 +2253,7 @@ Waiting for approval…	En attente d’approbation…
 The server refused this client.	Le serveur a refusé ce poste.
 Accepted	Accepté
 Refused	Refusé
+It was already accepted: if you refuse it, it can no longer use this server.	Il était déjà accepté : si vous le refusez, il ne pourra plus utiliser ce serveur.
 Clients	Postes
 The PCs that can use the devices of this server. Only accept the ones you recognise (same code on the client).	Les PC qui peuvent utiliser les appareils de ce serveur. N’acceptez que ceux que vous reconnaissez (même code sur le poste).
 From the phone browser, local network only: shared files, server webcams and microphones, phone camera and microphone as webcam and microphone of the PCs.	Depuis le navigateur du téléphone, sur le réseau local uniquement : fichiers partagés, webcams et micros du serveur, caméra et micro du téléphone comme webcam et micro des PC.
@@ -3414,7 +3421,6 @@ Logo too big to be remembered: it only counts now	Logo trop lourd pour être mé
 Improving the photos… {} to go	Amélioration des photos… encore {}
 Sizes to choose by hand: {}	Formats à choisir à la main : {}
 Reading the photos… {} of {}	Lecture des photos… {} sur {}
-{}: unreadable image	{} : image illisible
 pasted	collée
 sending stopped	envoi arrêté
 Preparing photo {} of {}…	Préparation de la photo {} sur {}…

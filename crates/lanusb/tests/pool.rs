@@ -117,7 +117,7 @@ async fn two_equal_printers_work_as_one() {
     set(c.clone(), "C", 152, true).await;
     let print = |k: &str, name: &str, media: &str, copies: u32| {
         let (api, k, name, st) = (&api, k.to_string(), name.to_string(), PrintSettings { copies, media: Some(media.into()), ..Default::default() });
-        async move { api.print(&k, "BANCO-1", &name, &st, vec![1, 2, 3]).await.unwrap() }
+        async move { api.print(&k, "BANCO-1", &name, &st, vec![0xFF, 0xD8, 3]).await.unwrap() }
     };
     let done = |id| {
         let api = &api;

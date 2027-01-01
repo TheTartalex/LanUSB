@@ -96,7 +96,7 @@ no clue: generic type	sem pistas: tipo genérico
 chosen by the user	escolhido pelo utilizador
 the print service (CUPS) is not installed or not running	o serviço de impressão (CUPS) não está instalado ou não está a correr
 the print service (CUPS) is off	o serviço de impressão (CUPS) está desligado
-invalid key	chave inválida
+damaged file	ficheiro danificado
 waiting for approval	à espera de aprovação
 the key does not match the identifier	a chave não corresponde ao identificador
 invalid signature	assinatura inválida
@@ -684,6 +684,9 @@ PDF not created: {}	PDF não criado: {}
 the scanner did not produce the file	o scanner não produziu o ficheiro
 print queue not set	fila de impressão não definida
 photos	fotos
+“{}” cannot be read: the file is damaged or is not what its name says	Não é possível ler «{}»: o ficheiro está danificado ou não é o que o nome indica
+“{}” is neither a photo nor a PDF	«{}» não é nem uma foto nem um PDF
+“{}” has impossible dimensions	«{}» tem medidas impossíveis
 network card address not known	endereço da placa de rede desconhecido
 Cancel	Cancelar
 Audio of “{}” → {} ({} Hz, {} channels). CTRL+C to stop.	Áudio de «{}» → {} ({} Hz, {} canais). CTRL+C para parar.
@@ -1033,6 +1036,7 @@ ffmpeg is missing on the server	falta o ffmpeg no servidor
 unknown recording	gravação desconhecida
 unknown recording or still running	gravação desconhecida ou ainda em curso
 no image from the webcam	nenhuma imagem da webcam
+“{}” does not exist. You can send to: {}	«{}» não existe. Pode enviar para: {}
 the device is not shared by the server	o dispositivo não é partilhado pelo servidor
 {} is not {}	{} não é {}
 a scanner	um scanner
@@ -1220,6 +1224,8 @@ free\=libero	livre
 # finestra
 LanUSB does not answer	O LanUSB não responde
 error {}	erro {}
+{}: unreadable image	{}: imagem ilegível
+{} unreadable images: {}	{} imagens ilegíveis: {}
 Printer	Impressora
 Camera	Câmara
 Storage	Armazenamento
@@ -2282,6 +2288,7 @@ Waiting for approval…	A aguardar aprovação…
 The server refused this client.	O servidor recusou este cliente.
 Accepted	Aceite
 Refused	Recusado
+It was already accepted: if you refuse it, it can no longer use this server.	Já estava aceite: se o recusar, deixa de poder usar este servidor.
 Clients	Clientes
 The PCs that can use the devices of this server. Only accept the ones you recognise (same code on the client).	Os PC que podem usar os dispositivos deste servidor. Aceite só os que reconhece (mesmo código no cliente).
 From the phone browser, local network only: shared files, server webcams and microphones, phone camera and microphone as webcam and microphone of the PCs.	A partir do navegador do telemóvel, só na rede local: ficheiros partilhados, webcams e microfones do servidor, câmara e microfone do telemóvel como webcam e microfone dos PC.
@@ -3462,7 +3469,6 @@ Logo too big to be remembered: it only counts now	Logótipo demasiado grande par
 Improving the photos… {} to go	A melhorar as fotos… faltam {}
 Sizes to choose by hand: {}	Formatos a escolher à mão: {}
 Reading the photos… {} of {}	A ler as fotos… {} de {}
-{}: unreadable image	{}: imagem ilegível
 pasted	colada
 sending stopped	envio interrompido
 Preparing photo {} of {}…	A preparar a foto {} de {}…

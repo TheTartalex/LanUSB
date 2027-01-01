@@ -125,11 +125,18 @@ async fn printer(api: &ApiClient) -> String {
 }
 
 async fn send(api: &ApiClient, key: &str, name: &str) {
-    api.print(key, "BANCO-1", name, &PrintSettings::default(), vec![7; 100]).await.unwrap();
+    api.print(key, "BANCO-1", name, &PrintSettings::default(), photo(100)).await.unwrap();
 }
 
 fn fast(name: &str) -> UseOptions {
     UseOptions { client_name: name.into(), urgent: false, poll_every: Duration::from_millis(50), heartbeat_every: Duration::from_millis(100), attach_attempts: 3, give_up: Duration::from_millis(500) }
+}
+
+/// Una «foto» di `n` byte: il server guarda solo che cominci come una foto.
+fn photo(n: usize) -> Vec<u8> {
+    let mut v = vec![7; n];
+    v[..2].copy_from_slice(&[0xFF, 0xD8]);
+    v
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -184,7 +191,7 @@ async fn the_same_request_twice_prints_once() {
     let key = printer(&lab.api).await;
     let http = reqwest::Client::builder().no_proxy().build().unwrap();
     let url = format!("http://{}/api/v1/devices/{key}/print", lab.addr);
-    let post = |once: Option<&str>| http.post(&url).query(&PrintQuery { client: "BANCO-1".into(), name: "foto.jpg".into(), settings: None, stay: None, once: once.map(String::from) }).body(vec![7u8; 100]).send();
+    let post = |once: Option<&str>| http.post(&url).query(&PrintQuery { client: "BANCO-1".into(), name: "foto.jpg".into(), settings: None, stay: None, once: once.map(String::from) }).body(photo(100)).send();
     // Otto insieme con lo stesso numero, e una più tardi: una stampa sola.
     let same = "0123456789abcdef";
     let all = futures_util::future::join_all((0..8).map(|_| post(Some(same)))).await;
@@ -359,7 +366,7 @@ async fn with_the_disk_really_full_nothing_is_lost() {
     send(&lab.api, &key, "prima.jpg").await;
     until("esce la prima", || async { sink.count("prima.jpg") == 1 }).await;
     // Una foto più grande del disco.
-    let e = lab.api.print(&key, "BANCO-1", "enorme.jpg", &PrintSettings::default(), vec![7; 3 << 20]).await.unwrap_err();
+    let e = lab.api.print(&key, "BANCO-1", "enorme.jpg", &PrintSettings::default(), photo(3 << 20)).await.unwrap_err();
     let e = format!("{e:#}");
     assert!(!e.contains("os error") && !e.contains("No space") && (e.contains("pieno") || e.contains("spazio")), "{e}");
     // Pieno fino all'ultimo byte: le impostazioni restano quelle.
@@ -370,7 +377,7 @@ async fn with_the_disk_really_full_nothing_is_lost() {
         let mut f = std::fs::File::create(&ballast).unwrap();
         while f.write_all(&[1; 4096]).is_ok() {}
     }
-    assert!(lab.api.print(&key, "BANCO-1", "piccola.jpg", &PrintSettings::default(), vec![7; 9000]).await.is_err());
+    assert!(lab.api.print(&key, "BANCO-1", "piccola.jpg", &PrintSettings::default(), photo(9000)).await.is_err());
     let mut s = lab.api.settings(&key).await.unwrap();
     s.display_name = Some("Con il disco pieno".into());
     let _ = lab.api.put_settings(&key, &s).await;

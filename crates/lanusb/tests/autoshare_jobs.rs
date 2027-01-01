@@ -311,8 +311,8 @@ async fn stuck_prints_do_not_block_the_queue() {
     api.put_settings(&dnp, &p).await.unwrap();
 
     // --- Coda AutoShare: la prima stampa si pianta.
-    let a = api.print(&dnp, "LAB-1", "a.jpg", &PrintSettings::default(), vec![1, 2, 3]).await.unwrap();
-    let b = api.print(&dnp, "LAB-2", "b.jpg", &PrintSettings::default(), vec![4, 5, 6]).await.unwrap();
+    let a = api.print(&dnp, "LAB-1", "a.jpg", &PrintSettings::default(), vec![0xFF, 0xD8, 3]).await.unwrap();
+    let b = api.print(&dnp, "LAB-2", "b.jpg", &PrintSettings::default(), vec![0xFF, 0xD8, 6]).await.unwrap();
     wait_state(&api, a.id, |s| *s == JobState::Running).await;
     // Finché va avanti normalmente è solo di chi l'ha mandata.
     let e = api.cancel_job(a.id, "LAB-2").await.unwrap_err().to_string();

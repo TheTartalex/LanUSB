@@ -108,11 +108,11 @@ impl InstallConfig {
     }
 
     pub fn load() -> Self {
-        std::fs::read(config_path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+        lanusb_core::fsutil::read_kept(&config_path(), |b| serde_json::from_slice(b).ok()).unwrap_or_default()
     }
 
     pub fn save(&self) -> std::io::Result<()> {
-        lanusb_core::fsutil::write_atomic(&config_path(), &serde_json::to_vec_pretty(self)?)
+        lanusb_core::fsutil::write_kept(&config_path(), &serde_json::to_vec_pretty(self)?)
     }
 }
 

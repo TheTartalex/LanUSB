@@ -419,6 +419,28 @@ fn is_local(host: &str) -> bool {
     h.eq_ignore_ascii_case("localhost") || h.parse::<std::net::IpAddr>().is_ok_and(|ip| ip.is_loopback())
 }
 
+/// Più collegamenti e file aperti insieme dei 1024 (256 su Mac) di partenza:
+/// con tanti client, o con qualcuno che ne apre a raffica, finirebbero.
+pub fn many_files() {
+    #[cfg(unix)]
+    for want in [65_536, 10_240] {
+        // SAFETY: struttura locale, riempita dalla prima chiamata.
+        let done = unsafe {
+            let mut r: libc::rlimit = std::mem::zeroed();
+            libc::getrlimit(libc::RLIMIT_NOFILE, &mut r) == 0 && {
+                let goal = r.rlim_max.min(want);
+                r.rlim_cur >= goal || {
+                    r.rlim_cur = goal;
+                    libc::setrlimit(libc::RLIMIT_NOFILE, &r) == 0
+                }
+            }
+        };
+        if done {
+            return;
+        }
+    }
+}
+
 /// Apre `addr` appena chi la occupa la lascia; gli altri errori tornano subito.
 pub async fn bind_when_free(addr: std::net::SocketAddr) -> std::io::Result<tokio::net::TcpListener> {
     loop {

@@ -96,7 +96,7 @@ no clue: generic type	brak wskazówek: typ ogólny
 chosen by the user	wybrane przez użytkownika
 the print service (CUPS) is not installed or not running	usługa drukowania (CUPS) nie jest zainstalowana lub nie działa
 the print service (CUPS) is off	usługa drukowania (CUPS) jest wyłączona
-invalid key	nieprawidłowy klucz
+damaged file	uszkodzony plik
 waiting for approval	oczekuje na zatwierdzenie
 the key does not match the identifier	klucz nie pasuje do identyfikatora
 invalid signature	nieprawidłowy podpis
@@ -683,6 +683,9 @@ PDF not created: {}	nie utworzono PDF: {}
 the scanner did not produce the file	skaner nie utworzył pliku
 print queue not set	kolejka wydruku nieustawiona
 photos	zdjęcia
+“{}” cannot be read: the file is damaged or is not what its name says	Nie można odczytać „{}”: plik jest uszkodzony lub nie jest tym, na co wskazuje nazwa
+“{}” is neither a photo nor a PDF	„{}” nie jest ani zdjęciem, ani plikiem PDF
+“{}” has impossible dimensions	„{}” ma niemożliwe wymiary
 network card address not known	adres karty sieciowej nieznany
 Cancel	Anuluj
 Audio of “{}” → {} ({} Hz, {} channels). CTRL+C to stop.	Dźwięk z „{}” → {} ({} Hz, kanały: {}). CTRL+C, aby zatrzymać.
@@ -1032,6 +1035,7 @@ ffmpeg is missing on the server	brak ffmpeg na serwerze
 unknown recording	nieznane nagranie
 unknown recording or still running	nagranie nieznane lub nadal trwa
 no image from the webcam	brak obrazu z kamery
+“{}” does not exist. You can send to: {}	„{}” nie istnieje. Można wysłać do: {}
 the device is not shared by the server	urządzenie nie jest udostępniane przez serwer
 {} is not {}	{} to nie {}
 a scanner	skaner
@@ -1219,6 +1223,8 @@ free\=libero	wolny
 # finestra
 LanUSB does not answer	LanUSB nie odpowiada
 error {}	błąd {}
+{}: unreadable image	{}: nie można odczytać obrazu
+{} unreadable images: {}	Nieczytelne obrazy ({}): {}
 Printer	Drukarka
 Scanner	Skaner
 Webcam	Kamera internetowa
@@ -2291,6 +2297,7 @@ Waiting for approval…	Oczekiwanie na zatwierdzenie…
 The server refused this client.	Serwer odrzucił to stanowisko.
 Accepted	Zaakceptowano
 Refused	Odrzucono
+It was already accepted: if you refuse it, it can no longer use this server.	Było już zaakceptowane: po odrzuceniu nie będzie mogło korzystać z tego serwera.
 Clients	Stanowiska
 The PCs that can use the devices of this server. Only accept the ones you recognise (same code on the client).	Komputery, które mogą używać urządzeń tego serwera. Akceptuj tylko te, które rozpoznajesz (ten sam kod na stanowisku).
 From the phone browser, local network only: shared files, server webcams and microphones, phone camera and microphone as webcam and microphone of the PCs.	Z przeglądarki telefonu, tylko w sieci lokalnej: udostępnione pliki, kamery i mikrofony serwera, aparat i mikrofon telefonu jako kamera i mikrofon komputerów.
@@ -3479,7 +3486,6 @@ Logo too big to be remembered: it only counts now	Logo za duże, by je zapamięt
 Improving the photos… {} to go	Poprawiam zdjęcia… zostało {}
 Sizes to choose by hand: {}	Formaty do wybrania ręcznie: {}
 Reading the photos… {} of {}	Wczytywanie zdjęć… {} z {}
-{}: unreadable image	{}: nie można odczytać obrazu
 pasted	wklejone
 sending stopped	wysyłanie zatrzymane
 Preparing photo {} of {}…	Przygotowuję zdjęcie {} z {}…

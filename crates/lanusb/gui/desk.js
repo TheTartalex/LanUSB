@@ -26,6 +26,7 @@ async function deskBox(box, alive) {
   const on = $('input[name=desk-on]', box);
   if (first.unsupported) on.disabled = true;
   function paint() {
+    if (!on.isConnected) return;
     on.checked = st.on;
     $('#dk2-more').classList.toggle('open', st.on); $('#dk2-more').inert = !st.on;
     const names = people.filter((p) => !p.phone).map((p) => p.name);

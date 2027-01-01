@@ -176,6 +176,13 @@ impl Identity {
     pub fn load_or_create(data_dir: &Path) -> std::io::Result<Self> {
         match Self::load(data_dir) {
             Ok(i) => Ok(i),
+            // Rovinata senza rimedio: meglio un PC da riabbinare che un server
+            // che non parte più. Chi non può toglierla riceve l'errore.
+            Err(e) if e.kind() == std::io::ErrorKind::InvalidData => {
+                std::fs::remove_file(Self::path(data_dir)).map_err(|_| e)?;
+                tracing::error!("chiave di questo PC persa: se ne crea una nuova, gli altri PC vanno riabbinati");
+                Self::load_or_create(data_dir)
+            }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
                 let i = Self::generate();
                 std::fs::create_dir_all(data_dir)?;
@@ -183,10 +190,16 @@ impl Identity {
                 // Scrittura atomica: due processi che partono insieme non
                 // devono lasciare un file a metà.
                 let tmp = data_dir.join(format!("identity.json.{}", std::process::id()));
-                std::fs::write(&tmp, serde_json::to_vec_pretty(&f)?)?;
+                std::fs::File::create(&tmp).and_then(|mut o| {
+                    std::io::Write::write_all(&mut o, &serde_json::to_vec_pretty(&f)?)?;
+                    o.sync_all()
+                })?;
                 restrict(&tmp);
                 match std::fs::hard_link(&tmp, Self::path(data_dir)) {
                     Ok(()) => {
+                        // Un file a parte, non un altro nome dello stesso:
+                        // un guasto non li prende insieme.
+                        let _ = std::fs::copy(&tmp, crate::fsutil::spare(&Self::path(data_dir)));
                         let _ = std::fs::remove_file(&tmp);
                         Ok(i)
                     }
@@ -210,6 +223,7 @@ impl Identity {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
             _ => {}
         }
+        let _ = std::fs::remove_file(crate::fsutil::spare(&Self::path(data_dir)));
         let mut k = KnownServers::load(data_dir);
         (k.servers, k.last_used, k.pairing) = Default::default();
         k.save()?;
@@ -217,11 +231,7 @@ impl Identity {
     }
 
     pub fn load(data_dir: &Path) -> std::io::Result<Self> {
-        let bytes = std::fs::read(Self::path(data_dir))?;
-        let f: IdentityFile = serde_json::from_slice(&bytes).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
-        let seed: [u8; 32] = unhex(&f.secret)
-            .and_then(|b| b.try_into().ok())
-            .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::InvalidData, crate::tr!("chiave non valida", "invalid key")))?;
+        let seed: [u8; 32] = crate::fsutil::read_kept(&Self::path(data_dir), |b| unhex(&serde_json::from_slice::<IdentityFile>(b).ok()?.secret)?.try_into().ok())?;
         Ok(Self { key: SigningKey::from_bytes(&seed) })
     }
 
@@ -256,7 +266,7 @@ impl Identity {
 
 /// Il file dell'identità è leggibile dagli utenti del PC (la riga di
 /// comando e l'agente la usano), ma non modificabile.
-fn restrict(p: &Path) {
+pub(crate) fn restrict(p: &Path) {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -377,7 +387,7 @@ impl ClientRegistry {
 
     pub fn load(data_dir: &Path) -> Self {
         let path = Self::path(data_dir);
-        let list: Vec<ClientRecord> = std::fs::read(&path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        let list: Vec<ClientRecord> = crate::fsutil::read_kept(&path, |b| serde_json::from_slice(b).ok()).unwrap_or_default();
         Self { clients: list.into_iter().map(|c| (c.id.clone(), c)).collect(), path: Some(path), ..Self::default() }
     }
 
@@ -389,7 +399,7 @@ impl ClientRegistry {
         if let Some(p) = &self.path {
             let list: Vec<&ClientRecord> = self.clients.values().collect();
             // Con il disco pieno resta l'elenco di prima, intero.
-            if let Err(e) = serde_json::to_vec_pretty(&list).map_err(std::io::Error::other).and_then(|b| crate::fsutil::write_atomic(p, &b)) {
+            if let Err(e) = serde_json::to_vec_pretty(&list).map_err(std::io::Error::other).and_then(|b| crate::fsutil::write_kept(p, &b)) {
                 tracing::warn!("elenco dei client non salvato: {e}");
             }
         }
@@ -659,7 +669,7 @@ impl KnownServers {
 
     pub fn load(data_dir: &Path) -> Self {
         let path = Self::path(data_dir);
-        let mut s: Self = std::fs::read(&path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        let mut s: Self = crate::fsutil::read_kept(&path, |b| serde_json::from_slice(b).ok()).unwrap_or_default();
         s.path = Some(path);
         s
     }
@@ -802,7 +812,18 @@ mod tests {
         let a = Identity::load_or_create(d.path()).unwrap();
         let b = Identity::load_or_create(d.path()).unwrap();
         assert_eq!(a.id(), b.id());
-        assert_eq!(std::fs::read_dir(d.path()).unwrap().count(), 1, "niente file temporanei rimasti");
+        assert_eq!(std::fs::read_dir(d.path()).unwrap().count(), 2, "niente file temporanei rimasti, oltre alla copia buona");
+        // Chiave rovinata: torna la stessa, gli altri PC non se ne accorgono.
+        std::fs::write(Identity::path(d.path()), b"").unwrap();
+        assert_eq!(Identity::load_or_create(d.path()).unwrap().id(), a.id());
+        // Persa del tutto: il PC riparte con una nuova.
+        for f in [Identity::path(d.path()), crate::fsutil::spare(&Identity::path(d.path()))] {
+            std::fs::write(f, b"???").unwrap();
+        }
+        assert_ne!(Identity::load_or_create(d.path()).unwrap().id(), a.id());
+        // Buttata apposta: la copia non la fa risorgere.
+        let old = Identity::renew(d.path()).unwrap().unwrap();
+        assert_ne!(Identity::load_or_create(d.path()).unwrap().id(), old);
     }
 
     #[test]

@@ -277,17 +277,23 @@ impl SettingsStore {
     pub fn open(data_dir: &Path) -> io::Result<Self> {
         std::fs::create_dir_all(data_dir)?;
         let path = data_dir.join("devices.json");
-        let devices = match std::fs::read(&path) {
-            Ok(bytes) => {
-                let f: FileFormat = serde_json::from_slice(&bytes).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, format!("{}: {e}", path.display())))?;
-                f.devices.into_iter().map(|(k, mut s)| {
-                    s.mode = s.mode.normalized();
-                    (k, s)
-                }).collect()
-            }
+        let whole = |b: &[u8]| serde_json::from_slice::<FileFormat>(b).ok().map(|f| f.devices);
+        let devices = match crate::fsutil::read_kept(&path, whole) {
+            Ok(d) => d,
+            // Né il file né la copia si leggono per intero (rovinati, o scritti
+            // da una versione più nuova): si salva quel che si capisce. Un
+            // server senza impostazioni vale più di uno che non parte.
+            Err(e) if e.kind() == io::ErrorKind::InvalidData => std::fs::read(&path).map(|b| salvage(&b)).unwrap_or_default(),
             Err(e) if e.kind() == io::ErrorKind::NotFound => BTreeMap::new(),
             Err(e) => return Err(e),
         };
+        let devices = devices
+            .into_iter()
+            .map(|(k, mut s)| {
+                s.mode = s.mode.normalized();
+                (k, s)
+            })
+            .collect();
         Ok(Self { path, devices })
     }
 
@@ -328,16 +334,55 @@ impl SettingsStore {
     fn save(&self) -> io::Result<()> {
         let f = FileFormat { version: FORMAT_VERSION, devices: self.devices.clone() };
         let json = serde_json::to_vec_pretty(&f).map_err(io::Error::other)?;
-        let tmp = self.path.with_extension("json.tmp");
-        std::fs::write(&tmp, json)?;
-        std::fs::rename(&tmp, &self.path)
+        let new = !self.path.exists();
+        crate::fsutil::write_kept(&self.path, &json)?;
+        if new {
+            crate::identity::restrict(&self.path);
+        }
+        Ok(())
     }
+}
+
+/// I dispositivi che si leggono ancora, uno per uno.
+fn salvage(b: &[u8]) -> BTreeMap<DeviceKey, DeviceSettings> {
+    let Ok(serde_json::Value::Object(mut o)) = serde_json::from_slice(b) else { return BTreeMap::new() };
+    let Some(serde_json::Value::Object(d)) = o.remove("devices") else { return BTreeMap::new() };
+    d.into_iter().filter_map(|(k, v)| Some((serde_json::from_value(k.into()).ok()?, serde_json::from_value(v).ok()?))).collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::time::Dur;
+
+    #[test]
+    fn damaged_settings_never_stop_the_server() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("devices.json");
+        let key = |s: &str| DeviceKey(s.into());
+        let mut st = SettingsStore::open(dir.path()).unwrap();
+        for k in ["a", "b"] {
+            st.set(key(k), DeviceSettings { display_name: Some(k.into()), ..DeviceSettings::for_kind(DeviceKind::Printer) }).unwrap();
+        }
+        // Corrente saltata: torna tutto dalla copia.
+        std::fs::write(&p, [0u8; 64]).unwrap();
+        let st = SettingsStore::open(dir.path()).unwrap();
+        assert_eq!(st.get(&key("b")).unwrap().display_name.as_deref(), Some("b"));
+        // Un dispositivo scritto da una versione più nuova: si perde solo lui.
+        let t = std::fs::read_to_string(&p).unwrap();
+        let mut v: serde_json::Value = serde_json::from_str(&t).unwrap();
+        v["devices"]["a"]["mode"] = "teletrasporto".into();
+        for f in [p.clone(), crate::fsutil::spare(&p)] {
+            std::fs::write(f, v.to_string()).unwrap();
+        }
+        let st = SettingsStore::open(dir.path()).unwrap();
+        assert!(st.get(&key("a")).is_none() && st.get(&key("b")).is_some());
+        // Illeggibili del tutto: si parte comunque.
+        for f in [p.clone(), crate::fsutil::spare(&p)] {
+            std::fs::write(f, b"???").unwrap();
+        }
+        assert!(SettingsStore::open(dir.path()).unwrap().get(&key("b")).is_none());
+    }
 
     #[test]
     fn sharing_hours() {

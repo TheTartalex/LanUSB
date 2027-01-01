@@ -44,7 +44,9 @@ const READ_BUF: usize = 256 * 1024;
 const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 /// Accordi non ancora autenticati in corso allo stesso tempo: oltre, le connessioni nuove
 /// vengono chiuse subito (difesa da chi apre connessioni a raffica senza autenticarsi).
-const MAX_HANDSHAKES: usize = 64;
+const MAX_HANDSHAKES: usize = 256;
+/// E da uno stesso indirizzo: uno solo non li prende tutti.
+const HANDSHAKES_PER_ADDRESS: usize = 32;
 /// Il principale aspetta la richiesta USB/IP al massimo per questo tempo.
 const FIRST_REQUEST_TIMEOUT: Duration = Duration::from_secs(120);
 /// OP_REQ_IMPORT del protocollo USB/IP: intestazione (versione, codice,
@@ -387,6 +389,7 @@ pub trait Gate: Send + Sync + 'static {
 /// Accetta tunnel sulla porta indicata finché il compito non viene chiuso.
 pub async fn serve(gate: Arc<dyn Gate>, listener: TcpListener) {
     let pending = Arc::new(tokio::sync::Semaphore::new(MAX_HANDSHAKES));
+    let seats = crate::secure::Seats::new(HANDSHAKES_PER_ADDRESS);
     loop {
         let (stream, peer) = match listener.accept().await {
             Ok(x) => x,
@@ -399,13 +402,13 @@ pub async fn serve(gate: Arc<dyn Gate>, listener: TcpListener) {
         if crate::portal::hotspot::stranger(peer.ip()) || !gate.near(peer.ip()) {
             continue;
         }
-        let Ok(permit) = pending.clone().try_acquire_owned() else {
+        let (Ok(permit), Some(seat)) = (pending.clone().try_acquire_owned(), seats.take(peer.ip())) else {
             tracing::debug!("tunnel USB/IP: troppi accordi in corso, chiudo la connessione da {peer}");
             continue;
         };
         let gate = gate.clone();
         tokio::spawn(async move {
-            if let Err(e) = handle(gate, stream, peer, permit).await {
+            if let Err(e) = handle(gate, stream, peer, (permit, seat)).await {
                 // Dallo stesso PC è la Diagnostica che prova la porta.
                 if peer.ip().is_loopback() {
                     tracing::debug!("tunnel USB/IP da {peer}: {e}");
@@ -417,7 +420,7 @@ pub async fn serve(gate: Arc<dyn Gate>, listener: TcpListener) {
     }
 }
 
-async fn handle(gate: Arc<dyn Gate>, stream: TcpStream, peer: SocketAddr, permit: tokio::sync::OwnedSemaphorePermit) -> anyhow::Result<()> {
+async fn handle(gate: Arc<dyn Gate>, stream: TcpStream, peer: SocketAddr, permit: (tokio::sync::OwnedSemaphorePermit, crate::secure::Seat)) -> anyhow::Result<()> {
     let _ = stream.set_nodelay(true);
     let mut ch = tokio::time::timeout(HANDSHAKE_TIMEOUT, async {
         let mut ch = Channel::responder(stream).await?;

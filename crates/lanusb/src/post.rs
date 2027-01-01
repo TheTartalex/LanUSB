@@ -171,7 +171,7 @@ impl PostOffice {
         }
         if !text {
             if let Some(free) = crate::portal::free_space(self.dir.parent().unwrap_or(&self.dir)) {
-                if free < n.size + (1 << 30) {
+                if free < n.size.saturating_add(1 << 30) {
                     return Err(tr!("spazio finito sul server", "server disk is full").into());
                 }
             }

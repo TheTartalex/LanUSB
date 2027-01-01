@@ -92,11 +92,24 @@ async function fetchApi(path, opts = {}) {
   if (!r.ok) {
     let m = '';
     try { m = (await r.json()).error; } catch (_) { m = r.statusText; }
+    if (r.status === 401 && path.startsWith('/api/p/s/')) notMine(m);
     throw Object.assign(new Error(m || L(`errore ${r.status}`, `error ${r.status}`)), { status: r.status });
   }
   const ct = r.headers.get('content-type') || '';
   if (ct.includes('json')) return r.json();
   return r;
+}
+// Il server non riconosce più questo PC (tolto o rifiutato da lì): si torna
+// alla pagina per abbinarsi, invece di restare con un errore senza uscita.
+let turnedAway = 0;
+function notMine(m) {
+  S.current = null;
+  S.lastError = m;
+  CACHE.clear();
+  paintConn(true);
+  if (Date.now() - turnedAway < 10000) return;
+  turnedAway = Date.now();
+  setTimeout(() => { if (!$('#dlg').open && !/^(principali|impostazioni|aggiornamenti|diagnostica|postazioni)$/.test(parseHash().page)) route(); }, 0);
 }
 const srv = (p, o) => call('/api/p/s' + p, o);
 const loc = (p, o) => call('/api/p/local' + p, o);
@@ -123,8 +136,18 @@ function toast(msg, bad = false) {
   const t = document.createElement('div');
   t.className = 'toast' + (bad ? ' bad' : '');
   t.textContent = msg;
-  $('#toasts').append(t);
+  const box = $('#toasts');
+  box.append(t);
+  while (box.children.length > 4) box.firstChild.remove();
+  // Davanti a tutto: una finestra aperta dopo lo coprirebbe.
+  box.classList.toggle('up', !!document.querySelector('dialog[open]'));
+  if (box.showPopover) { if (box.matches(':popover-open')) box.hidePopover(); box.showPopover(); }
   setTimeout(() => t.remove(), bad ? 8000 : 4000);
+}
+/** Foto che non si aprono: un avviso solo, anche se sono cinquanta. */
+function unreadable(l) {
+  const some = l.slice(0, 3).join(', ') + (l.length > 3 ? '…' : '');
+  if (l.length) toast(l.length === 1 ? L(`${some}: immagine non leggibile`, `${some}: unreadable image`) : L(`${l.length} immagini non leggibili: ${some}`, `${l.length} unreadable images: ${some}`), true);
 }
 
 async function act(fn, ok) {
@@ -352,8 +375,8 @@ async function route(how = {}) {
   const seq = ++S.renderSeq;
   // «Caricamento…» solo se la pagina non si disegna subito (con i dati in
   // memoria è immediata).
-  const before = main.innerHTML;
-  const wait = how.quiet ? null : setTimeout(() => { if (seq === S.renderSeq && main.innerHTML === before) main.innerHTML = `<p class="meta">${L('Caricamento…', 'Loading…')}</p>`; }, 150);
+  const before = main.firstChild;
+  const wait = how.quiet ? null : setTimeout(() => { if (seq === S.renderSeq && main.firstChild === before) main.innerHTML = `<p class="meta">${L('Caricamento…', 'Loading…')}</p>`; }, 150);
   const fn = PAGES[page] || pageDevices;
   if (S.page !== undefined && S.page !== page + arg && !fxCalm()) {
     main.classList.add('enter');
@@ -612,7 +635,7 @@ document.addEventListener('click', (e) => {
   const open = tipDown === b || b.hasAttribute('aria-expanded'), cur = document.querySelector('.tip');
   tipDown = null;
   if (open) { if (cur && cur.hidePopover && cur.matches(':popover-open')) cur.hidePopover(); return; }
-  const [what, states, def, when] = INFO[b.dataset.i]();
+  const [what, states = [], def, when] = INFO[b.dataset.i]();
   const t = document.createElement('div');
   t.className = 'tip';
   t.setAttribute('role', 'note');
@@ -3691,6 +3714,8 @@ async function pairFlow(addr) {
 
 const CLIENT_STATE = { pending: [L('In attesa', 'Waiting'), 'warn'], approved: [L('Accettata', 'Accepted'), 'ok'], rejected: [L('Rifiutata', 'Refused'), 'bad'] };
 
+/** «Rifiuta» su chi era già accettato lo stacca subito: un clic sbagliato non basta. */
+const cutOff = async (b) => b.dataset.in === undefined || sure(L('Era già accettato: se lo rifiuti non potrà più usare questo server.', 'It was already accepted: if you refuse it, it can no longer use this server.'));
 async function pageClients(main, _arg, alive) {
   main.innerHTML = `<div class="head"><div><h1>${L('Client', 'Clients')}</h1><p class="sub">${L('I PC che possono usare i dispositivi di questo server. Accetta solo quelli che riconosci (stesso codice sul client).', 'The PCs that can use the devices of this server. Only accept the ones you recognise (same code on the client).')}</p></div></div><div id="clients"></div>
     <div class="head"><div><h2>${L('Telefoni e tablet', 'Phones and tablets')}</h2><p class="sub">${L('Dal browser del telefono, solo in rete locale: file condivisi, webcam e microfoni del server, fotocamera e microfono del telefono come webcam e microfono dei PC.', 'From the phone browser, local network only: shared files, server webcams and microphones, phone camera and microphone as webcam and microphone of the PCs.')}</p></div></div><div id="phones"></div>`;
@@ -3709,7 +3734,7 @@ async function pageClients(main, _arg, alive) {
       const [l, cls] = CLIENT_STATE[p.status] || [p.status, ''];
       const a = [];
       if (p.status !== 'approved') a.push(`<button class="btn p" type="button" data-ph="approve" data-id="${esc(p.id)}">${L('Accetta', 'Accept')}</button><button class="btn" type="button" data-ph="guest" data-id="${esc(p.id)}">${L('Ospite…', 'Guest…')}</button>`);
-      if (p.status !== 'rejected') a.push(`<button class="btn" type="button" data-ph="reject" data-id="${esc(p.id)}">${L('Rifiuta', 'Refuse')}</button>`);
+      if (p.status !== 'rejected') a.push(`<button class="btn" type="button" data-ph="reject" data-id="${esc(p.id)}"${p.status === 'approved' ? ' data-in' : ''}>${L('Rifiuta', 'Refuse')}</button>`);
       a.push(`<button class="btn" type="button" data-ph="rename" data-id="${esc(p.id)}">${L('Rinomina', 'Rename')}</button><button class="btn danger" type="button" data-ph="remove" data-id="${esc(p.id)}">${L('Rimuovi', 'Remove')}</button>`);
       const live = (p.live || []).map((k) => gl(k.endsWith('-cam') ? 'webcam' : 'audio')).join(' ');
       const guest = p.expires ? ` · ${L('ospite fino a', 'guest until')} ${until(p.expires)}` : '';
@@ -3736,7 +3761,7 @@ async function pageClients(main, _arg, alive) {
         const h = (await typed(L('Accesso da ospite: per quante ore?', 'Guest access: for how many hours?'), '4'));
         if (h && +h > 0) await act(() => loc(`/m/devices/${id}/approve`, { method: 'POST', json: { hours: Math.round(+h) } }), L('Telefono accettato come ospite', 'Phone accepted as guest'));
       }
-      if (what === 'reject') await act(() => loc(`/m/devices/${id}/reject`, { method: 'POST' }), L('Telefono rifiutato', 'Phone refused'));
+      if (what === 'reject' && (await cutOff(b))) await act(() => loc(`/m/devices/${id}/reject`, { method: 'POST' }), L('Telefono rifiutato', 'Phone refused'));
       if (what === 'remove' && (await sure(L("Rimuovere il telefono? Dovrà chiedere di nuovo l'accesso.", 'Remove the phone? It will have to ask for access again.')))) await act(() => loc(`/m/devices/${id}`, { method: 'DELETE' }), L('Telefono rimosso', 'Phone removed'));
       if (what === 'rename') { const n = (await typed(L('Nuovo nome del telefono:', 'New name of the phone:'))); if (n) await act(() => loc(`/m/devices/${id}/rename`, { method: 'POST', json: { name: n } }), L('Nome cambiato', 'Name changed')); }
       draw();
@@ -3756,7 +3781,7 @@ async function pageClients(main, _arg, alive) {
         const [l, cls] = CLIENT_STATE[c.status] || [c.status, ''];
         const a = [];
         if (c.status !== 'approved') a.push(`<button class="btn p" type="button" data-do="approve" data-id="${esc(c.id)}">${L('Accetta', 'Accept')}</button>`);
-        if (c.status !== 'rejected') a.push(`<button class="btn" type="button" data-do="reject" data-id="${esc(c.id)}">${L('Rifiuta', 'Refuse')}</button>`);
+        if (c.status !== 'rejected') a.push(`<button class="btn" type="button" data-do="reject" data-id="${esc(c.id)}"${c.status === 'approved' ? ' data-in' : ''}>${L('Rifiuta', 'Refuse')}</button>`);
         a.push(`<button class="btn" type="button" data-do="rename" data-id="${esc(c.id)}">${L('Rinomina', 'Rename')}</button><button class="btn danger" type="button" data-do="remove" data-id="${esc(c.id)}">${L('Rimuovi', 'Remove')}</button>`);
         return `<tr><td><b>${esc(c.name)}</b><div class="meta">${esc(c.id)} · ${esc(c.last_ip)}</div>${c.status === 'pending' && c.twin ? `<div class="meta"><span class="pill warn">${L('Nome già usato', 'Name already used')}</span> ${c.twin.alive ? L(`Un altro «${esc(c.name)}» è acceso adesso: questo diventa «${esc(c.name)} 2».`, `Another “${esc(c.name)}” is on right now: this one becomes “${esc(c.name)} 2”.`) : L('Se lo accetti prende il posto e i permessi di quello di prima.', 'If you accept it, it takes the place and permissions of the previous one.')}</div>` : ''}</td><td class="nowrap"><b>${esc(c.code || '…')}</b></td><td><span class="pill ${cls}">${l}</span></td><td class="meta">${c.last_seen ? esc(new Date(c.last_seen).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) : ''}</td><td><div class="actions">${a.join('')}</div></td></tr>`;
       })
@@ -3764,7 +3789,7 @@ async function pageClients(main, _arg, alive) {
     $('#clients').querySelectorAll('[data-do]').forEach((b) => (b.onclick = async () => {
       const id = enc(b.dataset.id);
       if (b.dataset.do === 'approve') await act(() => loc(`/clients/${id}/approve`, { method: 'POST' }), L('Client accettato', 'Client accepted'));
-      if (b.dataset.do === 'reject') await act(() => loc(`/clients/${id}/reject`, { method: 'POST' }), L('Client rifiutato', 'Client refused'));
+      if (b.dataset.do === 'reject' && (await cutOff(b))) await act(() => loc(`/clients/${id}/reject`, { method: 'POST' }), L('Client rifiutato', 'Client refused'));
       if (b.dataset.do === 'remove' && (await sure(L("Rimuovere il client? Dovrà chiedere di nuovo l'abbinamento.", 'Remove the client? It will have to ask for pairing again.')))) await act(() => loc(`/clients/${id}`, { method: 'DELETE' }), L('Client rimosso', 'Client removed'));
       if (b.dataset.do === 'rename') { const n = (await typed(L('Nuovo nome del client:', 'New name of the client:'))); if (n) await act(() => loc(`/clients/${id}/rename`, { method: 'POST', json: { name: n } }), L('Nome cambiato', 'Name changed')); }
       draw();
@@ -4237,6 +4262,7 @@ async function logPack() {
 async function logDest(box) {
   let d;
   try { d = await loc('/admin/logs', { fresh: true }); } catch (_) { box.hidden = true; return; }
+  if (!box.isConnected) return;
   const link = (u, t) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`;
   box.innerHTML = `<h5>${L('Invio dei log', 'Sending the logs')}${tip('logs')}</h5>
     <ol class="meta">
@@ -4247,8 +4273,8 @@ async function logDest(box) {
     ${setRow('Token', `<input type="password" id="ld-token" autocomplete="new-password" placeholder="${d.token_set ? L('già salvato', 'already saved') : 'github_pat_…'}">`)}
     ${setRow(L('Invio automatico', 'Automatic sending'), selectHtml('ld-auto', [['off', L('Solo quando creo un pacchetto', 'Only when I create a package')], ['daily', L('Ogni giorno', 'Every day')], ['weekly', L('Ogni settimana', 'Every week')]], d.auto), d.last_sent ? L(`ultimo invio: ${esc(d.last_sent)}`, `last sent: ${esc(d.last_sent)}`) : '', 'lauto')}
     <div class="actions"><button class="btn" type="button" id="ld-save">${L('Prova e salva', 'Test and save')}</button><button class="btn" type="button" id="ld-make">${L('Crea pacchetto adesso…', 'Create a package now…')}</button></div>`;
-  $('#ld-make').onclick = logPack;
-  $('#ld-save').onclick = async () => {
+  $('#ld-make', box).onclick = logPack;
+  $('#ld-save', box).onclick = async () => {
     const b = $('#ld-save');
     b.disabled = true;
     const body = { repo: $('#ld-repo').value.trim(), token: $('#ld-token').value.trim(), auto: box.querySelector('[name=ld-auto]').value };

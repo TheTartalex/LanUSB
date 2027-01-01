@@ -196,7 +196,7 @@ impl ResolvesServerCert for Resolver {
 /// Ascolto TLS per axum: accetta e fa la stretta di mano in un compito a
 /// parte (un telefono lento non blocca gli altri).
 pub struct TlsListener {
-    rx: tokio::sync::mpsc::Receiver<(tokio_rustls::server::TlsStream<tokio::net::TcpStream>, SocketAddr)>,
+    rx: tokio::sync::mpsc::Receiver<(crate::secure::Io, SocketAddr)>,
     local: SocketAddr,
 }
 
@@ -205,6 +205,7 @@ impl TlsListener {
         let local = tcp.local_addr()?;
         let acceptor = tokio_rustls::TlsAcceptor::from(tls.server_config()?);
         let (tx, rx) = tokio::sync::mpsc::channel(64);
+        let seats = crate::secure::Seats::new(crate::secure::PER_ADDRESS);
         tokio::spawn(async move {
             loop {
                 let (sock, peer) = match tcp.accept().await {
@@ -221,12 +222,13 @@ impl TlsListener {
                 if !near(peer.ip()) {
                     continue;
                 }
+                let Some(seat) = seats.take(peer.ip()) else { continue };
                 let (acceptor, tx) = (acceptor.clone(), tx.clone());
                 tokio::spawn(async move {
                     let _ = sock.set_nodelay(true);
                     match tokio::time::timeout(Duration::from_secs(15), acceptor.accept(sock)).await {
                         Ok(Ok(s)) => {
-                            let _ = tx.send((s, peer)).await;
+                            let _ = tx.send((crate::secure::Io::Tls(Box::new(s), seat), peer)).await;
                         }
                         Ok(Err(e)) => tracing::debug!("pagina telefoni: TLS da {peer}: {e}"),
                         Err(_) => {}
@@ -247,7 +249,7 @@ impl TlsListener {
 }
 
 impl axum::serve::Listener for TlsListener {
-    type Io = tokio_rustls::server::TlsStream<tokio::net::TcpStream>;
+    type Io = crate::secure::Io;
     type Addr = SocketAddr;
 
     async fn accept(&mut self) -> (Self::Io, Self::Addr) {

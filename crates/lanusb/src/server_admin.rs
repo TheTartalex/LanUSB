@@ -140,7 +140,7 @@ pub fn path(data_dir: &Path) -> PathBuf {
 
 impl ServerSettings {
     pub fn load(data_dir: &Path) -> Self {
-        std::fs::read(path(data_dir)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+        lanusb_core::fsutil::read_kept(&path(data_dir), |b| serde_json::from_slice(b).ok()).unwrap_or_default()
     }
 
     /// Quelle della cartella dei dati di sistema.
@@ -149,7 +149,7 @@ impl ServerSettings {
     }
 
     pub fn save(&self, data_dir: &Path) -> std::io::Result<()> {
-        lanusb_core::fsutil::write_atomic(&path(data_dir), &serde_json::to_vec_pretty(self)?)
+        lanusb_core::fsutil::write_kept(&path(data_dir), &serde_json::to_vec_pretty(self)?)
     }
 
     /// Indirizzo su cui ascolta il servizio.

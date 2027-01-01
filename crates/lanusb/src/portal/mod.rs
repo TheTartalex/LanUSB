@@ -205,7 +205,7 @@ pub fn safe_name(name: &str) -> Option<String> {
 impl Portal {
     pub fn new(data_dir: &FsPath) -> Arc<Self> {
         let path = data_dir.join("portal-devices.json");
-        let phones = std::fs::read(&path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        let phones = lanusb_core::fsutil::read_kept(&path, |b| serde_json::from_slice(b).ok()).unwrap_or_default();
         Arc::new(Self { path, files: data_dir.join(SHARED_DIR), phones: Mutex::new(phones), live: Mutex::default(), tls: Default::default(), https: Default::default() })
     }
 
@@ -252,7 +252,7 @@ impl Portal {
     fn save(&self, list: &[Record]) {
         match serde_json::to_vec_pretty(list) {
             Ok(b) => {
-                if let Err(e) = lanusb_core::fsutil::write_atomic(&self.path, &b) {
+                if let Err(e) = lanusb_core::fsutil::write_kept(&self.path, &b) {
                     tracing::warn!("telefoni autorizzati non salvati: {e}");
                 }
             }

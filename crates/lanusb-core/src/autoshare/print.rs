@@ -383,6 +383,11 @@ pub fn windows_printable(file: &Path) -> bool {
     // Solo i primi byte: un TIFF può essere di centinaia di MB.
     let mut head = Vec::new();
     let _ = std::fs::File::open(file).and_then(|f| std::io::Read::read_to_end(&mut std::io::Read::take(f, 8), &mut head));
+    is_picture(&head)
+}
+
+/// Foto riconosciuta dai primi byte, qualunque nome abbia.
+pub fn is_picture(head: &[u8]) -> bool {
     head.starts_with(&[0xFF, 0xD8]) // JPEG
         || head.starts_with(b"\x89PNG")
         || head.starts_with(b"II*\0")

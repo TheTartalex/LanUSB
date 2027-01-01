@@ -22,6 +22,18 @@ pub(super) async fn clip_info(State(s): State<Arc<Server>>) -> Json<serde_json::
     Json(serde_json::json!({ "port": s.tunnel_port(), "online": s.clip.online() }))
 }
 
+impl Server {
+    /// I PC a cui si può scrivere: i client accettati e questo server.
+    fn post_names(&self) -> Vec<String> {
+        let here = crate::client::default_client_name();
+        let mut names: Vec<String> = self.clients().into_iter().filter(|c| c.status == lanusb_core::identity::ClientStatus::Approved).map(|c| c.name).collect();
+        if !names.iter().any(|n| n.eq_ignore_ascii_case(&here)) {
+            names.insert(0, here);
+        }
+        names
+    }
+}
+
 /// Posta di chi chiede, e a chi può scrivere.
 pub(super) async fn post_get(State(s): State<Arc<Server>>, who: Option<axum::Extension<AuthClient>>, Query(q): Query<PostQuery>) -> ApiResult<serde_json::Value> {
     let me = sender(&who, q.client.as_deref())?;
@@ -33,10 +45,7 @@ pub(super) async fn post_get(State(s): State<Arc<Server>>, who: Option<axum::Ext
         _ = s.leaving() => s.post.get(&me, Duration::ZERO).await,
     };
     let here = crate::client::default_client_name();
-    let mut names: Vec<String> = s.clients().into_iter().filter(|c| c.status == lanusb_core::identity::ClientStatus::Approved).map(|c| c.name).collect();
-    if !names.iter().any(|n| n.eq_ignore_ascii_case(&here)) {
-        names.insert(0, here.clone());
-    }
+    let names = s.post_names();
     let people: Vec<serde_json::Value> = names
         .into_iter()
         .filter(|n| !n.eq_ignore_ascii_case(&me))
@@ -49,6 +58,11 @@ pub(super) async fn post_get(State(s): State<Arc<Server>>, who: Option<axum::Ext
 
 pub(super) async fn post_new(State(s): State<Arc<Server>>, who: Option<axum::Extension<AuthClient>>, Json(n): Json<crate::post::NewParcel>) -> ApiResult<crate::post::Parcel> {
     let me = sender(&who, Some(&n.client))?;
+    // Un nome sbagliato non è una consegna: nessuno la ritirerebbe mai.
+    let known: Vec<String> = s.post_names().into_iter().chain(s.portal.mail_names()).collect();
+    if let Some(t) = n.to.iter().map(|t| t.trim()).find(|t| !t.is_empty() && !t.eq_ignore_ascii_case(&me) && !known.iter().any(|k| k.eq_ignore_ascii_case(t))) {
+        return err(StatusCode::NOT_FOUND, lanusb_core::tr!(format!("«{t}» non c'è. Puoi mandare a: {}", known.join(", ")), format!("“{t}” does not exist. You can send to: {}", known.join(", "))));
+    }
     s.post.create(&me, n).map(Json).map_err(|e| api_err(StatusCode::BAD_REQUEST, e))
 }
 

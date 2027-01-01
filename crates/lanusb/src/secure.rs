@@ -26,7 +26,55 @@ const GREETING: Duration = Duration::from_secs(60);
 const HANDSHAKE: Duration = Duration::from_secs(10);
 /// Collegamenti che stanno ancora salutando: oltre, i nuovi aspettano. Chi
 /// ne apre a migliaia senza dire niente non consuma tutta la memoria.
-const GREETING_AT_ONCE: usize = 512;
+const GREETING_AT_ONCE: usize = 2048;
+/// Collegamenti aperti da uno stesso indirizzo: un PC guasto o infetto che ne
+/// apre a raffica non toglie il posto agli altri. Largo, perché dietro un solo
+/// indirizzo può esserci una VPN con tutti i client di una sede.
+pub const PER_ADDRESS: usize = 384;
+
+/// Conta i collegamenti di ogni indirizzo. Questo stesso PC non ha limite.
+#[derive(Clone)]
+pub struct Seats {
+    max: usize,
+    taken: Arc<std::sync::Mutex<std::collections::HashMap<std::net::IpAddr, usize>>>,
+}
+
+/// Un posto preso: si libera quando il collegamento finisce.
+pub struct Seat(Option<(Seats, std::net::IpAddr)>);
+
+impl Seats {
+    pub fn new(max: usize) -> Self {
+        Self { max, taken: Arc::default() }
+    }
+
+    /// `None`: da quell'indirizzo ce ne sono già troppi.
+    pub fn take(&self, ip: std::net::IpAddr) -> Option<Seat> {
+        let ip = ip.to_canonical();
+        if ip.is_loopback() {
+            return Some(Seat(None));
+        }
+        let mut g = self.taken.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let n = g.entry(ip).or_insert(0);
+        if *n >= self.max {
+            return None;
+        }
+        *n += 1;
+        Some(Seat(Some((self.clone(), ip))))
+    }
+}
+
+impl Drop for Seat {
+    fn drop(&mut self) {
+        let Some((s, ip)) = self.0.take() else { return };
+        let mut g = s.taken.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(n) = g.get_mut(&ip) {
+            *n -= 1;
+            if *n == 0 {
+                g.remove(&ip);
+            }
+        }
+    }
+}
 
 /// La richiesta è arrivata cifrata (estensione della richiesta).
 #[derive(Debug, Clone, Copy)]
@@ -134,15 +182,15 @@ fn server_config(me: &Identity) -> anyhow::Result<Arc<rustls::ServerConfig>> {
 
 /// Un collegamento, cifrato o no.
 pub enum Io {
-    Plain(TcpStream),
-    Tls(Box<tokio_rustls::server::TlsStream<TcpStream>>),
+    Plain(TcpStream, Seat),
+    Tls(Box<tokio_rustls::server::TlsStream<TcpStream>>, Seat),
 }
 
 impl AsyncRead for Io {
     fn poll_read(self: Pin<&mut Self>, cx: &mut Context<'_>, buf: &mut ReadBuf<'_>) -> Poll<std::io::Result<()>> {
         match self.get_mut() {
-            Io::Plain(s) => Pin::new(s).poll_read(cx, buf),
-            Io::Tls(s) => Pin::new(s.as_mut()).poll_read(cx, buf),
+            Io::Plain(s, _) => Pin::new(s).poll_read(cx, buf),
+            Io::Tls(s, _) => Pin::new(s.as_mut()).poll_read(cx, buf),
         }
     }
 }
@@ -150,36 +198,36 @@ impl AsyncRead for Io {
 impl AsyncWrite for Io {
     fn poll_write(self: Pin<&mut Self>, cx: &mut Context<'_>, buf: &[u8]) -> Poll<std::io::Result<usize>> {
         match self.get_mut() {
-            Io::Plain(s) => Pin::new(s).poll_write(cx, buf),
-            Io::Tls(s) => Pin::new(s.as_mut()).poll_write(cx, buf),
+            Io::Plain(s, _) => Pin::new(s).poll_write(cx, buf),
+            Io::Tls(s, _) => Pin::new(s.as_mut()).poll_write(cx, buf),
         }
     }
 
     fn poll_flush(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<std::io::Result<()>> {
         match self.get_mut() {
-            Io::Plain(s) => Pin::new(s).poll_flush(cx),
-            Io::Tls(s) => Pin::new(s.as_mut()).poll_flush(cx),
+            Io::Plain(s, _) => Pin::new(s).poll_flush(cx),
+            Io::Tls(s, _) => Pin::new(s.as_mut()).poll_flush(cx),
         }
     }
 
     fn poll_shutdown(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<std::io::Result<()>> {
         match self.get_mut() {
-            Io::Plain(s) => Pin::new(s).poll_shutdown(cx),
-            Io::Tls(s) => Pin::new(s.as_mut()).poll_shutdown(cx),
+            Io::Plain(s, _) => Pin::new(s).poll_shutdown(cx),
+            Io::Tls(s, _) => Pin::new(s.as_mut()).poll_shutdown(cx),
         }
     }
 
     fn poll_write_vectored(self: Pin<&mut Self>, cx: &mut Context<'_>, bufs: &[std::io::IoSlice<'_>]) -> Poll<std::io::Result<usize>> {
         match self.get_mut() {
-            Io::Plain(s) => Pin::new(s).poll_write_vectored(cx, bufs),
-            Io::Tls(s) => Pin::new(s.as_mut()).poll_write_vectored(cx, bufs),
+            Io::Plain(s, _) => Pin::new(s).poll_write_vectored(cx, bufs),
+            Io::Tls(s, _) => Pin::new(s.as_mut()).poll_write_vectored(cx, bufs),
         }
     }
 
     fn is_write_vectored(&self) -> bool {
         match self {
-            Io::Plain(s) => s.is_write_vectored(),
-            Io::Tls(s) => s.is_write_vectored(),
+            Io::Plain(s, _) => s.is_write_vectored(),
+            Io::Tls(s, _) => s.is_write_vectored(),
         }
     }
 }
@@ -206,6 +254,7 @@ impl Door {
         let acceptor = tokio_rustls::TlsAcceptor::from(server_config(me)?);
         let (tx, rx) = tokio::sync::mpsc::channel(64);
         let room = Arc::new(tokio::sync::Semaphore::new(GREETING_AT_ONCE));
+        let seats = Seats::new(PER_ADDRESS);
         let task = tokio::spawn(async move {
             loop {
                 let Ok(seat) = room.clone().acquire_owned().await else { return };
@@ -220,6 +269,10 @@ impl Door {
                 if !near(peer.ip()) {
                     continue;
                 }
+                let Some(mine) = seats.take(peer.ip()) else {
+                    tracing::debug!("porta di controllo: troppi collegamenti da {peer}, chiuso");
+                    continue;
+                };
                 let (acceptor, tx) = (acceptor.clone(), tx.clone());
                 tokio::spawn(async move {
                     let _seat = seat;
@@ -231,12 +284,12 @@ impl Door {
                     };
                     let io = if tls {
                         match tokio::time::timeout(HANDSHAKE, acceptor.accept(sock)).await {
-                            Ok(Ok(s)) => Io::Tls(Box::new(s)),
+                            Ok(Ok(s)) => Io::Tls(Box::new(s), mine),
                             Ok(Err(e)) => return tracing::debug!("collegamento cifrato da {peer} non riuscito: {e}"),
                             Err(_) => return,
                         }
                     } else {
-                        Io::Plain(sock)
+                        Io::Plain(sock, mine)
                     };
                     let _ = tx.send((io, peer)).await;
                 });
@@ -264,7 +317,7 @@ impl axum::serve::Listener for Door {
 
 impl axum::extract::connect_info::Connected<axum::serve::IncomingStream<'_, Door>> for Peer {
     fn connect_info(s: axum::serve::IncomingStream<'_, Door>) -> Self {
-        Self { addr: *s.remote_addr(), secure: matches!(s.io(), Io::Tls(_)) }
+        Self { addr: *s.remote_addr(), secure: matches!(s.io(), Io::Tls(..)) }
     }
 }
 
@@ -319,6 +372,21 @@ mod tests {
         }
         let r = tokio::time::timeout(Duration::from_secs(5), http(&me).get(format!("https://{at}/")).send()).await.unwrap().unwrap();
         assert!(r.status().is_success());
+    }
+
+    #[test]
+    fn one_address_cannot_take_every_seat() {
+        let s = Seats::new(2);
+        let (bad, good) = ("192.0.2.66".parse().unwrap(), "192.0.2.10".parse().unwrap());
+        let a = s.take(bad).unwrap();
+        let _b = s.take(bad).unwrap();
+        // Lo stesso indirizzo scritto in IPv6 è lo stesso PC.
+        assert!(s.take(bad).is_none() && s.take("::ffff:192.0.2.66".parse().unwrap()).is_none());
+        assert!(s.take(good).is_some(), "gli altri entrano");
+        drop(a);
+        assert!(s.take(bad).is_some(), "chi chiude libera il posto");
+        assert!((0..50).map(|_| s.take("127.0.0.1".parse().unwrap())).collect::<Vec<_>>().iter().all(Option::is_some));
+        assert_eq!(s.taken.lock().unwrap().len(), 1, "chi se n'è andato non resta in memoria");
     }
 
     #[tokio::test]

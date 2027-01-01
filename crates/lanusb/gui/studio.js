@@ -575,17 +575,18 @@ async function printStudio(d, files = [], { preset = '', from = '', chart = fals
     $('#st-photos').querySelectorAll('[data-dx]').forEach((b) => { b.onclick = () => { direct.splice(b.dataset.dx, 1); thumbs(); draw(); }; });
   }
   async function add(list) {
-    const all = [...list]; let n = 0;
+    const all = [...list], no = []; let n = 0;
     await eachPicture(all, msg, async (f) => {
       if (closed || !document.contains(view)) return false;
       n++; if (!f.whole) msg(L(`Lettura delle foto… ${n} di ${Math.max(n, all.length)}`, `Reading the photos… ${n} of ${Math.max(n, all.length)}`));
       try {
         const p = await loadPhoto(f); if (closed) { p.small.close(); return false; }
         photos.push(p);
-      } catch (e) { if (closed) return false; if (/tiff?$/i.test(f.name) || /tiff/.test(f.type)) direct.push(f); else toast(L(`${f.name}: immagine non leggibile`, `${f.name}: unreadable image`), true); }
+      } catch (e) { if (closed) return false; if (/tiff?$/i.test(f.name) || /tiff/.test(f.type)) direct.push(f); else no.push(f.name); }
       if (n % 4 === 0) { thumbs(); draw(); }
       return true;
     });
+    unreadable(no);
     if (closed) return;
     msg(direct.length ? L('I TIFF si stampano così come sono, uno per foglio.', 'TIFF files are printed as they are, one per sheet.') : '');
     thumbs(); draw();
