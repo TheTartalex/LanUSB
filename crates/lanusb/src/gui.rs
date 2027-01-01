@@ -501,6 +501,7 @@ pub fn router(gui: Arc<Gui>) -> Router {
         .route("/api/nettest", post(nettest))
         .route("/api/wake", get(wake_known).post(wake_server))
         .route("/api/faces", post(find_faces).layer(axum::extract::DefaultBodyLimit::max(crate::faces::SIDE.pow(2) * 4)))
+        .route("/api/heic", post(open_heic).layer(axum::extract::DefaultBodyLimit::max(200 << 20)))
         .route("/api/improve", post(improve_photo).layer(axum::extract::DefaultBodyLimit::max(IMPROVE_MOST * 4 + 16384)))
         .route("/api/stage", post(stage_file))
         .route("/api/stage/{id}", get(staged_info))
@@ -2661,6 +2662,18 @@ async fn find_faces(Query(q): Query<Size>, body: axum::body::Bytes) -> Response 
     }
     match tokio::task::spawn_blocking(move || crate::faces::find(&body, q.w, q.h)).await {
         Ok(l) => Json(l).into_response(),
+        Err(e) => fail(StatusCode::INTERNAL_SERVER_ERROR, e),
+    }
+}
+
+/// Una foto HEIC (iPhone, Samsung) diventa una JPEG: Chrome ed Edge non le
+/// aprono. Una alla volta: da intere occupano centinaia di MB.
+async fn open_heic(body: axum::body::Bytes) -> Response {
+    static ONE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let _one = ONE.lock().await;
+    match tokio::task::spawn_blocking(move || crate::heif::to_jpeg(&body)).await {
+        Ok(Ok(j)) => ([("content-type", "image/jpeg")], j).into_response(),
+        Ok(Err(e)) => fail(StatusCode::BAD_REQUEST, e),
         Err(e) => fail(StatusCode::INTERNAL_SERVER_ERROR, e),
     }
 }

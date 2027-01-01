@@ -4,7 +4,7 @@
 #   Debian e derivati:  lanusb-repair
 #   Mac:                doppio clic su repair.command, dentro LanUSB.app
 set -eu
-FROM="https://github.com/TheTartalex/USB_SHARE_ON_LAN/releases/latest/download"
+FROM="https://github.com/TheTartalex/LanUSB/releases/latest/download"
 
 say() { case "${LANGUAGE:-${LC_ALL:-${LANG:-}}}" in it*) echo "$1" ;; *) echo "$2" ;; esac; }
 die() { say "$1" "$2" >&2; exit 1; }

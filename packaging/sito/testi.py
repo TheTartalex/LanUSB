@@ -1,6 +1,6 @@
 """Testi del sito, in italiano e in inglese."""
-BASE = 'https://thetartalex.github.io/USB_SHARE_ON_LAN/'
-GH = 'https://github.com/TheTartalex/USB_SHARE_ON_LAN'
+BASE = 'https://thetartalex.github.io/LanUSB/'
+GH = 'https://github.com/TheTartalex/LanUSB'
 REL = GH + '/releases/latest'
 NEW = '<b class="new">%s</b>'          # funzione che arriva con la prossima versione
 N, N_EN = NEW % 'Presto', NEW % 'Soon'

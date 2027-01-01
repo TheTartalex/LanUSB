@@ -337,8 +337,18 @@ async function logoOf(f) {
 const LOGO_AT = () => [['br', L('In basso a destra', 'Bottom right')], ['bl', L('In basso a sinistra', 'Bottom left')], ['tr', L('In alto a destra', 'Top right')], ['tl', L('In alto a sinistra', 'Top left')], ['c', L('Al centro, leggero', 'Centre, faint')]];
 const jsonOf = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) || def; } catch (_) { return def; } };
 
+/** Le foto di iPhone e Samsung (HEIC) il browser non le apre: le converte LanUSB. */
+const isHeic = (f) => /\.hei[cf]$/i.test(f.name || '') || /^image\/hei[cf]/.test(f.type || '');
+async function fromHeic(f) {
+  const r = await fetch('/api/heic', { method: 'POST', credentials: 'same-origin', body: f });
+  if (!r.ok) throw new Error(L('foto HEIC non leggibile', 'unreadable HEIC photo'));
+  const j = new File([await r.blob()], (f.name || 'foto').replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg', lastModified: f.lastModified });
+  return Object.assign(j, { copies: f.copies });
+}
+
 /** Una foto letta: l'originale resta nel file, qui un'anteprima. */
 async function loadPhoto(f) {
+  if (isHeic(f)) f = await fromHeic(f);
   const b = await createImageBitmap(f), k = Math.min(1, 1500 / Math.max(b.width, b.height));
   const small = k < 1 ? await createImageBitmap(b, { resizeWidth: Math.round(b.width * k), resizeHeight: Math.round(b.height * k), resizeQuality: 'medium' }) : b, p = { file: f, name: f.name || 'foto.jpg', w: b.width, h: b.height, small, count: Math.min(200, f.copies || 1), rot: 0, zoom: 1, dx: 0, dy: 0 };
   if (small !== b) b.close(); return p;
@@ -399,7 +409,7 @@ async function printStudio(d, files = [], { preset = '', from = '', chart = fals
   const done = dialog(`<h3>${compose ? L('Composizioni', 'Compositions') : L('Stampa foto', 'Print photos')} · ${esc(d.name)}</h3>
     <div class="studio">
       <div class="st-left">
-        <label class="drop" id="st-drop"><b>${L('Trascina qui foto, cartelle o PDF', 'Drop photos, folders or PDFs here')}</b><span class="meta">${L('oppure clic per sceglierle, o incolla con Ctrl+V (JPEG, PNG, WebP; anche tante insieme)', 'or click to choose them, or paste with Ctrl+V (JPEG, PNG, WebP; many at once too)')}</span><input type="file" id="st-files" accept="image/*,application/pdf" multiple></label>
+        <label class="drop" id="st-drop"><b>${L('Trascina qui foto, cartelle o PDF', 'Drop photos, folders or PDFs here')}</b><span class="meta">${L('oppure clic per sceglierle, o incolla con Ctrl+V (JPEG, PNG, WebP; anche tante insieme)', 'or click to choose them, or paste with Ctrl+V (JPEG, PNG, WebP; many at once too)')}</span><input type="file" id="st-files" accept="image/*,.heic,.heif,application/pdf" multiple></label>
         <div class="st-photos" id="st-photos"></div>
         <div class="st-pre" id="st-pre"></div>
         <label class="field">${compose ? L('Composizione', 'Composition') : L('Impaginazione', 'Layout')} <select name="layout">${LAYOUTS().filter(([v]) => !compose || compose === 'one' || !isLab(d) || LAB_LAYOUTS.includes(v) || v === compose).map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select></label>

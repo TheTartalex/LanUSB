@@ -75,14 +75,14 @@ fn exif_orientation(t: &[u8]) -> Option<u8> {
 // ------------------------------------------------------------ colore
 
 /// Profilo RGB «a matrice» (sRGB, Adobe RGB, Display P3, ProPhoto…).
-struct Matrix {
+pub(crate) struct Matrix {
     /// Da 0–255 a luce lineare, per canale.
     curve: [Vec<f32>; 3],
     /// Colonne: XYZ (D50) dei tre primari.
     xyz: [[f32; 3]; 3],
 }
 
-fn matrix_profile(p: &[u8]) -> Option<Matrix> {
+pub(crate) fn matrix_profile(p: &[u8]) -> Option<Matrix> {
     if p.get(16..20)? != b"RGB " || p.get(20..24)? != b"XYZ " {
         return None;
     }
@@ -142,7 +142,7 @@ fn matrix_profile(p: &[u8]) -> Option<Matrix> {
     m.curve.iter().flatten().chain(m.xyz.iter().flatten()).all(|v| v.is_finite()).then_some(m)
 }
 
-struct ToSrgb {
+pub(crate) struct ToSrgb {
     m: Matrix,
     /// Da luce lineare (0–4095) a sRGB.
     out: Vec<u8>,
@@ -150,7 +150,7 @@ struct ToSrgb {
 }
 
 impl ToSrgb {
-    fn new(m: Matrix) -> Self {
+    pub(crate) fn new(m: Matrix) -> Self {
         // XYZ D50 → sRGB lineare (adattamento di Bradford).
         const X: [[f32; 3]; 3] = [[3.133_856, -1.616_867, -0.490_615], [-0.978_768, 1.916_142, 0.033_454], [0.071_945, -0.228_991, 1.405_243]];
         let mut k = [[0f32; 3]; 3];
@@ -169,7 +169,13 @@ impl ToSrgb {
         Self { m, out, k }
     }
 
-    fn pixel(&self, p: [u8; 3]) -> [u8; 3] {
+    /// Display P3, quando il file lo dice per nome e non con un profilo.
+    pub(crate) fn display_p3() -> Self {
+        let curve: Vec<f32> = (0..256).map(|i| i as f32 / 255.0).map(|v| if v <= 0.040_45 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }).collect();
+        Self::new(Matrix { curve: [curve.clone(), curve.clone(), curve], xyz: [[0.515_1, 0.241_2, -0.001_1], [0.292_0, 0.692_2, 0.041_9], [0.157_1, 0.066_6, 0.784_1]] })
+    }
+
+    pub(crate) fn pixel(&self, p: [u8; 3]) -> [u8; 3] {
         let l = [self.m.curve[0][usize::from(p[0])], self.m.curve[1][usize::from(p[1])], self.m.curve[2][usize::from(p[2])]];
         [0, 1, 2].map(|r| {
             let v = self.k[r][0] * l[0] + self.k[r][1] * l[1] + self.k[r][2] * l[2];
@@ -178,7 +184,7 @@ impl ToSrgb {
     }
 
     /// Già sRGB, a meno di arrotondamenti.
-    fn same(&self) -> bool {
+    pub(crate) fn same(&self) -> bool {
         [[255, 0, 0], [0, 255, 0], [0, 0, 255], [128, 128, 128], [200, 120, 60], [30, 90, 160], [255, 255, 255]].iter().all(|&p| self.pixel(p).iter().zip(p).all(|(a, b)| a.abs_diff(b) <= 4))
     }
 }
@@ -186,7 +192,7 @@ impl ToSrgb {
 // ------------------------------------------------------------ orientamento
 
 /// Misure dopo aver raddrizzato, e da dove viene ogni punto.
-fn turn(px: &[u8], w: usize, h: usize, ch: usize, o: u8) -> (Vec<u8>, usize, usize) {
+pub(crate) fn turn(px: &[u8], w: usize, h: usize, ch: usize, o: u8) -> (Vec<u8>, usize, usize) {
     if o <= 1 {
         return (px.to_vec(), w, h);
     }

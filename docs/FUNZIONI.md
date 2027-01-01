@@ -94,10 +94,13 @@ client, a 300 o 600 dpi, e al server arrivano fogli già pronti:
   foto» ne tiene conto: più nitidezza e ombre più aperte su satinata e opaca;
 - **istantanee** con il bordo bianco e la scritta sotto (o il nome del file), 88 × 107
   o 54 × 86 mm, con il contorno da ritagliare;
+- **foto HEIC** di iPhone e Samsung: si trascinano come le JPEG, con i colori giusti. Vale
+  anche per le cartelle a stampa automatica, i telefoni e le anteprime in LanChoice;
 - **«Migliora le foto»**, in tre livelli (leggero, normale, forte): foto per foto
-  corregge luce, dominanti, velature, ombre, contrasto, grana e nitidezza. Una foto
-  già buona cambia poco, un tramonto resta un tramonto e gli originali non si
-  toccano. «Vedi com’era» confronta, «Lascia questa com’è» esclude una foto. È
+  corregge luce, dominanti, velature, ombre, contrasto, grana e nitidezza. Riconosce
+  le persone e mette prima in ordine i volti (controluce, flash, ombra), e tiene conto
+  della carta scelta. Cielo, terra, tramonti e foto seppia restano del loro colore, una
+  foto già buona cambia poco e gli originali non si toccano. «Vedi com’era» confronta, «Lascia questa com’è» esclude una foto. È
   acceso da solo sulle foto mandate dai telefoni dei clienti e spento su quelle
   dello studio scelte in LanChoice; ognuna delle due scelte si ricorda a parte;
 - luminosità, contrasto, saturazione, bianco e nero, logo, scritta, segni di taglio, correzione della
@@ -603,7 +606,9 @@ stampa 3D. Per i programmi (Arduino IDE, PrusaSlicer, LightBurn) serve invece
   consiglio su cosa ci si può fare. Dal PC server si sceglie un client acceso,
   che fa la prova e manda i numeri man mano (serve la 0.4.25 anche lì).
 - **Aggiornamenti**: «Controlla ora» dice subito che cosa c'è di nuovo, poi si
-  vede a che punto è lo scaricamento.
+  vede a che punto è lo scaricamento. «Quando installare»: da solo appena
+  nessuno usa i dispositivi, solo in certe ore, o quando lo decidi tu. Chi sta
+  preparando una stampa non si vede chiudere la finestra.
 - **Allinea adesso** (sui client, in Impostazioni → Versione): prende subito la
   versione del server. Di solito non serve: il client la confronta quando apri e
   chiudi LanUSB, e il server lo avvisa quando si aggiorna.

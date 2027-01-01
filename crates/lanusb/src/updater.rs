@@ -33,7 +33,10 @@ pub struct Updater {
 impl Updater {
     pub fn new(data_dir: &Path, api_base: Option<String>) -> anyhow::Result<Arc<Self>> {
         let dir = data_dir.to_path_buf();
-        let settings: UpdateSettings = std::fs::read(dir.join(SETTINGS_FILE)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        let mut settings: UpdateSettings = std::fs::read(dir.join(SETTINGS_FILE)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        if settings.repo.trim().eq_ignore_ascii_case(update::OLD_REPO) {
+            settings.repo = update::DEFAULT_REPO.into();
+        }
         let last_check = std::fs::read_to_string(dir.join(LAST_CHECK_FILE)).ok().map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
         let failed = attempts::settle(&dir, Version::current()).filter(|a| a.wait(lanusb_core::time::now_secs()).is_some()).map(|a| a.message());
         let status = UpdateStatus { current: Some(Version::current()), last_check, failed, ..Default::default() };

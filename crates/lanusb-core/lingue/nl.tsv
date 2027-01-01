@@ -9,6 +9,15 @@ device unplugged from the server	apparaat losgekoppeld van de server
 mode changed	modus gewijzigd
 the device is not shared	het apparaat is niet gedeeld
 the device is in AutoShare and lending it as physical USB is not allowed	het apparaat staat in AutoShare en mag niet als fysieke USB worden uitgeleend
+The installation did not finish.	De installatie is niet voltooid.
+The new program does not open on this PC: the previous one is still in place.	Het nieuwe programma opent niet op deze pc: het vorige staat er nog.
+The new program did not answer: the previous one was put back.	Het nieuwe programma antwoordde niet: het vorige is teruggezet.
+Some files could not be replaced: the previous program is still in place.	Sommige bestanden konden niet worden vervangen: het vorige programma staat er nog.
+There is not enough space on the disk.	Er is niet genoeg ruimte op de schijf.
+LanUSB tries again on its own in an hour.	LanUSB probeert het over een uur vanzelf opnieuw.
+LanUSB tries again on its own in six hours.	LanUSB probeert het over zes uur vanzelf opnieuw.
+LanUSB tries again on its own tomorrow.	LanUSB probeert het morgen vanzelf opnieuw.
+The update to {} did not work.	De update naar {} is niet gelukt.
 unknown job	onbekende taak
 the job belongs to another client	de taak is van een andere client
 the job can no longer be cancelled	de taak kan niet meer worden geannuleerd
@@ -523,6 +532,10 @@ LanUSB ports open	LanUSB-poorten open
 ufw active without the LanUSB ports	ufw actief zonder de LanUSB-poorten
 \nAll good.\n	\nAlles in orde.\n
 \nProblems: {} · warnings: {}\n	\nProblemen: {} · waarschuwingen: {}\n
+The update needs {} MB free on the disk and there are {}.	De update heeft {} MB vrije schijfruimte nodig en er is {} vrij.
+{}: checksum differs from the published one (broken or tampered download), not using it	{}: controlesom wijkt af van de gepubliceerde (download beschadigd of gewijzigd), wordt niet gebruikt
+nothing is arriving any more	er komt niets meer binnen
+the file did not arrive whole	het bestand is niet volledig aangekomen
 the disk has no volume {}	de schijf heeft geen volume {}
 ✓ {} connected as {}. It stays connected while this command runs (Ctrl+C to disconnect).	✓ {} verbonden als {}. Blijft verbonden zolang deze opdracht loopt (Ctrl+C om los te koppelen).
 Disconnected {}.	{} losgekoppeld.
@@ -575,7 +588,6 @@ the server's version is not among the official ones: installing it needs an admi
 unsupported system	systeem niet ondersteund
 the server does not have the package for this system	de server heeft het pakket voor dit systeem niet
 the server's package is not the official one: discarded	het pakket van de server is niet het officiële: geweigerd
-package received from the server with a different checksum: discarded	van de server ontvangen pakket met een andere controlesom: verwijderd
 LanUSB {} is available	LanUSB {} is beschikbaar
 The server does not have the update for this PC: you can take the latest official version.	De server heeft de update voor deze pc niet: je kunt de nieuwste officiële versie nemen.
 unplugged from the server	losgekoppeld van de server
@@ -612,6 +624,8 @@ The device is plugged into this PC: Windows uses it directly. CTRL+C to share it
 unreadable photo	onleesbare foto
 Open in the browser: {}	Open in de browser: {}
 window memory full	venstergeheugen vol
+unreadable HEIC photo	HEIC-foto niet leesbaar
+opening HEIC photos needs ffmpeg, which is installed with LanUSB	om HEIC-foto’s te openen is ffmpeg nodig, dat met LanUSB wordt geïnstalleerd
 alerts: write an address starting with http:// or https://	meldingen: vul een adres in dat begint met http:// of https://
 unknown event: {}	onbekende gebeurtenis: {}
 no answer in 10 seconds	geen antwoord in 10 seconden
@@ -1170,7 +1184,6 @@ GitHub cannot be reached: the connection is closed or no answer comes. It may be
 GitHub does not show the repository {}: the read-only token is missing or expired	GitHub toont de repository {} niet: het alleen-lezen token ontbreekt of is verlopen
 version {} has no SHA256SUMS.txt	versie {} heeft geen SHA256SUMS.txt
 {} without a checksum in SHA256SUMS.txt	{} zonder controlesom in SHA256SUMS.txt
-{}: checksum differs from the published one (broken or tampered download), not using it	{}: controlesom wijkt af van de gepubliceerde (download beschadigd of gewijzigd), wordt niet gebruikt
 there is no official version to go back to: press “Check now” first	er is geen officiële versie om naar terug te gaan: klik eerst op ‘Nu controleren’
 an installation is already running	er loopt al een installatie
 release {} not found	release {} niet gevonden
@@ -1178,7 +1191,6 @@ no update downloaded	geen update gedownload
 no update ready for this system	geen update klaar voor dit systeem
 the downloaded package was modified: not installing it	het gedownloade pakket is gewijzigd: wordt niet geïnstalleerd
 {} is not in the release	{} zit niet in de release
-{}: checksum differs from the published one, not using it	{}: controlesom wijkt af van de gepubliceerde, wordt niet gebruikt
 the photo did not arrive	de foto is niet aangekomen
 on Windows the virtual webcam is chosen with --to virtual (or virtual2)	op Windows kies je de virtuele webcam met --to virtual (of virtual2)
 no virtual webcam: the v4l2loopback module is needed (Diagnostics → Virtual webcam → Repair)	geen virtuele webcam: de module v4l2loopback is nodig (Diagnose → Virtuele webcam → Repareren)
@@ -2299,6 +2311,14 @@ Install	Installeren
 Ready	Klaar
 Do not switch the PC off.	Zet de pc niet uit.
 LanUSB closed to update itself: open it again from its icon in a minute.	LanUSB is gesloten om te updaten: open het over een minuut opnieuw via het pictogram.
+When to install	Wanneer installeren
+On its own, as soon as nobody is using the devices	Vanzelf, zodra niemand de apparaten gebruikt
+On its own, but only at certain hours	Vanzelf, maar alleen op bepaalde uren
+I decide	Ik beslis
+Do not look for updates	Niet naar updates zoeken
+to	naar
+The PC must be on at that time.	De pc moet dan aan staan.
+Saved	Opgeslagen
 Checking…	Controleren…
 Available 	Beschikbaar 
 Test version	Testversie
@@ -2322,6 +2342,7 @@ Downloading…	Downloaden…
 The server does not answer	De server antwoordt niet
 Update available	Update beschikbaar
 Service stopped	Service gestopt
+The new version is ready: it installs as soon as you stop using LanUSB, or right away with “Align now”.	De nieuwe versie is klaar: ze wordt geïnstalleerd zodra u LanUSB niet meer gebruikt, of meteen met “Nu gelijkzetten”.
 Meanwhile you can take the latest official one, <b>{}</b>. When the server has the right package, this PC aligns by itself.	Intussen kun je de nieuwste officiële nemen, <b>{}</b>. Zodra de server het juiste pakket heeft, loopt deze pc vanzelf weer gelijk.
 The LanUSB service does not answer on this PC: restart the PC, or look in Diagnostics.	De LanUSB-service antwoordt niet op deze pc: start de pc opnieuw op of kijk bij Diagnose.
 The client keeps the same version as the server. It checks when you open and close LanUSB, and the server tells it when it updates.	De client houdt dezelfde versie als de server. Hij controleert dit wanneer je LanUSB opent en sluit, en de server meldt het wanneer hij wordt bijgewerkt.
@@ -2367,7 +2388,6 @@ Create log package…	Logpakket maken…
 Where to send it…	Waarheen verzenden…
 Language	Taal
 Of the LanUSB window on this PC.	Van het LanUSB-venster op deze pc.
-Saved	Opgeslagen
 This PC also becomes a client: LanUSB adds what is needed to use the devices of other PCs.	Deze pc wordt ook client: LanUSB voegt toe wat nodig is om apparaten van andere pc’s te gebruiken.
 This PC also becomes a server: the USB devices plugged in here can be used from other PCs. From then on LanUSB no longer follows the version of the other server: it updates on its own.	Deze pc wordt ook server: de hier aangesloten usb-apparaten zijn dan vanaf andere pc’s te gebruiken. Vanaf dat moment volgt LanUSB niet meer de versie van de andere server, maar updatet het zelf.
 From the next start the other PCs will no longer see the devices plugged into this one.	Vanaf de volgende start zien de andere pc’s de hier aangesloten apparaten niet meer.
@@ -2773,7 +2793,6 @@ from	van
 moved or deleted	verplaatst of verwijderd
 Copy	Kopiëren
 Remove from the list (the file stays)	Uit de lijst verwijderen (het bestand blijft)
-to	naar
 uploading	uploaden
 waiting for {}	wacht op {}
 delivered	afgeleverd
@@ -3854,6 +3873,7 @@ Test sheet.png	Testvel.png
 Top right	Rechtsboven
 Top left	Linksboven
 Centre, faint	Midden, licht
+unreadable HEIC photo	HEIC-foto niet leesbaar
 Sizes created in Windows	In Windows gemaakte formaten
 Driver sizes	Formaten van het stuurprogramma
  (set now)	 (nu ingesteld)

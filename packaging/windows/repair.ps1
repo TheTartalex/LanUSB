@@ -5,7 +5,7 @@ param([switch]$S)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-$from = 'https://github.com/TheTartalex/USB_SHARE_ON_LAN/releases/latest/download'
+$from = 'https://github.com/TheTartalex/LanUSB/releases/latest/download'
 $it = (Get-UICulture).TwoLetterISOLanguageName -eq 'it'
 function Say([string]$i, [string]$e) { Write-Host $(if ($it) { $i } else { $e }) }
 function Stop-Here([string]$i, [string]$e) { throw $(if ($it) { $i } else { $e }) }

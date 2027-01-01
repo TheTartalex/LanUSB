@@ -1383,7 +1383,7 @@ async function pagePrint(main, id) {
     if ($('#pr-win')) $('#pr-win').onclick = () => { localStorage.removeItem('print-way'); wizard(); };
     if (list.length === 1) await pick(list[0]);
   };
-  const thumbs = () => `<div class="st-files thumbs">${files.slice(0, 24).map((f, i) => `<figure class="st-ph">${/\.tiff?$/i.test(f.name) || f.size > 6e7 ? `<div class="st-raw">${esc(extOf(f.name).toUpperCase())}</div>` : `<img loading="lazy" alt="" src="${url(i)}">`}<figcaption title="${esc(f.name)}">${esc(f.name)}</figcaption></figure>`).join('')}${files.length > 24 ? `<span class="meta">+${files.length - 24}</span>` : ''}</div>`;
+  const thumbs = () => `<div class="st-files thumbs">${files.slice(0, 24).map((f, i) => `<figure class="st-ph">${/\.(tiff?|hei[cf])$/i.test(f.name) || f.size > 6e7 ? `<div class="st-raw">${esc(extOf(f.name).toUpperCase())}</div>` : `<img loading="lazy" alt="" src="${url(i)}">`}<figcaption title="${esc(f.name)}">${esc(f.name)}</figcaption></figure>`).join('')}${files.length > 24 ? `<span class="meta">+${files.length - 24}</span>` : ''}</div>`;
   let gone = false;
   async function wizard() {
     gone = false;

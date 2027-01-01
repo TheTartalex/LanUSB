@@ -98,6 +98,13 @@ impl Server {
         let to = if stay { vec![whole(None)] } else { self.sort_queue(&first, client, &settings).await.unwrap_or_else(|| vec![whole(None)]) };
         let (s, client) = (self.clone(), client.to_string());
         let done = tokio::task::spawn_blocking(move || {
+            // Le foto degli iPhone le stampanti non le aprono: diventano JPEG.
+            let (name, data) = if crate::heif::is_heic(&data) {
+                let j = crate::heif::to_jpeg(&data).map_err(|e| api_err(StatusCode::BAD_REQUEST, format!("«{name}»: {e}")))?;
+                (crate::heif::renamed(&name), axum::body::Bytes::from(j))
+            } else {
+                (name, data)
+            };
             let mut out: Option<JobView> = None;
             let mut sent = Vec::new();
             let many = to.len() > 1;

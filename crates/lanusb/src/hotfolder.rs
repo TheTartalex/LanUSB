@@ -85,7 +85,7 @@ pub fn default_folder(printer: &str) -> PathBuf {
 fn is_photo(p: &Path) -> bool {
     let hidden = p.file_name().is_none_or(|n| n.to_string_lossy().starts_with('.'));
     let ext = p.extension().map(|e| e.to_string_lossy().to_ascii_lowercase());
-    !hidden && matches!(ext.as_deref(), Some("jpg" | "jpeg" | "png" | "tif" | "tiff"))
+    !hidden && matches!(ext.as_deref(), Some("jpg" | "jpeg" | "png" | "tif" | "tiff" | "heic" | "heif"))
 }
 
 /// Foto direttamente nella cartella (non nelle sottocartelle), dalla più

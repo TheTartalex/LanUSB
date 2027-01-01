@@ -42,7 +42,7 @@ fn is_raw(e: &str) -> bool {
 /// Si sa farne un'anteprima?
 pub fn can(p: &Path) -> bool {
     let e = ext(p);
-    is_raw(&e) || matches!(e.as_str(), "jpg" | "jpeg" | "jpe" | "png")
+    is_raw(&e) || matches!(e.as_str(), "jpg" | "jpeg" | "jpe" | "png" | "heic" | "heif")
 }
 
 /// Un negativo digitale?
@@ -90,6 +90,18 @@ pub fn make(path: &Path, want: Want) -> Option<Vec<u8>> {
             let mut all = Vec::with_capacity(len as usize);
             f.read_to_end(&mut all).ok()?;
             shrink(&all, if want == Want::Screen { SCREEN } else { SIDE }).map(|j| oriented(j, o))
+        }
+        "heic" | "heif" => {
+            if f.metadata().ok()?.len() > MAX_EMBED {
+                return None;
+            }
+            let mut all = Vec::new();
+            f.read_to_end(&mut all).ok()?;
+            if let Some(s) = (want == Want::Quick).then(|| crate::heif::thumbnail(&all)).flatten() {
+                return Some(s);
+            }
+            let j = crate::heif::to_jpeg(&all).ok()?;
+            if matches!(want, Want::Whole | Want::Full) { Some(j) } else { shrink(&j, if want == Want::Screen { SCREEN } else { SIDE }) }
         }
         "png" => {
             let mut d = png::Decoder::new_with_limits(std::io::BufReader::new(f), png::Limits { bytes: 256 << 20 });

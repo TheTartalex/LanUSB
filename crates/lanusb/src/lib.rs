@@ -50,6 +50,7 @@ pub mod faces;
 pub mod genuine;
 pub mod gui;
 pub mod health;
+pub mod heif;
 pub mod backup;
 pub mod bluetooth;
 pub mod guard;

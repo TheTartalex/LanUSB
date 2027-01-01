@@ -245,10 +245,14 @@ fn natural(who: &[Who], g: V3) -> f32 {
     s / n
 }
 
+/// Quanto è sicuro che ci sia un volto grande: da 0 a 1.
+fn large(who: &[Who]) -> f32 {
+    who.iter().map(|p| p.sure * ramp((p.at[2] * p.at[3]).sqrt(), 0.07, 0.2)).fold(0.0, f32::max)
+}
+
 /// Quanto un volto grande dice che la luce `g` è quella giusta: da 0 a 1.
 fn told(who: &[Who], g: V3) -> f32 {
-    let large = who.iter().map(|p| p.sure * ramp((p.at[2] * p.at[3]).sqrt(), 0.07, 0.2)).fold(0.0, f32::max);
-    large * ramp(natural(who, g) - natural(who, [1.0; 3]), 0.1, 0.4)
+    large(who) * ramp(natural(who, g) - natural(who, [1.0; 3]), 0.1, 0.4)
 }
 
 /// Il valore sotto cui sta la parte `f` dei punti.
@@ -414,10 +418,13 @@ fn own(px: &[V3], w: usize, g: V3, who: &[Who]) -> (f32, f32) {
     let (a, b) = all.iter().fold((0f32, 0f32), |s, o| (s.0 + o[1], s.1 + o[2]));
     let long = a.hypot(b).max(1e-6);
     let toned = 1.0 - ramp(quantile(&mut all.iter().map(|o| ((o[1] * b - o[2] * a) / long).abs()).collect::<Vec<_>>(), 0.98), 0.0035, 0.0042);
-    // Se la pelle torna del suo colore, la luce era davvero quella.
-    let skin = 1.0 - told(who, g);
-    let hold = (0.9 * sky * warms).max(0.75 * earth).max(0.8 * single).max(0.85 * dusk);
-    (1.0 - (hold * skin).max(0.9 * toned), sky)
+    let keep = 1.0 - (0.9 * sky * warms).max(0.75 * earth).max(0.8 * single).max(0.85 * dusk);
+    // Se la pelle torna del suo colore, la luce era davvero quella: si tiene la
+    // parte di correzione che la fa tornare meglio.
+    let part = |k: f32| g.map(|v| v.powf(k));
+    let best = (0..=10).map(|i| keep + (1.0 - keep) * i as f32 / 10.0).fold((0f32, keep), |b, k| { let n = natural(who, part(k)); if n > b.0 + 0.005 { (n, k) } else { b } });
+    let skin = large(who) * ramp(best.0 - natural(who, part(keep)), 0.02, 0.2);
+    ((keep + (best.1 - keep) * skin).min(1.0 - 0.9 * toned), sky)
 }
 
 /// Tramonto o candele: la parte più chiara è calda e il resto no, e il caldo è
@@ -485,7 +492,11 @@ impl Plan {
             }
         }
         me.gain = me.gain.map(|g| g.clamp(0.3, 3.0));
-        let (keep, sky) = if me.bw { (1.0, 0.0) } else { own(&raw.0, s.w, me.gain, &who) };
+        let (keep, sky) = if me.bw { (1.0, 0.0) } else {
+            // I volti com'erano nella foto, non già corretti.
+            let was: Vec<Who> = who.iter().zip(&raw.1).map(|(p, c)| Who { c: *c, ..*p }).collect();
+            own(&raw.0, s.w, me.gain, &was)
+        };
         if keep < 1.0 {
             let g = me.gain.map(|g| g.powf(keep));
             let y = dot(g, LUMA);
@@ -1128,6 +1139,57 @@ mod tests {
         let (p, out) = fixed(&v, 1.0);
         let q = &out[(20 * W + 100) * 4..][..3];
         assert!(q[0] > q[1] + 40 && q[1] > q[2] + 30, "{q:?} {p:?}");
+    }
+
+    /// Una scena a due metà, con un po' di grana e di chiaroscuro.
+    fn halves(up: V3, low: V3, extra: impl Fn(usize, usize) -> Option<V3>) -> Vec<u8> {
+        let mut v = Vec::new();
+        for y in 0..H {
+            for x in 0..W {
+                let k = 0.8 + 0.3 * (x as f32 / W as f32) + 0.04 * ((x * 7 + y * 13) % 5) as f32;
+                let c = extra(x, y).unwrap_or(if y < H / 2 { up } else { low });
+                v.extend(c.map(|q| (enc((q * k).clamp(0.0, 1.0)) * 255.0 + 0.5) as u8));
+                v.push(255);
+            }
+        }
+        v
+    }
+
+    fn at(v: &[u8], x: usize, y: usize) -> [i32; 3] {
+        std::array::from_fn(|i| i32::from(v[(y * W + x) * 4 + i]))
+    }
+
+    /// Quello che è colorato di suo resta del suo colore: non è una luce da
+    /// correggere.
+    #[test]
+    fn sky_earth_and_old_prints_keep_their_own_colour() {
+        // Un aereo bianco nel cielo azzurro.
+        let (p, out) = fixed(&halves([0.14, 0.27, 0.52], [0.16, 0.30, 0.55], |x, y| ((100..130).contains(&x) && (70..90).contains(&y)).then_some([0.7, 0.7, 0.7])), 1.0);
+        let q = at(&out, 40, 30);
+        assert!(q[2] > q[1] + 30 && q[1] > q[0] + 15, "cielo {q:?} {p:?}");
+        // Terra rossa con un animale grigio.
+        let (p, out) = fixed(&halves([0.30, 0.17, 0.09], [0.34, 0.18, 0.09], |x, y| ((90..120).contains(&x) && (60..110).contains(&y)).then_some([0.13, 0.11, 0.10])), 1.0);
+        let q = at(&out, 40, 130);
+        assert!(q[0] > q[1] + 25 && q[1] > q[2] + 20, "terra {q:?} {p:?}");
+        // Una stampa seppia: resta seppia dappertutto.
+        let sepia = scene(|c| { let y = dot(c, LUMA); [y * 1.15, y * 0.98, y * 0.72] });
+        let (p, out) = fixed(&sepia, 1.0);
+        let n = out.len() / 4;
+        let warm = out.as_chunks::<4>().0.iter().filter(|q| q[0] > q[2] + 8).count();
+        assert!(warm * 10 > n * 7, "seppia {warm}/{n} {p:?}");
+    }
+
+    /// I bianchi bruciati non prendono la tinta opposta a quella tolta.
+    #[test]
+    fn burnt_whites_stay_white() {
+        let mut bad = scene(|c| [c[0] * 1.15, c[1] * 0.95, c[2] * 0.5]);
+        for q in bad.as_chunks_mut::<4>().0.iter_mut().take(W * 12) {
+            *q = [255, 255, 255, 200];
+        }
+        let (p, out) = fixed(&bad, 1.0);
+        let q = at(&out, 100, 5);
+        assert!(p.gain[2] > p.gain[0] * 1.1, "{p:?}");
+        assert!(q.iter().max().unwrap() - q.iter().min().unwrap() <= 10, "{q:?} {p:?}");
     }
 
     #[test]

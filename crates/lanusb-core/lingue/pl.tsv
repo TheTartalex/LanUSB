@@ -9,6 +9,15 @@ device unplugged from the server	urządzenie odłączone od serwera
 mode changed	zmieniono tryb
 the device is not shared	urządzenie nie jest udostępnione
 the device is in AutoShare and lending it as physical USB is not allowed	urządzenie jest w AutoShare i nie wolno wypożyczać go jako fizycznego USB
+The installation did not finish.	Instalacja nie została ukończona.
+The new program does not open on this PC: the previous one is still in place.	Nowy program nie otwiera się na tym komputerze: pozostał poprzedni.
+The new program did not answer: the previous one was put back.	Nowy program nie odpowiadał: przywrócono poprzedni.
+Some files could not be replaced: the previous program is still in place.	Nie udało się zastąpić niektórych plików: pozostał poprzedni program.
+There is not enough space on the disk.	Na dysku jest za mało miejsca.
+LanUSB tries again on its own in an hour.	LanUSB spróbuje ponownie za godzinę.
+LanUSB tries again on its own in six hours.	LanUSB spróbuje ponownie za sześć godzin.
+LanUSB tries again on its own tomorrow.	LanUSB spróbuje ponownie jutro.
+The update to {} did not work.	Aktualizacja do {} nie powiodła się.
 unknown job	nieznane zadanie
 the job belongs to another client	zadanie należy do innego stanowiska
 the job can no longer be cancelled	zadania nie można już anulować
@@ -536,6 +545,10 @@ LanUSB ports open	porty LanUSB otwarte
 ufw active without the LanUSB ports	ufw aktywny bez portów LanUSB
 \nAll good.\n	\nWszystko w porządku.\n
 \nProblems: {} · warnings: {}\n	\nProblemy: {} · ostrzeżenia: {}\n
+The update needs {} MB free on the disk and there are {}.	Aktualizacja wymaga {} MB wolnego miejsca na dysku, a jest {}.
+{}: checksum differs from the published one (broken or tampered download), not using it	{}: suma kontrolna różni się od opublikowanej (pobranie uszkodzone lub zmienione), plik nie zostanie użyty
+nothing is arriving any more	nic już nie przychodzi
+the file did not arrive whole	plik nie dotarł w całości
 the disk has no volume {}	dysk nie ma woluminu {}
 ✓ {} connected as {}. It stays connected while this command runs (Ctrl+C to disconnect).	✓ {} podłączono jako {}. Pozostaje podłączony, dopóki działa to polecenie (Ctrl+C, aby odłączyć).
 Disconnected {}.	Odłączono {}.
@@ -588,7 +601,6 @@ the server's version is not among the official ones: installing it needs an admi
 unsupported system	system nieobsługiwany
 the server does not have the package for this system	serwer nie ma pakietu dla tego systemu
 the server's package is not the official one: discarded	pakiet z serwera nie jest oficjalny: odrzucono
-package received from the server with a different checksum: discarded	pakiet z serwera ma inną sumę kontrolną: odrzucono
 LanUSB {} is available	LanUSB {} jest dostępny
 The server does not have the update for this PC: you can take the latest official version.	Serwer nie ma aktualizacji dla tego komputera: możesz pobrać najnowszą oficjalną wersję.
 unplugged from the server	odłączone od serwera
@@ -625,6 +637,8 @@ The device is plugged into this PC: Windows uses it directly. CTRL+C to share it
 unreadable photo	nieczytelne zdjęcie
 Open in the browser: {}	Otwórz w przeglądarce: {}
 window memory full	pamięć okna pełna
+unreadable HEIC photo	nieczytelne zdjęcie HEIC
+opening HEIC photos needs ffmpeg, which is installed with LanUSB	do otwierania zdjęć HEIC potrzebny jest ffmpeg, instalowany razem z LanUSB
 alerts: write an address starting with http:// or https://	alerty: wpisz adres zaczynający się od http:// lub https://
 unknown event: {}	nieznane zdarzenie: {}
 no answer in 10 seconds	brak odpowiedzi w ciągu 10 sekund
@@ -1184,7 +1198,6 @@ GitHub cannot be reached: the connection is closed or no answer comes. It may be
 GitHub does not show the repository {}: the read-only token is missing or expired	GitHub nie pokazuje repozytorium {}: brak tokenu tylko do odczytu lub wygasł
 version {} has no SHA256SUMS.txt	wersja {} nie ma pliku SHA256SUMS.txt
 {} without a checksum in SHA256SUMS.txt	{} bez sumy kontrolnej w SHA256SUMS.txt
-{}: checksum differs from the published one (broken or tampered download), not using it	{}: suma kontrolna różni się od opublikowanej (pobranie uszkodzone lub zmienione), plik nie zostanie użyty
 there is no official version to go back to: press “Check now” first	nie ma oficjalnej wersji, do której można wrócić: najpierw kliknij „Sprawdź teraz”
 an installation is already running	instalacja już trwa
 release {} not found	nie znaleziono wydania {}
@@ -1192,7 +1205,6 @@ no update downloaded	nie pobrano aktualizacji
 no update ready for this system	brak gotowej aktualizacji dla tego systemu
 the downloaded package was modified: not installing it	pobrany pakiet został zmieniony: nie zostanie zainstalowany
 {} is not in the release	{} nie ma w wydaniu
-{}: checksum differs from the published one, not using it	{}: suma kontrolna różni się od opublikowanej, plik nie zostanie użyty
 the photo did not arrive	zdjęcie nie dotarło
 on Windows the virtual webcam is chosen with --to virtual (or virtual2)	w Windows wirtualną kamerę wybiera się przez --to virtual (lub virtual2)
 no virtual webcam: the v4l2loopback module is needed (Diagnostics → Virtual webcam → Repair)	brak wirtualnej kamery: potrzebny moduł v4l2loopback (Diagnostyka → Wirtualna kamera → Napraw)
@@ -2340,6 +2352,14 @@ Install	Zainstaluj
 Ready	Gotowe
 Do not switch the PC off.	Nie wyłączaj komputera.
 LanUSB closed to update itself: open it again from its icon in a minute.	LanUSB zamknął się, aby się zaktualizować: za minutę otwórz go ponownie z ikony.
+When to install	Kiedy instalować
+On its own, as soon as nobody is using the devices	Samo, gdy nikt nie używa urządzeń
+On its own, but only at certain hours	Samo, ale tylko w określonych godzinach
+I decide	Ja decyduję
+Do not look for updates	Nie szukaj aktualizacji
+to	do
+The PC must be on at that time.	Komputer musi być wtedy włączony.
+Saved	Zapisano
 Updates	Aktualizacje
 Checking…	Sprawdzanie…
 Available 	Dostępna 
@@ -2364,6 +2384,7 @@ Downloading…	Pobieranie…
 The server does not answer	Serwer nie odpowiada
 Update available	Dostępna aktualizacja
 Service stopped	Usługa zatrzymana
+The new version is ready: it installs as soon as you stop using LanUSB, or right away with “Align now”.	Nowa wersja jest gotowa: zainstaluje się, gdy przestaniesz używać LanUSB, albo od razu po wybraniu „Wyrównaj teraz”.
 Meanwhile you can take the latest official one, <b>{}</b>. When the server has the right package, this PC aligns by itself.	Tymczasem możesz pobrać najnowszą oficjalną, <b>{}</b>. Gdy serwer będzie miał właściwy pakiet, ten komputer wyrówna się sam.
 The LanUSB service does not answer on this PC: restart the PC, or look in Diagnostics.	Usługa LanUSB nie odpowiada na tym komputerze: uruchom go ponownie lub zajrzyj do Diagnostyki.
 The client keeps the same version as the server. It checks when you open and close LanUSB, and the server tells it when it updates.	Klient utrzymuje tę samą wersję co serwer. Sprawdza to przy otwieraniu i zamykaniu LanUSB, a serwer powiadamia go o swojej aktualizacji.
@@ -2409,7 +2430,6 @@ Create log package…	Utwórz pakiet dzienników…
 Where to send it…	Dokąd wysłać…
 Language	Język
 Of the LanUSB window on this PC.	Okna LanUSB na tym komputerze.
-Saved	Zapisano
 This PC also becomes a client: LanUSB adds what is needed to use the devices of other PCs.	Ten komputer stanie się także stanowiskiem: LanUSB doda to, co potrzebne do używania urządzeń innych komputerów.
 This PC also becomes a server: the USB devices plugged in here can be used from other PCs. From then on LanUSB no longer follows the version of the other server: it updates on its own.	Ten komputer stanie się także serwerem: podłączonych tu urządzeń USB będzie można używać z innych komputerów. Od tej chwili LanUSB nie podąża już za wersją drugiego serwera, lecz aktualizuje się sam.
 From the next start the other PCs will no longer see the devices plugged into this one.	Od następnego uruchomienia inne komputery nie będą widzieć podłączonych tu urządzeń.
@@ -2817,7 +2837,6 @@ from	od
 moved or deleted	przeniesiony lub usunięty
 Copy	Kopiuj
 Remove from the list (the file stays)	Usuń z listy (plik zostanie)
-to	do
 uploading	przesyłanie
 waiting for {}	oczekiwanie na {}
 delivered	dostarczono
@@ -3904,6 +3923,7 @@ Test sheet.png	Arkusz testowy.png
 Top right	W prawym górnym rogu
 Top left	W lewym górnym rogu
 Centre, faint	Na środku, delikatnie
+unreadable HEIC photo	nieczytelne zdjęcie HEIC
 Sizes created in Windows	Formaty utworzone w Windows
 Driver sizes	Formaty sterownika
  (set now)	 (teraz ustawiony)

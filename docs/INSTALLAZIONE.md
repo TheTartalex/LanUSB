@@ -228,7 +228,18 @@ pacchetto.
   * modalità **automatica**: installa quando nessuno sta usando i
     dispositivi e si riavvia;
   * modalità **chiedi**: finestra "È disponibile LanUSB x.y.z ·
-    Aggiornare adesso?", un clic e parte.
+    Aggiornare adesso?", un clic e parte;
+  * in **Aggiornamenti → Quando installare** si sceglie fra queste e «solo in
+    certe ore», ad esempio di notte.
+* Lo scaricamento va su disco a pezzi: se la rete cade **riprende da dov'era**.
+  Se manca spazio lo dice, e i pacchetti vecchi si cancellano da soli.
+* **Se la versione nuova non va, resta quella di prima.** Il programma nuovo si
+  prova prima di fermare LanUSB; poi si guarda che il servizio risponda, e se
+  entro un minuto e mezzo non lo fa si torna indietro da soli (Windows e
+  Debian). La stessa versione si riprova dopo un'ora, poi dopo sei, poi ogni
+  giorno; «Aggiorna ora» la riprova subito.
+* Un client con qualcuno che **sta preparando una stampa** aspetta che finisca
+  (al massimo mezz'ora).
 * Le **client si allineano da sole** alla versione del server
   (anche all'indietro, conta che siano uguali). Non la chiedono di continuo:
   la confrontano all'accensione, quando apri e quando chiudi la finestra e

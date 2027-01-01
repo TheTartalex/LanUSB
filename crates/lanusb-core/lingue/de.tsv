@@ -9,6 +9,15 @@ device unplugged from the server	Gerät vom Server abgezogen
 mode changed	Modus geändert
 the device is not shared	das Gerät ist nicht freigegeben
 the device is in AutoShare and lending it as physical USB is not allowed	das Gerät ist in AutoShare und darf nicht als physisches USB verliehen werden
+The installation did not finish.	Die Installation wurde nicht abgeschlossen.
+The new program does not open on this PC: the previous one is still in place.	Das neue Programm startet auf diesem PC nicht: Das bisherige ist weiter in Betrieb.
+The new program did not answer: the previous one was put back.	Das neue Programm hat nicht geantwortet: Das vorherige wurde wiederhergestellt.
+Some files could not be replaced: the previous program is still in place.	Einige Dateien konnten nicht ersetzt werden: Das bisherige Programm ist weiter in Betrieb.
+There is not enough space on the disk.	Auf dem Datenträger ist nicht genug Platz.
+LanUSB tries again on its own in an hour.	LanUSB versucht es in einer Stunde von selbst noch einmal.
+LanUSB tries again on its own in six hours.	LanUSB versucht es in sechs Stunden von selbst noch einmal.
+LanUSB tries again on its own tomorrow.	LanUSB versucht es morgen von selbst noch einmal.
+The update to {} did not work.	Das Update auf {} hat nicht geklappt.
 unknown job	unbekannter Auftrag
 the job belongs to another client	der Auftrag gehört einem anderen Client
 the job can no longer be cancelled	der Auftrag kann nicht mehr abgebrochen werden
@@ -533,6 +542,10 @@ LanUSB ports open	LanUSB-Ports offen
 ufw active without the LanUSB ports	ufw aktiv, aber ohne die LanUSB-Ports
 \nAll good.\n	\nAlles in Ordnung.\n
 \nProblems: {} · warnings: {}\n	\nProbleme: {} · Warnungen: {}\n
+The update needs {} MB free on the disk and there are {}.	Das Update braucht {} MB freien Speicherplatz, es sind {} frei.
+{}: checksum differs from the published one (broken or tampered download), not using it	{}: Prüfsumme weicht von der veröffentlichten ab (Download defekt oder manipuliert), wird nicht verwendet
+nothing is arriving any more	es kommt nichts mehr an
+the file did not arrive whole	die Datei ist nicht vollständig angekommen
 the disk has no volume {}	der Datenträger hat kein Volume {}
 ✓ {} connected as {}. It stays connected while this command runs (Ctrl+C to disconnect).	✓ {} als {} verbunden. Bleibt verbunden, solange dieser Befehl läuft (Strg+C zum Trennen).
 Disconnected {}.	{} getrennt.
@@ -585,7 +598,6 @@ the server's version is not among the official ones: installing it needs an admi
 unsupported system	System nicht unterstützt
 the server does not have the package for this system	der Server hat das Paket für dieses System nicht
 the server's package is not the official one: discarded	das Paket des Servers ist nicht das offizielle: verworfen
-package received from the server with a different checksum: discarded	vom Server erhaltenes Paket mit anderer Prüfsumme: verworfen
 LanUSB {} is available	LanUSB {} ist verfügbar
 The server does not have the update for this PC: you can take the latest official version.	Der Server hat das Update für diesen PC nicht: Sie können die neueste offizielle Version nehmen.
 unplugged from the server	vom Server getrennt
@@ -623,6 +635,8 @@ The device is plugged into this PC: Windows uses it directly. CTRL+C to share it
 unreadable photo	Foto nicht lesbar
 Open in the browser: {}	Im Browser öffnen: {}
 window memory full	Speicher des Fensters voll
+unreadable HEIC photo	HEIC-Foto nicht lesbar
+opening HEIC photos needs ffmpeg, which is installed with LanUSB	zum Öffnen von HEIC-Fotos wird ffmpeg benötigt, das mit LanUSB installiert wird
 alerts: write an address starting with http:// or https://	Hinweise: eine Adresse eingeben, die mit http:// oder https:// beginnt
 unknown event: {}	unbekanntes Ereignis: {}
 no answer in 10 seconds	keine Antwort in 10 Sekunden
@@ -1181,7 +1195,6 @@ GitHub cannot be reached: the connection is closed or no answer comes. It may be
 GitHub does not show the repository {}: the read-only token is missing or expired	GitHub zeigt das Repository {} nicht: Das Lese-Token fehlt oder ist abgelaufen
 version {} has no SHA256SUMS.txt	Version {} hat keine SHA256SUMS.txt
 {} without a checksum in SHA256SUMS.txt	{} ohne Prüfsumme in SHA256SUMS.txt
-{}: checksum differs from the published one (broken or tampered download), not using it	{}: Prüfsumme weicht von der veröffentlichten ab (Download defekt oder manipuliert), wird nicht verwendet
 there is no official version to go back to: press “Check now” first	es gibt keine offizielle Version zum Zurückkehren: zuerst „Jetzt prüfen“ drücken
 an installation is already running	es läuft bereits eine Installation
 release {} not found	Release {} nicht gefunden
@@ -1189,7 +1202,6 @@ no update downloaded	kein Update heruntergeladen
 no update ready for this system	kein Update für dieses System bereit
 the downloaded package was modified: not installing it	das heruntergeladene Paket wurde verändert: wird nicht installiert
 {} is not in the release	{} ist nicht im Release
-{}: checksum differs from the published one, not using it	{}: Prüfsumme weicht von der veröffentlichten ab, wird nicht verwendet
 the photo did not arrive	das Foto ist nicht angekommen
 on Windows the virtual webcam is chosen with --to virtual (or virtual2)	unter Windows wird die virtuelle Webcam mit --to virtual (oder virtual2) gewählt
 no virtual webcam: the v4l2loopback module is needed (Diagnostics → Virtual webcam → Repair)	keine virtuelle Webcam: das Modul v4l2loopback ist nötig (Diagnose → Virtuelle Webcam → Reparieren)
@@ -2319,6 +2331,14 @@ Install	Installieren
 Ready	Bereit
 Do not switch the PC off.	PC nicht ausschalten.
 LanUSB closed to update itself: open it again from its icon in a minute.	LanUSB wurde für das Update beendet: in einer Minute über sein Symbol wieder öffnen.
+When to install	Wann installieren
+On its own, as soon as nobody is using the devices	Von selbst, sobald niemand die Geräte benutzt
+On its own, but only at certain hours	Von selbst, aber nur zu bestimmten Uhrzeiten
+I decide	Ich entscheide
+Do not look for updates	Nicht nach Updates suchen
+to	an
+The PC must be on at that time.	Der PC muss zu dieser Zeit eingeschaltet sein.
+Saved	Gespeichert
 Checking…	Prüfung…
 Available 	Verfügbar 
 Test version	Testversion
@@ -2342,6 +2362,7 @@ Downloading…	Wird geladen…
 The server does not answer	Der Server antwortet nicht
 Update available	Update verfügbar
 Service stopped	Dienst gestoppt
+The new version is ready: it installs as soon as you stop using LanUSB, or right away with “Align now”.	Die neue Version ist bereit: Sie wird installiert, sobald Sie LanUSB nicht mehr benutzen, oder sofort mit „Jetzt angleichen“.
 Meanwhile you can take the latest official one, <b>{}</b>. When the server has the right package, this PC aligns by itself.	Inzwischen können Sie die neueste offizielle Version nehmen, <b>{}</b>. Sobald der Server das richtige Paket hat, gleicht sich dieser PC von selbst an.
 The LanUSB service does not answer on this PC: restart the PC, or look in Diagnostics.	Der LanUSB-Dienst antwortet auf diesem PC nicht: Starte den PC neu oder sieh in der Diagnose nach.
 The client keeps the same version as the server. It checks when you open and close LanUSB, and the server tells it when it updates.	Der Client behält dieselbe Version wie der Server. Er prüft das, wenn du LanUSB öffnest und schließt, und der Server meldet sich, wenn er aktualisiert wird.
@@ -2387,7 +2408,6 @@ Create log package…	Protokollpaket erstellen…
 Where to send it…	Wohin es gesendet wird…
 Language	Sprache
 Of the LanUSB window on this PC.	Des LanUSB-Fensters auf diesem PC.
-Saved	Gespeichert
 This PC also becomes a client: LanUSB adds what is needed to use the devices of other PCs.	Dieser PC wird auch Client: LanUSB ergänzt, was für die Nutzung der Geräte anderer PCs nötig ist.
 This PC also becomes a server: the USB devices plugged in here can be used from other PCs. From then on LanUSB no longer follows the version of the other server: it updates on its own.	Dieser PC wird auch Server: Die hier angeschlossenen USB-Geräte sind von anderen PCs aus nutzbar. Ab dann folgt LanUSB nicht mehr der Version des anderen Servers, sondern aktualisiert sich selbst.
 From the next start the other PCs will no longer see the devices plugged into this one.	Ab dem nächsten Start sehen die anderen PCs die hier angeschlossenen Geräte nicht mehr.
@@ -2793,7 +2813,6 @@ from	von
 moved or deleted	verschoben oder gelöscht
 Copy	Kopieren
 Remove from the list (the file stays)	Aus der Liste entfernen (die Datei bleibt)
-to	an
 uploading	wird hochgeladen
 waiting for {}	wartet auf {}
 delivered	zugestellt
@@ -3878,6 +3897,7 @@ Test sheet.png	Testblatt.png
 Top right	Oben rechts
 Top left	Oben links
 Centre, faint	Mitte, blass
+unreadable HEIC photo	HEIC-Foto nicht lesbar
 Sizes created in Windows	In Windows erstellte Formate
 Driver sizes	Formate des Treibers
  (set now)	 (jetzt eingestellt)

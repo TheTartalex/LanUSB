@@ -3,7 +3,8 @@
 // visore a tutta finestra, stampa delle foto scelte.
 'use strict';
 
-const RAW_EXT = ['cr2', 'nef', 'nrw', 'arw', 'sr2', 'dng', 'pef', 'srw', 'orf', 'rw2', 'raf', 'gpr', '3fr', 'iiq', 'rwl'];
+// Negativi e foto HEIC: il browser non li apre, la JPEG la dà il server.
+const RAW_EXT = ['heic', 'heif', 'cr2', 'nef', 'nrw', 'arw', 'sr2', 'dng', 'pef', 'srw', 'orf', 'rw2', 'raf', 'gpr', '3fr', 'iiq', 'rwl'];
 const isRaw = (n) => RAW_EXT.includes(extOf(n));
 const isPhoto = (n) => isRaw(n) || (previewKind(n) === 'image' && extOf(n) !== 'svg');
 const thumbable = (n) => isRaw(n) || ['jpg', 'jpeg', 'jpe', 'png'].includes(extOf(n));

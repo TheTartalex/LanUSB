@@ -493,9 +493,9 @@ function drawPrint(printers) {
   $('#pph').onchange = async (e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length && (await sure(T(`Stampare ${f.length === 1 ? 'una foto' : f.length + ' foto'}${o.copies > 1 ? `, ${o.copies} copie ciascuna` : ''}?`, `Print ${f.length === 1 ? T('una foto', 'one photo') : T(`${f.length} foto`, `${f.length} photos`)}${o.copies > 1 ? T(`, ${o.copies} copie ciascuna`, `, ${o.copies} copies each`) : ''}?`)))) printPhotos(f, { ...o }); };
 }
 
-/** JPEG e PNG vanno come sono; gli altri (HEIC, WebP) si convertono qui. */
+/** JPEG e PNG vanno come sono, le HEIC le apre il server; le altre (WebP) si convertono qui. */
 async function printable(f) {
-  if (/^image\/(jpeg|png)$/.test(f.type)) return [f, f.name];
+  if (/^image\/(jpeg|png)$/.test(f.type) || /\.hei[cf]$/i.test(f.name) || /^image\/hei[cf]/.test(f.type)) return [f, f.name];
   const im = await createImageBitmap(f, { imageOrientation: 'from-image' }).catch(() => { throw new Error(T('questo tipo di foto non si apre: scegline una JPEG', 'this photo type cannot be opened: pick a JPEG')); });
   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0);
   return [await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.95)), f.name.replace(/\.[^.]*$/, '') + '.jpg'];

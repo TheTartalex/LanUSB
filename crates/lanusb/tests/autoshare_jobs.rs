@@ -135,6 +135,13 @@ async fn scans_and_prints_are_queued_fairly() {
     assert!(got[0].1.ends_with("foto 01.jpg"));
     assert_eq!(got[0].2.media.as_deref(), Some("w432h576"));
     assert_eq!(got[0].2.copies, 2);
+    // Una foto HEIC di un telefono arriva alla stampante come JPEG; una rovinata si rifiuta.
+    let heic = include_bytes!("quattro-colori.heic").to_vec();
+    assert!(api.print(&dnp, "LAB-1", "IMG_2.HEIC", &req, heic[..300].to_vec()).await.unwrap_err().to_string().contains("HEIC"));
+    if lanusb::video::find_ffmpeg().is_some() {
+        let j = api.print(&dnp, "LAB-1", "IMG_1.HEIC", &req, heic).await.unwrap();
+        assert_eq!(wait_state(&api, j.id, |s| *s == JobState::Done).await.title, "IMG_1.jpg ×2");
+    }
     // Preset inesistente: rifiutato subito.
     let bad = PrintSettings { preset: Some("A4".into()), ..Default::default() };
     assert!(api.print(&dnp, "LAB-1", "x.jpg", &bad, vec![1]).await.unwrap_err().to_string().contains("preset"));

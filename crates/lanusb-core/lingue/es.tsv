@@ -9,6 +9,15 @@ device unplugged from the server	dispositivo desconectado del servidor
 mode changed	modo cambiado
 the device is not shared	el dispositivo no está compartido
 the device is in AutoShare and lending it as physical USB is not allowed	el dispositivo está en AutoShare y no se permite prestarlo como USB físico
+The installation did not finish.	La instalación no ha terminado.
+The new program does not open on this PC: the previous one is still in place.	El programa nuevo no se abre en este PC: sigue el anterior.
+The new program did not answer: the previous one was put back.	El programa nuevo no respondía: se ha vuelto a poner el anterior.
+Some files could not be replaced: the previous program is still in place.	No se han podido sustituir algunos archivos: sigue el programa anterior.
+There is not enough space on the disk.	No hay suficiente espacio en el disco.
+LanUSB tries again on its own in an hour.	LanUSB lo vuelve a intentar solo dentro de una hora.
+LanUSB tries again on its own in six hours.	LanUSB lo vuelve a intentar solo dentro de seis horas.
+LanUSB tries again on its own tomorrow.	LanUSB lo vuelve a intentar solo mañana.
+The update to {} did not work.	La actualización a la {} no ha funcionado.
 unknown job	trabajo desconocido
 the job belongs to another client	el trabajo es de otro equipo
 the job can no longer be cancelled	el trabajo ya no se puede cancelar
@@ -536,6 +545,10 @@ LanUSB ports open	puertos de LanUSB abiertos
 ufw active without the LanUSB ports	ufw activo sin los puertos de LanUSB
 \nAll good.\n	\nTodo en orden.\n
 \nProblems: {} · warnings: {}\n	\nProblemas: {} · avisos: {}\n
+The update needs {} MB free on the disk and there are {}.	La actualización necesita {} MB libres en el disco y hay {}.
+{}: checksum differs from the published one (broken or tampered download), not using it	{}: la suma no coincide con la publicada (descarga dañada o manipulada), no se usa
+nothing is arriving any more	ya no llega nada
+the file did not arrive whole	el archivo no ha llegado completo
 the disk has no volume {}	el disco no tiene el volumen {}
 ✓ {} connected as {}. It stays connected while this command runs (Ctrl+C to disconnect).	✓ {} conectado como {}. Sigue conectado mientras este comando esté en marcha (Ctrl+C para desconectar).
 Disconnected {}.	{} desconectado.
@@ -588,7 +601,6 @@ the server's version is not among the official ones: installing it needs an admi
 unsupported system	sistema no compatible
 the server does not have the package for this system	el servidor no tiene el paquete para este sistema
 the server's package is not the official one: discarded	el paquete del servidor no es el oficial: descartado
-package received from the server with a different checksum: discarded	paquete recibido del servidor con otra suma de comprobación: descartado
 LanUSB {} is available	LanUSB {} está disponible
 The server does not have the update for this PC: you can take the latest official version.	El servidor no tiene la actualización para este PC: puedes tomar la última versión oficial.
 unplugged from the server	desconectado del servidor
@@ -626,6 +638,8 @@ The device is plugged into this PC: Windows uses it directly. CTRL+C to share it
 unreadable photo	foto ilegible
 Open in the browser: {}	Abre en el navegador: {}
 window memory full	memoria de la ventana llena
+unreadable HEIC photo	foto HEIC ilegible
+opening HEIC photos needs ffmpeg, which is installed with LanUSB	para abrir las fotos HEIC hace falta ffmpeg, que se instala con LanUSB
 alerts: write an address starting with http:// or https://	avisos: escribe una dirección que empiece por http:// o https://
 unknown event: {}	evento desconocido: {}
 no answer in 10 seconds	sin respuesta en 10 segundos
@@ -1186,7 +1200,6 @@ GitHub cannot be reached: the connection is closed or no answer comes. It may be
 GitHub does not show the repository {}: the read-only token is missing or expired	GitHub no muestra el repositorio {}: falta el token de solo lectura o ha caducado
 version {} has no SHA256SUMS.txt	la versión {} no tiene SHA256SUMS.txt
 {} without a checksum in SHA256SUMS.txt	{} sin suma de comprobación en SHA256SUMS.txt
-{}: checksum differs from the published one (broken or tampered download), not using it	{}: la suma no coincide con la publicada (descarga dañada o manipulada), no se usa
 there is no official version to go back to: press “Check now” first	no hay versión oficial a la que volver: pulsa antes «Comprobar ahora»
 an installation is already running	ya hay una instalación en curso
 release {} not found	versión {} no encontrada
@@ -1194,7 +1207,6 @@ no update downloaded	ninguna actualización descargada
 no update ready for this system	ninguna actualización lista para este sistema
 the downloaded package was modified: not installing it	el paquete descargado fue modificado: no se instala
 {} is not in the release	{} no está en la versión publicada
-{}: checksum differs from the published one, not using it	{}: la suma no coincide con la publicada, no se usa
 the photo did not arrive	la foto no ha llegado
 on Windows the virtual webcam is chosen with --to virtual (or virtual2)	en Windows la webcam virtual se elige con --to virtual (o virtual2)
 no virtual webcam: the v4l2loopback module is needed (Diagnostics → Virtual webcam → Repair)	no hay webcam virtual: hace falta el módulo v4l2loopback (Diagnóstico → Webcam virtual → Reparar)
@@ -2334,6 +2346,14 @@ Install	Instalar
 Ready	Listo
 Do not switch the PC off.	No apagues el PC.
 LanUSB closed to update itself: open it again from its icon in a minute.	LanUSB se ha cerrado para actualizarse: ábrelo de nuevo desde su icono en un minuto.
+When to install	Cuándo instalar
+On its own, as soon as nobody is using the devices	Solo, en cuanto nadie use los dispositivos
+On its own, but only at certain hours	Solo, pero únicamente a ciertas horas
+I decide	Lo decido yo
+Do not look for updates	No buscar actualizaciones
+to	a
+The PC must be on at that time.	El PC debe estar encendido a esa hora.
+Saved	Guardado
 Updates	Actualizaciones
 Checking…	Comprobando…
 Available 	Disponible 
@@ -2358,6 +2378,7 @@ Downloading…	Descargando…
 The server does not answer	El servidor no responde
 Update available	Actualización disponible
 Service stopped	Servicio detenido
+The new version is ready: it installs as soon as you stop using LanUSB, or right away with “Align now”.	La versión nueva está lista: se instala en cuanto dejes de usar LanUSB, o ahora mismo con «Alinear ahora».
 Meanwhile you can take the latest official one, <b>{}</b>. When the server has the right package, this PC aligns by itself.	Mientras tanto puedes tomar la última oficial, <b>{}</b>. Cuando el servidor tenga el paquete correcto, este PC se alinea solo.
 The LanUSB service does not answer on this PC: restart the PC, or look in Diagnostics.	El servicio de LanUSB no responde en este PC: reinicia el PC o mira en Diagnóstico.
 The client keeps the same version as the server. It checks when you open and close LanUSB, and the server tells it when it updates.	El cliente mantiene la misma versión que el servidor. Lo comprueba al abrir y cerrar LanUSB, y el servidor le avisa cuando se actualiza.
@@ -2403,7 +2424,6 @@ Create log package…	Crear paquete de registros…
 Where to send it…	Adónde enviarlo…
 Language	Idioma
 Of the LanUSB window on this PC.	De la ventana de LanUSB en este PC.
-Saved	Guardado
 This PC also becomes a client: LanUSB adds what is needed to use the devices of other PCs.	Este PC pasa a ser también equipo cliente: LanUSB añade lo necesario para usar los dispositivos de otros PC.
 This PC also becomes a server: the USB devices plugged in here can be used from other PCs. From then on LanUSB no longer follows the version of the other server: it updates on its own.	Este PC pasa a ser también servidor: los dispositivos USB conectados aquí se podrán usar desde otros PC. Desde entonces LanUSB ya no sigue la versión del otro servidor: se actualiza por su cuenta.
 From the next start the other PCs will no longer see the devices plugged into this one.	Desde el próximo inicio, los demás PC ya no verán los dispositivos conectados a este.
@@ -2809,7 +2829,6 @@ from	de
 moved or deleted	movido o eliminado
 Copy	Copiar
 Remove from the list (the file stays)	Quitar de la lista (el archivo se queda)
-to	a
 uploading	subiendo
 waiting for {}	esperando a {}
 delivered	entregado
@@ -3898,6 +3917,7 @@ Test sheet.png	Hoja de prueba.png
 Top right	Arriba a la derecha
 Top left	Arriba a la izquierda
 Centre, faint	En el centro, tenue
+unreadable HEIC photo	foto HEIC ilegible
 Sizes created in Windows	Formatos creados en Windows
 Driver sizes	Formatos del controlador
  (set now)	 (configurado ahora)
