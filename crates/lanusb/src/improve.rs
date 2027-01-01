@@ -376,7 +376,7 @@ fn cast(s: &Small, who: &[Who]) -> V3 {
 /// tramonto, un viraggio) hanno quel colore davvero. `px` è la foto com'era.
 fn own(px: &[V3], w: usize, g: V3, who: &[Who]) -> (f32, f32) {
     let half = px.len() / w.max(1) / 2 * w;
-    let (mut up, mut low, mut sky, mut earth) = (0f32, 0f32, 0f32, 0f32);
+    let (mut up, mut low, mut sky, mut earth, mut dusk) = (0f32, 0f32, 0f32, 0f32, 0f32);
     let (mut before, mut after) = (Vec::new(), Vec::new());
     for (i, p) in px.iter().enumerate() {
         let y = dot(*p, LUMA);
@@ -386,7 +386,8 @@ fn own(px: &[V3], w: usize, g: V3, who: &[Who]) -> (f32, f32) {
         let (h, c) = hue(lab(p.map(|v| v / y * 0.18)));
         if i < half {
             up += 1.0;
-            sky += f32::from(y > 0.06 && (222.0..276.0).contains(&h) && c > if h < 250.0 { 0.040 } else { 0.046 + (h - 250.0) * 0.0015 });
+            dusk += f32::from(c > 0.033 && (20.0..85.0).contains(&h));
+            sky += f32::from(y > 0.06 && (222.0..276.0).contains(&h) && c > if h < 247.0 { 0.027 } else if h < 252.0 { 0.040 } else { 0.046 + (h - 252.0) * 0.0015 });
         } else {
             low += 1.0;
             earth += f32::from(c > 0.033 && (35.0..66.0).contains(&h));
@@ -405,6 +406,9 @@ fn own(px: &[V3], w: usize, g: V3, who: &[Who]) -> (f32, f32) {
     // La terra che con quella luce diventerebbe grigia non era grigia.
     let earth = ramp(earth / low.max(1.0), 0.5, 0.72) * (1.0 - ramp(quantile(&mut after, 0.5), 0.030, 0.045)) * ramp((g[2] / g[0]).log2(), 0.3, 0.6);
     let single = ramp(quantile(&mut before, 0.1), 0.035, 0.05) * (1.0 - ramp(quantile(&mut after, 0.9), 0.03, 0.05));
+    // Tramonto: il cielo è tutto caldo, e sotto ci sono sagome scure che non lo sono.
+    let light = |v: &[V3]| quantile(&mut v.iter().map(|p| dot(*p, LUMA)).collect::<Vec<_>>(), 0.5);
+    let dusk = if who.is_empty() && half > 0 { ramp(dusk / up.max(1.0), 0.65, 0.8) * ramp(glow(px.iter().copied()), 0.45, 0.65) * ramp(light(&px[..half]) / light(&px[half..]).max(1e-3), 1.6, 2.4) * ramp((g[2] / g[0]).log2(), 0.3, 0.6) } else { 0.0 };
     // Seppia e altri viraggi: nessun punto esce da quella tinta.
     let all: Vec<V3> = px.iter().map(|p| lab(*p)).collect();
     let (a, b) = all.iter().fold((0f32, 0f32), |s, o| (s.0 + o[1], s.1 + o[2]));
@@ -412,7 +416,7 @@ fn own(px: &[V3], w: usize, g: V3, who: &[Who]) -> (f32, f32) {
     let toned = 1.0 - ramp(quantile(&mut all.iter().map(|o| ((o[1] * b - o[2] * a) / long).abs()).collect::<Vec<_>>(), 0.98), 0.0035, 0.0042);
     // Se la pelle torna del suo colore, la luce era davvero quella.
     let skin = 1.0 - told(who, g);
-    let hold = (0.9 * sky * warms).max(0.75 * earth).max(0.8 * single);
+    let hold = (0.9 * sky * warms).max(0.75 * earth).max(0.8 * single).max(0.85 * dusk);
     (1.0 - (hold * skin).max(0.9 * toned), sky)
 }
 

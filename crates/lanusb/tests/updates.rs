@@ -111,14 +111,16 @@ async fn tampered_package_is_refused() {
 async fn workstation_falls_back_to_github_for_the_server_version() {
     let base = fake_github(b"setup windows".to_vec(), b"pacchetto debian".to_vec(), false).await;
     let next = Version(Version::current().0, Version::current().1 + 1, 0);
-    let deb = lanusb::updater::package_from_github_at(&base, "o/r", next, PackageTarget::DebianAmd64).await.unwrap();
-    assert_eq!(deb, b"pacchetto debian");
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("p.deb");
+    lanusb::updater::package_from_github_at(&base, "o/r", next, PackageTarget::DebianAmd64, &file).await.unwrap();
+    assert_eq!(std::fs::read(&file).unwrap(), b"pacchetto debian");
     // Impronta che non torna: rifiutato.
     let bad = fake_github(b"setup".to_vec(), b"deb".to_vec(), true).await;
-    let e = lanusb::updater::package_from_github_at(&bad, "o/r", next, PackageTarget::DebianAmd64).await.unwrap_err().to_string();
+    let e = lanusb::updater::package_from_github_at(&bad, "o/r", next, PackageTarget::DebianAmd64, &dir.path().join("q.deb")).await.unwrap_err().to_string();
     assert!(e.contains("impronta diversa"), "{e}");
     // Versione che non esiste su GitHub.
-    assert!(lanusb::updater::package_from_github_at(&base, "o/r", Version(9, 9, 9), PackageTarget::DebianAmd64).await.is_err());
+    assert!(lanusb::updater::package_from_github_at(&base, "o/r", Version(9, 9, 9), PackageTarget::DebianAmd64, &file).await.is_err());
 }
 
 #[tokio::test]
@@ -139,4 +141,93 @@ async fn a_test_version_can_go_back_to_the_official_one() {
         assert_eq!(std::fs::read(d.join(PackageTarget::DebianAmd64.asset_name(old))).unwrap(), b"deb");
         assert_eq!(std::fs::read_dir(d).unwrap().count(), 1);
     }
+}
+
+/// Un server che alla prima richiesta manda solo metà file e poi cade.
+async fn shaky(body: Vec<u8>, resumes: bool) -> (String, std::sync::Arc<std::sync::Mutex<Vec<String>>>) {
+    use axum::body::Body;
+    use axum::http::{header, HeaderMap, StatusCode};
+    use axum::response::IntoResponse;
+    let asked = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let a = asked.clone();
+    let app = Router::new().route(
+        "/f",
+        get(move |h: HeaderMap| async move {
+            let range = h.get(header::RANGE).map(|v| v.to_str().unwrap().to_string()).unwrap_or_default();
+            let first = { let mut a = a.lock().unwrap(); a.push(range.clone()); a.len() == 1 };
+            let from: usize = range.strip_prefix("bytes=").and_then(|r| r.strip_suffix('-')).and_then(|n| n.parse().ok()).filter(|_| resumes).unwrap_or(0);
+            let rest = body[from..].to_vec();
+            let n = rest.len();
+            let code = if from > 0 { StatusCode::PARTIAL_CONTENT } else { StatusCode::OK };
+            if first {
+                let half: Vec<std::io::Result<Vec<u8>>> = vec![Ok(rest[..n / 2].to_vec()), Err(std::io::Error::other("cade"))];
+                // Il primo pezzo deve arrivare prima della caduta.
+                let s = futures_util::stream::unfold(half.into_iter(), |mut i| async move { let x = i.next()?; if x.is_err() { tokio::time::sleep(std::time::Duration::from_millis(200)).await; } Some((x, i)) });
+                return (code, [(header::CONTENT_LENGTH, n.to_string())], Body::from_stream(s)).into_response();
+            }
+            (code, [(header::CONTENT_LENGTH, n.to_string())], rest).into_response()
+        }),
+    );
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let u = format!("http://{}/f", l.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
+    (u, asked)
+}
+
+async fn fetch(u: &str, path: &std::path::Path, want: &str) -> anyhow::Result<()> {
+    let http = reqwest::Client::builder().no_proxy().build()?;
+    lanusb::download::save(path, want, 0, |from| {
+        let r = http.get(u);
+        let r = if from > 0 { r.header("Range", format!("bytes={from}-")) } else { r };
+        async move { Ok(r.send().await?) }
+    }, |_| {}).await
+}
+
+#[tokio::test]
+async fn a_download_cut_in_half_goes_on_from_there() {
+    let body: Vec<u8> = (0..600_000u32).flat_map(|n| n.to_le_bytes()).collect();
+    let want = sha256_hex(&body);
+    for resumes in [true, false] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("p.deb");
+        let (u, asked) = shaky(body.clone(), resumes).await;
+        fetch(&u, &path, &want).await.unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), body);
+        let a = asked.lock().unwrap().clone();
+        assert!(a.len() == 2 && a[0].is_empty() && a[1].starts_with("bytes="), "{a:?}");
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1, "niente .part rimasti");
+        // Già scaricato: non si richiede.
+        fetch(&u, &path, &want).await.unwrap();
+        assert_eq!(asked.lock().unwrap().len(), 2);
+    }
+}
+
+#[tokio::test]
+async fn a_leftover_of_another_file_is_thrown_away() {
+    let body = vec![7u8; 50_000];
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("p.deb");
+    let (u, asked) = shaky(body.clone(), true).await;
+    asked.lock().unwrap().push("non più la prima".into());
+    std::fs::write(dir.path().join("p.deb.part"), vec![1u8; 1000]).unwrap();
+    fetch(&u, &path, &sha256_hex(&body)).await.unwrap();
+    assert_eq!(std::fs::read(&path).unwrap(), body);
+    // File di là sbagliato davvero: si dice, e non resta niente.
+    let bad = dir.path().join("q.deb");
+    let e = fetch(&u, &bad, &sha256_hex(b"altro")).await.unwrap_err().to_string();
+    assert!(e.contains("impronta diversa"), "{e}");
+    assert!(!bad.exists() && !dir.path().join("q.deb.part").exists());
+}
+
+#[test]
+fn old_packages_do_not_pile_up() {
+    let d = tempfile::tempdir().unwrap();
+    for n in ["LanUSB-Setup-0.4.9-x64.exe", "LanUSB-Setup-0.5.0-x64.exe", "LanUSB-Setup-0.4.9-x64.exe.part", "fidati.json", "altro.exe"] {
+        std::fs::write(d.path().join(n), b"x").unwrap();
+    }
+    std::fs::create_dir(d.path().join("0.5.0")).unwrap();
+    lanusb::download::tidy(d.path(), &[Version(0, 5, 0)]);
+    let mut left: Vec<String> = std::fs::read_dir(d.path()).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
+    left.sort();
+    assert_eq!(left, ["0.5.0", "LanUSB-Setup-0.5.0-x64.exe", "altro.exe", "fidati.json"]);
 }

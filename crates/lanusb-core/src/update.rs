@@ -73,15 +73,27 @@ pub struct UpdateSettings {
     pub only_when_idle: bool,
     /// Accetta anche le versioni di prova (pre-release).
     pub prereleases: bool,
+    /// Da solo soltanto in queste ore (da, a), ad esempio di notte: (22, 6).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hours: Option<(u8, u8)>,
 }
 
 impl Default for UpdateSettings {
     fn default() -> Self {
-        Self { enabled: true, mode: UpdateMode::Automatic, check_every_hours: 6, repo: DEFAULT_REPO.into(), token: None, only_when_idle: true, prereleases: false }
+        Self { enabled: true, mode: UpdateMode::Automatic, check_every_hours: 6, repo: DEFAULT_REPO.into(), token: None, only_when_idle: true, prereleases: false, hours: None }
     }
 }
 
 impl UpdateSettings {
+    /// A quest'ora ci si può aggiornare da soli?
+    pub fn good_hour(&self, hour: u8) -> bool {
+        match self.hours {
+            Some((a, b)) if a < b => (a..b).contains(&hour),
+            Some((a, b)) if a > b => hour >= a || hour < b,
+            _ => true,
+        }
+    }
+
     /// Copia senza il token (per le API).
     pub fn redacted(&self) -> (Self, bool) {
         (Self { token: None, ..self.clone() }, self.token.as_ref().is_some_and(|t| !t.is_empty()))
@@ -159,10 +171,9 @@ pub enum PackageTarget {
     DebianArmhf,
 }
 
-/// Il pacchetto ha già tutto dentro: niente rete e niente programmi in più.
-/// Se apt si rifiuta (un altro pacchetto del PC è rimasto a metà), lo
-/// installa dpkg da solo.
-const DEB_INSTALL: &str = r#"apt-get install -y --allow-downgrades --no-install-recommends -o DPkg::Lock::Timeout=300 "$1" || dpkg -i "$1""#;
+/// Installa, guarda se il servizio risponde e se no rimette il pacchetto di
+/// prima. Passato intero a `sh -c`: il file del pacchetto cambia mentre gira.
+const DEB_INSTALL: &str = include_str!("../../../packaging/debian/aggiorna.sh");
 
 impl PackageTarget {
     pub const ALL: [PackageTarget; 6] = [PackageTarget::WindowsX64, PackageTarget::WindowsArm64, PackageTarget::DebianAmd64, PackageTarget::DebianArm64, PackageTarget::DebianArmhf, PackageTarget::MacOs];
@@ -199,7 +210,9 @@ impl PackageTarget {
 
     /// Comando per installare il pacchetto senza domande. Va lanciato
     /// **fuori** dal servizio LanUSB, che l'installazione ferma e riavvia.
-    pub fn install_command(&self, package: &str) -> (String, Vec<String>) {
+    /// `before` è il pacchetto della versione di adesso, se c'è: serve a tornare
+    /// indietro (su Windows lo fa l'installer, che tiene da parte i programmi).
+    pub fn install_command(&self, package: &str, before: Option<&str>) -> (String, Vec<String>) {
         let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
         match self {
             // NSIS: /S senza finestre, /UPDATE tiene ruolo e impostazioni.
@@ -207,7 +220,7 @@ impl PackageTarget {
             // systemd-run: l'installazione gira fuori dal servizio che riavvia.
             Self::DebianAmd64 | Self::DebianArm64 | Self::DebianArmhf => (
                 "systemd-run".into(),
-                s(&["--unit", "lanusb-update", "--collect", "--no-block", "--setenv=DEBIAN_FRONTEND=noninteractive", "sh", "-c", DEB_INSTALL, "sh", package]),
+                s(&["--unit", "lanusb-update", "--collect", "--no-block", "sh", "-c", DEB_INSTALL, "sh", package, before.unwrap_or_default()]),
             ),
             Self::MacOs => ("launchctl".into(), s(&["submit", "-l", "local.lanusb.update", "--", "/usr/sbin/installer", "-pkg", package, "-target", "/"])),
         }
@@ -245,6 +258,18 @@ pub fn parse_sha256sums(text: &str) -> BTreeMap<String, String> {
 
 pub fn sha256_hex(bytes: &[u8]) -> String {
     Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// Impronta di un file, letto a pezzi: i pacchetti sono grandi.
+pub fn sha256_file(path: &std::path::Path) -> std::io::Result<String> {
+    use std::io::Read;
+    let (mut f, mut h, mut b) = (std::fs::File::open(path)?, Sha256::new(), vec![0u8; 256 * 1024]);
+    loop {
+        match f.read(&mut b)? {
+            0 => return Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect()),
+            n => h.update(&b[..n]),
+        }
+    }
 }
 
 /// Cosa fare con una versione trovata sul principale.
@@ -307,6 +332,9 @@ pub struct UpdateStatus {
     #[serde(default)]
     pub progress: u8,
     pub last_error: Option<String>,
+    /// L'ultimo aggiornamento non è riuscito: perché, e quando si riprova.
+    #[serde(default)]
+    pub failed: Option<String>,
     pub settings: Option<UpdateSettings>,
     pub token_set: bool,
 }
@@ -366,6 +394,10 @@ mod tests {
         assert!(client_should_follow(Version(0, 3, 0), Version(0, 2, 1), None), "anche all'indietro");
         assert!(!client_should_follow(Version(0, 2, 1), Version(0, 2, 1), None));
         assert!(!client_should_follow(Version(0, 2, 0), Version(0, 2, 1), Some(Version(0, 2, 1))));
+        let night = UpdateSettings { hours: Some((22, 6)), ..s.clone() };
+        assert!([22, 23, 0, 5].iter().all(|h| night.good_hour(*h)) && [6, 12, 21].iter().all(|h| !night.good_hour(*h)));
+        let lunch = UpdateSettings { hours: Some((13, 15)), ..s.clone() };
+        assert!(lunch.good_hour(13) && !lunch.good_hour(15) && s.good_hour(3));
         let (red, has) = UpdateSettings { token: Some("github_pat_x".into()), ..s }.redacted();
         assert!(has && red.token.is_none());
         assert!(!serde_json::to_string(&red).unwrap().contains("token"));
@@ -377,11 +409,11 @@ mod tests {
         assert_eq!(sums["LanUSB-Setup-0.2.1-x64.exe"], "a".repeat(64));
         assert_eq!(sums["lanusb_0.2.1_amd64.deb"], "b".repeat(64));
         assert_eq!(sha256_hex(b"abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
-        let (p, a) = PackageTarget::DebianAmd64.install_command("/var/lib/lanusb/updates/lanusb_0.2.1_amd64.deb");
+        let (p, a) = PackageTarget::DebianAmd64.install_command("/var/lib/lanusb/updates/lanusb_0.2.1_amd64.deb", None);
         assert_eq!(p, "systemd-run");
         assert!(a.iter().any(|x| x.contains("--allow-downgrades") && x.contains("|| dpkg -i \"$1\"")));
-        assert_eq!(a.last().unwrap(), "/var/lib/lanusb/updates/lanusb_0.2.1_amd64.deb");
-        let (p, a) = PackageTarget::WindowsX64.install_command(r"C:\ProgramData\LanUSB\updates\LanUSB-Setup-0.2.1-x64.exe");
+        assert_eq!(a[a.len() - 2..], ["/var/lib/lanusb/updates/lanusb_0.2.1_amd64.deb", ""]);
+        let (p, a) = PackageTarget::WindowsX64.install_command(r"C:\ProgramData\LanUSB\updates\LanUSB-Setup-0.2.1-x64.exe", None);
         assert!(p.ends_with(".exe") && a == ["/S", "/UPDATE"]);
     }
 }

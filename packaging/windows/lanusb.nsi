@@ -75,6 +75,7 @@ VIAddVersionKey /LANG=1040 "LegalCopyright" "${PUBLISHER}"
 !include "nsDialogs.nsh"
 !include "LogicLib.nsh"
 !include "FileFunc.nsh"
+!include "WordFunc.nsh"
 !include "WinVer.nsh"
 !include "x64.nsh"
 !include "StrFunc.nsh"
@@ -109,6 +110,10 @@ Var Card3
 Var Pic1
 Var Pic2
 Var Pic3
+Var WasUp         ; 1 = prima dell'aggiornamento il servizio rispondeva
+Var Stopped       ; 1 = LanUSB è stato fermato: se si rinuncia va riacceso
+Var OldVersion    ; versione installata prima di questa
+Var WrongFound    ; 1 = c'erano programmi per un altro processore
 Var ScFlags       ; scelte salvate (righe chiave=0/1 da «lanusb shortcuts --show-flags»)
 Var ScAppMenu
 Var ScAppDesk
@@ -123,6 +128,9 @@ Page custom RolePage RolePageLeave
 !insertmacro MUI_PAGE_INSTFILES
 Page custom ShortcutsPage ShortcutsPageLeave
 !define MUI_PAGE_CUSTOMFUNCTION_PRE FinishPicture
+!define MUI_FINISHPAGE_RUN
+!define MUI_FINISHPAGE_RUN_TEXT "$(OpenNow)"
+!define MUI_FINISHPAGE_RUN_FUNCTION OpenLanUSB
 !insertmacro MUI_PAGE_FINISH
 
 !insertmacro MUI_UNPAGE_CONFIRM
@@ -133,8 +141,22 @@ Page custom ShortcutsPage ShortcutsPageLeave
 !insertmacro MUI_LANGUAGE "Italian"
 !include "lingue.nsh"
 
-LangString DoesNotStart ${LANG_ENGLISH} "This version does not start on this PC: the previous one has been put back."
-LangString DoesNotStart ${LANG_ITALIAN} "Questa versione non parte su questo PC: è stata rimessa quella di prima."
+LangString NotTouched ${LANG_ENGLISH} "This version does not start on this PC: nothing was changed."
+LangString NotTouched ${LANG_ITALIAN} "Questa versione non parte su questo PC: non è stato cambiato niente."
+LangString NoAnswer ${LANG_ENGLISH} "The new version does not answer: the previous one has been put back."
+LangString NoAnswer ${LANG_ITALIAN} "La versione nuova non risponde: è stata rimessa quella di prima."
+LangString FilesBusy ${LANG_ENGLISH} "The programs could not be replaced: the previous ones have been put back. Restart the PC and try again."
+LangString FilesBusy ${LANG_ITALIAN} "Non è stato possibile sostituire i programmi: sono stati rimessi quelli di prima. Riavvia il PC e riprova."
+LangString DiskFull ${LANG_ENGLISH} "LanUSB needs 700 MB free on the disk. Nothing was changed."
+LangString DiskFull ${LANG_ITALIAN} "Per installare LanUSB servono 700 MB liberi sul disco. Non è stato cambiato niente."
+LangString AlreadyRunning ${LANG_ENGLISH} "LanUSB is already being installed or updated: wait for it to finish."
+LangString AlreadyRunning ${LANG_ITALIAN} "LanUSB si sta già installando o aggiornando: aspetta che finisca."
+LangString Older ${LANG_ENGLISH} "This PC has LanUSB $OldVersion, newer than this setup (${VERSION}). Go back to ${VERSION}?"
+LangString Older ${LANG_ITALIAN} "Su questo PC c'è LanUSB $OldVersion, più nuovo di questo setup (${VERSION}). Vuoi tornare alla ${VERSION}?"
+LangString Checking ${LANG_ENGLISH} "Checking that LanUSB answers…"
+LangString Checking ${LANG_ITALIAN} "Controllo che LanUSB risponda…"
+LangString OpenNow ${LANG_ENGLISH} "Open LanUSB now"
+LangString OpenNow ${LANG_ITALIAN} "Apri LanUSB adesso"
 LangString WelcomeTitle ${LANG_ENGLISH} "${APP} ${VERSION} setup"
 LangString WelcomeTitle ${LANG_ITALIAN} "Installazione di ${APP} ${VERSION}"
 LangString WelcomeText ${LANG_ENGLISH} "LanUSB shares scanners, printers, webcams and other USB devices over the local network between the server and the clients.$\r$\n$\r$\nEvery change to the system is recorded and uninstalling undoes it."
@@ -248,11 +270,28 @@ Function .onInit
       ${EndIf}
     ${EndIf}
   ${EndIf}
+  ; Una sola installazione alla volta: due insieme (quella automatica e una
+  ; fatta a mano) si toglierebbero i file a vicenda.
+  System::Call 'kernel32::CreateMutex(p 0, i 0, t "Global\LanUSB-Setup") p .r1 ?e'
+  Pop $R0
+  ${If} $R0 = 183
+    MessageBox MB_OK|MB_ICONEXCLAMATION "$(AlreadyRunning)" /SD IDOK
+    SetErrorLevel 2
+    Quit
+  ${EndIf}
   ; Già installato: si aggiorna mantenendo cartella, ruolo e impostazioni.
   ReadRegStr $R2 HKLM "${UNINST_KEY}" "InstallLocation"
   ${If} $R2 != ""
     StrCpy $INSTDIR $R2
     StrCpy $IsUpdate "1"
+    ReadRegStr $OldVersion HKLM "${UNINST_KEY}" "DisplayVersion"
+    ${If} $OldVersion != ""
+      ${VersionCompare} "$OldVersion" "${VERSION}" $R1
+      ${If} $R1 = 1
+        MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "$(Older)" /SD IDYES IDYES +2
+        Quit
+      ${EndIf}
+    ${EndIf}
   ${EndIf}
 FunctionEnd
 
@@ -311,6 +350,12 @@ FunctionEnd
 !insertmacro Pick PickClient $RadioClient
 !insertmacro Pick PickServer $RadioServer
 !insertmacro Pick PickBoth $RadioBoth
+
+; Dalla finestra dell'installer, che è di amministratore, LanUSB si apre come
+; l'utente: lo apre Esplora file.
+Function OpenLanUSB
+  Exec '"$WINDIR\explorer.exe" "$INSTDIR\LanUSB.lnk"'
+FunctionEnd
 
 ; Ultima pagina: la stessa colonna, con il segno di spunta.
 Function FinishPicture
@@ -390,8 +435,18 @@ FunctionEnd
 ; giorno dopo. Avviata da qui gira con l'utente collegato, senza permessi
 ; di amministratore; se c'è già non ne parte un'altra.
 !macro StartAgent
-  nsExec::Exec `powershell.exe -NoProfile -NonInteractive -Command "Start-ScheduledTask -TaskPath '\LanUSB\' -TaskName 'Agente' -ErrorAction SilentlyContinue"`
+  !insertmacro StartTask "Agente"
+!macroend
+
+; schtasks parte subito, PowerShell ci mette anche dieci secondi: si usa solo
+; se il primo non riesce.
+!macro StartTask NAME
+  nsExec::Exec 'schtasks.exe /Run /TN "\LanUSB\${NAME}"'
   Pop $0
+  ${If} $0 != "0"
+    nsExec::Exec `powershell.exe -NoProfile -NonInteractive -Command "Start-ScheduledTask -TaskPath '\LanUSB\' -TaskName '${NAME}' -ErrorAction SilentlyContinue"`
+    Pop $0
+  ${EndIf}
 !macroend
 
 Function ShortcutsPage
@@ -549,39 +604,74 @@ FunctionEnd
   ${EndIf}
 !macroend
 
+;; Si rinuncia: rimessi i programmi di prima (se erano già stati tolti), si
+;; scrive perché e si riaccende tutto. Meglio la versione vecchia che un
+;; server spento.
+!macro GiveUp WHY TEXT
+  DetailPrint "${TEXT}"
+  ${If} $Stopped == "1"
+    !insertmacro StopLanUSB
+    ${If} "${WHY}" == "start"
+      ; Lo scrive il programma nuovo, che si apre ma non risponde.
+      nsExec::Exec '"$INSTDIR\lanusb.exe" system attempt --failed start'
+      Pop $0
+    ${EndIf}
+    !insertmacro PutBack "$INSTDIR\lanusb.exe"
+    !insertmacro PutBack "$INSTDIR\lanusbw.exe"
+    !insertmacro PutBack "$INSTDIR\lanusb_shell.dll"
+    ${If} $OldVersion != ""
+      WriteRegStr HKLM "${UNINST_KEY}" "DisplayVersion" "$OldVersion"
+    ${EndIf}
+    !insertmacro StartTask "Servizio"
+    !insertmacro StartAgent
+  ${EndIf}
+  ${If} "${WHY}" != "start"
+  ${AndIf} ${FileExists} "$INSTDIR\lanusb.exe"
+    nsExec::Exec '"$INSTDIR\lanusb.exe" system attempt --failed ${WHY} --of ${VERSION}'
+    Pop $0
+  ${EndIf}
+  SetOutPath "$INSTDIR"
+  RMDir /r "$INSTDIR\nuovo"
+  ${If} $IsUpdate == "1"
+    nsExec::Exec `schtasks.exe /Delete /TN "${UPDATE_TASK}" /F`
+    Pop $1
+  ${EndIf}
+  MessageBox MB_OK|MB_ICONEXCLAMATION "${TEXT}" /SD IDOK
+  SetErrorLevel 3
+  Abort "${TEXT}"
+!macroend
+
 ;; Il programma nuovo si apre su questo Windows? Se manca qualcosa («punto di
-;; ingresso non trovato», antivirus, file rovinato) si rimette quello di prima
-;; e si riaccende: meglio la versione vecchia che un server spento.
+;; ingresso non trovato», antivirus, file rovinato) ci si ferma qui, con
+;; LanUSB ancora acceso e niente di cambiato.
 !macro ProveItStarts
   ; Niente finestre di errore del sistema: le eredita chi viene avviato da qui.
   System::Call 'kernel32::SetErrorMode(i 0x8003)'
-  nsExec::Exec /TIMEOUT=60000 '"$INSTDIR\lanusb.exe" --version'
+  nsExec::Exec /TIMEOUT=60000 '"$INSTDIR\nuovo\lanusb.exe" --version'
   Pop $0
   ${If} $0 != "0"
     ; Un antivirus può trattenere un file appena scritto.
     Sleep 3000
-    nsExec::Exec /TIMEOUT=60000 '"$INSTDIR\lanusb.exe" --version'
+    nsExec::Exec /TIMEOUT=60000 '"$INSTDIR\nuovo\lanusb.exe" --version'
     Pop $0
   ${EndIf}
   ${If} $0 != "0"
-    DetailPrint "$(DoesNotStart) ($0)"
-    ${If} ${FileExists} "$INSTDIR\lanusb.exe.prima"
-      !insertmacro PutBack "$INSTDIR\lanusb.exe"
-      !insertmacro PutBack "$INSTDIR\lanusbw.exe"
-      nsExec::Exec `powershell.exe -NoProfile -NonInteractive -Command "Start-ScheduledTask -TaskPath '\LanUSB\' -TaskName 'Servizio' -ErrorAction SilentlyContinue"`
-      Pop $1
-      !insertmacro StartAgent
-    ${EndIf}
-    ${If} $IsUpdate == "1"
-      nsExec::Exec `schtasks.exe /Delete /TN "${UPDATE_TASK}" /F`
-      Pop $1
-    ${EndIf}
-    MessageBox MB_OK|MB_ICONEXCLAMATION "$(DoesNotStart)" /SD IDOK
-    SetErrorLevel 3
-    Abort "$(DoesNotStart)"
+    !insertmacro GiveUp "test" "$(NotTouched) ($0)"
   ${EndIf}
-  Delete /REBOOTOK "$INSTDIR\lanusb.exe.prima"
-  Delete /REBOOTOK "$INSTDIR\lanusbw.exe.prima"
+!macroend
+
+;; Un file pronto in «nuovo» prende il suo posto.
+!macro TakePlace NAME
+  ClearErrors
+  Rename "$INSTDIR\nuovo\${NAME}" "$INSTDIR\${NAME}"
+  ${If} ${Errors}
+    Sleep 2000
+    ClearErrors
+    Rename "$INSTDIR\nuovo\${NAME}" "$INSTDIR\${NAME}"
+  ${EndIf}
+  ${If} ${Errors}
+    !insertmacro GiveUp "files" "$(FilesBusy)"
+  ${EndIf}
 !macroend
 
 ;; Programma lasciato da un installer per un altro processore (ARM64 su un
@@ -593,6 +683,7 @@ FunctionEnd
   Pop $0
   ${If} $0 != ""
   ${AndIf} $0 != ${PE_MACHINE}
+    StrCpy $WrongFound "1"
     DetailPrint "$(WrongArch) ${FILE}"
     !insertmacro MoveAside "${FILE}"
   ${EndIf}
@@ -610,7 +701,55 @@ Section "LanUSB" SecMain
   SetShellVarContext all
   SetRegView 64
   ; Ogni passaggio si annuncia prima di farlo: il riquadro non parte vuoto.
+  DetailPrint "$(StepCopy)"
+  ; I programmi si preparano in «nuovo» con LanUSB ancora acceso: resta spento
+  ; solo il tempo di scambiarli, e se qualcosa non va non si è toccato niente.
+  ${GetRoot} "$INSTDIR" $R3
+  ${DriveSpace} "$R3\" "/D=F /S=M" $R4
+  ${If} $R4 != ""
+  ${AndIf} $R4 < 700
+    !insertmacro GiveUp "disk" "$(DiskFull)"
+  ${EndIf}
+  RMDir /r "$INSTDIR\nuovo"
+  SetOutPath "$INSTDIR\nuovo"
+  File "${BINDIR}\lanusb.exe"
+  File "${BINDIR}\lanusbw.exe"
+  !insertmacro ProveItStarts
+  ${If} $IsUpdate == "1"
+    ${GetParameters} $R0
+    ClearErrors
+    ${GetOptions} $R0 "/DETACHED" $R1
+    ${IfNot} ${Errors}
+      ; Già provata da poco senza riuscirci: i LanUSB prima della 0.5.1 non se
+      ; lo ricordavano e ricominciavano a ogni avvio.
+      nsExec::Exec '"$INSTDIR\nuovo\lanusb.exe" system attempt'
+      Pop $0
+      ${If} $0 == "5"
+        SetOutPath "$INSTDIR"
+        RMDir /r "$INSTDIR\nuovo"
+        nsExec::Exec `schtasks.exe /Delete /TN "${UPDATE_TASK}" /F`
+        Pop $1
+        SetErrorLevel 5
+        Quit
+      ${EndIf}
+    ${EndIf}
+    nsExec::Exec /TIMEOUT=30000 '"$INSTDIR\nuovo\lanusb.exe" system health --any'
+    Pop $0
+    ${If} $0 == "0"
+      StrCpy $WasUp "1"
+    ${EndIf}
+  ${EndIf}
+  !if /FileExists "shell\dist\LanUSB-menu.msix"
+    File "${BINDIR}\lanusb_shell.dll"
+  !endif
+  !if /FileExists "deps\ffmpeg.exe"
+    DetailPrint "$(StepMore)"
+    File "deps\ffmpeg.exe"
+  !endif
+  SetOutPath "$INSTDIR"
+
   DetailPrint "$(StepClose)"
+  StrCpy $Stopped "1"
   !insertmacro StopLanUSB
 
   ; Residui di un installer per l'altro processore: programmi, driver dello
@@ -627,21 +766,20 @@ Section "LanUSB" SecMain
     DetailPrint "$(WrongArch) $INSTDIR\vdd"
     RMDir /r "$INSTDIR\vdd"
   ${EndIf}
-  nsExec::ExecToLog `powershell.exe -NoProfile -NonInteractive -Command "Get-AppxPackage -AllUsers -Name 'LanUSB.Menu' -ErrorAction SilentlyContinue | Where-Object { $$_.Architecture -ne '${APPX_ARCH}' } | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue"`
-  Pop $0
+  ${If} $WrongFound == "1"
+    nsExec::ExecToLog `powershell.exe -NoProfile -NonInteractive -Command "Get-AppxPackage -AllUsers -Name 'LanUSB.Menu' -ErrorAction SilentlyContinue | Where-Object { $$_.Architecture -ne '${APPX_ARCH}' } | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue"`
+    Pop $0
+  ${EndIf}
 
-  DetailPrint "$(StepCopy)"
-  SetOutPath "$INSTDIR"
   !insertmacro KeepBefore "$INSTDIR\lanusb.exe"
   !insertmacro KeepBefore "$INSTDIR\lanusbw.exe"
-  File "${BINDIR}\lanusb.exe"
-  File "${BINDIR}\lanusbw.exe"
+  !insertmacro TakePlace "lanusb.exe"
+  !insertmacro TakePlace "lanusbw.exe"
   ; Copie vecchie ancora aperte: si chiudono, le nuove partono dopo.
   nsExec::Exec 'taskkill.exe /F /IM lanusbw.exe /T'
   Pop $0
   nsExec::Exec 'taskkill.exe /F /IM lanusb.exe /T'
   Pop $0
-  !insertmacro ProveItStarts
   File "/oname=lanusb.ico" "..\..\assets\icon\lanusb.ico"
   File "/oname=lanusb.png" "..\..\assets\icon\png\lanusb-256.png"
   File "license.txt"
@@ -654,10 +792,8 @@ Section "LanUSB" SecMain
   !if /FileExists "shell\dist\LanUSB-menu.msix"
     ; Esplora file può tenere caricata la DLL: quella vecchia si sposta
     ; (si può anche se è in uso) e si cancella appena possibile.
-    Delete "$INSTDIR\lanusb_shell.dll.old"
-    Rename "$INSTDIR\lanusb_shell.dll" "$INSTDIR\lanusb_shell.dll.old"
-    Delete /REBOOTOK "$INSTDIR\lanusb_shell.dll.old"
-    File "${BINDIR}\lanusb_shell.dll"
+    !insertmacro KeepBefore "$INSTDIR\lanusb_shell.dll"
+    !insertmacro TakePlace "lanusb_shell.dll"
     SetOutPath "$INSTDIR\shell"
     File "shell\dist\LanUSB-menu.msix"
     File "shell\dist\LanUSB-menu.cer"
@@ -678,7 +814,6 @@ Section "LanUSB" SecMain
   ; scarica fetch-deps.ps1 quando si crea la versione. Si installano solo
   ; se mancano e la disinstallazione toglie quelli installati da LanUSB.
   !if /FileExists "deps\usbipd-win.msi"
-    DetailPrint "$(StepMore)"
     SetOutPath "$INSTDIR\deps"
     File "deps\usbipd-win.msi"
     File "deps\usbip-win2.exe"
@@ -689,13 +824,14 @@ Section "LanUSB" SecMain
     ; webcam virtuale (senza, la webcam arriva in MJPEG: molta più rete).
     SetOutPath "$INSTDIR"
     !insertmacro MoveAside "$INSTDIR\ffmpeg.exe"
-    File "deps\ffmpeg.exe"
+    !insertmacro TakePlace "ffmpeg.exe"
   !endif
   !if /FileExists "deps\vdd\nefconc.exe"
     SetOutPath "$INSTDIR\vdd"
     File /r "deps\vdd\*.*"
   !endif
   SetOutPath "$INSTDIR"
+  RMDir /r "$INSTDIR\nuovo"
   DetailPrint "$(StepRegister)"
   WriteUninstaller "$INSTDIR\${UNINSTALLER}"
 
@@ -769,8 +905,17 @@ Section "LanUSB" SecMain
     ; versione (firewall, programmi necessari) valgono anche per chi aggiorna.
     nsExec::ExecToLog '"$INSTDIR\lanusb.exe" system setup --install-dir "$INSTDIR"'
     Pop $0
-    nsExec::Exec `powershell.exe -NoProfile -NonInteractive -Command "Start-ScheduledTask -TaskPath '\LanUSB\' -TaskName 'Servizio'"`
-    Pop $0
+    !insertmacro StartTask "Servizio"
+    ; Prima rispondeva: se entro un minuto e mezzo questa versione non
+    ; risponde si torna a quella di prima.
+    ${If} $WasUp == "1"
+      DetailPrint "$(Checking)"
+      nsExec::Exec /TIMEOUT=120000 '"$INSTDIR\lanusb.exe" system health --wait 90'
+      Pop $0
+      ${If} $0 != "0"
+        !insertmacro GiveUp "start" "$(NoAnswer)"
+      ${EndIf}
+    ${EndIf}
     !insertmacro StartAgent
   ${Else}
     StrCpy $1 ""
@@ -788,6 +933,10 @@ Section "LanUSB" SecMain
       DetailPrint "$(ConfigWarn)"
     ${EndIf}
   ${EndIf}
+  ; È andata: quelli di prima non servono più.
+  Delete /REBOOTOK "$INSTDIR\lanusb.exe.prima"
+  Delete /REBOOTOK "$INSTDIR\lanusbw.exe.prima"
+  Delete /REBOOTOK "$INSTDIR\lanusb_shell.dll.prima"
 SectionEnd
 
 Function un.onInit
@@ -843,6 +992,8 @@ Section "Uninstall"
   Delete /REBOOTOK "$INSTDIR\lanusb.exe.old"
   Delete /REBOOTOK "$INSTDIR\lanusb.exe.prima"
   Delete /REBOOTOK "$INSTDIR\lanusbw.exe.prima"
+  Delete /REBOOTOK "$INSTDIR\lanusb_shell.dll.prima"
+  RMDir /r "$INSTDIR\nuovo"
   Delete /REBOOTOK "$INSTDIR\lanusbw.exe.old"
   Delete /REBOOTOK "$INSTDIR\ffmpeg.exe.old"
   Delete "$INSTDIR\${UNINSTALLER}"

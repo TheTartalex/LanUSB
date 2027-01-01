@@ -13,6 +13,7 @@ pub mod device_image;
 pub mod discovery;
 pub mod disktest;
 pub mod dnp;
+pub mod download;
 pub mod surelab;
 pub mod doctor;
 pub mod drive;
@@ -48,6 +49,7 @@ pub mod faces;
 /// È il LanUSB vero?
 pub mod genuine;
 pub mod gui;
+pub mod health;
 pub mod backup;
 pub mod bluetooth;
 pub mod guard;

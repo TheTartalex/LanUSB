@@ -913,11 +913,15 @@ impl ApiClient {
         Ok((p.clients, p.phones))
     }
 
-    pub async fn update_package(&self, target: lanusb_core::update::PackageTarget) -> anyhow::Result<Vec<u8>> {
+    /// Il pacchetto per `target`, dal byte `from` in poi.
+    pub async fn update_package(&self, target: lanusb_core::update::PackageTarget, from: u64) -> anyhow::Result<reqwest::Response> {
         let name = serde_json::to_value(target)?.as_str().unwrap_or_default().to_string();
-        // Il pacchetto può essere grande: tempo più lungo.
-        let r = self.send(self.http.get(self.url(&format!("/update/package/{name}"))).timeout(Duration::from_secs(900))).await?;
-        Ok(r.error_for_status()?.bytes().await?.to_vec())
+        // Il pacchetto può essere grande e la rete lenta: tempo più lungo.
+        let mut r = self.http.get(self.url(&format!("/update/package/{name}"))).header("Accept-Encoding", "identity").timeout(Duration::from_secs(3 * 3600));
+        if from > 0 {
+            r = r.header("Range", format!("bytes={from}-"));
+        }
+        Ok(self.send(r).await?)
     }
 
     pub async fn update_check(&self) -> anyhow::Result<lanusb_core::update::UpdateStatus> {

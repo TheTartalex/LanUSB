@@ -626,6 +626,15 @@ const tip = (k) => `<button class="i" type="button" data-i="${k}" aria-label="${
 // Un solo fumetto, vicino alla «i» premuta. Si chiude con Esc, cliccando
 // fuori o premendo di nuovo.
 let tipDown = null;
+// Chi prepara una stampa o sceglie foto non si vede chiudere la finestra da un
+// aggiornamento: lo si dice al servizio, al massimo ogni mezzo minuto.
+const AT_WORK = /^#\/?(stampa|scatto|clienti|lanchoice|etichette|cabina|invia|regia|app|float)\b/;
+let workTold = 0;
+for (const ev of ['pointerdown', 'keydown', 'drop']) document.addEventListener(ev, () => {
+  if (!AT_WORK.test(location.hash) || Date.now() - workTold < 30000) return;
+  workTold = Date.now();
+  call('/api/busy', { method: 'POST' }).catch(() => {});
+}, true);
 document.addEventListener('pointerdown', (e) => { tipDown = e.target.closest ? e.target.closest('.i[data-i][aria-expanded]') : null; }, true);
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('.i[data-i]');
@@ -3842,6 +3851,25 @@ function updateScene(version) {
   };
 }
 
+// Quando ci si aggiorna da soli: la scelta si salva appena cambia.
+function updateWhen(s) {
+  const now = !s.enabled ? 'off' : s.mode === 'ask' ? 'ask' : s.hours ? 'hours' : 'free', [a, b] = s.hours || [22, 6];
+  const hour = (n, v, l) => `<select name="${n}" aria-label="${l}">${Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${h === v ? 'selected' : ''}>${h}:00</option>`).join('')}</select>`;
+  return `<div class="card" id="u-when"><div class="row wrap"><div class="name" style="flex:1">${L('Quando installare', 'When to install')}</div><select name="when" aria-label="${L('Quando installare', 'When to install')}">${[['free', L('Da solo, appena nessuno usa i dispositivi', 'On its own, as soon as nobody is using the devices')], ['hours', L('Da solo, ma solo in certe ore', 'On its own, but only at certain hours')], ['ask', L('Lo decido io', 'I decide')], ['off', L('Non cercare aggiornamenti', 'Do not look for updates')]].map(([v, l]) => `<option value="${v}" ${v === now ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    ${now === 'hours' ? `<div class="row wrap"><span>${L('Dalle', 'From')}</span>${hour('from', a, L('Dalle', 'From'))}<span>${L('alle', 'to')}</span>${hour('to', b, L('alle', 'to'))}</div><p class="meta">${L('A quell’ora il PC deve essere acceso.', 'The PC must be on at that time.')}</p>` : ''}</div>`;
+}
+function wireWhen(main, s) {
+  const c = main.querySelector('#u-when');
+  if (c) c.onchange = async () => {
+    const v = c.querySelector('[name=when]').value, h = (n, d) => +(c.querySelector(`[name=${n}]`)?.value ?? d);
+    const json = { ...s, enabled: v !== 'off', mode: v === 'ask' ? 'ask' : 'automatic', only_when_idle: true };
+    delete json.hours;
+    if (v === 'hours') json.hours = [h('from', 22), h('to', 6)];
+    const st = await act(() => loc('/update/settings', { method: 'PUT', json }), L('Salvato', 'Saved'));
+    if (st && st.settings && document.contains(c)) { c.outerHTML = updateWhen(st.settings); wireWhen(main, st.settings); }
+  };
+}
+
 async function pageUpdates(main, _arg, alive) {
   async function draw() {
     let st;
@@ -3858,9 +3886,11 @@ async function pageUpdates(main, _arg, alive) {
         <span class="pill ${pill[0]}">${pill[1]}</span></div>
         ${st.downloading ? `<div class="cc-go up-go"><progress max="100" value="${st.progress || 0}"></progress><span class="meta">${L('Scarico la nuova versione', 'Downloading the new version')} · ${st.progress || 0}%</span></div>` : ''}
         ${beta ? `<div class="up-beta"><p>${L(`Hai la <b>${esc(v(st.current))}</b>, una versione di prova più avanti dell’ultima ufficiale, la <b>${beta}</b>. Quando ne esce una ufficiale più nuova LanUSB la trova da solo.`, `You have <b>${esc(v(st.current))}</b>, a test version ahead of the latest official one, <b>${beta}</b>. When a newer official one comes out LanUSB finds it by itself.`)}</p><button class="btn" type="button" id="u-back" ${st.installing ? 'disabled' : ''}>${st.installing ? L('Installazione…', 'Installing…') : L(`Torna alla ${beta}…`, `Go back to ${beta}…`)}</button></div>` : ''}
+        ${st.failed ? `<p class="bad">${esc(st.failed)}</p>` : ''}
         ${st.last_error && !st.checking ? `<p class="bad">${esc(st.last_error)}</p>` : ''}
         ${newer && st.notes ? `<div class="text" style="white-space:pre-wrap">${esc(st.notes)}</div>` : ''}
-        <div class="actions"><button class="btn" type="button" id="u-check" ${busy ? 'disabled' : ''}>${st.checking ? L('Controllo…', 'Checking…') : L('Controlla ora', 'Check now')}</button>${newer ? `<button class="btn p" type="button" id="u-install" ${st.installing || busy ? 'disabled' : ''}>${st.installing ? L('Installazione…', 'Installing…') : L('Aggiorna ora', 'Update now')}</button>` : ''}</div></div>`;
+        <div class="actions"><button class="btn" type="button" id="u-check" ${busy ? 'disabled' : ''}>${st.checking ? L('Controllo…', 'Checking…') : L('Controlla ora', 'Check now')}</button>${newer ? `<button class="btn p" type="button" id="u-install" ${st.installing || busy ? 'disabled' : ''}>${st.installing ? L('Installazione…', 'Installing…') : L('Aggiorna ora', 'Update now')}</button>` : ''}</div></div>${st.settings ? updateWhen(st.settings) : ''}`;
+    wireWhen(main, st.settings);
     if (busy && !st.installing) setTimeout(() => { if (alive()) draw(); }, 1000);
     $('#u-check').onclick = async (e) => { e.target.disabled = true; e.target.textContent = L('Controllo…', 'Checking…'); const r = await act(() => loc('/update/check', { method: 'POST' })); if (r && !r.checking) toast(L('Controllo fatto', 'Checked')); if (alive()) draw(); };
     const back = $('#u-back');
@@ -3897,15 +3927,16 @@ function paintTheme(t) {
 async function alignCard(box, alive, now) {
   const r = await call('/api/align', now ? { method: 'POST' } : { fresh: true }).catch(() => null);
   if (!r || !alive() || !document.contains(box)) return;
-  const busy = /^(checking|downloading|installing)$/.test(r.phase), apart = r.server && r.server !== r.own;
-  const [kind, text] = { aligned: ['ok', L('Allineato', 'Aligned')], checking: ['', L('Controllo…', 'Checking…')], downloading: ['', L('Scarico…', 'Downloading…')], installing: ['', L('Installo…', 'Installing…')], offline: ['warn', L('Il server non risponde', 'The server does not answer')], failed: ['bad', L('Non riuscito', 'Failed')], offer: ['warn', L('Aggiornamento disponibile', 'Update available')], off: ['warn', L('Servizio fermo', 'Service stopped')] }[r.phase] || ['', ''];
+  const busy = /^(checking|downloading|waiting|installing)$/.test(r.phase), apart = r.server && r.server !== r.own;
+  const [kind, text] = { aligned: ['ok', L('Allineato', 'Aligned')], checking: ['', L('Controllo…', 'Checking…')], downloading: ['', L('Scarico…', 'Downloading…')], waiting: ['', L('Pronto', 'Ready')], installing: ['', L('Installo…', 'Installing…')], offline: ['warn', L('Il server non risponde', 'The server does not answer')], failed: ['bad', L('Non riuscito', 'Failed')], offer: ['warn', L('Aggiornamento disponibile', 'Update available')], off: ['warn', L('Servizio fermo', 'Service stopped')] }[r.phase] || ['', ''];
   box.innerHTML = `<div class="row"><div class="name" style="flex:1">${L('Versione', 'Version')}</div><span class="pill ${kind}" role="status">${text}</span></div>
     <p class="meta">${L('Questo PC', 'This PC')}: <b>${esc(r.own)}</b>${r.server ? ` · ${esc(r.server_name || 'Server')}: <b>${esc(r.server)}</b>` : ''}</p>
     ${/^(failed|offer)$/.test(r.phase) && r.error ? `<p class="${r.phase === 'offer' ? 'meta' : 'bad'}">${esc(r.error)}</p>` : ''}
+    ${r.phase === 'waiting' ? `<p>${L('La nuova versione è pronta: si installa appena smetti di usare LanUSB, o subito con «Allinea adesso».', 'The new version is ready: it installs as soon as you stop using LanUSB, or right away with “Align now”.')}</p>` : ''}
     ${r.phase === 'offer' ? `<p>${L(`Intanto puoi prendere l’ultima ufficiale, la <b>${esc(r.offer)}</b>. Quando il server avrà il pacchetto giusto, questo PC si allinea da solo.`, `Meanwhile you can take the latest official one, <b>${esc(r.offer)}</b>. When the server has the right package, this PC aligns by itself.`)}</p>` : ''}
     <p class="meta">${r.phase === 'off' ? L('Il servizio di LanUSB non risponde su questo PC: riavvia il PC, o guarda in Diagnostica.', 'The LanUSB service does not answer on this PC: restart the PC, or look in Diagnostics.') : L('Il client tiene la stessa versione del server. Lo controlla quando apri e chiudi LanUSB, e il server lo avvisa quando si aggiorna.', 'The client keeps the same version as the server. It checks when you open and close LanUSB, and the server tells it when it updates.')}</p>
     ${r.trust ? `<p>${L('Se il server è il tuo, puoi accettare i suoi aggiornamenti anche quando non sono pubblicati (versioni di prova, PC senza Internet).', 'If the server is yours, you can accept its updates even when they are not published (test versions, PCs without Internet).')}</p>` : ''}
-    <div class="actions">${r.trust ? `<button class="btn" id="al-trust" type="button">${L('Accetta gli aggiornamenti di questo server…', 'Accept updates from this server…')}</button>` : ''}<button class="btn ${apart && r.phase !== 'offer' ? 'p' : ''}" id="al-now" type="button" ${busy || r.phase === 'off' ? 'disabled' : ''}>${L('Allinea adesso', 'Align now')}</button>${r.phase === 'offer' ? `<button class="btn p" id="al-offer" type="button">${L(`Aggiorna alla ${esc(r.offer)}`, `Update to ${esc(r.offer)}`)}</button>` : ''}</div>`;
+    <div class="actions">${r.trust ? `<button class="btn" id="al-trust" type="button">${L('Accetta gli aggiornamenti di questo server…', 'Accept updates from this server…')}</button>` : ''}<button class="btn ${apart && r.phase !== 'offer' ? 'p' : ''}" id="al-now" type="button" ${(busy && r.phase !== 'waiting') || r.phase === 'off' ? 'disabled' : ''}>${L('Allinea adesso', 'Align now')}</button>${r.phase === 'offer' ? `<button class="btn p" id="al-offer" type="button">${L(`Aggiorna alla ${esc(r.offer)}`, `Update to ${esc(r.offer)}`)}</button>` : ''}</div>`;
   if ($('#al-offer')) $('#al-offer').onclick = async () => { if (await takeOffer(r.offer)) alignCard(box, alive); };
   if ($('#al-trust')) $('#al-trust').onclick = async () => { if (await act(() => call('/api/trust', { method: 'POST', json: { server: r.trust } }))) alignCard(box, alive); };
   $('#al-now').onclick = (e) => { e.target.disabled = true; alignCard(box, alive, true); };

@@ -7,7 +7,8 @@
 //! accorge comunque.
 
 use crate::client::ApiClient;
-use crate::updater::{offer_from_github, official_sha, package_from_github, spawn_installer};
+use crate::updater::{install_noted, offer_from_github, official_sha, package_from_github};
+use lanusb_core::attempts;
 use lanusb_core::update::{self, PackageTarget, Version};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -18,8 +19,8 @@ use std::time::{Duration, Instant};
 /// Quanto dura la richiesta tenuta aperta.
 pub const HOLD: Duration = Duration::from_secs(600);
 /// Dopo tanto un'installazione avviata e mai arrivata in fondo è fallita.
-const INSTALL_LIMIT: Duration = Duration::from_secs(900);
-/// Dopo un fallimento la stessa versione si ritenta da sola più tardi.
+pub(crate) const INSTALL_LIMIT: Duration = Duration::from_secs(900);
+/// Dopo tanto si richiede un pacchetto che non c'era.
 const AFTER_FAILURE: Duration = Duration::from_secs(3600);
 const DOOR: &str = "client-door.json";
 /// Una pagina web non può metterla senza il permesso di chi risponde.
@@ -32,6 +33,8 @@ pub enum Phase {
     Checking,
     Aligned,
     Downloading,
+    /// Scaricato: qualcuno sta preparando una stampa, si aspetta che finisca.
+    Waiting,
     Installing,
     /// Il server non risponde (o non ce n'è uno abbinato).
     Offline,
@@ -71,7 +74,11 @@ enum Todo {
 #[derive(Default)]
 struct Tries {
     started: Option<(Version, Instant)>,
+    /// Versione non riuscita, e da quando si può riprovare da soli.
     failed: Option<(Version, Instant)>,
+    /// Quante volte si è provata, e che cosa dire.
+    times: u32,
+    why: Option<String>,
     /// Pacchetto del server introvabile (né lì né su GitHub), con quello che
     /// si propone: GitHub non si richiede prima di un'ora.
     missing: Option<(Version, Instant, Option<Version>)>,
@@ -87,6 +94,21 @@ enum Next {
 }
 
 impl Tries {
+    /// Quello che è rimasto scritto prima che il servizio ripartisse.
+    fn recall(data_dir: &Path, own: Version) -> Self {
+        let mut me = Self::default();
+        if let Some(a) = attempts::settle(data_dir, own) {
+            me.note(&a);
+        }
+        me
+    }
+
+    fn note(&mut self, a: &attempts::Attempt) {
+        self.times = a.times;
+        self.why = Some(a.message());
+        self.failed = a.wait(lanusb_core::time::now_secs()).map(|w| (a.version, Instant::now() + w));
+    }
+
     fn decide(&mut self, own: Version, server: Version, forced: bool, now: Instant) -> Todo {
         if own == server {
             *self = Self::default();
@@ -102,13 +124,13 @@ impl Tries {
             }
             self.started = None;
             if !forced {
-                self.failed = Some((v, now));
+                self.failed = Some((v, now + attempts::pause(self.times)));
             }
         }
         if let Some((_, t)) = self.failed.filter(|(v, _)| *v == server) {
-            let gone = now.saturating_duration_since(t);
-            if gone < AFTER_FAILURE {
-                return Todo::Later(AFTER_FAILURE - gone);
+            let left = t.saturating_duration_since(now);
+            if !left.is_zero() {
+                return Todo::Later(left);
             }
             self.failed = None;
         }
@@ -144,7 +166,14 @@ struct Follow {
     forced: AtomicBool,
     /// Premuto «Aggiorna» sulla versione proposta.
     accepted: AtomicBool,
+    /// Ultima volta che la finestra ha detto «qui si sta lavorando».
+    busy: Mutex<Option<Instant>>,
 }
+
+/// Dopo tanto senza toccare niente, nessuno sta più lavorando.
+const QUIET: Duration = Duration::from_secs(120);
+/// Comunque non si resta indietro rispetto al server più di così.
+const PATIENCE: Duration = Duration::from_secs(1800);
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -160,6 +189,21 @@ impl Follow {
         tokio::select! {
             _ = tokio::time::sleep(t) => {}
             _ = self.now.notified() => {}
+        }
+    }
+
+    /// L'installazione chiude la finestra: se qualcuno sta scegliendo foto o
+    /// preparando una stampa si aspetta che smetta (o che lo chieda lui).
+    async fn until_free(&self, patience: Duration) {
+        let start = Instant::now();
+        loop {
+            let last = *lock(&self.busy);
+            let left = last.map_or(Duration::ZERO, |t| QUIET.saturating_sub(t.elapsed())).min(patience.saturating_sub(start.elapsed()));
+            if left.is_zero() || self.forced.swap(false, Ordering::SeqCst) {
+                return;
+            }
+            self.set(|s| s.phase = Phase::Waiting);
+            self.rest(left).await;
         }
     }
 
@@ -186,11 +230,16 @@ impl Follow {
                 Ok((api, Next::Hold(None)))
             }
             Todo::Later(t) => {
-                let failed = tries.failed.is_some();
+                if tries.failed.is_some() {
+                    // L'installazione appena scaduta lascia scritto com'è finita.
+                    if let Some(a) = attempts::settle(data_dir, own) {
+                        tries.why = Some(a.message());
+                    }
+                }
+                let failed = tries.failed.map(|_| tries.why.clone().unwrap_or_else(|| lanusb_core::tr!("l'installazione non è arrivata in fondo", "the installation did not finish").into()));
                 self.set(|s| {
-                    if failed {
-                        s.phase = Phase::Failed;
-                        s.error.get_or_insert_with(|| lanusb_core::tr!("l'installazione non è arrivata in fondo", "the installation did not finish").into());
+                    if failed.is_some() {
+                        (s.phase, s.error) = (Phase::Failed, failed);
                     } else {
                         s.phase = Phase::Installing;
                     }
@@ -201,9 +250,19 @@ impl Follow {
                 tracing::info!("versione del server diversa (qui {own}, server {server}): mi allineo");
                 self.set(|s| (s.phase, s.error, s.trust) = (Phase::Downloading, None, None));
                 let known = tries.missing.filter(|(v, t, _)| *v == server && !forced && t.elapsed() < AFTER_FAILURE);
-                match fetch_and_install(&api, data_dir, server, known.is_none()).await {
-                    Ok(()) => {
+                let got = match fetch(&api, data_dir, server, known.is_none()).await {
+                    Ok((target, path)) => {
+                        if !forced {
+                            self.until_free(PATIENCE).await;
+                        }
+                        install_noted(data_dir, target, server, &path).map_err(Miss::Broken)
+                    }
+                    Err(e) => Err(e),
+                };
+                match got {
+                    Ok(a) => {
                         tries.broken = 0;
+                        tries.times = a.times;
                         tries.started = Some((server, Instant::now()));
                         self.set(|s| s.phase = Phase::Installing);
                         Ok((api, Next::Rest(INSTALL_LIMIT)))
@@ -258,10 +317,13 @@ impl Follow {
             let target = PackageTarget::current().ok_or_else(unsupported)?;
             let trusted = api.server_id().zip(api.server_key()).is_some_and(|(id, key)| lanusb_core::trust::is_trusted(data_dir, id, key));
             let repo = repo_of(api.update_status().await.ok().filter(|_| trusted).as_ref());
-            install(data_dir, target, v, &package_from_github(&repo, v, target).await?)
+            let path = package_path(data_dir, target, v);
+            package_from_github(&repo, v, target, &path).await?;
+            install_noted(data_dir, target, v, &path)
         };
         match done.await {
-            Ok(()) => {
+            Ok(a) => {
+                tries.times = a.times;
                 // Finché l'installazione è in corso non si ricomincia da capo.
                 tries.started = Some((server, Instant::now()));
                 self.set(|s| s.phase = Phase::Installing);
@@ -291,7 +353,9 @@ pub async fn run(data_dir: PathBuf, stop: impl std::future::Future<Output = ()>)
 }
 
 async fn follow(f: &Follow, data_dir: &Path) {
-    let mut tries = Tries::default();
+    let mut tries = Tries::recall(data_dir, Version::current());
+    // Resta il pacchetto di questa versione: serve a tornare indietro.
+    crate::download::tidy(&lanusb_core::trust::dir(data_dir), &[Version::current()]);
     let mut misses = 0;
     loop {
         match f.check(data_dir, &mut tries).await {
@@ -369,19 +433,16 @@ fn repo_of(status: Option<&update::UpdateStatus>) -> String {
     status.and_then(|s| s.settings.as_ref()).map(|s| s.repo.trim()).filter(|r| !r.is_empty()).unwrap_or(update::DEFAULT_REPO).to_string()
 }
 
-fn install(data_dir: &Path, target: PackageTarget, v: Version, bytes: &[u8]) -> anyhow::Result<()> {
-    let dir = lanusb_core::trust::dir(data_dir);
-    std::fs::create_dir_all(&dir)?;
-    let path = dir.join(target.asset_name(v));
-    std::fs::write(&path, bytes)?;
-    spawn_installer(target, &path)
+fn package_path(data_dir: &Path, target: PackageTarget, v: Version) -> PathBuf {
+    lanusb_core::trust::dir(data_dir).join(target.asset_name(v))
 }
 
 /// Pacchetto della versione `v`: prima dal server; se non riesce (pacchetto
 /// mancante, rete lenta, impronta diversa) la stessa versione da GitHub, a
 /// meno che non si sappia già che non c'è (`github` falso).
-async fn fetch_and_install(api: &ApiClient, data_dir: &Path, v: Version, github: bool) -> Result<(), Miss> {
+async fn fetch(api: &ApiClient, data_dir: &Path, v: Version, github: bool) -> Result<(PackageTarget, PathBuf), Miss> {
     let target = PackageTarget::current().ok_or_else(|| Miss::Broken(unsupported()))?;
+    let path = package_path(data_dir, target, v);
     let mut repo = update::DEFAULT_REPO.to_string();
     // Anche con gli aggiornamenti spenti sul server il pacchetto non c'è.
     let mut absent = true;
@@ -403,30 +464,23 @@ async fn fetch_and_install(api: &ApiClient, data_dir: &Path, v: Version, github:
             Err(e) if trusted => tracing::info!("la {v} non si può confrontare con quella ufficiale ({e:#}): vale la fiducia nel server"),
             Err(_) => return Err(NotTrusted.into()),
         }
-        let bytes = api.update_package(target).await?;
-        if update::sha256_hex(&bytes) != sha {
-            anyhow::bail!("{}", lanusb_core::tr!("pacchetto ricevuto dal server con impronta diversa: scartato", "package received from the server with a different checksum: discarded"));
-        }
-        anyhow::Ok(bytes)
+        crate::download::save(&path, &sha, 0, |from| api.update_package(target, from), |_| {}).await
     };
-    let bytes = match from_server.await {
-        Ok(b) => b,
-        Err(e) => {
-            if e.downcast_ref::<NotTrusted>().is_some() {
-                return Err(Miss::Broken(NotTrusted.into()));
-            }
-            if absent && !github {
-                return Err(Miss::Nowhere(repo));
-            }
-            tracing::warn!("allineamento: dal server non riuscito ({e:#}), scarico la versione {v} da GitHub");
-            match package_from_github(&repo, v, target).await {
-                Ok(b) => b,
-                Err(g) if absent && not_there(&g) => return Err(Miss::Nowhere(repo)),
-                Err(g) => return Err(Miss::Broken(anyhow::anyhow!("server: {e:#}; GitHub: {g:#}"))),
-            }
+    if let Err(e) = from_server.await {
+        if e.downcast_ref::<NotTrusted>().is_some() {
+            return Err(Miss::Broken(NotTrusted.into()));
         }
-    };
-    install(data_dir, target, v, &bytes).map_err(Miss::Broken)
+        if absent && !github {
+            return Err(Miss::Nowhere(repo));
+        }
+        tracing::warn!("allineamento: dal server non riuscito ({e:#}), scarico la versione {v} da GitHub");
+        match package_from_github(&repo, v, target, &path).await {
+            Ok(()) => {}
+            Err(g) if absent && not_there(&g) => return Err(Miss::Nowhere(repo)),
+            Err(g) => return Err(Miss::Broken(anyhow::anyhow!("server: {e:#}; GitHub: {g:#}"))),
+        }
+    }
+    Ok((target, path))
 }
 
 /// GitHub ha risposto che quella versione non c'è (non è la rete).
@@ -470,9 +524,10 @@ async fn door(f: Arc<Follow>, data_dir: PathBuf) {
         Err(e) => return tracing::warn!("porta locale del client non aperta: {e}"),
     };
     let Ok(port) = l.local_addr().map(|a| a.port()) else { return };
-    let (g, h) = (f.clone(), f);
+    let (g, h, k) = (f.clone(), f.clone(), f);
     let app = axum::Router::new()
         .route("/status", get(move || async move { axum::Json(lock(&g.status).clone()) }))
+        .route("/busy", post(move || async move { *lock(&k.busy) = Some(Instant::now()) }))
         .route(
             "/check",
             post(move |b: String| async move {
@@ -511,20 +566,30 @@ pub async fn ask(data_dir: &Path, check: bool, force: bool) -> anyhow::Result<St
     knock(data_dir, check.then_some(if force { "force" } else { "" })).await
 }
 
+/// La finestra: qui si sta lavorando, non chiudermi adesso.
+pub async fn busy(data_dir: &Path) -> anyhow::Result<()> {
+    door_call(data_dir, |http, base| http.post(format!("{base}/busy"))).await?;
+    Ok(())
+}
+
 /// Sì alla versione proposta.
 pub async fn accept(data_dir: &Path) -> anyhow::Result<Status> {
     knock(data_dir, Some("offer")).await
 }
 
 async fn knock(data_dir: &Path, post: Option<&'static str>) -> anyhow::Result<Status> {
+    let r = door_call(data_dir, |http, base| match post {
+        Some(b) => http.post(format!("{base}/check")).body(b),
+        None => http.get(format!("{base}/status")),
+    });
+    Ok(serde_json::from_str(&r.await?.text().await?)?)
+}
+
+async fn door_call(data_dir: &Path, ask: impl FnOnce(&reqwest::Client, &str) -> reqwest::RequestBuilder) -> anyhow::Result<reqwest::Response> {
     let d: DoorFile = serde_json::from_slice(&std::fs::read(data_dir.join(DOOR))?)?;
     let http = reqwest::Client::builder().no_proxy().timeout(Duration::from_secs(3)).build()?;
     let base = format!("http://127.0.0.1:{}", d.port);
-    let r = match post {
-        Some(b) => http.post(format!("{base}/check")).body(b),
-        None => http.get(format!("{base}/status")),
-    };
-    Ok(serde_json::from_str(&r.header(HEADER, "1").send().await?.error_for_status()?.text().await?)?)
+    Ok(ask(&http, &base).header(HEADER, "1").send().await?.error_for_status()?)
 }
 
 #[cfg(test)]
@@ -542,11 +607,13 @@ mod tests {
         assert!(matches!(x.decide(own, new, false, t + Duration::from_secs(60)), Todo::Later(_)));
         assert!(matches!(x.decide(own, new, true, t + Duration::from_secs(60)), Todo::Later(_)));
         let later = t + INSTALL_LIMIT;
-        assert_eq!(x.decide(own, new, false, later), Todo::Later(AFTER_FAILURE));
+        x.times = 1;
+        assert_eq!(x.decide(own, new, false, later), Todo::Later(attempts::pause(1)));
         // Il pulsante sì, e anche una versione diversa.
         assert_eq!(x.decide(own, Version(0, 4, 26), false, later), Todo::Install);
         assert_eq!(x.decide(own, new, true, later), Todo::Install);
-        x.failed = Some((new, later));
+        x.failed = Some((new, later + AFTER_FAILURE));
+        assert!(matches!(x.decide(own, new, false, later), Todo::Later(_)));
         assert_eq!(x.decide(own, new, false, later + AFTER_FAILURE), Todo::Install);
     }
 
@@ -580,6 +647,21 @@ mod tests {
         assert!(f.accepted.load(Ordering::SeqCst));
         tokio::time::timeout(Duration::from_secs(1), f.now.notified()).await.expect("svegliato");
         assert!(f.forced.load(Ordering::SeqCst));
+        // Chi sta preparando una stampa fa aspettare, ma non per sempre.
+        f.forced.store(false, Ordering::SeqCst);
+        let t0 = Instant::now();
+        f.until_free(PATIENCE).await;
+        assert!(t0.elapsed() < Duration::from_millis(50), "nessuno al lavoro");
+        busy(dir.path()).await.unwrap();
+        f.until_free(Duration::from_millis(300)).await;
+        assert!(t0.elapsed() >= Duration::from_millis(300));
+        assert_eq!(lock(&f.status).phase, Phase::Waiting);
+        let g = f.clone();
+        let w = tokio::spawn(async move { g.until_free(PATIENCE).await });
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert!(!w.is_finished());
+        ask(dir.path(), true, true).await.unwrap();
+        tokio::time::timeout(Duration::from_secs(1), w).await.expect("«Allinea adesso» non aspetta").unwrap();
         let d: DoorFile = serde_json::from_slice(&std::fs::read(dir.path().join(DOOR)).unwrap()).unwrap();
         let r = reqwest::Client::builder().no_proxy().build().unwrap().post(format!("http://127.0.0.1:{}/check", d.port)).send().await.unwrap();
         assert_eq!(r.status(), 403);

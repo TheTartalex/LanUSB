@@ -16,6 +16,7 @@
 //!   flussi video pesanti (4K) tra server e postazioni.
 //! * [`api`]: tipi scambiati tra server, client e interfaccia grafica.
 
+pub mod attempts;
 pub mod api;
 pub mod apphost;
 pub mod arbiter;

@@ -883,6 +883,28 @@ enum SystemAction {
         #[arg(long)]
         nefcon: PathBuf,
     },
+    /// Chi installa chiede se il servizio risponde. Uscita 0: sì, con questa
+    /// versione; 4: no.
+    #[command(hide = true)]
+    Health {
+        /// Aspetta al massimo questi secondi.
+        #[arg(long, default_value_t = 0)]
+        wait: u64,
+        /// Va bene qualunque versione (prima di sostituire il programma).
+        #[arg(long)]
+        any: bool,
+    },
+    /// Chi installa chiede se provare adesso questa versione, o scrive che
+    /// non è riuscita. Uscita 5: già provata da poco, meglio aspettare.
+    #[command(hide = true)]
+    Attempt {
+        /// Non è riuscita: test, start, files o disk.
+        #[arg(long)]
+        failed: Option<String>,
+        /// Versione provata, se non è questa.
+        #[arg(long)]
+        of: Option<String>,
+    },
     /// Installa un pacchetto come fa l'aggiornamento automatico (staccato da questo processo).
     ApplyUpdate {
         /// Pacchetto (.exe, .deb o .pkg).
@@ -3130,10 +3152,31 @@ async fn system_command(action: SystemAction) -> anyhow::Result<()> {
             let log = configure_system(role, keep_awake, vpn_networks, install_dir, &mut journal)?;
             log.iter().for_each(|l| lanusb::logfile::print_line(l));
         }
+        SystemAction::Health { wait, any } => {
+            use lanusb::health::Seen;
+            let own = lanusb_core::update::Version::current();
+            let s = lanusb::health::wait(&data, (!any).then_some(own), Duration::from_secs(wait)).await;
+            println!("{s:?}");
+            // Prima di sostituire il programma conta solo se c'era davvero.
+            if !matches!(s, Seen::Up(v) if any || v == own) && !(s == Seen::Unknown && !any) {
+                std::process::exit(4);
+            }
+        }
+        SystemAction::Attempt { failed, of } => {
+            use lanusb_core::{attempts as at, update::Version};
+            let (own, now) = (of.as_deref().and_then(Version::parse).unwrap_or_else(Version::current), lanusb_core::time::now_secs());
+            if let Some(why) = failed {
+                let a = at::failed(&data, own, at::Why::parse(&why), now)?;
+                println!("{}", a.message());
+            } else if let Some(a) = at::load(&data).filter(|a| a.version == own && a.wait(now).is_some()) {
+                println!("{}", a.message());
+                std::process::exit(5);
+            }
+        }
         SystemAction::ApplyUpdate { package, stay } => {
             let target = lanusb_core::update::PackageTarget::current().ok_or_else(|| anyhow::anyhow!(lanusb_core::tr!("sistema non supportato", "unsupported system")))?;
             let package = std::path::absolute(&package)?;
-            lanusb::updater::spawn_installer(target, &package)?;
+            lanusb::updater::spawn_installer(target, &package, None)?;
             println!("{}", lanusb_core::tr!(format!("installazione avviata: {}", package.display()), format!("installation started: {}", package.display())));
             std::thread::sleep(std::time::Duration::from_secs(stay));
         }

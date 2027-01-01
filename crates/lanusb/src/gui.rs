@@ -496,6 +496,7 @@ pub fn router(gui: Arc<Gui>) -> Router {
         .route("/api/backup", get(backup_get).post(backup_post))
         .route("/api/import", get(import_get).post(import_post))
         .route("/api/align", get(align_get).post(align_now))
+        .route("/api/busy", post(|State(g): State<Arc<Gui>>| async move { drop(crate::follow::busy(&g.connector.data_dir).await) }))
         .route("/api/align/offer", post(align_offer))
         .route("/api/nettest", post(nettest))
         .route("/api/wake", get(wake_known).post(wake_server))
