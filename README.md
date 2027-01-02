@@ -169,9 +169,10 @@ numero è la larghezza («15×10»); mandata la stampa LanUSB torna a icona da s
 - **Clienti con il telefono**: un QR sul banco e mandano le foto da stampare. Niente app.
 - **LanChoice**: gli eventi con le tue foto, lette dal NAS o dal disco **senza copiarle**.
   Quelle della chiesa per tutti, le individuali solo per il loro cliente; senza scadenza,
-  da cercare, riordinare e mettere da parte (dalla 0.4.15).
-- **iPad del negozio**: mandi le foto della cerimonia al tablet, il cliente dice sì,
-  forse o no, confronta e conferma; tu vedi la scelta e il conto (dalla 0.4.12). Prova
+  da cercare, riordinare, duplicare e mettere da parte. Copertina, colori e regole per
+  ogni evento, e un **resoconto** in Excel o PDF con formati, totali e tempi.
+- **iPad del negozio**: mandi le foto della cerimonia al tablet, il cliente segna
+  sì o forse, confronta e conferma; tu vedi la scelta e il conto (dalla 0.4.12). Prova
   il bianco e nero, ritaglia, scrive note; la famiglia sceglie insieme su più tablet.
   L'ordine e i gruppi («Chiesa», «Ristorante») li decidi tu.
 - **Listini e riepilogo**: prezzi da Excel, anche diversi per ogni cliente, e un PDF con i

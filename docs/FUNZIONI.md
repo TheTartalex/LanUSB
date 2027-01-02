@@ -310,7 +310,7 @@ i clienti mandano a te restano in [Clienti con il telefono](#clienti-con-il-tele
 LanChoice **legge le foto dalla loro cartella, senza copiarle**: un NAS, un altro PC
 (`\\NAS\Foto`), un'unità di rete o un disco del server. Non le sposta e non le modifica.
 
-- **Cartelle…** (dal PC server) dice a LanUSB dove cercare. Per una cartella di rete servono
+- **Impostazioni… → Cartelle** (dal PC server) dice a LanUSB dove cercare. Per una cartella di rete servono
   quasi sempre **nome utente e password** del NAS o del PC: il server LanUSB lavora anche
   senza nessuno collegato a Windows, quindi non usa il tuo accesso. Basta un utente di sola
   lettura. La password resta sul server, in un file leggibile solo agli amministratori; entra
@@ -339,6 +339,46 @@ LanChoice **legge le foto dalla loro cartella, senza copiarle**: un NAS, un altr
 - **Disattiva** mette da parte un evento senza perdere niente: non si apre sui tablet e lo
   ritrovi in «Disattivati». **Attiva** lo rimette com'era.
 - **Elimina** toglie l'evento e le scelte, mai le foto nelle tue cartelle.
+- **Duplica…** (dalla 0.5.1): un altro evento con gli stessi formati, prezzi, foto
+  comprese, scritta, colori e regole. Cambi solo foto, nome, giorno e messaggio. Clienti e
+  scelte non si copiano.
+- **Seleziona** (dalla 0.5.1): più eventi insieme, da disattivare, riattivare o mettere nello
+  stesso resoconto.
+
+### Copertina, aspetto e regole
+
+![Il saluto sul tablet, con la copertina dell'evento](img/tablet-copertina.png)
+
+Dalla 0.5.1, aprendo un evento:
+
+- **Copertina…**: una foto dell'evento, o una da questo PC. Tocca il punto che si deve vedere
+  sempre: così va bene sia in orizzontale che in verticale. È la prima cosa che vede il
+  cliente, e si vede senza la scritta sopra.
+- **Aspetto e regole…**: messaggio di benvenuto e messaggio finale, colore, sfondo chiaro o
+  scuro, lingua di partenza, massimo di foto, contatto obbligatorio o da non chiedere, dopo
+  quanto si libera il tablet, miniature intere. Con le spunte decidi che cosa può fare il
+  cliente: forse, confronto, bianco e nero, ritaglio, copie, note, nome del file, lingua.
+  L'anteprima accanto cambia mentre scegli, e il tablet anche.
+- In **Impostazioni… → Aspetto e regole** metti il **logo del negozio**, la frase del tablet
+  libero e le stesse scelte per tutti gli eventi nuovi.
+
+### Il resoconto
+
+![Il resoconto di un evento](img/pc-resoconto.png)
+
+Dalla 0.5.1, **Resoconto** dice com'è andata: per un evento, per quelli che scegli o per
+tutti.
+
+- Clienti che hanno finito e che devono ancora venire, foto scelte, copie, totale e media a
+  cliente.
+- **Formati**: quante copie e quanto fanno, uno per uno.
+- **Tempi**: quanto ci mettono di solito, il più veloce e il più lento, quanto per ogni foto.
+  Conta solo il tempo passato a usare il tablet, non quello in cui resta sul banco. Si misura
+  dagli ordini fatti con la 0.5.1 in poi.
+- Evento per evento, cliente per cliente e le foto più scelte; quante in forse, tolte, in
+  bianco e nero, ritagliate, con una nota.
+- **Excel** e **PDF** da salvare o stampare. Con la spunta conta anche chi non ha ancora
+  confermato.
 
 ### Le tue foto non escono dal negozio
 
@@ -370,8 +410,8 @@ telefono; lo segue anche il riepilogo, e lo ZIP ha una cartella per gruppo. Puoi
 idea mentre sta scegliendo: il tablet si aggiorna e le sue scelte restano. Le foto aggiunte
 dopo, una per una, finiscono in fondo.
 
-Il cliente guarda ogni foto a tutto schermo e risponde **Sì**, **Forse** o **No**:
-si passa da soli alla prossima. Ingrandisce con due dita o due tocchi, **confronta**
+Il cliente guarda ogni foto a tutto schermo e tocca **Sì** o **Forse**: si passa da soli
+alla prossima. Se non gli interessa va avanti, con la freccia o con il dito. Ingrandisce con due dita o due tocchi, **confronta**
 due foto affiancate con lo stesso ingrandimento, aggiunge **copie** in più formati e
 una **nota** sulla singola foto. In basso vede quante ne ha scelte e quanto spende. Alla
 fine rivede tutto, lascia i contatti, conferma e riceve il numero.
@@ -384,6 +424,12 @@ Dalla 0.4.13, sotto ogni foto:
   della foto. L'originale non si tocca: sul PC vedi la foto come la vuole lui, la stampi
   già così, e in **Scarica** trovi gli originali più una cartella «come le vuole il
   cliente». Accanto c'è il link all'originale.
+
+Dalla 0.5.1 il tablet perdona gli sbagli: la **freccia in alto** annulla l'ultima cosa, un
+doppio tocco non vale due volte, «indietro» non fa uscire dalla pagina. Un'e‑mail scritta
+male («gmial.com») si corregge con un tocco. Prima di chiudere ricorda le foto rimaste in
+forse e quelle comprese non ancora usate. Se il tablet resta fermo dieci minuti torna al
+saluto, con la scelta salvata.
 
 - **Dal PC la vedi crescere**: quante ne ha scelte, quante in forse, il conto. Alla
   conferma arriva l'avviso.
@@ -399,7 +445,7 @@ Dalla 0.4.13, sotto ogni foto:
   per il cliente dopo, per la giornata.
 - **Non si perde niente**: la scelta si salva sul server a ogni tocco. Se il tablet si
   spegne riparte da lì; con **Riprendi sul tablet** il cliente finisce un altro giorno.
-- **Torna libero da solo** un minuto dopo la conferma, senza le foto del cliente di
+- **Torna libero da solo** un minuto dopo la conferma (o dopo il tempo che decidi), senza le foto del cliente di
   prima. Lo liberi tu con **Libera**, o tenendo premuto due secondi il logo in alto.
 - La scritta sopra le foto, se il lavoro ne ha una, si può togliere solo per il tablet.
   Meglio lasciarla: resta anche se qualcuno fotografa lo schermo.
@@ -411,11 +457,11 @@ Dalla 0.4.13, sotto ogni foto:
 
 ### Listini, dati del cliente e riepilogo stampato
 
-Dalla 0.4.13, in alto nella pagina:
+Dalla 0.4.13, in **Impostazioni…**:
 
 - **Foto comprese**: per un servizio con un numero di foto («40 comprese, 5 € ognuna in
   più») il cliente vede quante ne ha scelte e il costo di quelle in più.
-- **Listini…**: scrivi i tuoi, oppure **Carica da Excel…** (.xlsx o .csv). Nel file c'è un
+- **Listini**: scrivi i tuoi, oppure **Carica da Excel…** (.xlsx o .csv). Nel file c'è un
   foglio per listino, con il formato in una colonna e il prezzo in un'altra; le righe
   «Foto comprese» e «Foto in più» dicono quante ne include il servizio. Prima di salvare
   vedi che cosa ha capito. **Scarica un esempio Excel** dà un file già pronto da riempire.
@@ -436,7 +482,7 @@ Dalla 0.4.13, in alto nella pagina:
   ogni foto**, formati, copie, bianco e nero, ritagli, note e totale. Ce n'è una copia per
   te, con l'elenco dei file da cercare e lo spazio per la firma, e una per il cliente
   nella sua lingua. È un promemoria, non un documento fiscale.
-- **Riepilogo stampato…**: qui metti l'intestazione del negozio e, se vuoi, la stampante
+- **Riepilogo stampato**: qui metti l'intestazione del negozio e, se vuoi, la stampante
   del server su cui le due copie **si stampano da sole** alla conferma.
 
 **Quando si vedono i prezzi** lo scegli per ogni lavoro: *solo alla fine* (di base per le
@@ -455,7 +501,7 @@ nero e ritaglio per ora sono solo sui tablet del negozio.
 **Dati dei clienti.** Nome, contatti, scelte e copie delle foto stanno solo sul server
 LanUSB del negozio, e non entrano nei backup. Si cancellano con **Elimina**, oppure da soli
 alla scadenza del lavoro o dopo i giorni scelti per le foto ricevute. Il cliente legge
-come li usi sotto i suoi dati; il testo lo cambi in «Riepilogo stampato…». Gli obblighi di
+come li usi sotto i suoi dati; il testo lo cambi in «Riepilogo stampato». Gli obblighi di
 legge restano del negozio: se tieni i dati per altro, scrivilo lì.
 
 ## Etichette
