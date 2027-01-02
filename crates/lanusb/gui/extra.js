@@ -464,7 +464,7 @@ function paletteItems() {
   page('send', L('Invia a un PC', 'Send to a PC'), L('file testo link condivisi', 'files text link shared'), '#/condivisi');
   page('stats', L('Statistiche', 'Statistics'), L('uso ore conteggi', 'usage hours counts'), '#/statistiche');
   if (S.current) page('nav:strumenti', L('Strumenti', 'Tools'), L('tutte le funzioni cosa posso fare', 'all functions what can I do'), '#/strumenti');
-  if (S.current) page('studio', L('Scatto in studio', 'Studio shooting'), L('fotocamera collegata tethering reflex nikon canon sala di posa', 'tethered shooting camera dslr nikon canon'), '#/scatto');
+  if (S.current) page('studio', L('Scatto in studio', 'Studio shoot'), L('fotocamera collegata tethering reflex nikon canon sala di posa', 'tethered shooting camera dslr nikon canon'), '#/scatto');
   if (S.current) page('reprint', L('Ristampa', 'Reprint'), L('rifare stampa ancora copie ultime stampe', 'print again copies last prints'), '#/attivita/ristampa');
   page('nav:attivita', L('Attività e code', 'Activity and queues'), L('stampe registro', 'prints log'), '#/attivita');
   page('web', 'Internet', L('rete wifi', 'network wifi'), '#/rete');
@@ -489,7 +489,7 @@ async function palette() {
   let recent = [];
   try { recent = JSON.parse(localStorage.getItem('palette') || '[]'); } catch (_) {}
   let sel = 0, list = [], chosen = null;
-  await dialog(`<input type="search" id="pl-q" placeholder="${L('Cerca un dispositivo, una pagina, un\'azione…', 'Search a device, a page, an action…')}" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="pl-l"><div class="pl-l" id="pl-l" role="listbox"></div><p class="pl-h meta"><kbd>↑</kbd><kbd>↓</kbd> ${L('scegli', 'choose')} · <kbd>${L('Invio', 'Enter')}</kbd> ${L('apri', 'open')} · <kbd>Esc</kbd> ${L('chiudi', 'close')}</p>`, { cls: 'palette', onOpen: () => {
+  await dialog(`<input type="search" id="pl-q" placeholder="${L('Cerca un dispositivo, una pagina, un\'azione…', 'Search for a device, a page or an action…')}" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="pl-l"><div class="pl-l" id="pl-l" role="listbox"></div><p class="pl-h meta"><kbd>↑</kbd><kbd>↓</kbd> ${L('scegli', 'choose')} · <kbd>${L('Invio', 'Enter')}</kbd> ${L('apri', 'open')} · <kbd>Esc</kbd> ${L('chiudi', 'close')}</p>`, { cls: 'palette', onOpen: () => {
     const q = $('#pl-q'), box = $('#pl-l');
     const go = (i) => { chosen = list[i]; closeDialog('ok'); };
     const mark = () => box.querySelectorAll('button').forEach((b, i) => { b.classList.toggle('on', i === sel); b.setAttribute('aria-selected', i === sel); if (i === sel) b.scrollIntoView({ block: 'nearest' }); });

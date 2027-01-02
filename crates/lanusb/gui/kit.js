@@ -50,7 +50,7 @@ function newsLine(box) {
   if (!newsNew()) return;
   // Chi apre LanUSB per la prima volta non ha «novità»: per lui è tutto nuovo.
   const first = !localStorage.getItem('lanusb-news');
-  box.innerHTML = `<div class="news"><span class="kit a"><span class="kit-ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></span></span><p><b>${first ? L('Scopri LanUSB in un minuto', 'Discover LanUSB in a minute') : L('Scopri le novità', 'See what’s new')}</b><span>${L('Metti i dispositivi nel tuo ordine, usa il tasto destro e scegli più foto insieme.', 'Put the devices in your own order, use the right click and pick several photos at once.')}</span></p><button class="btn p" type="button">${L('Guarda', 'Show me')}</button><button class="btn x" type="button" aria-label="${L('Chiudi', 'Close')}">×</button></div>`;
+  box.innerHTML = `<div class="news"><span class="kit a"><span class="kit-ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></span></span><p><b>${first ? L('Scopri LanUSB in un minuto', 'Get to know LanUSB in a minute') : L('Scopri le novità', 'See what’s new')}</b><span>${L('Metti i dispositivi nel tuo ordine, usa il tasto destro e scegli più foto insieme.', 'Arrange the devices your way, right-click anything and select several photos at once.')}</span></p><button class="btn p" type="button">${L('Guarda', 'Show me')}</button><button class="btn x" type="button" aria-label="${L('Chiudi', 'Close')}">×</button></div>`;
   box.querySelector('.x').onclick = newsSeen; box.querySelector('.p').onclick = tour;
 }
 
@@ -61,7 +61,7 @@ async function pageKit(main, _arg, alive) {
   const groups = [
     [L('Foto e stampa', 'Photos and printing'), 'a', [
       ['booth', L('Cabina foto', 'Photo booth'), L('Conto alla rovescia, scatti, striscia e stampa con una webcam', 'Countdown, shots, strip and print with a webcam'), '#/cabina', n('video') ? '' : cam],
-      ['studio', L('Scatto in studio', 'Studio shooting'), L('Ogni foto della fotocamera subito grande sullo schermo, da scegliere e stampare', 'Every camera photo large on the screen at once, to choose and print'), '#/scatto', ''],
+      ['studio', L('Scatto in studio', 'Studio shoot'), L('Ogni foto della fotocamera subito grande sullo schermo, da scegliere e stampare', 'Every camera photo large on the screen at once, to choose and print'), '#/scatto', ''],
       ['choice', 'LanChoice', L('I tuoi eventi: i clienti scelgono le foto sui tablet dello studio', 'Your events: customers choose photos on the studio’s tablets'), '#/lanchoice', has('choice') ? '' : L('Il server va aggiornato alla 0.4.15', 'The server needs version 0.4.15')],
       ['guests', L('Clienti con il telefono', 'Customers with a phone'), L('Un QR sul banco: ti mandano le foto da stampare', 'A QR on the counter: they send you photos to print'), '#/clienti', has('guests') ? '' : old],
       ['labels', L('Etichette', 'Labels'), L('Con QR e codici a barre, anche in serie da una tabella', 'With QR and bar codes, also in series from a table'), '#/etichette', n('print') ? '' : prn],

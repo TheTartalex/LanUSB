@@ -471,7 +471,7 @@ impl Hub {
             return Err(lanusb_core::tr!("il programma non è aperto, o quel PC non lo mostra più", "the program is not open, or that PC no longer shows it").into());
         };
         if p.quiet.get(&n) == Some(&true) {
-            return Err(lanusb_core::tr!(format!("{n} è ridotto a icona su {}: quando torna sullo schermo lo rivedi", p.name), format!("{n} is minimized on {}: you will see it when it is back on the screen", p.name)));
+            return Err(lanusb_core::tr!(format!("{n} è ridotto a icona su {}: quando torna sullo schermo lo rivedi", p.name), format!("{n} is minimised on {}: you will see it when it is back on the screen", p.name)));
         }
         let tx = p.feeds.entry(n).or_insert_with(|| Arc::new(broadcast::channel(4).0));
         Ok(crate::video::Feed(Arc::downgrade(tx)))

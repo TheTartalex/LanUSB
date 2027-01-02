@@ -463,7 +463,7 @@ async function printStudio(d, files = [], { preset = '', from = '', chart = fals
     let h0 = '';
     const num = (n, t, min, max, step = 1) => `<label class="field">${t} <input type="number" data-o="${n}" min="${min}" max="${max}" step="${step}" value="${o[n]}"></label>`;
     const chk = (n, t) => `<label class="chk"><input type="checkbox" data-o="${n}" ${o[n] ? 'checked' : ''}> ${t}</label>`;
-    if (o.paper.free) h0 += `<label class="field">${L('Lunghezza mm', 'Length mm')} <input type="number" data-o="len" min="${o.paper.min}" max="${o.paper.max}" value="${o.len || ''}" placeholder="${L('secondo la foto', 'to suit the photo')}"></label>`;
+    if (o.paper.free) h0 += `<label class="field">${L('Lunghezza mm', 'Length in mm')} <input type="number" data-o="len" min="${o.paper.min}" max="${o.paper.max}" value="${o.len || ''}" placeholder="${L('secondo la foto', 'to suit the photo')}"></label>`;
     const fit = `<label class="field">${L('Nel riquadro', 'In the frame')} <select data-o="fit"><option value="fill" ${o.fit === 'fill' ? 'selected' : ''}>${L('Riempi (ritaglia i bordi)', 'Fill (crops the edges)')}</option><option value="fit" ${o.fit === 'fit' ? 'selected' : ''}>${L('Intera (bordi bianchi)', 'Whole (white borders)')}</option></select></label>`;
     const l = o.layout; let h = h0;
     if (l === 'id') h += `<label class="field">${L('Documento', 'Document')} <select data-o="id">${ID_SIZES.map((x) => `<option value="${x[0]}" ${x === o.id ? 'selected' : ''}>${esc(x[1]())}</option>`).join('')}</select></label>`;
@@ -591,7 +591,7 @@ async function printStudio(d, files = [], { preset = '', from = '', chart = fals
     });
     $('#st-photos').querySelectorAll('[data-dx]').forEach((b) => { b.onclick = () => { direct.splice(b.dataset.dx, 1); thumbs(); draw(); }; });
   }
-  $('#st-photos').ctx = (t) => { const f = t.closest('[data-i]'); if (!f) return null; const p = photos[f.dataset.i], b = (k) => () => { const x = $(`#st-photos [data-i="${photos.indexOf(p)}"] [data-${k}]`); if (x) x.click(); }; return [{ t: L('Una copia in più', 'One more copy'), run: b('p') }, { t: L('Una copia in meno', 'One less copy'), off: !p.count, run: b('m') }, { t: L('Gira', 'Rotate'), run: b('r') }, null, { t: L('Togli', 'Remove'), bad: true, run: b('x') }]; };
+  $('#st-photos').ctx = (t) => { const f = t.closest('[data-i]'); if (!f) return null; const p = photos[f.dataset.i], b = (k) => () => { const x = $(`#st-photos [data-i="${photos.indexOf(p)}"] [data-${k}]`); if (x) x.click(); }; return [{ t: L('Una copia in più', 'One more copy'), run: b('p') }, { t: L('Una copia in meno', 'One fewer copy'), off: !p.count, run: b('m') }, { t: L('Gira', 'Rotate'), run: b('r') }, null, { t: L('Togli', 'Remove'), bad: true, run: b('x') }]; };
   async function add(list) {
     const all = [...list], no = []; let n = 0;
     await eachPicture(all, msg, async (f) => {

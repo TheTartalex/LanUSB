@@ -343,7 +343,7 @@ On Linux an X11 graphical session is needed.	Op Linux is een grafische X11-sessi
 no server here	geen server hier
 the server does not have this function	de server heeft deze functie niet
 the program is not open, or that PC no longer shows it	het programma is niet open, of die pc toont het niet meer
-{} is minimized on {}: you will see it when it is back on the screen	{} is geminimaliseerd op {}: je ziet het als het weer op het scherm staat
+{} is minimised on {}: you will see it when it is back on the screen	{} is geminimaliseerd op {}: je ziet het als het weer op het scherm staat
 {} answers without encryption, but your server used it: it may be another PC. If you put a version before 0.5 back on the server, remove the server from the list and pair it again	{} antwoordt zonder versleuteling, maar uw server gebruikte die wel: het kan een andere pc zijn. Als u op de server een versie vóór 0.5 hebt teruggezet, verwijder hem dan uit de lijst en koppel hem opnieuw
 another PC answers at {}, not your server	op {} antwoordt een andere pc, niet uw server
 {} does not answer: {}	{} antwoordt niet: {}
@@ -1078,7 +1078,7 @@ the camera is not plugged into the server	de camera is niet op de server aangesl
 client {} is not allowed for this camera	client {} is niet toegestaan voor deze camera
 the camera is in physical USB on {}	de camera is als fysieke USB bij {}
 live view open on {} workstations: close it and try again	liveview open op {} clients: sluit die en probeer het opnieuw
-the camera is in use for studio shooting	de camera is in gebruik voor studiofotografie
+the camera is in use for a studio shoot	de camera is in gebruik voor studiofotografie
 the camera sends no live view	de camera verzendt geen liveview
 unknown setting	onbekende instelling
 programs can only be watched from authorised phones	programma’s zijn alleen te bekijken vanaf toegestane telefoons
@@ -1193,8 +1193,8 @@ the print is for the {} cm roll, the printer has the {} cm one	de afdruk is voor
 code {}, look at the printer screen	code {}, kijk op het scherm van de printer
 {} is free	{} is vrij
 You can use it now. This alert was for one time only.	Je kunt het nu gebruiken. Deze melding gold maar één keer.
-studio shooting is open with another camera: close it first	studiofotografie is open met een andere camera: sluit die eerst
-close studio shooting first	sluit eerst de studiofotografie
+a studio shoot is open with another camera: close it first	studiofotografie is open met een andere camera: sluit die eerst
+close the studio shoot first	sluit eerst de studiofotografie
 too many files (more than {})	te veel bestanden (meer dan {})
 file grew while creating the ZIP	bestand groeide tijdens het maken van de ZIP
 in use here	hier in gebruik
@@ -1341,17 +1341,17 @@ All	Alle
 Free	Vrij
 In use here	Hier in gebruik
 Disks	Schijven
-Favorites	Favorieten
-Releases the devices taken by this PC and pauses favorites (key combination in Settings)	Geeft de apparaten van deze pc vrij en pauzeert de favorieten (sneltoets in Instellingen)
+Favourites	Favorieten
+Releases the devices taken by this PC and pauses favourites (key combination in Settings)	Geeft de apparaten van deze pc vrij en pauzeert de favorieten (sneltoets in Instellingen)
 Disconnect all	Alles loskoppelen
 Refresh	Vernieuwen
-Disconnected {} devices; favorites paused	{} apparaten losgekoppeld; favorieten gepauzeerd
+Disconnected {} devices; favourites paused	{} apparaten losgekoppeld; favorieten gepauzeerd
 {} devices on {}	{} apparaten op {}
  (this PC)	 (deze pc)
 No device matches this filter.	Geen apparaat met dit filter.
 No shared devices on this server.	Geen gedeelde apparaten op deze server.
-Resume favorites	Favorieten hervatten
-Favorites resumed	Favorieten hervat
+Resume favourites	Favorieten hervatten
+Favourites resumed	Favorieten hervat
 {} moved from {} to {}	{} ging van {} naar {}
 {} taken by {}	{} overgenomen door {}
 {} released by {}	{} vrijgegeven door {}
@@ -1686,7 +1686,7 @@ Only while streaming	Alleen bij streamen
  · streaming now	 · nu aan het streamen
  (paused)	 (gepauzeerd)
 Connected as physical USB at every sign-in and reconnected if it drops	Bij elke aanmelding verbonden via fysieke USB en opnieuw verbonden als het wegvalt
-Favorite	Favoriet
+Favourite	Favoriet
 Digital signature cards and tokens: the reader must be taken whole as physical USB by one workstation at a time; smart card timing does not tolerate slow networks or flaky Wi‑Fi	Kaarten voor digitale handtekeningen en tokens: de lezer moet in zijn geheel via fysieke USB worden overgenomen, door één werkplek tegelijk; smartcards verdragen geen traag netwerk of haperende Wi‑Fi
 Physical USB only, exclusive use	Alleen fysieke USB, exclusief gebruik
 Clients do not get it among the usable devices and their requests are refused. To unblock it: “On the server” → “Shared”.	Clients zien het niet bij de bruikbare apparaten en hun verzoeken worden geweigerd. Deblokkeren: ‘Op de server’ → ‘Gedeeld’.
@@ -1733,7 +1733,7 @@ Active as a microphone on this PC	Actief als microfoon op deze pc
 Address to paste into OBS (Media source), VLC or ffmpeg	Adres om te plakken in OBS (Mediabron), VLC of ffmpeg
 Live data, chart and commands, no driver on this PC: the port stays on the server and several PCs see it together	Live gegevens, grafiek en opdrachten, zonder stuurprogramma op deze pc: de poort blijft op de server en meerdere pc’s zien hem tegelijk
 Every photo you take shows up large on this screen at once: choose, save and print	Elke foto verschijnt meteen groot op dit scherm: kiezen, opslaan en afdrukken
-Studio shooting	Studio-opname
+Studio shoot	Studio-opname
 Photos on the card, shooting and preview, from the server (needs gphoto2 on the server)	Foto’s op de kaart, opnemen en voorbeeld, vanaf de server (gphoto2 nodig op de server)
 Photos and shooting…	Foto’s en opname…
 Open files	Bestanden openen
@@ -1768,7 +1768,7 @@ Unblocked and shared	Gedeblokkeerd en gedeeld
 Take the whole {} on this PC? Other clients cannot use it until you give it back.	{} helemaal op deze pc overnemen? Andere clients kunnen het pas weer gebruiken als je het teruggeeft.
 Take {}? Whoever sits at the server is left without it until you release it.	{} overnemen? Wie aan de server zit, heeft het niet meer tot je het vrijgeeft.
 Request for {} sent	Verzoek voor {} verzonden
-{} removed from favorites	{} uit favorieten verwijderd
+{} removed from favourites	{} uit favorieten verwijderd
 {}: will connect while streaming	{}: wordt tijdens het streamen verbonden
 {}: will connect at every sign-in	{}: wordt bij elke aanmelding verbonden
 You get a notification when {} can be used	Je krijgt een melding zodra {} vrij is
@@ -1842,7 +1842,7 @@ Ink, ribbon or paper out, errors	Inkt, lint of papier op, fouten
 If there is an error	Bij een fout
 Alert whoever is using it	Degene die het gebruikt waarschuwen
 Alert all connected PCs	Alle verbonden pc’s waarschuwen
-Alert nobody	Niemand waarschuwen
+Alert no one	Niemand waarschuwen
 Open its small window at start-up	Het kleine venster openen bij het starten
 On every PC, server and clients.	Op alle pc’s, server en clients.
 Queue sorting	Wachtrij verdelen
@@ -2142,7 +2142,7 @@ The server offers no programs to this PC yet. They are chosen on the server, on 
 The programs of this PC that clients can open remotely, without installing them.	De programma’s van deze pc die clients op afstand kunnen openen, zonder ze te installeren.
 Offer a program to the clients	Een programma aan de clients aanbieden
 Click the program to offer. It runs on this PC: the client sees its window and uses it with mouse and keyboard.	Klik op het programma dat je wilt aanbieden. Het draait op deze pc: de client ziet het venster en bedient het met muis en toetsenbord.
-Search a program…	Zoek een programma…
+Search for a program…	Zoek een programma…
 It is not in the list…	Staat niet in de lijst…
 Reading the programs of this PC…	Programma’s van deze pc lezen…
 First plug a device into this PC.	Sluit eerst een apparaat op deze pc aan.
@@ -2383,7 +2383,7 @@ When to install	Wanneer installeren
 On its own, as soon as nobody is using the devices	Vanzelf, zodra niemand de apparaten gebruikt
 On its own, but only at certain hours	Vanzelf, maar alleen op bepaalde uren
 I decide	Ik beslis
-Do not look for updates	Niet naar updates zoeken
+Do not check for updates	Niet naar updates zoeken
 to	naar
 The PC must be on at that time.	De pc moet dan aan staan.
 Saved	Opgeslagen
@@ -2449,7 +2449,7 @@ Print photos	Foto’s afdrukken
 Minimise LanUSB after printing	LanUSB na het afdrukken minimaliseren
 As soon as the photos are queued. If something fails the window stays open.	Zodra de foto’s in de wachtrij staan. Als er iets misgaat, blijft het venster open.
 Small printer window	Klein printervenster
-Open it when I take a printer as physical USB	Openen als ik een printer als fysieke USB overneem
+Open it when I connect a printer as physical USB	Openen als ik een printer als fysieke USB overneem
 Always in view, with status, paper and inks. It closes by itself when you release the printer. To open it whenever you want: click the paper of the printer, then “Keep in view”.	Altijd in beeld, met status, papier en inkt. Sluit vanzelf wanneer u de printer vrijgeeft. Openen wanneer u wilt: klik op het papier van de printer en dan op ‘In beeld houden’.
 Log package	Logpakket
 Create log package…	Logpakket maken…
@@ -2668,7 +2668,7 @@ The server needs version 0.4.9 for this.	De server heeft hiervoor versie 0.4.9 n
 On this PC	Op deze pc
 Only the window of the chosen programs is sent, never the rest of the screen, and only while someone is watching. On the phone: LanUSB page → Watch → Programs.	Alleen het venster van de gekozen programma’s wordt verzonden, nooit de rest van het scherm, en alleen zolang iemand kijkt. Op de telefoon: LanUSB-pagina → Kijken → Programma’s.
 Open programs: touch the ones to show	Open programma’s: tik op wat je wilt tonen
-If you minimize the program, the phone stays on the last picture: leave it open, even behind other windows.	Als je het programma minimaliseert, blijft de telefoon op het laatste beeld staan: laat het open, ook achter andere vensters.
+If you minimise the program, the phone stays on the last picture: leave it open, even behind other windows.	Als je het programma minimaliseert, blijft de telefoon op het laatste beeld staan: laat het open, ook achter andere vensters.
 being watched	wordt bekeken
 not shown	niet zichtbaar
 can be watched	kan worden bekeken
@@ -2793,9 +2793,9 @@ The correction holds: it was {}, now {}.	De correctie houdt stand: het was {}, n
 The printer has changed since it was found: it was {}, now {}. Better start over.	De printer is sindsdien veranderd: het was {}, nu {}. Beter opnieuw beginnen.
 This is sheet no. {}: no. {} is needed now.	Dit is vel nr. {}: nu is nr. {} nodig.
 This is the sheet without correction: no. {} is needed now.	Dit is het vel zonder correctie: nu is nr. {} nodig.
-This sheet belongs to a finished search: to look for a new correction print one without it.	Dit vel hoort bij een afgeronde zoektocht: druk er een zonder correctie af om opnieuw te zoeken.
-Around the sheet the scanner sees yellowish: cover it with a white A4 sheet reaching the edges of the glass and read it again.	Rond het vel ziet de scanner iets geligs: dek het af met een wit A4-vel tot aan de glasranden en lees het opnieuw.
-Around the sheet the scanner sees dark: cover it with a white A4 sheet reaching the edges of the glass and read it again.	Rond het vel ziet de scanner iets donkers: dek het af met een wit A4-vel tot aan de glasranden en lees het opnieuw.
+This sheet belongs to a finished search: to look for a new correction, print a sheet without correction.	Dit vel hoort bij een afgeronde zoektocht: druk er een zonder correctie af om opnieuw te zoeken.
+The scanner sees a yellowish area around the sheet: cover it with a white A4 sheet that reaches the edges of the glass and read it again.	Rond het vel ziet de scanner iets geligs: dek het af met een wit A4-vel tot aan de glasranden en lees het opnieuw.
+The scanner sees a dark area around the sheet: cover it with a white A4 sheet that reaches the edges of the glass and read it again.	Rond het vel ziet de scanner iets donkers: dek het af met een wit A4-vel tot aan de glasranden en lees het opnieuw.
 out of 100	van 100
 Colours read from the sheet	Van het vel gelezen kleuren
 Compare with	Vergelijken met
@@ -3024,7 +3024,7 @@ shared mouse keyboard kvm screen edge control	gedeelde muis toetsenbord kvm sche
 Disconnect everything from this PC	Alles van deze pc loskoppelen
 release	vrijgeven
 Everything disconnected	Alles losgekoppeld
-Search a device, a page, an action…	Zoek een apparaat, pagina of actie…
+Search for a device, a page or an action…	Zoek een apparaat, pagina of actie…
 choose	kiezen
 close	sluiten
 No results.	Geen resultaten.
@@ -3129,7 +3129,7 @@ Keep photos for	Foto’s bewaren gedurende
 When it expires the event disappears with all its choices. If you only want to put it aside, use “Turn off”.	Als het verloopt, verdwijnt het evenement met alle keuzes. Wil je het alleen opzij zetten, gebruik dan ‘Uitzetten’.
 Can mark the photos they want	Kan de gewenste foto’s markeren
 Can also view them on their own phone, with a QR code	Kan ze ook op de eigen telefoon bekijken, met een QR-code
-On a customer’s phone a screenshot cannot be prevented. Without the text the previews stay small, but they can still be saved.	Op de telefoon van een klant is een schermafbeelding niet te voorkomen. Zonder de tekst blijven de voorbeelden klein, maar ze kunnen toch worden bewaard.
+Screenshots cannot be prevented on a customer’s phone. Without the text the previews stay small, but they can still be saved.	Op de telefoon van een klant is een schermafbeelding niet te voorkomen. Zonder de tekst blijven de voorbeelden klein, maar ze kunnen toch worden bewaard.
 Text over the previews, such as the shop’s name (optional)	Tekst over de voorbeelden, bijvoorbeeld de naam van de winkel (optioneel)
 It stays on the photos even if someone takes a picture of the screen.	Die blijft op de foto’s staan, ook als iemand het scherm fotografeert.
 Fill in from a price list	Invullen vanuit een prijslijst
@@ -3207,8 +3207,8 @@ new, for another customer	nieuw, voor een andere klant
 resume	hervatten
 No name	Geen naam
 More than one person? Tick a tablet for each: they work together on the same order.	Meer dan één persoon? Vink voor ieder een tablet aan: ze werken samen aan dezelfde bestelling.
-Their photos (besides the ones shared by everyone)	Hun foto’s (naast die voor iedereen)
-Search the customer…	Klant zoeken…
+Their photos (besides the ones shared with everyone)	Hun foto’s (naast die voor iedereen)
+Search for the customer…	Klant zoeken…
 has already chosen	heeft al gekozen
 With the text over the photos	Met de tekst over de foto’s
 A tablet you chose already has another job open: the choice made so far stays saved and can be resumed.	Op een gekozen tablet staat al een andere opdracht open: de keuze tot nu toe blijft bewaard en kan worden hervat.
@@ -3369,9 +3369,9 @@ It is ahead of the latest official one, {}. If something is wrong you can go bac
 LanUSB {} is available	LanUSB {} is beschikbaar
 This PC has {}. The server has {} but not the package for this PC: meanwhile you can take the latest official version.	Deze pc heeft {}. De server heeft {} maar niet het pakket voor deze pc: intussen kun je de nieuwste officiële versie nemen.
 Update this PC to {}? LanUSB closes and reopens by itself: the devices in use here are released.	Deze pc bijwerken naar {}? LanUSB sluit en opent vanzelf weer: de apparaten die hier in gebruik zijn worden vrijgegeven.
-Discover LanUSB in a minute	Ontdek LanUSB in een minuut
+Get to know LanUSB in a minute	Ontdek LanUSB in een minuut
 See what’s new	Bekijk wat er nieuw is
-Put the devices in your own order, use the right click and pick several photos at once.	Zet de apparaten in je eigen volgorde, gebruik de rechtsklik en kies meerdere foto’s tegelijk.
+Arrange the devices your way, right-click anything and select several photos at once.	Zet de apparaten in je eigen volgorde, gebruik de rechtsklik en kies meerdere foto’s tegelijk.
 Show me	Bekijken
 Needs an AutoShare webcam	Heeft een AutoShare-webcam nodig
 The server needs version 0.4.9	De server heeft versie 0.4.9 nodig
@@ -3413,11 +3413,11 @@ Zoom out	Uitzoomen
 Zoom in	Inzoomen
 Put the crop on the faces	Uitsnede op de gezichten zetten
 On the faces	Op gezichten
-Crop in the centre, no zoom	Uitsnede in het midden, zonder zoom
+Centre crop, no zoom	Uitsnede in het midden, zonder zoom
 Centred	Midden
 Rotate left	Linksom draaien
 Rotate right	Rechtsom draaien
-See also what is cut off (double click on the photo)	Ook zien wat wordt afgesneden (dubbelklik op de foto)
+Also show what is cut off (double-click the photo)	Ook zien wat wordt afgesneden (dubbelklik op de foto)
 Choose the area	Gebied kiezen
 Mode	Modus
 Quick	Snel
@@ -3449,22 +3449,22 @@ Finish	Afwerking
 loaded now	nu geplaatst
 One less	Eén minder
 One more	Eén meer
-On: the photo fills the paper and what is left over is cut. Off: whole photo, with white borders.	Aan: de foto vult het papier en wat uitsteekt wordt afgesneden. Uit: hele foto, met witte randen.
-Zoom and area to print (double click on the photo)	Zoom en afdrukgebied (dubbelklik op de foto)
+On: the photo fills the paper and the excess is cut off. Off: whole photo, with white borders.	Aan: de foto vult het papier en wat uitsteekt wordt afgesneden. Uit: hele foto, met witte randen.
+Zoom and area to print (double-click the photo)	Zoom en afdrukgebied (dubbelklik op de foto)
 Zoom and area to print	Zoom en afdrukgebied
 Size of this photo	Formaat van deze foto
 Print this photo in another size too	Deze foto ook in een ander formaat afdrukken
 + size	+ formaat
-Few pixels for this size: it may look soft. A smaller size is better.	Weinig pixels voor dit formaat: het kan onscherp worden. Beter een kleiner formaat.
+Too few pixels for this size: it may look soft. A smaller size is better.	Weinig pixels voor dit formaat: het kan onscherp worden. Beter een kleiner formaat.
 low resolution	lage resolutie
-<b>1 photo selected.</b> What you change only applies to it.	<b>1 foto geselecteerd.</b> Wijzigingen gelden alleen hiervoor.
-<b>{} photos selected.</b> What you change only applies to them.	<b>{} foto’s geselecteerd.</b> Wijzigingen gelden alleen hiervoor.
+<b>1 photo selected.</b> Your changes apply only to it.	<b>1 foto geselecteerd.</b> Wijzigingen gelden alleen hiervoor.
+<b>{} photos selected.</b> Your changes apply only to them.	<b>{} foto’s geselecteerd.</b> Wijzigingen gelden alleen hiervoor.
 Fit to the paper	Aan het papier aanpassen
 In another size too	Ook in een ander formaat
 Zoom and crop…	Zoomen en bijsnijden…
 Rotate	Draaien
 One more copy	Eén kopie meer
-One less copy	Eén kopie minder
+One fewer copy	Eén kopie minder
 Looking for faces… {} to go	Gezichten zoeken… nog {}
 <b>{} photos.</b> Should the “Fit” crop follow the faces?	<b>{} foto’s.</b> Moet de uitsnede van ‘Aanpassen’ de gezichten volgen?
 Centre on the faces	Op gezichten centreren
@@ -3487,14 +3487,14 @@ Photo	Foto
 Colour	Kleur
 Borders and text	Randen en tekst
 More	Meer
-Length mm	Lengte mm
+Length in mm	Lengte mm
 Orientation	Stand
 Portrait	Staand
 Landscape	Liggend
 On the paper	Op het papier
 Whole	Heel
-It fills the paper and what is left over is cut. Drag the photo to choose the area, use the wheel to zoom, double click to see also what is cut off.	Vult het papier en wat over is wordt afgesneden. Sleep de foto om het gebied te kiezen, wiel om te zoomen, dubbelklik om ook te zien wat wordt afgesneden.
-All of it is visible, with white borders where the paper is left over.	Helemaal zichtbaar, met witte randen waar papier overblijft.
+It fills the paper and the excess is cut off. Drag the photo to choose the area, use the wheel to zoom, double-click to also see what is cut off.	Vult het papier en wat over is wordt afgesneden. Sleep de foto om het gebied te kiezen, wiel om te zoomen, dubbelklik om ook te zien wat wordt afgesneden.
+The whole photo is visible, with white borders where there is paper left.	Helemaal zichtbaar, met witte randen waar papier overblijft.
 Faces	Gezichten
 Centre the crop on the faces	Uitsnede op gezichten centreren
 This PC finds them, the photos never leave it. Photos you move by hand stay where you put them.	Deze pc vindt ze, de foto’s blijven hier. Foto’s die je zelf verschuift blijven staan waar je ze zet.
@@ -3638,7 +3638,7 @@ one customer’s own	van één klant
 holds one folder per customer	bevat een map per klant
 do not use it	niet gebruiken
 Whose photos are these?	Van wie zijn deze foto’s?
-Each customer will see their own folder and the ones shared by everyone, never other people’s.	Elke klant ziet de eigen map en die voor iedereen, nooit die van anderen.
+Each customer will see their own folder and the ones shared with everyone, never other people’s.	Elke klant ziet de eigen map en die voor iedereen, nooit die van anderen.
 Set all as…	Alles instellen als…
 Loose photos	Losse foto’s
 do not use them	niet gebruiken
@@ -3657,11 +3657,11 @@ Formats, prices and included photos, ready to reuse.	Formaten, prijzen en inbegr
 Printed summary	Geprint overzicht
 The sheet for the customer and for you.	Het vel voor de klant en voor jou.
 Look and rules	Uiterlijk en regels
-Logo, colors, messages and what the customer can do, for new events.	Logo, kleuren, berichten en wat de klant mag doen, voor nieuwe evenementen.
+Logo, colours, messages and what the customer can do, for new events.	Logo, kleuren, berichten en wat de klant mag doen, voor nieuwe evenementen.
 Your photos, event by event: customers choose them on the studio’s tablets.	Je foto’s, per evenement: klanten kiezen ze op de tablets van de studio.
 Report	Overzicht
 New event…	Nieuw evenement…
-Search an event or a customer…	Zoek een evenement of een klant…
+Search for an event or a customer…	Zoek een evenement of een klant…
 Which events	Welke evenementen
 Order	Bestelling
 in my order	in mijn volgorde
@@ -3685,7 +3685,7 @@ Look and rules…	Uiterlijk en regels…
 Another event with the same rules and other photos	Nog een evenement met dezelfde regels en andere foto’s
 Duplicate…	Dupliceren…
 Choices already made are safe on the server.	Gemaakte keuzes staan veilig op de server.
-{} shared by everyone	{} voor iedereen
+{} shared with everyone	{} voor iedereen
 {} ready	{} klaar
 Still empty: add the photos.	Nog leeg: voeg de foto’s toe.
 Sort and group…	Sorteren en groeperen…
@@ -3699,7 +3699,7 @@ finished	klaar
  · loading the photos, {}%	 · foto’s laden, {}%
 Studio tablets	Tablets van de studio
 Press “Send to the tablet…” on an event: it opens by itself.	Druk bij een evenement op ‘Naar de tablet sturen…’: het opent vanzelf.
-Hand the customer one of the shop’s iPads or tablets: they choose their photos at ease and the choice arrives here.	Geef de klant een iPad of tablet van de winkel: hij kiest rustig zijn foto’s en de keuze komt hier binnen.
+Hand the customer one of the shop’s iPads or tablets: they choose their photos at their own pace and the choice arrives here.	Geef de klant een iPad of tablet van de winkel: hij kiest rustig zijn foto’s en de keuze komt hier binnen.
 Add a tablet…	Tablet toevoegen…
 Close the job open on {}? The choice made so far stays saved.	De opdracht op {} sluiten? De keuze tot nu toe blijft bewaard.
 Remove {}? To use it again it must be connected again.	{} verwijderen? Om hem weer te gebruiken moet je hem opnieuw koppelen.
@@ -3708,11 +3708,11 @@ No event with this name.	Geen evenement met deze naam.
 Choose the folder	Kies de map
 On the NAS or on a disk: the photos are read from there, without copies. The church ones for everyone, the individual ones only for their customer.	Op de NAS of op een schijf: de foto’s worden daar gelezen, zonder kopieën. Die van de kerk voor iedereen, de individuele alleen voor hun klant.
 Hand the customer the tablet	Geef de klant de tablet
-They look at the photos at ease and mark the ones they want, with formats and copies. They cannot download anything.	Die bekijkt de foto’s rustig en markeert de gewenste, met formaten en aantallen. Downloaden kan niet.
+They look at the photos at their own pace and mark the ones they want, with formats and copies. They cannot download anything.	Die bekijkt de foto’s rustig en markeert de gewenste, met formaten en aantallen. Downloaden kan niet.
 The choice arrives here and stays as long as you like, even for years.	De keuze komt hier binnen en blijft zolang je wilt, ook jarenlang.
 Remove “{}” from the customer’s photos?	‘{}’ uit de foto’s van de klant verwijderen?
 Which photos?	Welke foto’s?
-the ones shared by everyone	die voor iedereen
+the ones shared with everyone	die voor iedereen
 “{}” is open on {}: turning it off closes it. The choice made so far stays saved.	‘{}’ is open op {}: uitzetten sluit het. De keuze tot nu toe blijft bewaard.
 Turned on	Ingeschakeld
 Turned off: nothing was lost	Uitgezet: er is niets verloren
@@ -3742,7 +3742,6 @@ Message at the end (optional)	Bericht aan het eind (optioneel)
 E.g. Your prints will be ready in a week.	Bijv. Je afdrukken zijn over een week klaar.
 On a free tablet	Op een vrije tablet
 Your photos will open here in a moment.	Je foto’s openen hier zo meteen.
-Color	Kleur
 like the tablet	zoals de tablet
 light	licht
 dark	donker
@@ -3772,13 +3771,13 @@ The cover is shown without the text over it.	De omslagfoto wordt zonder de tekst
 From this PC…	Vanaf deze pc…
 The photos of the new event	De foto’s van het nieuwe evenement
 Duplicate the event	Het evenement dupliceren
-The same as “{}”: formats, prices, included photos, text, colors and rules. Customers and choices are not copied.	Hetzelfde als ‘{}’: formaten, prijzen, inbegrepen foto’s, tekst, kleuren en regels. Klanten en keuzes worden niet gekopieerd.
+The same as “{}”: formats, prices, included photos, text, colours and rules. Customers and choices are not copied.	Hetzelfde als ‘{}’: formaten, prijzen, inbegrepen foto’s, tekst, kleuren en regels. Klanten en keuzes worden niet gekopieerd.
 Use the same cover	Dezelfde omslagfoto gebruiken
 Event created	Evenement gemaakt
 Choose the events…	Evenementen kiezen…
 Also count those who have not confirmed yet	Tel ook wie nog niet bevestigd heeft
 Which events?	Welke evenementen?
-Search an event…	Zoek een evenement…
+Search for an event…	Zoek een evenement…
 {} finished	{} klaar
 Show	Tonen
 Nobody has chosen photos yet.	Nog niemand heeft foto’s gekozen.
@@ -3794,7 +3793,7 @@ Copies ordered	Bestelde exemplaren
 {} each	{} per klant
 Time to choose	Tijd om te kiezen
 typically; from {} to {}	meestal; van {} tot {}
-measured from the next choices	gemeten vanaf de volgende keuzes
+measured from the next choices on	gemeten vanaf de volgende keuzes
 Formats	Formaten
 No format chosen.	Geen formaat gekozen.
 {} combined products	{} gecombineerde producten
@@ -3806,8 +3805,8 @@ under 5 minutes	minder dan 5 minuten
 over an hour	meer dan een uur
 {} on average, {} seconds per photo	Gemiddeld {}, {} seconden per foto
 , in {} sittings	, in {} keer
-Only the time spent touching the tablet counts.	Alleen de tijd dat de tablet gebruikt wordt telt mee.
-Time is measured from the next choices.	De tijd wordt gemeten vanaf de volgende keuzes.
+Only the time spent using the tablet counts.	Alleen de tijd dat de tablet gebruikt wordt telt mee.
+Time is measured from the next choices on.	De tijd wordt gemeten vanaf de volgende keuzes.
 left as maybe	nog op misschien
 chosen and then removed	gekozen en weer verwijderd
 cropped	bijgesneden
@@ -3881,7 +3880,7 @@ automatic	automatisch
 No webcam available right now.	Nu geen webcam beschikbaar.
 Back	Terug
 Everywhere	Overal
-search a device, a page, an action	een apparaat, pagina of actie zoeken
+search for a device, a page or an action	een apparaat, pagina of actie zoeken
 search in this page	op deze pagina zoeken
 the pages on the left	de pagina’s links
 settings	instellingen
@@ -3889,11 +3888,11 @@ back	terug
 refresh	vernieuwen
 this list	deze lijst
 In lists and photos	In lijsten en bij foto’s
-Right click	Rechtsklik
+Right-click	Rechtsklik
 everything you can do	alles wat je kunt doen
 adds or removes one	voegt er één toe of haalt er één weg
 Shift+click	Shift+klik
-takes the ones in between	neemt alles ertussen
+selects the ones in between	neemt alles ertussen
 all	alles
 deletes or removes	verwijdert
 rename	naam wijzigen
@@ -4336,17 +4335,17 @@ Restart {}? It is like unplugging the cable and plugging it back in: it stops fo
 {}: restarting…	{}: herstarten…
 {}: restarted	{}: herstart
 {}: restarted, but the server does not see it yet	{}: herstart, maar de server ziet het nog niet
-all the keys	alle toetsen
-Put the devices in your own order	Zet de apparaten in je eigen volgorde
+all the shortcuts	alle toetsen
+Arrange the devices your way	Zet de apparaten in je eigen volgorde
 Hold Ctrl and drag a card. The order is the same on every PC.	Houd Ctrl ingedrukt en sleep een kaart. De volgorde is op alle pc’s gelijk.
-Try the right click	Probeer de rechtsklik
-On a device, a file, a photo or an event it opens what you can do.	Op een apparaat, bestand, foto of evenement zie je wat je kunt doen.
-Pick more than one	Kies er meer dan één
-Ctrl+click adds one, Shift+click also takes the ones in between. In “Print photos” what you change only applies to the selected photos.	Ctrl+klik voegt er één toe, Shift+klik neemt ook alles ertussen. Bij ‘Foto’s afdrukken’ gelden wijzigingen alleen voor de gekozen foto’s.
-Go faster with the keyboard	Sneller met het toetsenbord
-These are the most useful keys.	Dit zijn de handigste toetsen.
+Try right-clicking	Probeer de rechtsklik
+On a device, a file, a photo or an event, it shows what you can do.	Op een apparaat, bestand, foto of evenement zie je wat je kunt doen.
+Select more than one	Kies er meer dan één
+Ctrl+click adds one, Shift+click also selects the ones in between. In “Print photos” your changes apply only to the selected photos.	Ctrl+klik voegt er één toe, Shift+klik neemt ook alles ertussen. Bij ‘Foto’s afdrukken’ gelden wijzigingen alleen voor de gekozen foto’s.
+Work faster with the keyboard	Sneller met het toetsenbord
+These are the most useful shortcuts.	Dit zijn de handigste toetsen.
 The tools	De hulpmiddelen
-Click the one you need. You always find them in “Tools”.	Klik op wat je nodig hebt. Je vindt ze altijd bij ‘Hulpmiddelen’.
+Click the one you need. You can always find them in “Tools”.	Klik op wat je nodig hebt. Je vindt ze altijd bij ‘Hulpmiddelen’.
 Photo printer	Fotoprinter
 Multifunction printer	Multifunctionele printer
 Large format and plotter	Grootformaat en plotter
@@ -4563,7 +4562,7 @@ Studio photos	Studiofoto’s
 Look and choose	Bekijk en kies
 Programs	Programma’s
 Only to watch: they cannot be touched from here.	Alleen om te kijken: bedienen kan hier niet.
- · minimized	 · geminimaliseerd
+ · minimised	 · geminimaliseerd
 Unplugged	Losgekoppeld
 In use	In gebruik
  · {} waiting	 · {} in de wacht
@@ -4620,10 +4619,10 @@ The shop has updated formats or prices	De winkel heeft formaten of prijzen bijge
 You are now choosing together, on more tablets	Jullie kiezen nu samen, op meerdere tablets
 Your photos will open here in a moment.	Je foto’s openen hier zo meteen.
 Full screen: in Safari tap Share, then “Add to Home Screen”, and open LanUSB from there.	Volledig scherm: tik in Safari op Deel, dan ‘Zet op beginscherm’, en open LanUSB daar.
-Always on: Settings › Display & Brightness › Auto-Lock › Never.	Altijd aan: Instellingen › Beeldscherm en helderheid › Automatisch slot › Nooit.
-Always on: in the display settings choose the longest screen timeout.	Altijd aan: kies bij de scherminstellingen de langste time-out.
-Customers cannot leave this page: Settings › Accessibility › Guided Access. Then open this page and triple-click the side (or Home) button.	Klanten kunnen deze pagina niet verlaten: Instellingen › Toegankelijkheid › Begeleide toegang. Open dan deze pagina en druk drie keer op de zijknop (of thuisknop).
-Customers cannot leave this page: use “App pinning” in the tablet’s security settings.	Klanten kunnen deze pagina niet verlaten: gebruik ‘App vastzetten’ in de beveiligingsinstellingen van de tablet.
+To keep the screen on: Settings › Display & Brightness › Auto-Lock › Never.	Altijd aan: Instellingen › Beeldscherm en helderheid › Automatisch slot › Nooit.
+To keep the screen on: in the display settings choose the longest screen timeout.	Altijd aan: kies bij de scherminstellingen de langste time-out.
+To keep customers on this page: Settings › Accessibility › Guided Access. Then open this page and triple-click the side (or Home) button.	Klanten kunnen deze pagina niet verlaten: Instellingen › Toegankelijkheid › Begeleide toegang. Open dan deze pagina en druk drie keer op de zijknop (of thuisknop).
+To keep customers on this page: use “App pinning” in the tablet’s security settings.	Klanten kunnen deze pagina niet verlaten: gebruik ‘App vastzetten’ in de beveiligingsinstellingen van de tablet.
 1 photo	1 foto
 <b>Yes</b>, I want it	<b>Ja</b>, die wil ik
 <b>Maybe</b>, I’ll look again later	<b>Misschien</b>, later nog eens kijken
@@ -4676,7 +4675,7 @@ Compare	Vergelijk
 Note	Notitie
 Previous photo	Vorige foto
 That was the last one: now review your choices	Dat was de laatste: bekijk nu je keuzes
-Swipe to change photo, spread two fingers to zoom in	Veeg voor een andere foto, spreid twee vingers om in te zoomen
+Swipe to change photo, pinch to zoom	Veeg voor een andere foto, spreid twee vingers om in te zoomen
 We will print it like this. Tap again to go back to colour.	Zo drukken we hem af. Tik nog eens om terug te gaan naar kleur.
 Your choice	Je keuze
 You can choose {} at most: remove {}.	Je kunt er hoogstens {} kiezen: haal er {} weg.

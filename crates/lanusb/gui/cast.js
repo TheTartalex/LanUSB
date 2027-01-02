@@ -12,7 +12,7 @@ async function pageCast(main, _arg, alive) {
     <p class="meta">${L('Si trasmette solo la finestra dei programmi scelti, mai il resto dello schermo, e solo mentre qualcuno guarda. Sul telefono: pagina di LanUSB → Guarda → Programmi.', 'Only the window of the chosen programs is sent, never the rest of the screen, and only while someone is watching. On the phone: LanUSB page → Watch → Programs.')}</p>
     ${r.unsupported ? `<div class="notice">${esc(r.unsupported)}</div>` : ''}
     <div id="cast-more" class="fold"><div><div class="lbl">${L('Programmi aperti: tocca quelli da mostrare', 'Open programs: touch the ones to show')}</div><div class="people" id="cast-list"></div><p class="meta" id="cast-s" role="status"></p>
-    <p class="meta">${L('Se riduci il programma a icona, sul telefono si ferma sull’ultima immagine: lascialo aperto, anche dietro ad altre finestre.', 'If you minimize the program, the phone stays on the last picture: leave it open, even behind other windows.')}</p></div></div></section>`;
+    <p class="meta">${L('Se riduci il programma a icona, sul telefono si ferma sull’ultima immagine: lascialo aperto, anche dietro ad altre finestre.', 'If you minimise the program, the phone stays on the last picture: leave it open, even behind other windows.')}</p></div></div></section>`;
   const on = $('input[name=cast-on]', box); if (r.unsupported) on.disabled = true;
   const save = async () => { const n = await act(() => call('/api/cast', { method: 'PUT', json: st })); if (n) st = n; draw(); };
   const draw = () => {

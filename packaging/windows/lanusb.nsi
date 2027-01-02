@@ -189,11 +189,11 @@ LangString RoleServerD ${LANG_ENGLISH} "The USB devices are plugged into this PC
 LangString RoleServerD ${LANG_ITALIAN} "I dispositivi USB sono collegati a questo PC."
 LangString RoleBothD ${LANG_ENGLISH} "Shares its own devices and uses those of others."
 LangString RoleBothD ${LANG_ITALIAN} "Condivide i suoi dispositivi e usa quelli degli altri."
-LangString AwakeLabel ${LANG_ENGLISH} "Server: do not go to sleep while on mains power"
+LangString AwakeLabel ${LANG_ENGLISH} "Server: do not go to sleep while plugged in"
 LangString AwakeLabel ${LANG_ITALIAN} "Server: non andare in sospensione quando è collegato alla corrente"
-LangString StepClose ${LANG_ENGLISH} "Closing the LanUSB that is running…"
+LangString StepClose ${LANG_ENGLISH} "Closing LanUSB…"
 LangString StepCopy ${LANG_ENGLISH} "Copying the programs…"
-LangString StepMore ${LANG_ENGLISH} "Copying the drivers and components that work without Internet…"
+LangString StepMore ${LANG_ENGLISH} "Copying drivers and components for use without Internet…"
 LangString StepRegister ${LANG_ENGLISH} "Registering LanUSB in Windows…"
 LangString StepClose ${LANG_ITALIAN} "Chiusura di LanUSB in funzione…"
 LangString StepCopy ${LANG_ITALIAN} "Copia dei programmi…"
@@ -309,7 +309,7 @@ LangString ScAppsMenuL ${LANG_ENGLISH} "Remote programs of the server in the Sta
 LangString ScAppsMenuL ${LANG_ITALIAN} "Programmi remoti del server nel menu Start"
 LangString ScAppsDeskL ${LANG_ENGLISH} "Remote programs of the server on the desktop"
 LangString ScAppsDeskL ${LANG_ITALIAN} "Programmi remoti del server sul desktop"
-LangString ScSaved ${LANG_ENGLISH} "Your choices are saved and proposed again at the next update."
+LangString ScSaved ${LANG_ENGLISH} "Your choices are saved and suggested again at the next update."
 LangString ScSaved ${LANG_ITALIAN} "Le scelte vengono salvate e riproposte al prossimo aggiornamento."
 
 ; Scheda di un ruolo: disegno, pulsante di scelta e una riga di spiegazione.

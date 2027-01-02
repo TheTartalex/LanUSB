@@ -241,10 +241,10 @@ impl Tether {
         let mut cur = self.cur();
         if let Some(s) = cur.as_ref().filter(|s| s.st().on) {
             if s.key != key {
-                return Err(lanusb_core::tr!("lo scatto in studio è aperto con un'altra fotocamera: prima va chiuso", "studio shooting is open with another camera: close it first").into());
+                return Err(lanusb_core::tr!("lo scatto in studio è aperto con un'altra fotocamera: prima va chiuso", "a studio shoot is open with another camera: close it first").into());
             }
             if fresh {
-                return Err(lanusb_core::tr!("chiudi prima lo scatto in studio", "close studio shooting first").into());
+                return Err(lanusb_core::tr!("chiudi prima lo scatto in studio", "close the studio shoot first").into());
             }
             s.touch(|x| x.seen = Some(Instant::now()));
             return Ok(());

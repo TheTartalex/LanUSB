@@ -350,7 +350,7 @@ On Linux an X11 graphical session is needed.	W Linuksie potrzebna jest sesja gra
 no server here	brak serwera tutaj
 the server does not have this function	serwer nie ma tej funkcji
 the program is not open, or that PC no longer shows it	program nie jest otwarty lub ten komputer już go nie pokazuje
-{} is minimized on {}: you will see it when it is back on the screen	{} jest zminimalizowany na {}: zobaczysz go, gdy wróci na ekran
+{} is minimised on {}: you will see it when it is back on the screen	{} jest zminimalizowany na {}: zobaczysz go, gdy wróci na ekran
 {} answers without encryption, but your server used it: it may be another PC. If you put a version before 0.5 back on the server, remove the server from the list and pair it again	{} odpowiada bez szyfrowania, a Twój serwer go używał: to może być inny komputer. Jeśli na serwerze przywrócono wersję sprzed 0.5, usuń go z listy i sparuj ponownie
 another PC answers at {}, not your server	pod adresem {} odpowiada inny komputer, nie Twój serwer
 {} does not answer: {}	{} nie odpowiada: {}
@@ -1091,7 +1091,7 @@ the camera is not plugged into the server	aparat nie jest podłączony do serwer
 client {} is not allowed for this camera	stanowisko {} nie ma dostępu do tego aparatu
 the camera is in physical USB on {}	aparat jest jako fizyczne USB na {}
 live view open on {} workstations: close it and try again	podgląd na żywo otwarty na stanowiskach: {}. Zamknij go i spróbuj ponownie
-the camera is in use for studio shooting	aparat jest używany do zdjęć studyjnych
+the camera is in use for a studio shoot	aparat jest używany do zdjęć studyjnych
 the camera sends no live view	aparat nie wysyła podglądu na żywo
 unknown setting	nieznane ustawienie
 programs can only be watched from authorised phones	programy można oglądać tylko z dopuszczonych telefonów
@@ -1206,8 +1206,8 @@ the print is for the {} cm roll, the printer has the {} cm one	wydruk jest na ro
 code {}, look at the printer screen	kod {}, sprawdź ekran drukarki
 {} is free	{} jest wolne
 You can use it now. This alert was for one time only.	Możesz teraz z niego korzystać. Ten alert był jednorazowy.
-studio shooting is open with another camera: close it first	zdjęcia studyjne są otwarte z innym aparatem: najpierw je zamknij
-close studio shooting first	najpierw zamknij zdjęcia studyjne
+a studio shoot is open with another camera: close it first	zdjęcia studyjne są otwarte z innym aparatem: najpierw je zamknij
+close the studio shoot first	najpierw zamknij zdjęcia studyjne
 too many files (more than {})	zbyt wiele plików (ponad {})
 file grew while creating the ZIP	plik urósł podczas tworzenia ZIP
 in use here	w użyciu tutaj
@@ -1369,17 +1369,17 @@ Printers	Drukarki
 Scanners	Skanery
 Webcams	Kamery
 Disks	Dyski
-Favorites	Ulubione
-Releases the devices taken by this PC and pauses favorites (key combination in Settings)	Zwalnia urządzenia zajęte przez ten komputer i wstrzymuje ulubione (skrót klawiszowy w Ustawieniach)
+Favourites	Ulubione
+Releases the devices taken by this PC and pauses favourites (key combination in Settings)	Zwalnia urządzenia zajęte przez ten komputer i wstrzymuje ulubione (skrót klawiszowy w Ustawieniach)
 Disconnect all	Odłącz wszystko
 Refresh	Odśwież
-Disconnected {} devices; favorites paused	Odłączone urządzenia: {}; ulubione wstrzymane
+Disconnected {} devices; favourites paused	Odłączone urządzenia: {}; ulubione wstrzymane
 {} devices on {}	Urządzenia: {} na {}
  (this PC)	 (ten komputer)
 No device matches this filter.	Brak urządzeń dla tego filtra.
 No shared devices on this server.	Brak udostępnionych urządzeń na tym serwerze.
-Resume favorites	Wznów ulubione
-Favorites resumed	Ulubione wznowione
+Resume favourites	Wznów ulubione
+Favourites resumed	Ulubione wznowione
 {} moved from {} to {}	{}: przejście z {} do {}
 {} taken by {}	{} – używa {}
 {} released by {}	{} zwolnione przez {}
@@ -1715,7 +1715,7 @@ Only while streaming	Tylko przy strumieniowaniu
  · streaming now	 · trwa strumieniowanie
  (paused)	 (wstrzymane)
 Connected as physical USB at every sign-in and reconnected if it drops	Łączone przez fizyczne USB przy każdym logowaniu i ponownie po zerwaniu
-Favorite	Ulubione
+Favourite	Ulubione
 Digital signature cards and tokens: the reader must be taken whole as physical USB by one workstation at a time; smart card timing does not tolerate slow networks or flaky Wi‑Fi	Karty podpisu cyfrowego i tokeny: czytnik trzeba przejąć w całości przez fizyczne USB, jedno stanowisko naraz; karty inteligentne nie tolerują wolnych sieci ani niestabilnego Wi‑Fi
 Physical USB only, exclusive use	Tylko fizyczne USB, wyłączne użycie
 Clients do not get it among the usable devices and their requests are refused. To unblock it: “On the server” → “Shared”.	Stanowiska nie widzą go wśród dostępnych urządzeń, a ich prośby są odrzucane. Aby odblokować: „Na serwerze” → „Udostępnione”.
@@ -1762,7 +1762,7 @@ Active as a microphone on this PC	Aktywny jako mikrofon na tym komputerze
 Address to paste into OBS (Media source), VLC or ffmpeg	Adres do wklejenia w OBS (Źródło multimedialne), VLC albo ffmpeg
 Live data, chart and commands, no driver on this PC: the port stays on the server and several PCs see it together	Dane na żywo, wykres i polecenia, bez sterownika na tym komputerze: port zostaje na serwerze i widzi go kilka komputerów naraz
 Every photo you take shows up large on this screen at once: choose, save and print	Każde zrobione zdjęcie od razu pojawia się duże na tym ekranie: wybierz, zapisz i wydrukuj
-Studio shooting	Zdjęcia w studiu
+Studio shoot	Zdjęcia w studiu
 Photos on the card, shooting and preview, from the server (needs gphoto2 on the server)	Zdjęcia na karcie, wyzwalanie i podgląd z serwera (wymaga gphoto2 na serwerze)
 Photos and shooting…	Zdjęcia i wyzwalanie…
 Open files	Otwórz pliki
@@ -1797,7 +1797,7 @@ Unblocked and shared	Odblokowane i udostępnione
 Take the whole {} on this PC? Other clients cannot use it until you give it back.	Przejąć {} w całości na ten komputer? Inne stanowiska nie będą mogły go używać do czasu zwrotu.
 Take {}? Whoever sits at the server is left without it until you release it.	Przejąć {}? Osoba przy serwerze zostanie bez niego, dopóki go nie zwolnisz.
 Request for {} sent	Wysłano prośbę o {}
-{} removed from favorites	{} – usunięto z ulubionych
+{} removed from favourites	{} – usunięto z ulubionych
 {}: will connect while streaming	{}: połączy się podczas strumieniowania
 {}: will connect at every sign-in	{}: połączy się przy każdym logowaniu
 You get a notification when {} can be used	Otrzymasz powiadomienie, gdy {} będzie dostępne
@@ -1871,7 +1871,7 @@ Ink, ribbon or paper out, errors	Brak tuszu, taśmy lub papieru, błędy
 If there is an error	Gdy wystąpi błąd
 Alert whoever is using it	Powiadom osobę, która go używa
 Alert all connected PCs	Powiadom wszystkie połączone komputery
-Alert nobody	Nie powiadamiaj nikogo
+Alert no one	Nie powiadamiaj nikogo
 Open its small window at start-up	Otwieraj jej małe okno przy starcie
 On every PC, server and clients.	Na wszystkich komputerach, serwerze i klientach.
 Queue sorting	Rozdzielanie kolejki
@@ -2177,7 +2177,7 @@ The server offers no programs to this PC yet. They are chosen on the server, on 
 The programs of this PC that clients can open remotely, without installing them.	Programy tego komputera, które klienci mogą otwierać zdalnie, bez instalowania.
 Offer a program to the clients	Udostępnij program klientom
 Click the program to offer. It runs on this PC: the client sees its window and uses it with mouse and keyboard.	Kliknij program, który chcesz udostępnić. Działa na tym komputerze: klient widzi jego okno i obsługuje je myszą i klawiaturą.
-Search a program…	Szukaj programu…
+Search for a program…	Szukaj programu…
 It is not in the list…	Nie ma go na liście…
 Reading the programs of this PC…	Odczytywanie programów z tego komputera…
 First plug a device into this PC.	Najpierw podłącz urządzenie do tego komputera.
@@ -2423,7 +2423,7 @@ When to install	Kiedy instalować
 On its own, as soon as nobody is using the devices	Samo, gdy nikt nie używa urządzeń
 On its own, but only at certain hours	Samo, ale tylko w określonych godzinach
 I decide	Ja decyduję
-Do not look for updates	Nie szukaj aktualizacji
+Do not check for updates	Nie szukaj aktualizacji
 to	do
 The PC must be on at that time.	Komputer musi być wtedy włączony.
 Saved	Zapisano
@@ -2490,7 +2490,7 @@ Print photos	Drukuj zdjęcia
 Minimise LanUSB after printing	Zminimalizuj LanUSB po wydrukowaniu
 As soon as the photos are queued. If something fails the window stays open.	Gdy tylko zdjęcia trafią do kolejki. Jeśli coś się nie uda, okno pozostaje otwarte.
 Small printer window	Małe okno drukarki
-Open it when I take a printer as physical USB	Otwórz, gdy przejmuję drukarkę jako fizyczne USB
+Open it when I connect a printer as physical USB	Otwórz, gdy przejmuję drukarkę jako fizyczne USB
 Always in view, with status, paper and inks. It closes by itself when you release the printer. To open it whenever you want: click the paper of the printer, then “Keep in view”.	Zawsze widoczne, ze stanem, papierem i tuszami. Zamyka się samo po zwolnieniu drukarki. Aby otworzyć w dowolnej chwili: kliknij papier drukarki, a potem „Miej na widoku”.
 Log package	Pakiet dzienników
 Create log package…	Utwórz pakiet dzienników…
@@ -2709,7 +2709,7 @@ The server needs version 0.4.9 for this.	Serwer potrzebuje do tego wersji 0.4.9.
 On this PC	Na tym komputerze
 Only the window of the chosen programs is sent, never the rest of the screen, and only while someone is watching. On the phone: LanUSB page → Watch → Programs.	Przesyłane jest tylko okno wybranych programów, nigdy reszta ekranu, i tylko gdy ktoś ogląda. W telefonie: strona LanUSB → Oglądaj → Programy.
 Open programs: touch the ones to show	Otwarte programy: dotknij tych do pokazania
-If you minimize the program, the phone stays on the last picture: leave it open, even behind other windows.	Po zminimalizowaniu programu telefon zatrzyma się na ostatnim obrazie: zostaw go otwartego, nawet za innymi oknami.
+If you minimise the program, the phone stays on the last picture: leave it open, even behind other windows.	Po zminimalizowaniu programu telefon zatrzyma się na ostatnim obrazie: zostaw go otwartego, nawet za innymi oknami.
 being watched	ktoś ogląda
 not shown	niewidoczny
 can be watched	można oglądać
@@ -2836,9 +2836,9 @@ The correction holds: it was {}, now {}.	Korekcja się trzyma: było {}, teraz {
 The printer has changed since it was found: it was {}, now {}. Better start over.	Drukarka zmieniła się od tego czasu: było {}, teraz {}. Lepiej zacząć od nowa.
 This is sheet no. {}: no. {} is needed now.	To arkusz nr {}: teraz potrzebny jest nr {}.
 This is the sheet without correction: no. {} is needed now.	To arkusz bez korekcji: teraz potrzebny jest nr {}.
-This sheet belongs to a finished search: to look for a new correction print one without it.	Ten arkusz pochodzi z zakończonego szukania: aby znaleźć nową korekcję, wydrukuj arkusz bez niej.
-Around the sheet the scanner sees yellowish: cover it with a white A4 sheet reaching the edges of the glass and read it again.	Wokół arkusza skaner widzi żółtawe tło: przykryj go białą kartką A4 po brzegi szyby i odczytaj ponownie.
-Around the sheet the scanner sees dark: cover it with a white A4 sheet reaching the edges of the glass and read it again.	Wokół arkusza skaner widzi ciemne tło: przykryj go białą kartką A4 po brzegi szyby i odczytaj ponownie.
+This sheet belongs to a finished search: to look for a new correction, print a sheet without correction.	Ten arkusz pochodzi z zakończonego szukania: aby znaleźć nową korekcję, wydrukuj arkusz bez niej.
+The scanner sees a yellowish area around the sheet: cover it with a white A4 sheet that reaches the edges of the glass and read it again.	Wokół arkusza skaner widzi żółtawe tło: przykryj go białą kartką A4 po brzegi szyby i odczytaj ponownie.
+The scanner sees a dark area around the sheet: cover it with a white A4 sheet that reaches the edges of the glass and read it again.	Wokół arkusza skaner widzi ciemne tło: przykryj go białą kartką A4 po brzegi szyby i odczytaj ponownie.
 out of 100	na 100
 Colours read from the sheet	Kolory odczytane z arkusza
 Compare with	Porównaj z
@@ -3069,7 +3069,7 @@ shared mouse keyboard kvm screen edge control	wspólna mysz klawiatura kvm kraw�
 Disconnect everything from this PC	Odłącz wszystko od tego komputera
 release	zwolnij
 Everything disconnected	Wszystko odłączone
-Search a device, a page, an action…	Szukaj urządzenia, strony, działania…
+Search for a device, a page or an action…	Szukaj urządzenia, strony, działania…
 choose	wybierz
 close	zamknij
 No results.	Brak wyników.
@@ -3174,7 +3174,7 @@ Keep photos for	Przechowuj zdjęcia przez
 When it expires the event disappears with all its choices. If you only want to put it aside, use “Turn off”.	Po wygaśnięciu wydarzenie znika ze wszystkimi wyborami. Jeśli chcesz je tylko odłożyć, użyj „Wyłącz”.
 Can mark the photos they want	Może zaznaczać wybrane zdjęcia
 Can also view them on their own phone, with a QR code	Może je też oglądać na swoim telefonie, przez kod QR
-On a customer’s phone a screenshot cannot be prevented. Without the text the previews stay small, but they can still be saved.	Na telefonie klienta nie da się zablokować zrzutu ekranu. Bez napisu podglądy są małe, ale i tak można je zapisać.
+Screenshots cannot be prevented on a customer’s phone. Without the text the previews stay small, but they can still be saved.	Na telefonie klienta nie da się zablokować zrzutu ekranu. Bez napisu podglądy są małe, ale i tak można je zapisać.
 Text over the previews, such as the shop’s name (optional)	Tekst na podglądach, np. nazwa sklepu (opcjonalnie)
 It stays on the photos even if someone takes a picture of the screen.	Zostaje na zdjęciach, nawet gdy ktoś sfotografuje ekran.
 Fill in from a price list	Wypełnij z cennika
@@ -3252,8 +3252,8 @@ new, for another customer	nowy, dla innego klienta
 resume	wznów
 No name	Bez imienia
 More than one person? Tick a tablet for each: they work together on the same order.	Kilka osób? Zaznacz tablet dla każdej: pracują razem nad tym samym zamówieniem.
-Their photos (besides the ones shared by everyone)	Zdjęcia klienta (oprócz wspólnych dla wszystkich)
-Search the customer…	Szukaj klienta…
+Their photos (besides the ones shared with everyone)	Zdjęcia klienta (oprócz wspólnych dla wszystkich)
+Search for the customer…	Szukaj klienta…
 has already chosen	już wybrał(a)
 With the text over the photos	Z napisem na zdjęciach
 A tablet you chose already has another job open: the choice made so far stays saved and can be resumed.	Na wybranym tablecie jest już otwarte inne zlecenie: dotychczasowy wybór pozostaje zapisany i można do niego wrócić.
@@ -3415,9 +3415,9 @@ It is ahead of the latest official one, {}. If something is wrong you can go bac
 LanUSB {} is available	LanUSB {} jest dostępny
 This PC has {}. The server has {} but not the package for this PC: meanwhile you can take the latest official version.	Ten komputer ma {}. Serwer ma {}, ale nie ma pakietu dla tego komputera: tymczasem możesz pobrać najnowszą oficjalną wersję.
 Update this PC to {}? LanUSB closes and reopens by itself: the devices in use here are released.	Zaktualizować ten komputer do {}? LanUSB sam się zamknie i otworzy ponownie: używane tu urządzenia zostaną zwolnione.
-Discover LanUSB in a minute	Poznaj LanUSB w minutę
+Get to know LanUSB in a minute	Poznaj LanUSB w minutę
 See what’s new	Zobacz nowości
-Put the devices in your own order, use the right click and pick several photos at once.	Ułóż urządzenia po swojemu, używaj prawego przycisku i wybieraj kilka zdjęć naraz.
+Arrange the devices your way, right-click anything and select several photos at once.	Ułóż urządzenia po swojemu, używaj prawego przycisku i wybieraj kilka zdjęć naraz.
 Show me	Pokaż
 Needs an AutoShare webcam	Wymaga kamery AutoShare
 The server needs version 0.4.9	Serwer potrzebuje wersji 0.4.9
@@ -3460,11 +3460,11 @@ Zoom	Powiększenie
 Zoom in	Powiększ
 Put the crop on the faces	Ustaw kadr na twarze
 On the faces	Na twarze
-Crop in the centre, no zoom	Kadr pośrodku, bez powiększenia
+Centre crop, no zoom	Kadr pośrodku, bez powiększenia
 Centred	Pośrodku
 Rotate left	Obróć w lewo
 Rotate right	Obróć w prawo
-See also what is cut off (double click on the photo)	Zobacz też to, co zostanie obcięte (dwukrotne kliknięcie zdjęcia)
+Also show what is cut off (double-click the photo)	Zobacz też to, co zostanie obcięte (dwukrotne kliknięcie zdjęcia)
 Choose the area	Wybierz obszar
 Mode	Tryb
 Quick	Szybki
@@ -3496,22 +3496,22 @@ Finish	Wykończenie
 loaded now	teraz założony
 One less	Jedno mniej
 One more	Jedno więcej
-On: the photo fills the paper and what is left over is cut. Off: whole photo, with white borders.	Włączone: zdjęcie wypełnia papier, nadmiar zostaje obcięty. Wyłączone: całe zdjęcie z białymi marginesami.
-Zoom and area to print (double click on the photo)	Powiększenie i obszar wydruku (dwukrotne kliknięcie zdjęcia)
+On: the photo fills the paper and the excess is cut off. Off: whole photo, with white borders.	Włączone: zdjęcie wypełnia papier, nadmiar zostaje obcięty. Wyłączone: całe zdjęcie z białymi marginesami.
+Zoom and area to print (double-click the photo)	Powiększenie i obszar wydruku (dwukrotne kliknięcie zdjęcia)
 Zoom and area to print	Powiększenie i obszar wydruku
 Size of this photo	Format tego zdjęcia
 Print this photo in another size too	Wydrukuj to zdjęcie także w innym formacie
 + size	+ format
-Few pixels for this size: it may look soft. A smaller size is better.	Mało pikseli na ten format: może wyjść nieostre. Lepszy mniejszy format.
+Too few pixels for this size: it may look soft. A smaller size is better.	Mało pikseli na ten format: może wyjść nieostre. Lepszy mniejszy format.
 low resolution	niska rozdzielczość
-<b>1 photo selected.</b> What you change only applies to it.	<b>Wybrano 1 zdjęcie.</b> Zmiany dotyczą tylko jego.
-<b>{} photos selected.</b> What you change only applies to them.	<b>Wybrane zdjęcia: {}.</b> Zmiany dotyczą tylko ich.
+<b>1 photo selected.</b> Your changes apply only to it.	<b>Wybrano 1 zdjęcie.</b> Zmiany dotyczą tylko jego.
+<b>{} photos selected.</b> Your changes apply only to them.	<b>Wybrane zdjęcia: {}.</b> Zmiany dotyczą tylko ich.
 Fit to the paper	Dopasuj do papieru
 In another size too	Także w innym formacie
 Zoom and crop…	Powiększ i przytnij…
 Rotate	Obróć
 One more copy	Jedna kopia więcej
-One less copy	Jedna kopia mniej
+One fewer copy	Jedna kopia mniej
 Looking for faces… {} to go	Szukanie twarzy… zostało {}
 <b>{} photos.</b> Should the “Fit” crop follow the faces?	<b>Zdjęcia: {}.</b> Czy kadr „Dopasuj” ma podążać za twarzami?
 Centre on the faces	Wyśrodkuj na twarzach
@@ -3534,14 +3534,14 @@ Photo	Zdjęcie
 Colour	Kolor
 Borders and text	Ramki i tekst
 More	Więcej
-Length mm	Długość mm
+Length in mm	Długość mm
 Orientation	Orientacja
 Portrait	Pionowo
 Landscape	Poziomo
 On the paper	Na papierze
 Whole	Całe
-It fills the paper and what is left over is cut. Drag the photo to choose the area, use the wheel to zoom, double click to see also what is cut off.	Wypełnia papier, a nadmiar jest obcinany. Przeciągnij zdjęcie, aby wybrać obszar, kółko powiększa, dwukrotne kliknięcie pokazuje też to, co zostanie obcięte.
-All of it is visible, with white borders where the paper is left over.	Widać je w całości, z białymi brzegami tam, gdzie zostaje papier.
+It fills the paper and the excess is cut off. Drag the photo to choose the area, use the wheel to zoom, double-click to also see what is cut off.	Wypełnia papier, a nadmiar jest obcinany. Przeciągnij zdjęcie, aby wybrać obszar, kółko powiększa, dwukrotne kliknięcie pokazuje też to, co zostanie obcięte.
+The whole photo is visible, with white borders where there is paper left.	Widać je w całości, z białymi brzegami tam, gdzie zostaje papier.
 Faces	Twarze
 Centre the crop on the faces	Wyśrodkuj kadr na twarzach
 This PC finds them, the photos never leave it. Photos you move by hand stay where you put them.	Znajduje je ten komputer, zdjęcia go nie opuszczają. Zdjęcia przesunięte ręcznie zostają na swoim miejscu.
@@ -3685,7 +3685,7 @@ one customer’s own	jednego klienta
 holds one folder per customer	zawiera folder dla każdego klienta
 do not use it	nie używaj
 Whose photos are these?	Czyje są te zdjęcia?
-Each customer will see their own folder and the ones shared by everyone, never other people’s.	Każdy klient zobaczy swój folder i te wspólne, nigdy cudze.
+Each customer will see their own folder and the ones shared with everyone, never other people’s.	Każdy klient zobaczy swój folder i te wspólne, nigdy cudze.
 Set all as…	Ustaw wszystkie jako…
 Loose photos	Zdjęcia luzem
 do not use them	nie używaj
@@ -3704,11 +3704,11 @@ Formats, prices and included photos, ready to reuse.	Formaty, ceny i zdjęcia w 
 Printed summary	Wydrukowane podsumowanie
 The sheet for the customer and for you.	Kartka dla klienta i dla Ciebie.
 Look and rules	Wygląd i zasady
-Logo, colors, messages and what the customer can do, for new events.	Logo, kolory, wiadomości i to, co może klient, dla nowych wydarzeń.
+Logo, colours, messages and what the customer can do, for new events.	Logo, kolory, wiadomości i to, co może klient, dla nowych wydarzeń.
 Your photos, event by event: customers choose them on the studio’s tablets.	Twoje zdjęcia, wydarzenie po wydarzeniu: klienci wybierają je na tabletach studia.
 Report	Raport
 New event…	Nowe wydarzenie…
-Search an event or a customer…	Szukaj wydarzenia lub klienta…
+Search for an event or a customer…	Szukaj wydarzenia lub klienta…
 Which events	Które wydarzenia
 Order	Zamówienie
 in my order	w mojej kolejności
@@ -3732,7 +3732,7 @@ Look and rules…	Wygląd i zasady…
 Another event with the same rules and other photos	Drugie wydarzenie z tymi samymi zasadami i innymi zdjęciami
 Duplicate…	Duplikuj…
 Choices already made are safe on the server.	Dokonane wybory są bezpieczne na serwerze.
-{} shared by everyone	{} wspólne dla wszystkich
+{} shared with everyone	{} wspólne dla wszystkich
 {} ready	{} gotowe
 Still empty: add the photos.	Jeszcze puste: dodaj zdjęcia.
 Sort and group…	Sortuj i grupuj…
@@ -3746,7 +3746,7 @@ finished	zakończono
  · loading the photos, {}%	 · ładuje zdjęcia, {}%
 Studio tablets	Tablety studia
 Press “Send to the tablet…” on an event: it opens by itself.	Naciśnij „Wyślij na tablet…” przy wydarzeniu: otworzy się samo.
-Hand the customer one of the shop’s iPads or tablets: they choose their photos at ease and the choice arrives here.	Daj klientowi iPada lub tablet sklepu: spokojnie wybierze zdjęcia, a wybór trafi tutaj.
+Hand the customer one of the shop’s iPads or tablets: they choose their photos at their own pace and the choice arrives here.	Daj klientowi iPada lub tablet sklepu: spokojnie wybierze zdjęcia, a wybór trafi tutaj.
 Add a tablet…	Dodaj tablet…
 Close the job open on {}? The choice made so far stays saved.	Zamknąć zlecenie otwarte na: {}? Dotychczasowy wybór pozostaje zapisany.
 Remove {}? To use it again it must be connected again.	Usunąć: {}? Aby użyć go ponownie, trzeba będzie znów go połączyć.
@@ -3755,11 +3755,11 @@ No event with this name.	Brak wydarzenia o tej nazwie.
 Choose the folder	Wybierz folder
 On the NAS or on a disk: the photos are read from there, without copies. The church ones for everyone, the individual ones only for their customer.	Na NAS-ie lub na dysku: zdjęcia są czytane stamtąd, bez kopii. Te z kościoła dla wszystkich, indywidualne tylko dla swojego klienta.
 Hand the customer the tablet	Daj klientowi tablet
-They look at the photos at ease and mark the ones they want, with formats and copies. They cannot download anything.	Spokojnie ogląda zdjęcia i zaznacza te, które chce, z formatami i liczbą odbitek. Niczego nie może pobrać.
+They look at the photos at their own pace and mark the ones they want, with formats and copies. They cannot download anything.	Spokojnie ogląda zdjęcia i zaznacza te, które chce, z formatami i liczbą odbitek. Niczego nie może pobrać.
 The choice arrives here and stays as long as you like, even for years.	Wybór trafia tutaj i zostaje, jak długo chcesz, nawet latami.
 Remove “{}” from the customer’s photos?	Usunąć „{}” ze zdjęć klienta?
 Which photos?	Które zdjęcia?
-the ones shared by everyone	wspólne dla wszystkich
+the ones shared with everyone	wspólne dla wszystkich
 “{}” is open on {}: turning it off closes it. The choice made so far stays saved.	„{}” jest otwarte na {}: wyłączenie je zamknie. Dotychczasowy wybór pozostanie zapisany.
 Turned on	Włączono
 Turned off: nothing was lost	Wyłączono: nic nie zginęło
@@ -3789,7 +3789,6 @@ Message at the end (optional)	Wiadomość na koniec (opcjonalnie)
 E.g. Your prints will be ready in a week.	Np. Odbitki będą gotowe za tydzień.
 On a free tablet	Na wolnym tablecie
 Your photos will open here in a moment.	Twoje zdjęcia otworzą się tu za chwilę.
-Color	Kolor
 like the tablet	jak tablet
 light	jasne
 dark	ciemne
@@ -3819,13 +3818,13 @@ The cover is shown without the text over it.	Okładka jest pokazywana bez napisu
 From this PC…	Z tego komputera…
 The photos of the new event	Zdjęcia nowego wydarzenia
 Duplicate the event	Duplikuj wydarzenie
-The same as “{}”: formats, prices, included photos, text, colors and rules. Customers and choices are not copied.	Tak samo jak „{}”: formaty, ceny, zdjęcia w cenie, napis, kolory i zasady. Klienci i wybory nie są kopiowani.
+The same as “{}”: formats, prices, included photos, text, colours and rules. Customers and choices are not copied.	Tak samo jak „{}”: formaty, ceny, zdjęcia w cenie, napis, kolory i zasady. Klienci i wybory nie są kopiowani.
 Use the same cover	Użyj tej samej okładki
 Event created	Utworzono wydarzenie
 Choose the events…	Wybierz wydarzenia…
 Also count those who have not confirmed yet	Licz też tych, którzy jeszcze nie potwierdzili
 Which events?	Które wydarzenia?
-Search an event…	Szukaj wydarzenia…
+Search for an event…	Szukaj wydarzenia…
 {} finished	skończyło: {}
 Show	Pokaż
 Nobody has chosen photos yet.	Nikt jeszcze nie wybrał zdjęć.
@@ -3841,7 +3840,7 @@ Copies ordered	Zamówione kopie
 {} each	{} na klienta
 Time to choose	Czas wyboru
 typically; from {} to {}	zwykle; od {} do {}
-measured from the next choices	mierzony od następnych wyborów
+measured from the next choices on	mierzony od następnych wyborów
 Formats	Formaty
 No format chosen.	Nie wybrano formatu.
 {} combined products	{} produktów łączonych
@@ -3853,8 +3852,8 @@ under 5 minutes	poniżej 5 minut
 over an hour	ponad godzinę
 {} on average, {} seconds per photo	Średnio {}, {} s na zdjęcie
 , in {} sittings	, w {} podejściach
-Only the time spent touching the tablet counts.	Liczy się tylko czas używania tabletu.
-Time is measured from the next choices.	Czas jest mierzony od następnych wyborów.
+Only the time spent using the tablet counts.	Liczy się tylko czas używania tabletu.
+Time is measured from the next choices on.	Czas jest mierzony od następnych wyborów.
 left as maybe	zostało jako „może”
 chosen and then removed	wybrane, a potem usunięte
 cropped	przycięte
@@ -3929,7 +3928,7 @@ automatic	automatycznie
 No webcam available right now.	Brak dostępnej kamery w tej chwili.
 Back	Wstecz
 Everywhere	Wszędzie
-search a device, a page, an action	szukaj urządzenia, strony, działania
+search for a device, a page or an action	szukaj urządzenia, strony, działania
 search in this page	szukaj na tej stronie
 the pages on the left	strony po lewej
 settings	ustawienia
@@ -3937,11 +3936,11 @@ back	wstecz
 refresh	odśwież
 this list	ta lista
 In lists and photos	Na listach i zdjęciach
-Right click	Prawy przycisk
+Right-click	Prawy przycisk
 everything you can do	wszystko, co można zrobić
 adds or removes one	dodaje lub usuwa jeden
 Shift+click	Shift+kliknięcie
-takes the ones in between	bierze te pomiędzy
+selects the ones in between	bierze te pomiędzy
 all	wszystkie
 deletes or removes	usuwa
 rename	zmień nazwę
@@ -4386,17 +4385,17 @@ Restart {}? It is like unplugging the cable and plugging it back in: it stops fo
 {}: restarting…	{}: ponowne uruchamianie…
 {}: restarted	{}: uruchomiono ponownie
 {}: restarted, but the server does not see it yet	{}: uruchomiono ponownie, ale serwer jeszcze go nie widzi
-all the keys	wszystkie klawisze
-Put the devices in your own order	Ułóż urządzenia po swojemu
+all the shortcuts	wszystkie klawisze
+Arrange the devices your way	Ułóż urządzenia po swojemu
 Hold Ctrl and drag a card. The order is the same on every PC.	Przytrzymaj Ctrl i przeciągnij kartę. Kolejność jest taka sama na wszystkich komputerach.
-Try the right click	Wypróbuj prawy przycisk
-On a device, a file, a photo or an event it opens what you can do.	Na urządzeniu, pliku, zdjęciu lub wydarzeniu pokazuje, co można zrobić.
-Pick more than one	Wybierz więcej niż jeden
-Ctrl+click adds one, Shift+click also takes the ones in between. In “Print photos” what you change only applies to the selected photos.	Ctrl+kliknięcie dodaje jeden, Shift+kliknięcie bierze też te pomiędzy. W „Drukuj zdjęcia” zmiany dotyczą tylko wybranych zdjęć.
-Go faster with the keyboard	Szybciej z klawiaturą
-These are the most useful keys.	To najprzydatniejsze klawisze.
+Try right-clicking	Wypróbuj prawy przycisk
+On a device, a file, a photo or an event, it shows what you can do.	Na urządzeniu, pliku, zdjęciu lub wydarzeniu pokazuje, co można zrobić.
+Select more than one	Wybierz więcej niż jeden
+Ctrl+click adds one, Shift+click also selects the ones in between. In “Print photos” your changes apply only to the selected photos.	Ctrl+kliknięcie dodaje jeden, Shift+kliknięcie bierze też te pomiędzy. W „Drukuj zdjęcia” zmiany dotyczą tylko wybranych zdjęć.
+Work faster with the keyboard	Szybciej z klawiaturą
+These are the most useful shortcuts.	To najprzydatniejsze klawisze.
 The tools	Narzędzia
-Click the one you need. You always find them in “Tools”.	Kliknij to, czego potrzebujesz. Zawsze są w „Narzędziach”.
+Click the one you need. You can always find them in “Tools”.	Kliknij to, czego potrzebujesz. Zawsze są w „Narzędziach”.
 Photo printer	Drukarka fotograficzna
 Multifunction printer	Drukarka wielofunkcyjna
 Large format and plotter	Wielki format i ploter
@@ -4620,7 +4619,7 @@ Look and choose	Oglądaj i wybieraj
 Video	Wideo
 Programs	Programy
 Only to watch: they cannot be touched from here.	Tylko do oglądania: stąd nie można ich dotykać.
- · minimized	 · zminimalizowany
+ · minimised	 · zminimalizowany
 Audio	Dźwięk
 Unplugged	Odłączone
 In use	W użyciu
@@ -4679,10 +4678,10 @@ The shop has updated formats or prices	Sklep zaktualizował formaty lub ceny
 You are now choosing together, on more tablets	Teraz wybieracie razem, na kilku tabletach
 Your photos will open here in a moment.	Twoje zdjęcia otworzą się tu za chwilę.
 Full screen: in Safari tap Share, then “Add to Home Screen”, and open LanUSB from there.	Pełny ekran: w Safari stuknij Udostępnij, potem „Do ekranu początkowego”, i otwórz LanUSB stamtąd.
-Always on: Settings › Display & Brightness › Auto-Lock › Never.	Zawsze włączony: Ustawienia › Ekran i jasność › Autoblokada › Nigdy.
-Always on: in the display settings choose the longest screen timeout.	Zawsze włączony: w ustawieniach ekranu wybierz najdłuższy czas wygaszania.
-Customers cannot leave this page: Settings › Accessibility › Guided Access. Then open this page and triple-click the side (or Home) button.	Klient nie wyjdzie z tej strony: Ustawienia › Dostępność › Dostęp nadzorowany. Potem otwórz tę stronę i naciśnij trzy razy przycisk boczny (lub początkowy).
-Customers cannot leave this page: use “App pinning” in the tablet’s security settings.	Klient nie wyjdzie z tej strony: użyj „Przypinania aplikacji” w ustawieniach zabezpieczeń tabletu.
+To keep the screen on: Settings › Display & Brightness › Auto-Lock › Never.	Zawsze włączony: Ustawienia › Ekran i jasność › Autoblokada › Nigdy.
+To keep the screen on: in the display settings choose the longest screen timeout.	Zawsze włączony: w ustawieniach ekranu wybierz najdłuższy czas wygaszania.
+To keep customers on this page: Settings › Accessibility › Guided Access. Then open this page and triple-click the side (or Home) button.	Klient nie wyjdzie z tej strony: Ustawienia › Dostępność › Dostęp nadzorowany. Potem otwórz tę stronę i naciśnij trzy razy przycisk boczny (lub początkowy).
+To keep customers on this page: use “App pinning” in the tablet’s security settings.	Klient nie wyjdzie z tej strony: użyj „Przypinania aplikacji” w ustawieniach zabezpieczeń tabletu.
 1 photo	1 zdjęcie
 <b>Yes</b>, I want it	<b>Tak</b>, chcę je
 <b>Maybe</b>, I’ll look again later	<b>Może</b>, wrócę do niego
@@ -4736,7 +4735,7 @@ Compare	Porównaj
 Note	Uwaga
 Previous photo	Poprzednie zdjęcie
 That was the last one: now review your choices	To było ostatnie: teraz sprawdź swój wybór
-Swipe to change photo, spread two fingers to zoom in	Przesuń, aby zmienić zdjęcie, rozsuń dwa palce, aby powiększyć
+Swipe to change photo, pinch to zoom	Przesuń, aby zmienić zdjęcie, rozsuń dwa palce, aby powiększyć
 We will print it like this. Tap again to go back to colour.	Tak je wydrukujemy. Dotknij ponownie, aby wrócić do koloru.
 Your choice	Twój wybór
 You can choose {} at most: remove {}.	Możesz wybrać najwyżej {}: usuń {}.

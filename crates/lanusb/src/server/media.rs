@@ -203,7 +203,7 @@ pub(super) async fn camera_live(State(s): State<Arc<Server>>, who: Option<axum::
         return camera_fail(crate::camera::missing());
     }
     if s.tether.is_on(&key) {
-        return camera_fail(lanusb_core::tr!("la fotocamera è in uso per lo scatto in studio", "the camera is in use for studio shooting").into());
+        return camera_fail(lanusb_core::tr!("la fotocamera è in uso per lo scatto in studio", "the camera is in use for a studio shoot").into());
     }
     let mut viewer = match s.video.watch(&format!("ptp:{key}"), || Ok(crate::camera::live_source(&t))) {
         Ok(v) => v,
