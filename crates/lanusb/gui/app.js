@@ -397,7 +397,7 @@ async function route(how = {}) {
 
 /** Un menu a tendina aperto: ridisegnare la pagina lo chiuderebbe in faccia a chi sceglie. */
 const OPENS = CSS.supports('selector(:open)');
-const menuOpen = () => OPENS && !!document.querySelector('select:open');
+const menuOpen = () => !!CTX.box || (OPENS && !!document.querySelector('select:open'));
 function every(msecs, fn) {
   clearInterval(S.timer);
   S.timer = setInterval(() => { if (!menuOpen()) fn(); }, msecs);
@@ -442,7 +442,7 @@ async function pageDevices(main, _arg, alive) {
       painted = '';
       return;
     }
-    if (!alive()) return;
+    if (!alive() || $('#devs').moving) return;
     // I bloccati li vede solo il server (e da lì si sbloccano).
     if (!own) devs = devs.filter(isShared);
     S.devices = devs;
@@ -463,13 +463,14 @@ async function pageDevices(main, _arg, alive) {
     if ($('#dev-resume')) $('#dev-resume').onclick = async () => { await act(() => call('/api/favorites', { method: 'POST', json: { key: '', on: false, resume: true } }), L('Preferiti ripresi', 'Favorites resumed')); draw(); };
     // Uguale a prima: non si tocca, così i movimenti non ripartono.
     const html = groupedCards(shown, (d) => deviceCard(d, own, manage));
-    if (html === painted) return;
+    const moved = $('#devs').fresh; $('#devs').fresh = false; if (html === painted && !moved) return;
     painted = html;
     const move = fxPlaces($('#devs'));
     $('#devs').innerHTML = html;
     move();
     fxAttach();
     $('#devs').querySelectorAll('[data-act]').forEach((b) => (b.onclick = () => fxAction(b).catch((e) => toast(e.message || String(e), true))));
+    devPicks(main, draw, own || manage);
     $('#devs').querySelectorAll('[data-grp]').forEach((b) => { b.onclick = () => { const off = new Set(jsonOf('lanusb-groups-shut', [])), n = b.dataset.grp; if (!off.delete(n)) off.add(n); localStorage.setItem('lanusb-groups-shut', JSON.stringify([...off])); draw(); }; });
     $('#devs').querySelectorAll('select[data-mode]').forEach((s) => (s.onchange = () => setMode(s.dataset.mode, s.value)));
   }
@@ -1050,10 +1051,6 @@ document.addEventListener('pointerover', (e) => { const a = linkOf(e); if (a) hi
 document.addEventListener('pointerout', (e) => { const a = linkOf(e); if (a && !a.contains(e.relatedTarget)) showHref(a); }, true);
 document.addEventListener('keydown', (e) => { const a = linkOf(e); if (a) showHref(a); }, true);
 
-// La finestra è un programma, non una pagina: il menu del browser («Esamina»,
-// «Visualizza origine», «Salva con nome»…) e i suoi tasti non servono. Resta
-// dove si scrive o c'è testo selezionato, per copia e incolla. Non è una
-// protezione: i permessi li controlla sempre il server.
 /** I suggerimenti di un campo (`list`), con la grafica dei nostri menu: quelli
  * del browser non si possono vestire. Si scrive comunque quello che si vuole. */
 const SUGG = { box: null, at: null };
@@ -1080,11 +1077,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { stop(); suggest(null); } else if (e.key === 'Enter' && i >= 0) { stop(); pickSugg(l[i]); }
   else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { stop(); const n = (i + (e.key === 'ArrowDown' ? 1 : i < 0 ? 0 : -1) + l.length) % l.length; l.forEach((x, k) => x.classList.toggle('on', k === n)); l[n].scrollIntoView({ block: 'nearest' }); }
 }, true);
-document.addEventListener('contextmenu', (e) => {
-  const t = e.target;
-  const text = t.closest && t.closest('input:not([type=button]):not([type=checkbox]):not([type=radio]):not([type=range]), textarea, [contenteditable]');
-  if (!text && !String(getSelection() || '').trim()) e.preventDefault();
-});
+// I tasti del browser non servono: il suo menu lo sostituisce `menu.js`.
 document.addEventListener('keydown', (e) => {
   const k = (e.key || '').toLowerCase(), c = e.ctrlKey || e.metaKey;
   if (k === 'f12' || (c && e.shiftKey && 'ijc'.includes(k)) || (c && !e.shiftKey && !e.altKey && 'usp'.includes(k))) e.preventDefault();
@@ -1266,6 +1259,31 @@ function deviceCard(d, own, manage = own) {
       ${btn.length ? `<div class="btns">${btn.join('')}</div>` : ''}
       ${modeSel}
     </div></div>`;
+}
+
+/** Ctrl e Maiusc sulle schede, e il loro menu. Più dispositivi insieme si
+ * prendono, si rilasciano o si tengono d'occhio. */
+function devPicks(main, draw, admin) {
+  const box = $('#devs'), cards = () => [...box.querySelectorAll('[data-card]')];
+  if (!box.picks) {
+    const sel = new Set(), who = (ids) => ids.map((k) => S.devices.find((d) => d.key === k)).filter(Boolean);
+    const each = (ids, a) => async () => { for (const k of ids) await deviceAction(a, k); sel.clear(); paint(); draw(); };
+    /** Solo quello che si può fare davvero: il pulsante c'è sulla scheda. */
+    const can = (ids, a) => ids.filter((k) => cards().some((c) => c.dataset.card === k && [...c.querySelectorAll(`[data-act="${a}"]`)].some((b) => !b.disabled && b.getAttribute('aria-pressed') !== 'true')));
+    const many = (ids) => [['use', L('Usa in USB fisico', 'Use as physical USB'), 'p'], ['release', L('Rilascia', 'Release')], ['tell', L('Avvisami', 'Tell me when free')]].map(([a, t, p]) => [can(ids, a), a, t, p]).filter((x) => x[0].length).map(([l, a, t, p]) => ({ t: l.length < ids.length ? `${t} (${l.length})` : t, p, run: each(l, a) }));
+    const paint = () => { const l = new Set(cards().map((c) => c.dataset.card)); for (const k of [...sel]) if (!l.has(k)) sel.delete(k); cards().forEach((c) => c.classList.toggle('pk', sel.has(c.dataset.card))); pickBar(sel.size, many([...sel]), () => { sel.clear(); paint(); }); };
+    picks({ box, row: '[data-card]', id: (c) => c.dataset.card, sel, draw: paint }); box.picks = paint;
+    // L'ordine lo tiene il server: è lo stesso su tutte le postazioni.
+    const movable = () => (S.features || []).includes('order'), groupOf = (c) => (S.devices.find((d) => d.key === c.dataset.card) || {}).group || '';
+    const shift = cardDrag({ box, row: '[data-card]', on: movable, same: (a, b) => groupOf(a) === groupOf(b), save: async () => { await act(() => srv('/devices/order', { method: 'PUT', json: { keys: cards().map((c) => c.dataset.card) } })); box.fresh = true; draw(); } });
+    box.ctx = (t) => {
+      const c = t.closest('[data-card]'); if (!c) return null; const k = c.dataset.card, d = S.devices.find((x) => x.key === k);
+      if (sel.size > 1 && sel.has(k)) return [{ head: L(`${sel.size} selezionati`, `${sel.size} selected`) }, ...many([...sel]), null, { t: L('Deseleziona', 'Clear selection'), k: 'Esc', run: () => { sel.clear(); paint(); } }];
+      const m = c.querySelector('select[data-mode]'), off = m && [...m.options].find((o) => o.value === 'disabled');
+      return [...btnItems(c), off && null, off && { t: off.textContent.trim(), on: m.value === 'disabled', run: () => setMode(k, m.value === 'disabled' ? 'auto_share' : 'disabled') }, null, { t: L('Seleziona', 'Select'), k: L('Ctrl+clic', 'Ctrl+click'), run: () => { sel.add(k); paint(); } }, movable() && cards().some((x) => x !== c && groupOf(x) === groupOf(c)) && { t: L('Sposta', 'Move'), sub: [['up', L('Prima', 'Earlier')], ['down', L('Dopo', 'Later')], ['top', L('In cima', 'To the top')], ['end', L('In fondo', 'To the bottom')]].map(([w, t2]) => ({ t: t2, run: () => shift(c, w) })) }, { t: L('Copia il nome', 'Copy the name'), run: () => copyText(d ? d.name : k) }].filter((i) => i !== undefined && i !== false);
+    };
+  }
+  box.picks();
 }
 
 async function setMode(key, mode) {
@@ -2597,6 +2615,7 @@ async function pageDisk(main, key, alive) {
         <button class="btn" type="button" id="dk-selnone">${L('Deseleziona', 'Clear selection')}</button></div>
       <div id="dk-list" class="drop"><p class="meta">${L('Caricamento…', 'Loading…')}</p></div>
     </div>`;
+  const dk = $('#dk-list');
   let info = { volumes: [], read_only: false };
   const feats = await features();
   const sel = new Set();
@@ -2647,36 +2666,62 @@ async function pageDisk(main, key, alive) {
       drawSel(l.entries);
       return;
     }
-    box.innerHTML = l.entries.length ? `<table><thead><tr><th class="chk">${zip || !ro ? `<input type="checkbox" id="dk-all" title="${L('Seleziona tutto', 'Select all')}">` : ''}</th><th></th><th></th></tr></thead><tbody>${l.entries.map((f) => `<tr>
+    box.innerHTML = l.entries.length ? `<table><thead><tr><th class="chk">${zip || !ro ? `<input type="checkbox" id="dk-all" title="${L('Seleziona tutto', 'Select all')}">` : ''}</th><th></th><th></th></tr></thead><tbody>${l.entries.map((f) => `<tr data-n="${esc(f.name)}">
         <td class="chk">${zip || !ro ? `<input type="checkbox" data-sel="${esc(f.name)}" ${sel.has(f.name) ? 'checked' : ''}>` : ''}</td>
         <td>${f.dir ? `<a href="#" class="name" data-open="${esc(f.name)}">${gl('folder')}${esc(f.name)}</a>` : previewKind(f.name) ? `<a href="#" class="name" data-view="${esc(f.name)}" title="${L('Anteprima', 'Preview')}">${fileIcon(f.name)} ${esc(f.name)}</a>` : `<span class="name">${fileIcon(f.name)} ${esc(f.name)}</span>`}
           <div class="meta">${f.dir ? L('Cartella', 'Folder') : size(f.size)} · ${new Date(f.modified * 1000).toLocaleString(LOC)}</div></td>
         <td><div class="actions">${f.dir ? (zip ? `<a class="btn" href="${zipUrl([join(f.name)])}" download="${esc(f.name)}.zip" title="${L('Scarica la cartella come un unico file ZIP', 'Download the folder as a single ZIP file')}">ZIP</a>` : '') : `<a class="btn p" href="${fileUrl(join(f.name))}" download="${esc(f.name)}">${L('Scarica', 'Download')}</a>`}
           ${ro ? '' : `<button class="btn" type="button" data-ren="${esc(f.name)}">${L('Rinomina', 'Rename')}</button><button class="btn danger" type="button" data-del="${esc(f.name)}" data-dir="${f.dir ? 1 : ''}">${L('Elimina', 'Delete')}</button>`}</div></td></tr>`).join('')}</tbody></table>`
       : `<div class="empty">${ro ? L('Cartella vuota.', 'Empty folder.') : L('Cartella vuota. Trascina qui i file da caricare.', 'Empty folder. Drag files here to upload them.')}</div>`;
-    box.querySelectorAll('[data-sel]').forEach((c) => (c.onchange = () => { c.checked ? sel.add(c.dataset.sel) : sel.delete(c.dataset.sel); drawSel(l.entries); }));
+    box.querySelectorAll('[data-sel]').forEach((c) => (c.onchange = () => { c.checked ? sel.add(c.dataset.sel) : sel.delete(c.dataset.sel); paintSel(); }));
     const all = $('#dk-all');
     if (all) {
       all.checked = l.entries.length > 0 && l.entries.every((f) => sel.has(f.name));
-      all.onchange = () => { l.entries.forEach((f) => (all.checked ? sel.add(f.name) : sel.delete(f.name))); box.querySelectorAll('[data-sel]').forEach((c) => (c.checked = all.checked)); drawSel(l.entries); };
+      all.onchange = () => { l.entries.forEach((f) => (all.checked ? sel.add(f.name) : sel.delete(f.name))); paintSel(); };
     }
-    box.querySelectorAll('[data-view]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); preview(a.dataset.view, fileUrl(join(a.dataset.view), '&inline=true'), fileUrl(join(a.dataset.view))); }));
-    drawSel(l.entries);
+    box.querySelectorAll('[data-view]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); openIt(a.dataset.view); }));
+    paintSel();
     box.querySelectorAll('[data-open]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); go(join(a.dataset.open)); }));
-    box.querySelectorAll('[data-ren]').forEach((b) => (b.onclick = async () => {
-      const n = (await typed(L('Nuovo nome:', 'New name:'), b.dataset.ren));
-      if (!n || n === b.dataset.ren) return;
-      await act(() => srv(`${base}/rename?${cq()}&path=${enc(join(b.dataset.ren))}&to=${enc(join(n))}`, { method: 'POST' }));
-      draw();
-    }));
-    box.querySelectorAll('[data-del]').forEach((b) => (b.onclick = async () => {
-      const dir = !!b.dataset.dir;
-      if (!(await sure(dir ? L(`Eliminare la cartella ${b.dataset.del} con tutto quello che contiene? Il disco è condiviso: sparisce per tutti i client.`, `Delete the folder ${b.dataset.del} with everything in it? The disk is shared: it disappears for all clients.`)
-        : L(`Eliminare ${b.dataset.del}? Il disco è condiviso: sparisce per tutti i client.`, `Delete ${b.dataset.del}? The disk is shared: it disappears for all clients.`)))) return;
-      await act(() => srv(`${base}/file?${cq()}&path=${enc(join(b.dataset.del))}&recursive=${dir}`, { method: 'DELETE' }));
-      draw(); drawVols();
-    }));
+    box.querySelectorAll('[data-ren]').forEach((b) => (b.onclick = () => renIt(b.dataset.ren)));
+    box.querySelectorAll('[data-del]').forEach((b) => (b.onclick = () => delThem([b.dataset.del])));
   }
+  async function renIt(name) {
+    if (info.read_only) return; const n = await typed(L('Nuovo nome:', 'New name:'), name);
+    if (!n || n === name) return;
+    await act(() => srv(`${base}/rename?${cq()}&path=${enc(join(name))}&to=${enc(join(n))}`, { method: 'POST' }));
+    sel.clear(); draw();
+  }
+  async function delThem(list) {
+    if (info.read_only) return; const f = list.length === 1 && entries.find((x) => x.name === list[0]), one = list[0];
+    if (!(await sure(!f ? L(`Eliminare ${list.length} elementi (le cartelle con tutto il contenuto)? Il disco è condiviso: spariscono per tutti i client.`, `Delete ${list.length} items (folders with all their content)? The disk is shared: they disappear for all clients.`)
+      : f.dir ? L(`Eliminare la cartella ${one} con tutto quello che contiene? Il disco è condiviso: sparisce per tutti i client.`, `Delete the folder ${one} with everything in it? The disk is shared: it disappears for all clients.`)
+        : L(`Eliminare ${one}? Il disco è condiviso: sparisce per tutti i client.`, `Delete ${one}? The disk is shared: it disappears for all clients.`)))) return;
+    for (const n of list) {
+      if ((await act(() => srv(`${base}/file?${cq()}&path=${enc(join(n))}&recursive=${!f || f.dir}`, { method: 'DELETE' }))) === null) break;
+      sel.delete(n);
+    }
+    draw(); drawVols();
+  }
+  /** Apre una cartella o mostra un file. */
+  function openIt(n) {
+    const f = entries.find((x) => x.name === n); if (!f) return; if (f.dir) return go(join(n));
+    const g = dk.querySelector(`.ph-b[data-f="${CSS.escape(n)}"]`); if (g) return g.click();
+    if (previewKind(n)) preview(n, fileUrl(join(n), '&inline=true'), fileUrl(join(n)));
+  }
+  const paintSel = () => { dk.querySelectorAll('tr[data-n]').forEach((r) => { const on = sel.has(r.dataset.n), c = r.querySelector('[data-sel]'); r.classList.toggle('pk', on); if (c) c.checked = on; }); dk.querySelectorAll('.ph [data-sel]').forEach((c) => { c.checked = sel.has(c.dataset.sel); c.closest('.ph').classList.toggle('on', c.checked); }); const all = $('#dk-all'); if (all) all.checked = entries.length > 0 && entries.every((f) => sel.has(f.name)); drawSel(entries); };
+  const nameOf = (el) => el.dataset.n || el.querySelector('[data-sel]').dataset.sel;
+  const list = picks({ box: dk, row: 'tr[data-n]', id: nameOf, sel, draw: paintSel, plain: 'one', open: openIt, ren: renIt, del: delThem, arrows: true });
+  const shots = picks({ box: dk, row: '.ph:not(.dir)', id: nameOf, sel, draw: paintSel, open: openIt, ren: renIt, del: delThem, arrows: true });
+  dk.ctx = (t) => {
+    const dir = t.closest('.ph.dir [data-dir]'), ids = dir ? [dir.dataset.dir] : list.right(t) || shots.right(t), ro = info.read_only, all = entries.length > 0 && { t: L('Seleziona tutto', 'Select all'), k: 'Ctrl+A', run: () => { entries.forEach((f) => sel.add(f.name)); paintSel(); } }, zip = feats.includes('zip');
+    if (!ids) return [!ro && { t: L('Carica file…', 'Upload files…'), run: () => $('#dk-up').click() }, !ro && { t: L('Nuova cartella', 'New folder'), run: () => $('#dk-mkdir').click() }, all, path && { t: L('Cartella superiore', 'Parent folder'), run: () => go(path.split('/').slice(0, -1).join('/')) }, { t: L('Aggiorna', 'Refresh'), run: () => $('#dk-refresh').click() }].filter((i) => i);
+    const one = ids.length === 1 && entries.find((f) => f.name === ids[0]), pics = entries.filter((f) => ids.includes(f.name) && !f.dir && isPhoto(f.name)), get = (href, name) => { const a = document.createElement('a'); a.href = href; a.download = name; document.body.append(a); a.click(); a.remove(); };
+    return [!one && { head: L(`${ids.length} selezionati`, `${ids.length} selected`) }, one && (one.dir || isPhoto(one.name) || previewKind(one.name)) && { t: L('Apri', 'Open'), k: L('Invio', 'Enter'), run: () => openIt(one.name) },
+      one && !one.dir ? { t: L('Scarica', 'Download'), run: () => get(fileUrl(join(one.name)), one.name) } : zip && { t: L('Scarica come ZIP', 'Download as ZIP'), run: () => get(zipUrl(ids.map(join)), `${one ? one.name : path.split('/').pop() || d.name}.zip`) },
+      pics.length > 0 && { t: L('Stampa…', 'Print…'), run: () => printFromDisk(pics, { ...from, bar: (x) => { $('#dk-msg').textContent = x; } }).catch((e) => toast(e.message, true)) },
+      pics.length > 0 && feats.includes('guests') && { t: L('A un cliente…', 'To a customer…'), run: () => giveFromDisk(pics, { ...from, bar: (x) => { $('#dk-msg').textContent = x; } }).catch((e) => toast(e.message, true)) },
+      null, one && !ro && { t: L('Rinomina', 'Rename'), k: 'F2', run: () => renIt(one.name) }, all, !ro && null, !ro && { t: L('Elimina', 'Delete'), k: L('Canc', 'Del'), bad: true, run: () => delThem(ids) }].filter((i) => i !== false && i !== undefined);
+  };
   // Selezione: ZIP di più file e cartelle insieme, eliminazione in blocco.
   function drawSel(entries) {
     const bar = $('#dk-selbar');
@@ -2699,16 +2744,7 @@ async function pageDisk(main, key, alive) {
   $('#dk-selgive').onclick = () => giveFromDisk(entries.filter((f) => sel.has(f.name) && isPhoto(f.name)), { ...from, bar: (t) => { const b = $('#dk-selgive'); if (b) { b.disabled = !!t; b.textContent = t || L('A un cliente…', 'To a customer…'); } } }).catch((e) => toast(e.message, true));
   $('#dk-selall').onclick = () => { entries.forEach((f) => sel.add(f.name)); draw(); };
   $('#dk-selnone').onclick = () => { sel.clear(); draw(); };
-  $('#dk-seldel').onclick = async () => {
-    const list = [...sel];
-    if (!(await sure(L(`Eliminare ${list.length} elementi (le cartelle con tutto il contenuto)? Il disco è condiviso: spariscono per tutti i client.`, `Delete ${list.length} items (folders with all their content)? The disk is shared: they disappear for all clients.`)))) return;
-    for (const n of list) {
-      const r = await act(() => srv(`${base}/file?${cq()}&path=${enc(join(n))}&recursive=true`, { method: 'DELETE' }));
-      if (r === null) break;
-      sel.delete(n);
-    }
-    draw(); drawVols();
-  };
+  $('#dk-seldel').onclick = () => delThem([...sel]);
 
   // Coda dei caricamenti: un file alla volta, a blocchi (si vede
   // l'avanzamento, si riprende se la rete cade, la finestra LanUSB comprime
@@ -3335,16 +3371,22 @@ async function pageShared(main, arg, alive) {
       return;
     }
     if (!alive()) return;
-    $('#sh-list').innerHTML = r.files.length ? `<table><thead><tr><th>${L('Nome', 'Name')}</th><th>${L('Dimensione', 'Size')}</th><th>${L('Modificato', 'Modified')}</th><th></th></tr></thead><tbody>${r.files.map((f) => `<tr><td><b>${esc(f.name)}</b></td><td class="meta">${size(f.size)}</td><td class="meta">${new Date(f.modified * 1000).toLocaleString(LOC)}</td>
+    $('#sh-list').innerHTML = r.files.length ? `<table><thead><tr><th>${L('Nome', 'Name')}</th><th>${L('Dimensione', 'Size')}</th><th>${L('Modificato', 'Modified')}</th><th></th></tr></thead><tbody>${r.files.map((f) => `<tr data-n="${esc(f.name)}"><td><b>${esc(f.name)}</b></td><td class="meta">${size(f.size)}</td><td class="meta">${new Date(f.modified * 1000).toLocaleString(LOC)}</td>
       <td><div class="actions"><a class="btn p" href="/api/p/s${url(f.name)}" download="${esc(f.name)}">${L('Scarica', 'Download')}</a><button class="btn danger" type="button" data-del="${esc(f.name)}">${L('Elimina', 'Delete')}</button></div></td></tr>`).join('')}</tbody></table>
       ${r.free != null ? `<p class="meta">${L('Spazio libero sul server:', 'Free space on the server:')} ${size(r.free)}</p>` : ''}`
       : `<div class="empty">${L('Ancora nessun file. Caricane uno o mandalo dal telefono.', 'No files yet. Upload one or send it from a phone.')}</div>`;
-    $('#sh-list').querySelectorAll('[data-del]').forEach((b) => (b.onclick = async () => {
-      if (!(await sure(L(`Eliminare «${b.dataset.del}» per tutti?`, `Delete “${b.dataset.del}” for everyone?`)))) return;
-      await act(() => srv(url(b.dataset.del), { method: 'DELETE' }), L('File eliminato', 'File deleted'));
-      draw();
-    }));
+    $('#sh-list').querySelectorAll('[data-del]').forEach((b) => (b.onclick = () => del([b.dataset.del])));
+    paint();
   }
+  const sel = new Set(), box = $('#sh-list'), del = async (l) => {
+    if (!(await sure(l.length === 1 ? L(`Eliminare «${l[0]}» per tutti?`, `Delete “${l[0]}” for everyone?`) : L(`Eliminare ${l.length} file per tutti?`, `Delete ${l.length} files for everyone?`)))) return;
+    await act(async () => { for (const n of l) { await srv(url(n), { method: 'DELETE' }); sel.delete(n); } }, l.length === 1 ? L('File eliminato', 'File deleted') : L('File eliminati', 'Files deleted')); draw();
+  };
+  const save = (l) => l.forEach((n, i) => setTimeout(() => { const a = [...box.querySelectorAll('a[download]')].find((x) => x.download === n); if (a) a.click(); }, i * 400)), none = () => { sel.clear(); paint(); };
+  const todo = (l) => [{ t: L('Scarica', 'Download'), p: 1, run: () => save(l) }, { t: L('Elimina', 'Delete'), k: L('Canc', 'Del'), bad: true, run: () => del(l) }];
+  const paint = () => { const rows = [...box.querySelectorAll('tr[data-n]')], l = new Set(rows.map((x) => x.dataset.n)); for (const n of [...sel]) if (!l.has(n)) sel.delete(n); rows.forEach((x) => x.classList.toggle('pk', sel.has(x.dataset.n))); pickBar(sel.size, todo([...sel]), none); };
+  const rows = picks({ box, row: 'tr[data-n]', id: (x) => x.dataset.n, sel, draw: paint, plain: 'one', del, open: (n) => save([n]), arrows: true });
+  box.ctx = (t) => { const l = rows.right(t); return l ? [l.length > 1 && { head: L(`${l.length} selezionati`, `${l.length} selected`) }, ...todo(l).slice(0, 1), { t: L('Seleziona tutto', 'Select all'), k: 'Ctrl+A', run: rows.all }, null, todo(l)[1]].filter((i) => i !== false) : [{ t: L('Carica file…', 'Upload files…'), run: () => $('#sh-pick').click() }]; };
   async function send(f) {
     const row = document.createElement('div');
     row.className = 'xfer';
@@ -3432,7 +3474,7 @@ async function pageActivity(main, arg, alive) {
   }
   function drawQueues(queues) {
     const box = $('#pq');
-    if (!queues.length) { box.innerHTML = ''; return; }
+    if (!queues.length) { box.innerHTML = ''; if (box.picks) box.picks(); return; }
     box.innerHTML = queues
       .map(({ d, q, err }) => {
         const title = `<h2>${L('Coda di stampa', 'Print queue')} · ${esc((q && q.device_name) || d.name || d.printer_queue)} ${d.printer_queue === ((q && q.device_name) || d.name) ? '' : `<span class="meta">${esc(d.printer_queue)}</span>`}</h2>`;
@@ -3449,7 +3491,7 @@ async function pageActivity(main, arg, alive) {
             const pages = j.total_pages ? ` · ${L('pagine', 'pages')} ${j.pages_printed}/${j.total_pages}` : '';
             const age = j.age_secs != null ? ` · ${j.age_secs < 90 ? L('ora', 'now') : j.age_secs < 5400 ? L(`da ${Math.round(j.age_secs / 60)} min`, `${Math.round(j.age_secs / 60)} min ago`) : L(`da ${Math.round(j.age_secs / 3600)} h`, `${Math.round(j.age_secs / 3600)} h ago`)}` : '';
             const del = j.can_delete ? `<button class="btn danger" type="button" data-pqdel="${esc(d.key)}" data-id="${j.id}" data-doc="${esc(j.document)}" data-other="${mine || !j.client ? '' : esc(who)}">${L('Elimina', 'Delete')}</button>` : '';
-            return `<tr><td><b>${esc(j.document || L('(senza nome)', '(untitled)'))}</b>${j.lanusb_job ? ` <span class="pill">AutoShare</span>` : ''}</td><td>${esc(who)}${mine ? L(' (tu)', ' (you)') : ''}</td>
+            return `<tr${j.can_delete ? ` data-n="${esc(d.key)} ${j.id}"` : ''}><td><b>${esc(j.document || L('(senza nome)', '(untitled)'))}</b>${j.lanusb_job ? ` <span class="pill">AutoShare</span>` : ''}</td><td>${esc(who)}${mine ? L(' (tu)', ' (you)') : ''}</td>
               <td><span class="pill ${st[1]}">${esc(st[0])}</span><span class="meta">${pages}${age}</span></td><td><div class="actions">${del}</div></td></tr>`;
           })
           .join('')}</tbody></table>`;
@@ -3463,6 +3505,20 @@ async function pageActivity(main, arg, alive) {
       await act(() => srv(`/devices/${enc(b.dataset.pqdel)}/print-queue/${b.dataset.id}`, { method: 'DELETE' }), L('Documento eliminato', 'Document deleted'));
       draw();
     }));
+    // Più documenti insieme: Ctrl, Maiusc e Canc, come in Esplora file.
+    if (!box.picks) {
+      const sel = new Set(), btn = (n) => [...box.querySelectorAll('tr[data-n]')].find((x) => x.dataset.n === n), del = async (l) => {
+        if (l.length === 1) { const b = btn(l[0]); if (b) b.querySelector('[data-pqdel]').click(); return; }
+        const other = l.some((n) => (btn(n) || box).querySelector('[data-pqdel]').dataset.other);
+        if (!(await sure(other ? L(`Eliminare ${l.length} documenti dalla coda? Alcuni sono di altri PC.`, `Delete ${l.length} documents from the queue? Some belong to other PCs.`) : L(`Eliminare ${l.length} documenti dalla coda?`, `Delete ${l.length} documents from the queue?`)))) return;
+        await act(async () => { for (const n of l) { const i = n.lastIndexOf(' '); await srv(`/devices/${enc(n.slice(0, i))}/print-queue/${n.slice(i + 1)}`, { method: 'DELETE' }); sel.delete(n); } }, L('Documenti eliminati', 'Documents deleted')); draw();
+      };
+      const todo = (l) => [{ t: L('Elimina', 'Delete'), k: L('Canc', 'Del'), bad: true, run: () => del(l) }], none = () => { sel.clear(); box.picks(); };
+      box.picks = () => { const rows = [...box.querySelectorAll('tr[data-n]')], l = new Set(rows.map((x) => x.dataset.n)); for (const n of [...sel]) if (!l.has(n)) sel.delete(n); rows.forEach((x) => x.classList.toggle('pk', sel.has(x.dataset.n))); pickBar(sel.size, todo([...sel]), none); };
+      const rows = picks({ box, row: 'tr[data-n]', id: (x) => x.dataset.n, sel, draw: () => box.picks(), plain: 'one', del, arrows: true });
+      box.ctx = (t) => { const l = rows.right(t); return l && [l.length > 1 && { head: L(`${l.length} selezionati`, `${l.length} selected`) }, { t: L('Seleziona tutto', 'Select all'), k: 'Ctrl+A', run: rows.all }, null, ...todo(l)].filter((i) => i !== false); };
+    }
+    box.picks();
     box.querySelectorAll('[data-unblock]').forEach((b) => (b.onclick = async () => {
       if (b.dataset.deleting && !(await sure(L('Alcuni documenti sono rimasti «in eliminazione»: per toglierli si riavvia il servizio di stampa del server (pochi secondi, le altre stampe restano). Continuare?', 'Some documents are stuck “deleting”: removing them restarts the server print service (a few seconds, other prints stay). Continue?')))) return;
       b.disabled = true;

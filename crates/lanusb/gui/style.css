@@ -28,6 +28,18 @@ html, body { margin: 0; height: 100%; }
 body { font-size: 14px; }
 a { color: var(--accent); }
 .sugg { position: fixed; inset: auto; margin: 0; z-index: 60; box-sizing: border-box; max-width: min(480px, 92vw); overflow: auto; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); font-size: 14px; box-shadow: 0 12px 32px rgba(0, 0, 0, .28); } .sugg > div { padding: 8px 12px; border-radius: 4px; cursor: pointer; overflow-wrap: anywhere; } .sugg > div:hover, .sugg > div.on { background: color-mix(in srgb, currentColor 8%, transparent); }
+/* Il menu del tasto destro e quello che è scelto con Ctrl e Maiusc. */
+.ctx { position: fixed; inset: auto; margin: 0; z-index: 70; box-sizing: border-box; min-width: 200px; max-width: min(360px, 92vw); max-height: calc(100vh - 16px); overflow: auto; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); font-size: 14px; box-shadow: 0 12px 32px rgba(0, 0, 0, .28); outline: none; animation: ctx .12s ease-out; }
+@keyframes ctx { from { opacity: 0; transform: translateY(-4px); } }
+.ctx button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px; border-radius: 4px; cursor: pointer; } .ctx button span { flex: 1; overflow-wrap: anywhere; }
+.ctx button:hover, .ctx button:focus { background: color-mix(in srgb, currentColor 8%, transparent); } .ctx button.bad { color: var(--bad); } .ctx button:disabled { opacity: .45; cursor: default; background: none; }
+.ctx i { width: 16px; height: 16px; flex: none; } .ctx [aria-checked=true] i { background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat; }
+.ctx [aria-haspopup]::after, .ctx-b::before { content: ""; width: 8px; height: 8px; flex: none; border: solid currentColor; border-width: 2px 2px 0 0; rotate: 45deg; opacity: .6; } .ctx-b::before { rotate: -135deg; }
+.ctx hr { border: 0; border-top: 1px solid var(--line); margin: 4px 8px; } .ctx-h { display: block; padding: 8px 12px 4px; font-size: 13px; color: var(--muted); } .ctx kbd { border: 0; background: none; padding: 0; font: inherit; font-size: 12px; color: var(--muted); }
+.card.pk, .lc-e.pk, .rp.pk, .lab-c.pk { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--panel)); } tr.pk td { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 32px; } .keys h4 { margin: 0 0 8px; } .keys dl { margin: 0; display: grid; gap: 8px; } .keys dl > div { display: grid; grid-template-columns: 104px 1fr; gap: 12px; align-items: baseline; } .keys dd { margin: 0; color: var(--muted); }
+.mv-ok [data-card] { cursor: grab; } .mv-on, .mv-on * { cursor: grabbing !important; user-select: none; } .card.mv { position: relative; z-index: 30; pointer-events: none; box-shadow: 0 16px 32px rgba(0, 0, 0, .28); border-color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .ctx { animation: none; } }
 /* I menu a tendina con la grafica del programma, tutti da qui. Dove il browser
    non li sa vestire (Firefox, Safari) restano quelli del sistema. */
 /* I cursori: sottili, con il pomello bianco cerchiato del colore del programma. */

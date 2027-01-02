@@ -432,6 +432,11 @@ function liveTools({ view, stage, canvas, name, key, msg, full }) {
   on.hold = () => { if (!vc.on) return; vc.hold = !vc.hold; pushLook(); drawVc(); msg(vc.hold ? L('Pausa: chi guarda resta sull\'ultima immagine', 'Paused: viewers stay on the last picture') : L('Di nuovo in onda', 'On air again')); };
   drawVc();
   for (const [id, fn] of Object.entries(on)) if (el(id)) el(id).onclick = fn;
+  // Il tasto destro sul video: gli stessi strumenti, con il loro tasto.
+  view.ctx = () => {
+    const it = (id) => { const b = el(id); if (!b || !shownEl(b)) return false; const k = /\(([^()]{1,8})\)$/.exec(b.title); return { t: b.getAttribute('aria-label').split(/[:(]/)[0].trim(), k: k ? k[1] : '', ...(['freeze', 'focus', 'motion', 'pen', 'vcam', 'hold'].includes(id) ? { on: b.classList.contains('on') } : {}), run: on[id] }; };
+    return [it('photo'), it('freeze'), { t: L('Tutto schermo', 'Full screen'), k: 'F', run: full }, null, it('fit'), it('rotate'), it('mirror'), it('grid'), null, it('compare'), it('pen'), it('focus'), it('motion'), it('pip'), null, it('vcam'), it('hold')].filter((i) => i !== false);
+  };
   view.addEventListener('wheel', (e) => {
     e.preventDefault();
     const r = view.getBoundingClientRect();

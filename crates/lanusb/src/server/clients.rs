@@ -104,7 +104,7 @@ impl Server {
         let now = self.now();
         let g = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut v: Vec<DeviceView> = g.devices.iter().filter(|(_, e)| e.settings.mode != Mode::Disabled && client.is_none_or(|c| e.settings.is_allowed(c))).map(|(k, e)| self.device_view(k, e, now)).collect();
-        v.sort_by_key(|d| (d.group.is_none(), d.group.clone(), d.name.to_lowercase()));
+        v.sort_by_key(|d| (d.group.is_none(), d.group.clone(), g.store.rank(&d.key), d.name.to_lowercase()));
         v.into_iter()
             .map(|d| {
                 serde_json::json!({ "name": d.name, "kind": d.kind, "online": d.online, "group": d.group, "note": d.note, "queue": d.state.queue.len(),

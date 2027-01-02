@@ -154,14 +154,14 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   /** Il formato con quel nome («15×20», «20x15»): prima tra quelli pronti. */
   const byName = (t) => { const ask = /(\d+)\s*[x×]\s*(\d+)/i.exec(t || ''), key = (n) => n.replace(/[^\d×]/g, ''), kept = t && presetOf(t); return (ask && [...readyAll(), ...papers].find((q) => { const n = key(labName(q)); return n === `${ask[1]}×${ask[2]}` || n === `${ask[2]}×${ask[1]}`; })) || (kept && papers.find((q) => (q.name || q.label) === kept.paperName)) || null; };
   const readyOf = (x) => labReady(papers.filter((q) => srcOf(q) === x), x.roll, x.rib).slice(0, srcs.length < 2 ? LAB_TOP : srcs.length === 2 ? 4 : 3), readyAll = () => srcs.flatMap(readyOf);
-  const photos = [], direct = []; let sending = false, closed = false, result = false, next = null, adv = false, cur = 0, one = false, proof = false, was = false, pop = '', centre = null, tab = localStorage.getItem('lanusb-lab-tab') || 'carta', cutting = null;
+  const photos = [], direct = [], chosen = new Set(); let sending = false, closed = false, result = false, next = null, adv = false, cur = 0, one = false, proof = false, was = false, pop = '', centre = null, tab = localStorage.getItem('lanusb-lab-tab') || 'carta', cutting = null;
   const four = (k, t) => `<button type="button" class="lab-b" data-four="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${LAB_ICON[k]}</svg><span><b>${t}</b><small data-v="${k}"></small></span></button>`;
   /** Zoom e zona: gli stessi comandi sotto la foto grande e nella finestra del taglio. */
   const zoomBar = (full) => `<div class="lab-zoom"><button type="button" data-z="out" title="${L('Rimpicciolisci', 'Zoom out')}" aria-label="${L('Rimpicciolisci', 'Zoom out')}">−</button><input type="range" data-z="at" min="100" max="${LAB_ZOOM * 100}" value="100" aria-label="${L('Ingrandimento', 'Zoom')}"><button type="button" data-z="in" title="${L('Ingrandisci', 'Zoom in')}" aria-label="${L('Ingrandisci', 'Zoom in')}">+</button><output>100%</output><i></i><button type="button" data-z="faces" title="${L('Metti il taglio sui volti', 'Put the crop on the faces')}">${L('Sui volti', 'On the faces')}</button><button type="button" data-z="mid" title="${L('Taglio al centro, senza ingrandimento', 'Crop in the centre, no zoom')}">${L('Al centro', 'Centred')}</button>${full ? `<button type="button" data-z="l" title="${L('Gira a sinistra', 'Rotate left')}" aria-label="${L('Gira a sinistra', 'Rotate left')}">↺</button><button type="button" data-z="r" title="${L('Gira a destra', 'Rotate right')}" aria-label="${L('Gira a destra', 'Rotate right')}">↻</button>` : `<button type="button" data-z="zone" title="${L('Vedi anche quello che si taglia (doppio clic sulla foto)', 'See also what is cut off (double click on the photo)')}">${L('Scegli la zona', 'Choose the area')}</button>`}</div>`;
   const here = { key: d.key, add: (l) => { if (closed || sending) return false; add(l); return true; } }; PRINT_NOW = here;
   const done = dialog(`<header class="lab-h"><div><h3>${L('Stampa foto', 'Print photos')}</h3><p class="meta" id="lab-m">${esc(d.name)}</p></div><span class="grow"></span><span class="lab-seg" role="group" aria-label="${L('Modalità', 'Mode')}"><button type="button" data-mode="">${L('Rapida', 'Quick')}</button><button type="button" data-mode="1">${L('Avanzata', 'Advanced')}</button></span></header>
     <section class="lab-four" id="lab-four">${four('paper', L('Misure e formato', 'Size and format'))}${four('fit', L('Adatta', 'Fit'))}${four('speed', L('Velocità', 'Speed'))}${four('media', L('Tipo carta', 'Paper type'))}${four('better', L('Migliora', 'Improve'))}<div class="lab-pop" id="lab-pop" hidden></div></section>
-    <div class="lab-main" id="lab-main"><div class="lab-left"><div class="lab-ask" id="lab-ask" hidden></div><div class="lab-stage" id="lab-stage" hidden><canvas aria-label="${L('Anteprima della stampa', 'Print preview')}"></canvas>${zoomBar('')}</div><div class="lab-grid" id="lab-grid"></div>
+    <div class="lab-main" id="lab-main"><div class="lab-left"><div class="lab-ask" id="lab-ask" hidden></div><div class="lab-ask" id="lab-pk" hidden></div><div class="lab-stage" id="lab-stage" hidden><canvas aria-label="${L('Anteprima della stampa', 'Print preview')}"></canvas>${zoomBar('')}</div><div class="lab-grid" id="lab-grid"></div>
       <label class="drop lab-drop" id="lab-drop"><b>${L('Trascina qui foto, cartelle o PDF', 'Drop photos, folders or PDFs here')}</b><span class="meta">${L('oppure clic per sceglierle, o incolla con Ctrl+V', 'or click to choose them, or paste with Ctrl+V')}</span><input type="file" id="lab-files" accept="image/*,.heic,.heif,application/pdf" multiple></label></div><aside class="lab-side" id="lab-side" hidden></aside></div>
     <footer class="lab-f"><div><b id="lab-sum"></b><p class="meta" id="lab-msg" role="status"></p></div><span class="grow"></span><button class="btn" value="" formnovalidate>${L('Annulla', 'Cancel')}</button><button class="btn p lab-go" type="button" id="lab-go" disabled>${L('Stampa', 'Print')}</button></footer>
     <section class="lab-cut" id="lab-cut" role="group" aria-label="${L('Taglio', 'Crop')}" hidden><header><b></b><span class="meta"></span></header><canvas tabindex="0" aria-label="${L('Trascina per scegliere la zona, rotellina per lo zoom', 'Drag to choose the area, wheel to zoom')}"></canvas><footer>${zoomBar(1)}<span class="lab-cut-b"><button type="button" class="btn" data-cut="no">${L('Annulla', 'Cancel')}</button><button type="button" class="btn p" data-cut="ok">${L('Fatto', 'Done')}</button></span></footer></section>`, { wide: true, cls: 'dlg-lab' });
@@ -176,12 +176,12 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   const remember = () => localStorage.setItem(memKey, JSON.stringify({ ...jsonOf(memKey, {}), fit: o.fit, paper: idOf(o.paper), [autoKey]: o.auto, speed: speed ? drv[speed.key] || '' : mem.speed }));
   /** Cambia un'impostazione per tutte le foto o, in Avanzata, solo per quella che si vede. */
   function set(k, v) {
-    const p = now(); if (adv && one && p) p.set[k] = v; else { o[k] = v; const all = k !== 'paper' || photos.every((x) => x.extra); photos.forEach((x) => { if (all || !x.extra) delete x.set[k]; }); if (['fit', 'paper'].includes(k)) remember(); }
+    const p = now(); if (chosen.size && LAB_SET.includes(k)) chosen.forEach((x) => { x.set[k] = v; }); else if (adv && one && p) p.set[k] = v; else { o[k] = v; const all = k !== 'paper' || photos.every((x) => x.extra); photos.forEach((x) => { if (all || !x.extra) delete x.set[k]; }); if (['fit', 'paper'].includes(k)) remember(); }
   }
   // Nastro doppio: due stampe per pannello, tagliate dalla stampante.
   const isHalf = (q) => { const x = srcOf(q), h = halfOf(x.rib); if (!h || !(capsOf(x) || {}).custom) return false; const a = Math.min(q.w, q.h), b = Math.max(q.w, q.h); return Math.abs(b - h[0]) < 7 && a > h[1] && a < h[2]; };
   /** Solo le voci diverse da come è già impostata la stampante. */
-  const picks = (x = srcs[0]) => { const m = media(x), v = (y) => (y === m && x !== srcs[0] ? x.mid : dOf(x)[y.key]); return Object.fromEntries(linesOf(x).filter((y) => v(y) && v(y) !== y.current).map((y) => [y.key, v(y)])); };
+  const chosenMedia = (x = srcs[0]) => { const m = media(x), v = (y) => (y === m && x !== srcs[0] ? x.mid : dOf(x)[y.key]); return Object.fromEntries(linesOf(x).filter((y) => v(y) && v(y) !== y.current).map((y) => [y.key, v(y)])); };
   /** Il tipo di carta è di ogni rotolo, le altre voci di tutta la stampa. */
   const setDrv = (k, v) => { const m = media(), x = cs(); if (m && m.key === k && x !== srcs[0]) x.mid = v; else if (v) dOf(x)[k] = v; else delete dOf(x)[k]; };
   const dpiNow = () => { const r = ((caps && caps.options) || []).find((x) => x.kind === 'resolution'), m = r && /^(\d+)x(\d+)$/.exec(drv[r.key] || ''); return m && Math.min(+m[1], +m[2]) >= 600 ? 600 : roller ? 360 : 300; };
@@ -240,7 +240,7 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   $('#lab-four').onclick = (e) => {
     const b = e.target.closest('[data-four]'); if (!b) return; const k = b.dataset.four;
     if (['paper', 'speed', 'media'].includes(k)) return openPop(k); openPop('');
-    if (k === 'fit') set('fit', photos.length && photos.some((p) => opts(p).fit !== 'fill') || !photos.length && o.fit !== 'fill' ? 'fill' : 'fit');
+    if (k === 'fit') set('fit', photos.length && photos.some((p) => (!chosen.size || chosen.has(p)) && opts(p).fit !== 'fill') || !photos.length && o.fit !== 'fill' ? 'fill' : 'fit');
     if (k === 'better') { o.auto = o.auto ? '' : 'normal'; photos.forEach((p) => { p.asis = false; }); remember(); }
     refresh();
   };
@@ -261,7 +261,7 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   function cards() {
     const copies = `<span class="lab-n" title="${L('Copie', 'Copies')}"><button type="button" data-m aria-label="${L('Una in meno', 'One less')}">−</button><b></b><button type="button" data-p aria-label="${L('Una in più', 'One more')}">+</button></span>`, fitTip = L('Acceso: la foto riempie la carta e quello che avanza si taglia. Spento: foto intera, con i bordi bianchi.', 'On: the photo fills the paper and what is left over is cut. Off: whole photo, with white borders.');
     $(`#lab-four [data-four="fit"]`).title = fitTip;
-    grid.innerHTML = photos.map((p, i) => `<figure class="lab-c${adv && i === cur ? ' on' : ''}" data-i="${i}"><button type="button" class="lab-pic" data-pick title="${adv ? esc(p.name) : fitTip}" aria-label="${esc(p.name)}"><canvas></canvas></button>${adv ? '' : `<button type="button" class="lab-zo" data-zo title="${L('Zoom e zona da stampare (doppio clic sulla foto)', 'Zoom and area to print (double click on the photo)')}" aria-label="${L('Zoom e zona da stampare', 'Zoom and area to print')}"><svg viewBox="0 0 24 24" aria-hidden="true">${LAB_ICON.zone}</svg><b></b></button>`}<button type="button" class="lab-x" data-x title="${L('Togli', 'Remove')}" aria-label="${L('Togli', 'Remove')} ${esc(p.name)}">×</button>
+    grid.innerHTML = photos.map((p, i) => `<figure class="lab-c${adv && i === cur ? ' on' : ''}${chosen.has(p) ? ' pk' : ''}" data-i="${i}"><button type="button" class="lab-pic" data-pick title="${adv ? esc(p.name) : fitTip}" aria-label="${esc(p.name)}"><canvas></canvas></button>${adv ? '' : `<button type="button" class="lab-zo" data-zo title="${L('Zoom e zona da stampare (doppio clic sulla foto)', 'Zoom and area to print (double click on the photo)')}" aria-label="${L('Zoom e zona da stampare', 'Zoom and area to print')}"><svg viewBox="0 0 24 24" aria-hidden="true">${LAB_ICON.zone}</svg><b></b></button>`}<button type="button" class="lab-x" data-x title="${L('Togli', 'Remove')}" aria-label="${L('Togli', 'Remove')} ${esc(p.name)}">×</button>
       <figcaption>${adv ? '' : `<button type="button" class="lab-fit" data-fit><i></i>${L('Adatta', 'Fit')}</button>`}${copies}</figcaption>${adv ? '' : `<div class="lab-fmt"><select data-fmt aria-label="${L('Formato di questa foto', 'Size of this photo')}"></select><button type="button" data-dup title="${L('Stampa questa foto anche in un altro formato', 'Print this photo in another size too')}">${L('+ formato', '+ size')}</button></div><em class="lab-low" hidden title="${L('Pochi punti per questo formato: può uscire sgranata. Meglio un formato più piccolo.', 'Few pixels for this size: it may look soft. A smaller size is better.')}">${L('risoluzione bassa', 'low resolution')}</em>`}</figure>`).join('')
       + direct.map((f, i) => `<figure class="lab-c"><div class="lab-pic" title="${esc(f.name)}"><div class="st-raw">TIFF</div></div><button type="button" class="lab-x" data-dx="${i}" aria-label="${L('Togli', 'Remove')}">×</button></figure>`).join('');
     photos.forEach((_, i) => paintCard(i)); $('#lab-drop').classList.toggle('small', photos.length + direct.length > 0);
@@ -272,7 +272,38 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
     t.innerHTML = list.map(([x, l]) => `<optgroup label="${esc(srcs.length > 1 ? `${srcName(x)} · ${srcWho(x)}` : srcName(x))}">${l.map((q) => opt(q, labName(q))).join('')}</optgroup>`).join('') + choose(papers.filter((q) => !top.includes(q)), (q) => opt(q, q.label)); t.value = v; t.dataset.full = 1;
   };
   for (const k of ['pointerdown', 'focusin', 'keydown']) grid.addEventListener(k, fillFmt, true);
-  grid.onchange = (e) => { const t = e.target.closest('[data-fmt]'); if (!t) return; const p = photos[+t.closest('[data-i]').dataset.i]; p.set.paper = papers[t.value]; aim(p); refresh(); };
+  /** Le foto su cui agire: tutte quelle scelte, se `p` è tra quelle. */
+  const mates = (p) => (chosen.has(p) ? photos.filter((x) => chosen.has(x)) : [p]);
+  const count = (p, n) => { for (const x of mates(p)) { x.count = Math.max(0, Math.min(200, x.count + n)); paintCard(photos.indexOf(x)); } sum(); };
+  const take = (p) => { const l = mates(p), at = photos[cur]; for (const x of l) { gone(x); photos.splice(photos.indexOf(x), 1); chosen.delete(x); } cur = Math.max(0, photos.includes(at) ? photos.indexOf(at) : Math.min(cur, photos.length - 1)); refresh(); };
+  const turn = (p) => { for (const x of mates(p)) { x.rot = (x.rot + 90) % 360; x.dx = x.dy = 0; x.mine = false; } refresh(); };
+  const flipFit = (p) => { const v = opts(p).fit === 'fill' ? 'fit' : 'fill'; for (const x of mates(p)) { x.set.fit = v; aim(x); paintCard(photos.indexOf(x)); } buttons(); look(); };
+  const sizeTo = (p, q) => { for (const x of mates(p)) { x.set.paper = q; aim(x); } refresh(); };
+  /** Quante foto sono scelte, e che le modifiche valgono solo per loro. */
+  function picked() {
+    for (const p of [...chosen]) if (!photos.includes(p)) chosen.delete(p);
+    grid.querySelectorAll('[data-i]').forEach((f) => f.classList.toggle('pk', chosen.has(photos[f.dataset.i]))); const b = $('#lab-pk'), n = chosen.size; b.hidden = !n;
+    b.innerHTML = n ? `<span>${n === 1 ? L('<b>1 foto scelta.</b> Quello che cambi vale solo per lei.', '<b>1 photo selected.</b> What you change only applies to it.') : L(`<b>${n} foto scelte.</b> Quello che cambi vale solo per loro.`, `<b>${n} photos selected.</b> What you change only applies to them.`)}</span><button type="button" class="btn">${L('Togli la selezione', 'Clear selection')}</button>` : '';
+  }
+  $('#lab-pk').onclick = (e) => { if (e.target.closest('button')) { chosen.clear(); picks_(); } };
+  const picks_ = () => { const f = chosen.values().next().value; if (adv && f && !chosen.has(now())) { cur = photos.indexOf(f); return refresh(); } picked(); if (adv) panel(); };
+  const rows = picks({ box: grid, row: '[data-i]', id: (f) => photos[f.dataset.i], sel: chosen, draw: picks_, del: (l) => take(l[0]), key: labKey });
+  /** + e − copie, R gira, Canc toglie, le frecce cambiano foto, Ctrl+P stampa. */
+  function labKey(e) {
+    if (cutting || pop) return 'no'; const more = e.ctrlKey || e.metaKey, p = adv ? now() : chosen.values().next().value, k = e.key;
+    if (more && k.toLowerCase() === 'p') { $('#lab-go').click(); return true; } if (more || e.altKey || !p) return false;
+    if (k === '+' || k === '-') count(p, k === '+' ? 1 : -1); else if (k.toLowerCase() === 'r') turn(p); else if (k === 'Delete' && !chosen.size) take(p);
+    else if (adv && (k === 'ArrowLeft' || k === 'ArrowRight')) { const i = cur + (k === 'ArrowRight' ? 1 : -1); if (!photos[i]) return true; cur = i; chosen.clear(); refresh(); const f = grid.querySelector(`[data-i="${i}"]`); if (f) f.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } else return false;
+    return true;
+  }
+  /** Il tasto destro su una foto: se è tra quelle scelte vale per tutte. */
+  grid.ctx = (t) => {
+    const f = t.closest('[data-i]'); if (!f) return null; const p = photos[f.dataset.i], n = mates(p).length, now_ = idOf(opts(p).paper), ready = readyAll(), sizes = (ready.length ? ready : papers.slice(0, 8)).filter((q) => !q.off), at = photos.indexOf(p);
+    return [n > 1 && { head: L(`${n} selezionate`, `${n} selected`) }, { t: L('Adatta alla carta', 'Fit to the paper'), on: opts(p).fit === 'fill', run: () => flipFit(p) }, { t: L('Formato', 'Size'), sub: sizes.map((q) => ({ t: labName(q) + (srcs.length > 1 ? ` · ${srcWho(srcOf(q))}` : ''), on: idOf(q) === now_, run: () => sizeTo(p, q) })) }, n === 1 && { t: L('Anche in un altro formato', 'In another size too'), run: () => another(at) }, n === 1 && { t: L('Zoom e taglio…', 'Zoom and crop…'), run: () => openCut(at) }, { t: L('Gira', 'Rotate'), k: 'R', run: () => turn(p) }, null,
+      { t: L('Una copia in più', 'One more copy'), k: '+', run: () => count(p, 1) }, { t: L('Una copia in meno', 'One less copy'), k: '−', off: !p.count, run: () => count(p, -1) }, null, !chosen.has(p) && { t: L('Seleziona', 'Select'), k: L('Ctrl+clic', 'Ctrl+click'), run: () => { chosen.add(p); picks_(); } }, { t: L('Seleziona tutto', 'Select all'), k: 'Ctrl+A', run: rows.all }, chosen.size > 0 && { t: L('Togli la selezione', 'Clear selection'), k: 'Esc', run: () => { chosen.clear(); picks_(); } }, null, { t: L('Togli', 'Remove'), k: chosen.has(p) || adv ? L('Canc', 'Del') : '', bad: true, run: () => take(p) }].filter((i) => i !== false);
+  };
+  view.ctx = () => { const p = now(); return p && grid.ctx(grid.querySelector(`[data-i="${cur}"]`)); };
+  grid.onchange = (e) => { const t = e.target.closest('[data-fmt]'); if (t) sizeTo(photos[+t.closest('[data-i]').dataset.i], papers[t.value]); };
   /** La stessa foto anche in un altro formato: il primo che non ha già. */
   function another(i) {
     const p = photos[i], has = new Set(photos.filter((x) => x.file === p.file).map((x) => labName(opts(x).paper))), q = [...readyAll(), ...papers].find((x) => !x.off && !x.free && !has.has(labName(x))); if (!q) return;
@@ -284,17 +315,17 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   grid.onclick = (e) => {
     const dx = e.target.closest('[data-dx]'); if (dx) { direct.splice(dx.dataset.dx, 1); return refresh(); }
     const f = e.target.closest('[data-i]'), b = e.target.closest('button'); if (!f || !b) return; const i = +f.dataset.i, p = photos[i]; if (b.hasAttribute('data-dup')) return another(i);
-    if (b.hasAttribute('data-x')) { gone(p); photos.splice(i, 1); cur = Math.max(0, Math.min(cur, photos.length - 1)); return refresh(); }
+    if (b.hasAttribute('data-x')) return take(p);
     clearTimeout(tap);
     if (b.hasAttribute('data-zo') || b.hasAttribute('data-pick') && e.detail > 1) return openCut(i);
     if (adv && b.hasAttribute('data-pick')) { cur = i; return refresh(); }
-    const flip = () => { if (!alive()) return; p.set.fit = opts(p).fit === 'fill' ? 'fit' : 'fill'; aim(p); paintCard(photos.indexOf(p)); buttons(); look(); };
+    const flip = () => { if (alive()) flipFit(p); };
     // Il primo clic aspetta un attimo: con il secondo si apre il taglio.
     if (b.hasAttribute('data-pick')) { if (e.detail) tap = setTimeout(flip, 260); else flip(); return; }
     if (b.hasAttribute('data-fit')) return flip();
-    p.count = Math.max(0, Math.min(200, p.count + (b.hasAttribute('data-p') ? 1 : -1))); paintCard(i); sum();
+    count(p, b.hasAttribute('data-p') ? 1 : -1);
   };
-  function refresh() { if (!alive()) return; photos.forEach(aim); if (adv) panel(); mode(); buttons(); cards(); big(); sum(); ask(); look(); }
+  function refresh() { if (!alive()) return; photos.forEach(aim); if (adv) panel(); mode(); buttons(); cards(); picked(); big(); sum(); ask(); look(); }
 
   // ---- «Adatta» sui volti: il taglio non prende le teste
   const slotOf = (p) => sheetOf(p).items[0].slot, fills = (p) => opts(p).fit === 'fill';
@@ -414,7 +445,7 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
     const s = sheetOf(p), r = Math.min(2, devicePixelRatio || 1), k = kpx = Math.max(.1, Math.min((stage.clientWidth - 40) / s.w, (stage.clientHeight - 104) / s.h)); view.style.width = `${s.w * k}px`; view.style.height = `${s.h * k}px`; view.width = Math.round(s.w * k * r); view.height = Math.round(s.h * k * r);
     const g = view.getContext('2d', { willReadFrequently: true }); drawSheet(g, s, opts(p), k * r, shown, {}); const is = sheetFor(p); if (proof && is && is.table) g.putImageData(applyTable(g.getImageData(0, 0, view.width, view.height), is.table), 0, 0); bars();
   }
-  const paint = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (!alive()) return; big(); if (adv && one) paintCard(cur); else photos.forEach((_, i) => paintCard(i)); sum(); }); };
+  const paint = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (!alive()) return; big(); if (adv && one && !chosen.size) paintCard(cur); else photos.forEach((_, i) => paintCard(i)); sum(); }); };
   view.onpointerdown = (e) => { const p = now(); drag = { x: e.clientX, y: e.clientY, dx: p.dx, dy: p.dy }; view.setPointerCapture(e.pointerId); };
   view.onpointermove = (e) => { const p = now(); if (!drag || !fills(p) || (e.clientX === drag.x && e.clientY === drag.y)) return; slide(p, drag, e, kpx); paint(); };
   view.onpointerup = view.onpointercancel = () => { drag = null; };
@@ -422,7 +453,7 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   stage.onwheel = (e) => { const p = now(); if (!p || !fills(p)) return; e.preventDefault(); const b = view.getBoundingClientRect(); labZoom(p, slotOf(p), p.zoom * Math.exp(-e.deltaY * .0015), (e.clientX - b.left - b.width / 2) / kpx, (e.clientY - b.top - b.height / 2) / kpx); bars(); paint(); };
   const seenOf = (p) => { const f = finOf(p); return p.asis || !p.plan ? '' : `${seenText(p.plan)}${f ? ` ${L('Preparata per la carta', 'Prepared for the paper')}: ${surfaceText(f).toLowerCase()}.` : ''}`; }, told = () => { const e = $('#lab-seen'), p = now(); if (e && p) e.textContent = seenOf(p); };
   function panel() {
-    const p = now(), x = { ...opts(one ? p : null), bw: (one && p && 'bw' in p.set ? p.set.bw : o.bw) }, q = x.paper, seg = (n, list) => `<span class="lab-seg">${list.map(([v, t]) => `<button type="button" data-k="${n}" data-val="${v}" class="${String(x[n]) === String(v) ? 'on' : ''}" aria-pressed="${String(x[n]) === String(v)}">${t}</button>`).join('')}</span>`;
+    const p = now(), mine = one || chosen.size > 0, x = { ...opts(mine ? p : null), bw: (mine && p && 'bw' in p.set ? p.set.bw : o.bw) }, q = x.paper, seg = (n, list) => `<span class="lab-seg">${list.map(([v, t]) => `<button type="button" data-k="${n}" data-val="${v}" class="${String(x[n]) === String(v) ? 'on' : ''}" aria-pressed="${String(x[n]) === String(v)}">${t}</button>`).join('')}</span>`;
     const row = (t, c) => `<div class="lab-line"><span>${t}</span>${c}</div>`, sld = (n, t, a, b, u = '%', st = 1) => `<label class="lab-r"><span>${t}</span><output>${dec(x[n])}${u}</output><input type="range" data-r="${n}" data-u="${u}" min="${a}" max="${b}" step="${st}" value="${x[n]}"></label>`, col = (n) => `<input type="color" data-c="${n}" value="${x[n]}">`;
     const list = linesOf(cs()), m = media(), sp = speedOf(cs()) && list.find((z) => z.key === speedOf(cs()).key), mixed = srcs.some((z) => z.mate), rest = list.filter((z) => z !== m && z !== sp), pres = jsonOf('lanusb-print-presets', []).filter((z) => z.layout === 'one');
     const chk = (a, on, t) => `<label class="chk"><input type="checkbox" ${a} ${on ? 'checked' : ''}> ${t}</label>`, part = (t, body) => `<section class="lab-sec">${t ? `<h4>${t}</h4>` : ''}${body}</section>`, moved = (l) => l.some((z) => dOf(cs())[z.key] && dOf(cs())[z.key] !== z.current);
@@ -445,7 +476,7 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
         + part('', `<button type="button" class="btn" data-zero>${L('Rimetti tutto com’era', 'Put everything back')}</button>`),
     }[tab]();
     side.innerHTML = `<nav class="lab-tabs" role="tablist" aria-orientation="vertical">${TABS.map(([k, ic, t, on]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${k === tab}" class="${k === tab ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${LAB_ICON[ic]}</svg><span>${t}</span>${on ? `<i title="${L('Modificato', 'Changed')}"></i>` : ''}</button>`).join('')}</nav>
-      <div class="lab-body" role="tabpanel">${['driver', 'altro'].includes(tab) ? '' : `<div class="lab-scope"><span class="lab-seg"><button type="button" data-one="" class="${one ? '' : 'on'}" aria-pressed="${!one}">${L('Tutte le foto', 'All photos')}</button><button type="button" data-one="1" class="${one ? 'on' : ''}" aria-pressed="${one}" ${p ? '' : 'disabled'}>${L('Solo questa', 'Only this one')}</button></span></div>`}${body}</div>`;
+      <div class="lab-body" role="tabpanel">${['driver', 'altro'].includes(tab) ? '' : `<div class="lab-scope">${chosen.size ? `<b>${chosen.size === 1 ? L('1 foto scelta', '1 photo selected') : L(`${chosen.size} foto scelte`, `${chosen.size} photos selected`)}</b>` : `<span class="lab-seg"><button type="button" data-one="" class="${one ? '' : 'on'}" aria-pressed="${!one}">${L('Tutte le foto', 'All photos')}</button><button type="button" data-one="1" class="${one ? 'on' : ''}" aria-pressed="${one}" ${p ? '' : 'disabled'}>${L('Solo questa', 'Only this one')}</button></span>`}</div>`}${body}</div>`;
     side.querySelector('.lab-body').scrollTop = top;
   }
   side.oninput = (e) => {
@@ -461,7 +492,7 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   side.onclick = (e) => {
     const b = e.target.closest('button'); if (!b) return; const D = b.dataset, p = now(); if (common(e)) return;
     if (D.tab) { tab = D.tab; localStorage.setItem('lanusb-lab-tab', tab); panel(); const f = side.querySelector('.lab-tabs .on'); return f && f.focus(); }
-    if (D.k) set(D.k, D.val); else if ('one' in D) one = !!D.one; else if (D.turn) (one ? [p] : photos).forEach((x) => { x.rot = (x.rot + +D.turn) % 360; x.dx = x.dy = 0; x.mine = false; });
+    if (D.k) set(D.k, D.val); else if ('one' in D) one = !!D.one; else if (D.turn) (chosen.size ? [...chosen] : one ? [p] : photos).forEach((x) => { x.rot = (x.rot + +D.turn) % 360; x.dx = x.dy = 0; x.mine = false; });
     else if ('zero' in D) { Object.assign(o, LAB_ZERO, { fit: 'fill' }); for (const z of [drv, ...Object.values(mateDrv)]) Object.keys(z).forEach((k) => delete z[k]); photos.forEach((x) => { x.set = {}; Object.assign(x, { rot: 0, zoom: 1, dx: 0, dy: 0, mine: false, asis: false }); }); remember(); } else if ('nologo' in D) { localStorage.removeItem('lanusb-print-logo'); o.logo = null; } else if (D.pre) usePreset(D.pre); else if (D.prex) localStorage.setItem('lanusb-print-presets', JSON.stringify(jsonOf('lanusb-print-presets', []).filter((x) => x.name !== D.prex)));
     else if ('save' in D) { const name = side.querySelector('[data-prename]').value.trim(); if (!name) return side.querySelector('[data-prename]').focus(); const x = { name, layout: 'one', paperName: o.paper.name || o.paper.label, fit: o.fit, auto: o.auto, drv: { ...drv } }; for (const k of LAB_SET) if (k !== 'paper') x[k] = o[k]; localStorage.setItem('lanusb-print-presets', JSON.stringify([...jsonOf('lanusb-print-presets', []).filter((q) => q.name !== name), x].slice(-24))); toast(L(`«${name}» salvato`, `“${name}” saved`)); }
     else if (D.comp) { const f = photos.map((x) => Object.assign(x.file, { copies: x.count || 1 })); next = () => printStudio(d, f, { compose: D.comp, from }); return closeDialog(''); } else return;
@@ -527,7 +558,7 @@ async function photoLab(d, files = [], { preset = '', from = '' } = {}) {
   $('#lab-go').onclick = async () => {
     if (sending) return; sending = true; openPop(''); $('#lab-go').disabled = true; remember(); o.dpi = dpiNow();
     const cache = new Map(), todo = photos.filter((p) => p.count), total = todo.length + direct.length, went = new Map(); let n = 0, sent = 0;
-    const send = async (blob, name, media, times, fit = 'fill', x = srcs[0], prints = times) => { const is = x === srcs[0] ? paperIs : x.info; if (!alive() || !$('#dlg').open) throw new Error(L('invio interrotto', 'sending stopped')); const j = await sendPrint(x.units[0].key, name, { copies: times, media: media || null, fit, options: picks(x), ...(is && is.fix ? { color_fix: !!correct } : {}) }, blob, alone && pool.length > 1); for (const [k, v] of j && j.parts && j.parts.length ? j.parts : [[(j && j.device_name) || d.name, prints]]) went.set(k, (went.get(k) || 0) + v); sent += 1; };
+    const send = async (blob, name, media, times, fit = 'fill', x = srcs[0], prints = times) => { const is = x === srcs[0] ? paperIs : x.info; if (!alive() || !$('#dlg').open) throw new Error(L('invio interrotto', 'sending stopped')); const j = await sendPrint(x.units[0].key, name, { copies: times, media: media || null, fit, options: chosenMedia(x), ...(is && is.fix ? { color_fix: !!correct } : {}) }, blob, alone && pool.length > 1); for (const [k, v] of j && j.parts && j.parts.length ? j.parts : [[(j && j.device_name) || d.name, prints]]) went.set(k, (went.get(k) || 0) + v); sent += 1; };
     const paintFull = async (p) => { if (wanted() && fills(p)) await see(p); msg(L(`Preparo la foto ${++n} di ${total}…`, `Preparing photo ${n} of ${total}…`)); return sheetCanvas(sheetOf(p), opts(p), cache, sheetFor(p)); };
     const name = (p) => fixName(p.name.replace(/\.[^.]+$/, ''));
     try {

@@ -57,20 +57,14 @@ function gallery(box, o) {
   }, { rootMargin: '300px' });
   box.querySelectorAll('.ph-b[data-f]').forEach((b) => io.observe(b));
 
-  // Scelta, anche a intervalli con Maiusc.
-  let last = null;
+  // La scelta con Ctrl e Maiusc la tiene la pagina (`picks`).
   const checks = [...box.querySelectorAll('[data-sel]')];
   const mark = (c, on) => { c.checked = on; on ? o.sel.add(c.dataset.sel) : o.sel.delete(c.dataset.sel); c.closest('.ph').classList.toggle('on', on); };
-  checks.forEach((c, i) => (c.onclick = (e) => {
-    const on = c.checked;
-    if (e.shiftKey && last !== null) for (let k = Math.min(i, last); k <= Math.max(i, last); k++) mark(checks[k], on); else mark(c, on);
-    last = i; o.changed();
-  }));
+  checks.forEach((c) => (c.onchange = () => { mark(c, c.checked); o.changed(); }));
   const pick = (name) => { const c = checks.find((x) => x.dataset.sel === name); if (c) { mark(c, !c.checked); o.changed(); } };
   box.querySelectorAll('[data-dir]').forEach((b) => (b.onclick = () => o.open(b.dataset.dir)));
-  box.querySelectorAll('.ph-b[data-f]').forEach((b) => (b.onclick = (e) => {
+  box.querySelectorAll('.ph-b[data-f]').forEach((b) => (b.onclick = () => {
     const f = by.get(b.dataset.f);
-    if (e.ctrlKey || e.metaKey) { pick(f.name); return; }
     if (shots.includes(f)) lightbox(shots, shots.indexOf(f), { ...o, pick }); else if (previewKind(f.name)) preview(f.name, o.url(f.name, '&inline=true'), o.url(f.name));
   }));
   return () => { dead = true; io.disconnect(); };

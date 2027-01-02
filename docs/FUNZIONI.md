@@ -9,6 +9,7 @@ conosce ancora semplicemente non compare.
 
 ![Pagina «Strumenti»](img/pc-strumenti.png)
 
+- [Mouse e tasti rapidi](#mouse-e-tasti-rapidi) · [Ordine dei dispositivi](#ordine-dei-dispositivi)
 - [Stampare](#stampare) · [Ristampa](#ristampa) ·
   [Cabina foto](#cabina-foto) · [Scatto in studio](#scatto-in-studio) ·
   [Clienti con il telefono](#clienti-con-il-telefono) · [LanChoice](#lanchoice) · [Etichette](#etichette)
@@ -16,6 +17,35 @@ conosce ancora semplicemente non compare.
 - [Tra i PC](#tra-i-pc): invio di file, appunti condivisi, un mouse per più PC
 - [Porte seriali](#porte-seriali) · [Prove e diagnosi](#prove-e-diagnosi) · [Avvisi ad altri programmi](#avvisi-ad-altri-programmi)
 - [Riga di comando](#riga-di-comando)
+
+## Mouse e tasti rapidi
+
+Il **tasto destro** apre quello che si può fare su un dispositivo, un file, una
+foto, un evento o una stampa.
+
+| Tasto | Cosa fa |
+|---|---|
+| Ctrl+clic | aggiunge o toglie un elemento dalla scelta |
+| Maiusc+clic | prende anche quelli in mezzo |
+| Ctrl+A · Esc | tutti · nessuno |
+| Canc · F2 · Invio | elimina · cambia nome · apre |
+| Ctrl+K · Ctrl+F | cerca ovunque · cerca nella pagina |
+| Ctrl+1…9 · Ctrl+, | le pagine a sinistra · impostazioni |
+| F1 | l'elenco di tutti i tasti |
+
+In **Stampa foto**, quello che cambi vale solo per le foto scelte. Senza scelta
+vale per tutte. Ci sono anche + e − per le copie, R per girare, Ctrl+P per
+stampare.
+
+## Ordine dei dispositivi
+
+Tieni premuto **Ctrl** e trascina una scheda dove vuoi. Oppure tasto destro →
+**Sposta**.
+
+- L'ordine è lo stesso su tutte le postazioni e si cambia da ognuna.
+- Un dispositivo scollegato ritrova il suo posto quando torna.
+- Quelli nuovi si aggiungono in fondo.
+- Se usi i gruppi, ogni scheda si sposta dentro il suo gruppo.
 
 ## Stampare
 

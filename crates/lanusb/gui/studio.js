@@ -591,6 +591,7 @@ async function printStudio(d, files = [], { preset = '', from = '', chart = fals
     });
     $('#st-photos').querySelectorAll('[data-dx]').forEach((b) => { b.onclick = () => { direct.splice(b.dataset.dx, 1); thumbs(); draw(); }; });
   }
+  $('#st-photos').ctx = (t) => { const f = t.closest('[data-i]'); if (!f) return null; const p = photos[f.dataset.i], b = (k) => () => { const x = $(`#st-photos [data-i="${photos.indexOf(p)}"] [data-${k}]`); if (x) x.click(); }; return [{ t: L('Una copia in più', 'One more copy'), run: b('p') }, { t: L('Una copia in meno', 'One less copy'), off: !p.count, run: b('m') }, { t: L('Gira', 'Rotate'), run: b('r') }, null, { t: L('Togli', 'Remove'), bad: true, run: b('x') }]; };
   async function add(list) {
     const all = [...list], no = []; let n = 0;
     await eachPicture(all, msg, async (f) => {

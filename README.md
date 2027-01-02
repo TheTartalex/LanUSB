@@ -193,7 +193,8 @@ numero è la larghezza («15×10»); mandata la stampa LanUSB torna a icona da s
   della capacità vera (scopre le chiavette false).
 - **Rete e dispositivi**: prova della rete, di tastiere, mouse, lettori di
   codici e controller, accensione a distanza, riavvio di un
-  dispositivo, statistiche con il costo delle stampe, avvisi ad altri programmi, ricerca con Ctrl+K.
+  dispositivo, statistiche con il costo delle stampe, avvisi ad altri programmi, ricerca con Ctrl+K,
+  tasto destro e tasti rapidi ovunque (F1), schede dei dispositivi da riordinare con Ctrl e trascina.
 
 Nella stessa versione: **pacchetto dei log** di
 tutti i PC in un solo ZIP, creato dal server o da un client e, se si vuole,

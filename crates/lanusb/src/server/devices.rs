@@ -409,18 +409,36 @@ pub(super) async fn devices(State(s): State<Arc<Server>>, ConnectInfo(addr): Con
     let now = s.now();
     // I dispositivi bloccati li vede solo chi è davanti al server.
     let here = s.at_server(&addr, &who);
-    let mut v: Vec<DeviceView> = {
+    // Fotocamere e microfoni dei telefoni collegati alla pagina web.
+    let phones = s.portal.device_views();
+    let v: Vec<DeviceView> = {
         let g = s.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        g.devices.iter().filter(|(_, e)| here || e.settings.mode != Mode::Disabled).map(|(k, e)| {
+        let mut v: Vec<DeviceView> = g.devices.iter().filter(|(_, e)| here || e.settings.mode != Mode::Disabled).map(|(k, e)| {
             let mut d = s.device_view(k, e, now);
             // La finestrella all'avvio solo su chi può usarla.
             d.mini &= who.as_ref().is_none_or(|w| s.may_use(&e.settings, &w.name));
             d
-        }).collect()
+        }).chain(phones).collect();
+        v.sort_by_key(|d| g.store.rank(&d.key));
+        v
     };
-    // Fotocamere e microfoni dei telefoni collegati alla pagina web.
-    v.extend(s.portal.device_views());
     Json(v)
+}
+
+#[derive(serde::Deserialize)]
+pub(super) struct Order {
+    keys: Vec<DeviceKey>,
+}
+
+/// L'ordine delle schede: lo cambia qualsiasi postazione abbinata e vale per tutte.
+pub(super) async fn put_order(State(s): State<Arc<Server>>, who: Option<axum::Extension<AuthClient>>, Json(o): Json<Order>) -> Result<StatusCode, ApiErr> {
+    let phones = s.portal.device_views();
+    let mut g = s.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut now: Vec<DeviceKey> = g.devices.keys().cloned().chain(phones.into_iter().map(|d| d.key)).collect();
+    now.sort_by_key(|k| g.store.rank(k));
+    g.store.arrange(&now, &o.keys).map_err(|io| api_err(StatusCode::INTERNAL_SERVER_ERROR, lanusb_core::tr!(format!("salvataggio non riuscito: {io}"), format!("saving failed: {io}"))))?;
+    tracing::info!("ordine dei dispositivi cambiato da {}", who.as_ref().map_or("questo PC", |w| w.name.as_str()));
+    Ok(StatusCode::NO_CONTENT)
 }
 
 pub(super) async fn device_profile(State(s): State<Arc<Server>>, Path(key): Path<String>) -> ApiResult<DeviceProfile> {

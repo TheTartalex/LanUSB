@@ -453,6 +453,7 @@ function paletteItems() {
     a('nav:impostazioni', L('Impostazioni di', 'Settings of'), 'settings', '');
   }
   page('nav:dispositivi', L('Dispositivi', 'Devices'), 'usb', '#/dispositivi');
+  out.push({ icon: 'nav:impostazioni', name: L('Tasti rapidi', 'Keyboard shortcuts'), more: 'F1 ctrl shift shortcut scorciatoie mouse', hint: L('Azione', 'Action'), run: () => setTimeout(keysHelp, 50) });
   page('regia', L('Regia: tutte le webcam', 'Control room: all webcams'), 'live video', '#/regia');
   page('booth', L('Cabina foto', 'Photo booth'), L('photobooth strisce festa eventi matrimonio conto alla rovescia webcam stampa', 'photobooth strips party event wedding countdown webcam print'), '#/cabina');
   page('choice', 'LanChoice', L('eventi foto tablet studio scegliere consegna cresima matrimonio listino cartella rete nas cliente', 'events photos tablet studio choose hand over confirmation wedding price list network folder nas customer'), '#/lanchoice');

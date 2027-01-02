@@ -1034,13 +1034,13 @@ waiting for approval on the server (code {})	à espera de aprovação no servido
 this client was refused by the server	este cliente foi recusado pelo servidor
 no client “{}”	nenhum cliente «{}»
 outside sharing hours: this device is shared {}	fora do horário: este dispositivo é partilhado {}
+saving failed: {}	falha ao guardar: {}
 remote programs are chosen on the server PC	os programas remotos escolhem-se no PC servidor
 this client may not use the device, so it cannot change its settings either	este cliente não pode usar o dispositivo, logo também não pode alterar as definições dele
 “{}”: remote programs can only be added on the server	«{}»: os programas remotos só se adicionam no servidor
 invalid value: {}	valor inválido: {}
 no image for this device	nenhuma imagem para este dispositivo
 the device is plugged in: unplug it from the server first	o dispositivo está ligado: desliga-o primeiro do servidor
-saving failed: {}	falha ao guardar: {}
 {} is not a USB drive or disk	{} não é uma pen nem um disco USB
 the disk is not shared by the server	o disco não é partilhado pelo servidor
 the disk is not plugged into the server	o disco não está ligado ao servidor
@@ -1171,7 +1171,7 @@ wrong password or damaged file	palavra-passe errada ou ficheiro danificado
 damaged backup	cópia danificada
 unexpected file in the backup: {}	ficheiro inesperado na cópia: {}
 Update	Atualizar
-Later	Mais tarde
+Later	Depois
 not available on this system	não disponível neste sistema
 disk not found on this PC	disco não encontrado neste PC
 {} is in use: close the open files and try again ({})	{} está em uso: feche os ficheiros abertos e tente de novo ({})
@@ -1215,7 +1215,6 @@ you are #{} in the queue	é o n.º {} na fila
 in use by {}	em uso por {}
 working	a trabalhar
 free	livres
-Open LanUSB	Abrir o LanUSB
 {} more…	Mais {}…
 Disconnect all	Desligar tudo
 Shared clipboard	Área de transferência partilhada
@@ -1772,6 +1771,16 @@ On the server	No servidor
 Settings…	Definições…
 The device settings on the server, valid for everyone	As definições do dispositivo no servidor, válidas para todos
 phone or tablet	telemóvel ou tablet
+{} selected	{} selecionadas
+Clear selection	Limpar a seleção
+Select	Escolher
+Ctrl+click	Ctrl+clique
+Move	Mover
+Earlier	Antes
+Later	Depois
+To the top	Para o início
+To the bottom	Para o fim
+Copy the name	Copiar o nome
 Blocked: clients cannot use it	Bloqueado: os clientes não o podem usar
 Unblocked and shared	Desbloqueado e partilhado
 Take the whole {} on this PC? Other clients cannot use it until you give it back.	Tomar {} por inteiro neste PC? Os outros clientes não o poderão usar até o devolver.
@@ -2125,7 +2134,6 @@ Print…	Imprimir…
 The customer sees them on the shop’s tablet and chooses	O cliente vê-as no tablet da loja e escolhe
 To a customer…	A um cliente…
 Select all	Selecionar tudo
-Clear selection	Limpar a seleção
 Read-only	Só leitura
 of	de
 Download the folder as a single ZIP file	Transferir a pasta como um único ficheiro ZIP
@@ -2133,11 +2141,12 @@ Rename	Mudar o nome
 Empty folder.	Pasta vazia.
 Empty folder. Drag files here to upload them.	Pasta vazia. Arraste para aqui os ficheiros a carregar.
 New name:	Novo nome:
+Delete {} items (folders with all their content)? The disk is shared: they disappear for all clients.	Eliminar {} itens (as pastas com todo o conteúdo)? O disco é partilhado: desaparecem para todos os clientes.
 Delete the folder {} with everything in it? The disk is shared: it disappears for all clients.	Eliminar a pasta {} com todo o conteúdo? O disco é partilhado: desaparece para todos os clientes.
 Delete {}? The disk is shared: it disappears for all clients.	Eliminar {}? O disco é partilhado: desaparece para todos os clientes.
-{} selected	{} selecionadas
+Parent folder	Pasta superior
+Open	Abrir
  plus folders	 mais as pastas
-Delete {} items (folders with all their content)? The disk is shared: they disappear for all clients.	Eliminar {} itens (as pastas com todo o conteúdo)? O disco é partilhado: desaparecem para todos os clientes.
 paused	em pausa
 uploaded	carregado
 cancelled	cancelado
@@ -2153,7 +2162,6 @@ Safe removal of {}: data is written and the disk unmounted on the server. Client
 {}: it can be unplugged from the server	{}: pode ser desligado do servidor
 Programs of {} to use from here: the window comes to this PC, mouse and keyboard go back to the server.	Programas de {} para usar daqui: a janela vem para este PC, o rato e o teclado voltam para o servidor.
 for	para
-Open	Abrir
 The server offers no programs to this PC yet. They are chosen on the server, on this same page.	O servidor ainda não oferece programas a este PC. Escolhem-se no servidor, nesta mesma página.
 The programs of this PC that clients can open remotely, without installing them.	Os programas deste PC que os clientes podem abrir à distância, sem os instalar.
 Offer a program to the clients	Oferecer um programa aos clientes
@@ -2212,7 +2220,9 @@ Modified	Modificado
 Free space on the server:	Espaço livre no servidor:
 No files yet. Upload one or send it from a phone.	Ainda não há ficheiros. Carregue um ou envie-o do telemóvel.
 Delete “{}” for everyone?	Eliminar «{}» para todos?
+Delete {} files for everyone?	Eliminar {} ficheiros para todos?
 File deleted	Ficheiro eliminado
+Files deleted	Ficheiros eliminados
 the network keeps dropping	a rede está sempre a cair
 Activity and queues	Atividade e filas
 Scans and prints on the devices of	Digitalizações e impressões nos dispositivos de
@@ -2244,6 +2254,9 @@ now	agora
 “{}” belongs to {}. Delete it from the queue?	«{}» é de {}. Eliminá-lo da fila?
 Delete “{}” from the queue?	Eliminar «{}» da fila?
 Document deleted	Documento eliminado
+Delete {} documents from the queue? Some belong to other PCs.	Eliminar {} documentos da fila? Alguns são de outros PCs.
+Delete {} documents from the queue?	Eliminar {} documentos da fila?
+Documents deleted	Documentos eliminados
 Some documents are stuck “deleting”: removing them restarts the server print service (a few seconds, other prints stay). Continue?	Alguns documentos ficaram presos «em eliminação»: para os remover reinicia-se o serviço de impressão do servidor (poucos segundos, as outras impressões mantêm-se). Continuar?
 Nothing to unblock	Nada para desbloquear
 Servers	Servidores
@@ -2607,6 +2620,7 @@ The photos move to the next group, nothing is deleted	As fotos passam para o gru
 Ungroup	Desfazer grupo
 Drag photos here	Arraste as fotos para aqui
 Group {}	Grupo {}
+Undo	Anular
 2 × 6 in strips, 3 photos	Tiras 5 × 15, 3 fotos
 2 × 6 in strips, 4 photos	Tiras 5 × 15, 4 fotos
 4 photos on one sheet	4 fotos numa folha
@@ -3109,7 +3123,6 @@ Select (with Shift: everything in between)	Selecionar (com Shift: todas as do me
 Previous	Anterior
 Next	Seguinte
 ✓ Selected	✓ Escolhida
-Select	Escolher
 No preview available for this format	Pré-visualização não disponível para este formato
 No AutoShare printer on this server	Nenhuma impressora AutoShare neste servidor
 With which printer?	Com que impressora?
@@ -3469,6 +3482,14 @@ Print this photo in another size too	Imprimir esta foto também noutro formato
 + size	+ formato
 Few pixels for this size: it may look soft. A smaller size is better.	Poucos píxeis para este formato: pode ficar pouco nítida. É melhor um formato mais pequeno.
 low resolution	baixa resolução
+<b>1 photo selected.</b> What you change only applies to it.	<b>1 foto selecionada.</b> As alterações valem só para ela.
+<b>{} photos selected.</b> What you change only applies to them.	<b>{} fotos selecionadas.</b> As alterações valem só para elas.
+Fit to the paper	Ajustar ao papel
+In another size too	Também noutro formato
+Zoom and crop…	Zoom e recorte…
+Rotate	Rodar
+One more copy	Mais uma cópia
+One less copy	Menos uma cópia
 Looking for faces… {} to go	A procurar rostos… faltam {}
 <b>{} photos.</b> Should the “Fit” crop follow the faces?	<b>{} fotos.</b> O corte de «Ajustar» deve seguir os rostos?
 Centre on the faces	Centrar nos rostos
@@ -3502,7 +3523,6 @@ All of it is visible, with white borders where the paper is left over.	Vê-se in
 Faces	Rostos
 Centre the crop on the faces	Centrar o corte nos rostos
 This PC finds them, the photos never leave it. Photos you move by hand stay where you put them.	É este PC que os encontra, as fotos não saem dele. As que mover à mão ficam onde as puser.
-Rotate	Rodar
 Left	Esquerda
 Right	Direita
 Leave this photo as it is	Deixar esta foto como está
@@ -3535,6 +3555,8 @@ Test sheet and sizes	Folha de teste e medidas
 Saved settings	Definições guardadas
 Put everything back	Repor tudo como estava
 Changed	Alterado
+1 photo selected	1 foto selecionada
+{} photos selected	{} fotos selecionadas
 All photos	Todas as fotos
 Only this one	Só esta
 “{}” saved	«{}» guardado
@@ -3679,7 +3701,6 @@ The server needs version 0.4.15.	O servidor precisa da versão 0.4.15.
 , {} finished	, {} terminaram
 no choices yet	ainda sem escolhas
 Drag to move it, or use the up and down arrows	Arraste para o mover, ou use as setas para cima e para baixo
-Move	Mover
 also on phones	também no telemóvel
 Send to the tablet…	Enviar para o tablet…
 It becomes available to the tablets again	Volta a ficar disponível para os tablets
@@ -3715,14 +3736,14 @@ On the NAS or on a disk: the photos are read from there, without copies. The chu
 Hand the customer the tablet	Dê o tablet ao cliente
 They look at the photos at ease and mark the ones they want, with formats and copies. They cannot download anything.	Vê as fotos com calma e marca as que quer, com formatos e cópias. Não pode transferir nada.
 The choice arrives here and stays as long as you like, even for years.	A escolha chega aqui e fica o tempo que quiser, mesmo anos.
+Remove “{}” from the customer’s photos?	Remover «{}» das fotos do cliente?
+Which photos?	Que fotos?
+the ones shared by everyone	as iguais para todos
 “{}” is open on {}: turning it off closes it. The choice made so far stays saved.	«{}» está aberto em {}: ao desligá-lo, fecha-se. A escolha feita até agora fica guardada.
 Turned on	Ligado
 Turned off: nothing was lost	Desligado: nada se perdeu
 Delete “{}” with all the customers’ choices? The photos in your folders are not touched. If you only want to put it aside, use “Turn off”.	Eliminar «{}» com todas as escolhas dos clientes? As fotos nas suas pastas não são tocadas. Se quiser apenas pô-lo de lado, use «Desligar».
 Delete “{}” with the photos copied to the server and all the customers’ choices? If you only want to put it aside, use “Turn off”.	Eliminar «{}» com as fotos copiadas para o servidor e todas as escolhas dos clientes? Se quiser apenas pô-lo de lado, use «Desligar».
-Remove “{}” from the customer’s photos?	Remover «{}» das fotos do cliente?
-Which photos?	Que fotos?
-the ones shared by everyone	as iguais para todos
 Some are open on {}: turning them off closes them. The choices made so far stay saved.	Alguns estão abertos em {}: ao desativá-los, fecham-se. As escolhas feitas até agora ficam guardadas.
 The page for phones and tablets is off on this server.	A página para telemóveis e tablets está desligada neste servidor.
 teal	petróleo
@@ -3863,7 +3884,6 @@ Pen	Caneta
 Arrow	Seta
 Circle	Círculo
 Measure	Medida
-Undo	Anular
 Clear all	Apagar tudo
 Measure something of known length (a ruler), then type how long it is	Meça algo de comprimento conhecido (uma régua) e escreva quanto mede
 Calibrate…	Calibrar…
@@ -3886,9 +3906,34 @@ All the server webcams together, small to stay light. Click one to open it in fu
 Columns	Colunas
 automatic	automáticas
 No webcam available right now.	Nenhuma webcam disponível neste momento.
+Back	Voltar
+Keyboard shortcuts	Atalhos de teclado
+Everywhere	Em todo o lado
+search a device, a page, an action	procurar um dispositivo, uma página, uma ação
+search in this page	procurar nesta página
+the pages on the left	as páginas à esquerda
+settings	definições
+back	recuar
+refresh	atualizar
+this list	esta lista
+In lists and photos	Nas listas e nas fotos
+Right click	Clique direito
+everything you can do	tudo o que se pode fazer
+adds or removes one	acrescenta ou tira um
+Shift+click	Shift+clique
+takes the ones in between	apanha os do meio
+all	todos
+deletes or removes	elimina ou retira
+rename	mudar o nome
+Ctrl+drag	Ctrl+arrastar
+moves the device cards	move os cartões dos dispositivos
+opens	abre
+rotate	rodar
+paste a photo	colar uma foto
 The browser blocked the small window	O navegador bloqueou a janela pequena
 Drop here to print	Larga aqui para imprimir
 You cannot print from here	Não é possível imprimir daqui
+Change printer	Mudar de impressora
 There are no photos or PDFs in there	Não há fotos nem PDF aí
 LanUSB is not responding: open it and try again.	O LanUSB não responde: abra-o e tente novamente.
 Disconnected	Desligada
@@ -3896,7 +3941,6 @@ Stopped	Parada
 physical USB on this PC	USB físico neste PC
 physical USB on {}	USB físico em {}
 Printer not connected	Impressora não ligada
-Change printer	Mudar de impressora
 Paper and inks come from the PC using it: one moment…	O papel e as tintas chegam do PC que a está a usar: um momento…
 This printer does not report paper and inks.	Esta impressora não indica o papel nem as tintas.
 drop photos, folders or PDFs here	arrasta para aqui fotos, pastas ou PDF
@@ -3925,13 +3969,16 @@ Older prints are deleted from the server. Continue?	As impressões mais antigas 
 All the kept prints are deleted from the server. Continue?	Todas as impressões guardadas são apagadas do servidor. Continuar?
 No prints with this name.	Nenhuma impressão com este nome.
 The next prints sent with LanUSB show up here.	As próximas impressões enviadas com o LanUSB aparecem aqui.
+{}: printing	{}: a imprimir
+{} prints queued	{} impressões na fila
+Remove {} prints from the server?	Retirar {} impressões do servidor?
+Removed from the server	Removida do servidor
+Print again	Reimprimir
+Open…	Abrir…
+New layout…	Nova disposição…
 Open the document	Abrir o documento
 printed {} times	impressa {} vezes
 The printer is not available now.	A impressora não está disponível agora.
-New layout…	Nova disposição…
-Print again	Reimprimir
-{}: printing	{}: a imprimir
-Removed from the server	Removida do servidor
 Sheets from the feeder	Folhas do alimentador
 Slides and film	Diapositivos e película
 Archive (TIFF)	Arquivo (TIFF)
@@ -4231,7 +4278,6 @@ Keyboard	Teclado
 Press a key	Prima uma tecla
 Hold several keys together to see how many it recognises.	Mantenha várias teclas premidas para ver quantas reconhece.
 middle	central
-back	recuar
 forward	avançar
 Move in fast circles and click here	Mova-o depressa em círculos e clique aqui
 The number is how many positions per second really arrive.	O número é quantas posições por segundo chegam realmente.
@@ -4576,7 +4622,7 @@ Certificate fingerprint (must match the one shown on the server):	Impressão dig
 Send camera and microphone	Enviar câmara e microfone
 They become a webcam and a microphone of the server: every PC finds them in <b>Devices</b> and uses them as virtual webcam and microphone (Teams, Zoom, OBS…).	Tornam-se uma webcam e um microfone do servidor: cada PC encontra-os em <b>Dispositivos</b> e usa-os como webcam e microfone virtuais (Teams, Zoom, OBS…).
 Live	Em direto
-Back	Traseira
+Back	Voltar
 Front	Frontal
 Stop camera	Parar a câmara
 Send camera	Enviar a câmara

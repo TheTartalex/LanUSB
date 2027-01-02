@@ -262,14 +262,21 @@ impl Hours {
 struct FileFormat {
     version: u32,
     devices: BTreeMap<DeviceKey, DeviceSettings>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    order: Vec<DeviceKey>,
 }
 
 const FORMAT_VERSION: u32 = 1;
+/// Oltre questo numero di posti ricordati si tolgono quelli che non servono.
+const MAX_ORDER: usize = 1000;
 
 #[derive(Debug)]
 pub struct SettingsStore {
     path: PathBuf,
     devices: BTreeMap<DeviceKey, DeviceSettings>,
+    /// L'ordine delle schede scelto a mano, uguale per tutte le postazioni.
+    /// Vuoto finché nessuno le sposta; chi è scollegato tiene il suo posto.
+    order: Vec<DeviceKey>,
 }
 
 impl SettingsStore {
@@ -277,14 +284,14 @@ impl SettingsStore {
     pub fn open(data_dir: &Path) -> io::Result<Self> {
         std::fs::create_dir_all(data_dir)?;
         let path = data_dir.join("devices.json");
-        let whole = |b: &[u8]| serde_json::from_slice::<FileFormat>(b).ok().map(|f| f.devices);
-        let devices = match crate::fsutil::read_kept(&path, whole) {
+        let whole = |b: &[u8]| serde_json::from_slice::<FileFormat>(b).ok().map(|f| (f.devices, f.order));
+        let (devices, order) = match crate::fsutil::read_kept(&path, whole) {
             Ok(d) => d,
             // Né il file né la copia si leggono per intero (rovinati, o scritti
             // da una versione più nuova): si salva quel che si capisce. Un
             // server senza impostazioni vale più di uno che non parte.
             Err(e) if e.kind() == io::ErrorKind::InvalidData => std::fs::read(&path).map(|b| salvage(&b)).unwrap_or_default(),
-            Err(e) if e.kind() == io::ErrorKind::NotFound => BTreeMap::new(),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => Default::default(),
             Err(e) => return Err(e),
         };
         let devices = devices
@@ -294,7 +301,7 @@ impl SettingsStore {
                 (k, s)
             })
             .collect();
-        Ok(Self { path, devices })
+        Ok(Self { path, devices, order })
     }
 
     pub fn get(&self, key: &DeviceKey) -> Option<&DeviceSettings> {
@@ -304,6 +311,11 @@ impl SettingsStore {
     /// Impostazioni del dispositivo; se è nuovo le crea dai predefiniti del
     /// tipo e le salva.
     pub fn get_or_create(&mut self, key: &DeviceKey, kind: DeviceKind) -> io::Result<DeviceSettings> {
+        // Uno nuovo va in fondo alle schede già ordinate.
+        if !self.order.is_empty() && !self.order.contains(key) {
+            self.order.push(key.clone());
+            self.save()?;
+        }
         if let Some(s) = self.devices.get(key) {
             let mut s = s.clone();
             if s.policy_rev < POLICY_REV {
@@ -327,12 +339,39 @@ impl SettingsStore {
         self.save()
     }
 
+    /// Il posto di un dispositivo tra le schede; quelli senza stanno in fondo.
+    pub fn rank(&self, key: &DeviceKey) -> usize {
+        self.order.iter().position(|k| k == key).unwrap_or(usize::MAX)
+    }
+
+    /// Mette in fila `wanted`, le schede come le vede una postazione. `now` sono
+    /// tutti i dispositivi di adesso nell'ordine in cui si vedono: chi non è in
+    /// `wanted` (nascosto, filtrato, scollegato) resta dov'è.
+    pub fn arrange(&mut self, now: &[DeviceKey], wanted: &[DeviceKey]) -> io::Result<()> {
+        let mut all = self.order.clone();
+        for k in now {
+            if !all.contains(k) {
+                all.push(k.clone());
+            }
+        }
+        let mut seen = std::collections::HashSet::new();
+        let wanted: Vec<&DeviceKey> = wanted.iter().filter(|k| all.contains(k) && seen.insert(*k)).collect();
+        let mut next = wanted.iter();
+        let mut new: Vec<DeviceKey> = all.iter().map(|k| if wanted.contains(&k) { (*next.next().unwrap_or(&k)).clone() } else { k.clone() }).collect();
+        // I telefoni passati di qui una volta sola non si accumulano per sempre.
+        if new.len() > MAX_ORDER {
+            new.retain(|k| now.contains(k) || self.devices.contains_key(k));
+        }
+        let old = std::mem::replace(&mut self.order, new);
+        self.save().inspect_err(|_| self.order = old)
+    }
+
     pub fn path(&self) -> &Path {
         &self.path
     }
 
     fn save(&self) -> io::Result<()> {
-        let f = FileFormat { version: FORMAT_VERSION, devices: self.devices.clone() };
+        let f = FileFormat { version: FORMAT_VERSION, devices: self.devices.clone(), order: self.order.clone() };
         let json = serde_json::to_vec_pretty(&f).map_err(io::Error::other)?;
         let new = !self.path.exists();
         crate::fsutil::write_kept(&self.path, &json)?;
@@ -344,16 +383,46 @@ impl SettingsStore {
 }
 
 /// I dispositivi che si leggono ancora, uno per uno.
-fn salvage(b: &[u8]) -> BTreeMap<DeviceKey, DeviceSettings> {
-    let Ok(serde_json::Value::Object(mut o)) = serde_json::from_slice(b) else { return BTreeMap::new() };
-    let Some(serde_json::Value::Object(d)) = o.remove("devices") else { return BTreeMap::new() };
-    d.into_iter().filter_map(|(k, v)| Some((serde_json::from_value(k.into()).ok()?, serde_json::from_value(v).ok()?))).collect()
+fn salvage(b: &[u8]) -> (BTreeMap<DeviceKey, DeviceSettings>, Vec<DeviceKey>) {
+    let Ok(serde_json::Value::Object(mut o)) = serde_json::from_slice(b) else { return Default::default() };
+    let order = o.remove("order").and_then(|v| serde_json::from_value(v).ok()).unwrap_or_default();
+    let Some(serde_json::Value::Object(d)) = o.remove("devices") else { return (BTreeMap::new(), order) };
+    (d.into_iter().filter_map(|(k, v)| Some((serde_json::from_value(k.into()).ok()?, serde_json::from_value(v).ok()?))).collect(), order)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::time::Dur;
+
+    #[test]
+    fn the_order_of_the_cards_is_remembered() {
+        let dir = tempfile::tempdir().unwrap();
+        let keys = |s: &str| s.chars().map(|c| DeviceKey(c.into())).collect::<Vec<_>>();
+        let row = |st: &SettingsStore, all: &str| {
+            let mut v = keys(all);
+            v.sort_by_key(|k| st.rank(k));
+            v.iter().map(|k| k.0.as_str()).collect::<String>()
+        };
+        let mut st = SettingsStore::open(dir.path()).unwrap();
+        for k in keys("abcd") {
+            st.get_or_create(&k, DeviceKind::Printer).unwrap();
+        }
+        assert_eq!(row(&st, "abcd"), "abcd");
+        // «b» questa postazione non la vede (bloccata): resta al secondo posto.
+        st.arrange(&keys("abcd"), &keys("dac")).unwrap();
+        assert_eq!(row(&st, "abcd"), "dbac");
+        // Uno nuovo in fondo, anche se per nome verrebbe prima.
+        st.get_or_create(&DeviceKey("A".into()), DeviceKind::Printer).unwrap();
+        assert_eq!(row(&st, "Aabcd"), "dbacA");
+        // Scollegata «a» si sposta il resto; quando torna ha ancora il suo posto.
+        st.arrange(&keys("dbcA"), &keys("Adbc")).unwrap();
+        let mut st = SettingsStore::open(dir.path()).unwrap();
+        assert_eq!(row(&st, "Aabcd"), "Adabc");
+        // Doppioni e chiavi inventate non contano.
+        st.arrange(&keys("Aabcd"), &keys("cczAA")).unwrap();
+        assert_eq!(row(&st, "Aabcd"), "cdabA");
+    }
 
     #[test]
     fn damaged_settings_never_stop_the_server() {

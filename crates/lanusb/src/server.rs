@@ -389,6 +389,7 @@ impl Server {
             .route("/api/v1/events", get(list_events))
             .route("/api/v1/presence", get(presence_get).put(presence_put))
             .route("/api/v1/devices", get(devices))
+            .route("/api/v1/devices/order", axum::routing::put(put_order))
             .route("/api/v1/devices/{key}/settings", get(get_settings).put(put_settings))
             .route("/api/v1/devices/{key}/image", get(device_image).put(put_device_image).delete(delete_device_image).layer(axum::extract::DefaultBodyLimit::max(crate::device_image::MAX_UPLOAD + 1024)))
             .route("/api/v1/devices/{key}/use", post(use_device))
@@ -630,7 +631,7 @@ async fn info(State(s): State<Arc<Server>>) -> Json<ServerInfo> {
 
 /// Vedi [`ServerInfo::features`]. Con `manage` i client abbinati aprono le
 /// impostazioni dei dispositivi e creano il pacchetto dei log.
-pub const FEATURES: &[&str] = &["zstd", "range", "chunks", "zip", "patches", "video-adaptive", "scan-split", "print-caps", "feeder-all", "post", "probe", "wake", "usage", "exchange-chunks", "timelapse", "hooks", "clip", "thumb", "restart", "desk", "cast", "motion", "guests", "serial", "reprint", "tether", "disktest", "groups", "tablets", "shop", "choice", "choice-report", "forget", "alerts", "print-paper", "lent-supplies", "color-fix", "pool", "once"];
+pub const FEATURES: &[&str] = &["zstd", "range", "chunks", "zip", "patches", "video-adaptive", "scan-split", "print-caps", "feeder-all", "post", "probe", "wake", "usage", "exchange-chunks", "timelapse", "hooks", "clip", "thumb", "restart", "desk", "cast", "motion", "guests", "serial", "reprint", "tether", "disktest", "groups", "tablets", "shop", "choice", "choice-report", "forget", "alerts", "print-paper", "lent-supplies", "color-fix", "pool", "once", "order"];
 
 /// Il server lascia ai client le impostazioni dei dispositivi? (Riletto ogni
 /// volta: vale subito.)
