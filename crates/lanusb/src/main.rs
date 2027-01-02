@@ -148,7 +148,7 @@ enum Cmd {
     /// Mostra o modifica le impostazioni di un dispositivo (solo sul PC server).
     Settings {
         device: String,
-        #[arg(long, default_value = "localhost")]
+        #[arg(long, default_value = "127.0.0.1")]
         server: String,
         #[arg(long, value_enum)]
         mode: Option<ModeArg>,
@@ -195,7 +195,7 @@ enum Cmd {
     },
     /// Code di stampa disponibili sul PC server.
     PrintQueues {
-        #[arg(long, default_value = "localhost")]
+        #[arg(long, default_value = "127.0.0.1")]
         server: String,
     },
     /// App remote offerte a questo client da un server.
@@ -622,7 +622,7 @@ enum Cmd {
     Update {
         #[command(subcommand)]
         action: UpdateAction,
-        #[arg(long, default_value = "localhost", global = true)]
+        #[arg(long, default_value = "127.0.0.1", global = true)]
         server: String,
     },
     /// Apre «Stampa immagini» di Windows per una foto (lo usa il server
@@ -2260,6 +2260,10 @@ async fn run() -> anyhow::Result<()> {
         }
 
         Cmd::Use { device, server, name, urgent, borrow, processes, print_queue, mock_client, release_on_stdin_close } => {
+            // Prima di mettersi in coda: un Mac prenderebbe il turno per niente.
+            if cfg!(target_os = "macos") && !mock_client {
+                anyhow::bail!(lanusb_core::tr!("macOS non permette l’USB fisico: usa il dispositivo in AutoShare, o da un PC Windows o Debian", "macOS does not allow physical USB: use the device with AutoShare, or from a Windows or Debian PC"));
+            }
             let api = lanusb::net::Connector::system().connect(server.as_deref()).await?;
             let devs = api.devices().await?;
             let d = client::find_device(&devs, &device)?.clone();

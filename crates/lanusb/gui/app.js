@@ -19,6 +19,7 @@ const S = { me: { name: '', id: '' }, local: false, current: null, known: [], de
 // ------------------------------------------------------------ utilità
 
 const $ = (s, r = document) => r.querySelector(s);
+{ const q = $('#qs'); q.title = keyName(q.title); q.querySelector('kbd').textContent = keyName('Ctrl K'); }
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const enc = encodeURIComponent;
 /** Chi tiene il dispositivo in USB fisico. */
@@ -504,11 +505,15 @@ const isShared = (d) => d.mode !== 'disabled';
 const hasAudio = (d) => d.kind === 'audio' || servicesOf(d).includes('audio') || ((d.functions || []).includes('audio') && ['webcam', 'other'].includes(d.kind));
 
 // Modi d'uso offerti (server di prima: dedotti dalla modalità).
+// Su Mac niente USB fisico, webcam e microfono virtuali: il sistema non li permette.
+const onMac = () => S.os === 'macos';
+
 function servicesOf(d) {
-  if (Array.isArray(d.services)) return d.services;
-  if (d.mode === 'physical') return ['physical'];
+  const usb = onMac() ? [] : ['physical'];
+  if (Array.isArray(d.services)) return usb.length ? d.services : d.services.filter((x) => x !== 'physical');
+  if (d.mode === 'physical') return usb;
   if (d.mode !== 'auto_share') return [];
-  const v = ['physical'];
+  const v = usb;
   if (d.kind === 'printer') v.push('print');
   if (d.kind === 'scanner' || (d.functions || []).includes('scan')) v.push('scan');
   if (d.kind === 'webcam') v.push('video');
@@ -1148,6 +1153,7 @@ function deviceCard(d, own, manage = own) {
     text = L(`Il server lo condivide <b>${esc(openHours(d.hours))}</b>.`, `The server shares it <b>${esc(openHours(d.hours))}</b>.`);
   } else {
     // USB fisico: intero su questo PC, uno alla volta, con passaggio automatico.
+    if (onMac() && !sv.length) text = L('Funziona solo in USB fisico: usalo da un PC Windows o Debian.', 'It only works as physical USB: use it from a Windows or Debian PC.');
     if (sv.includes('physical')) {
       const myPos = queue.findIndex((w) => w.client === S.me.name);
       if (holder && !mine) text = myPos >= 0 ? L(`Sei <b>${nth(myPos + 1)} in coda</b> per l'USB fisico: passa a te appena ${esc(holder)} ha finito.`, `You are <b>${nth(myPos + 1)} in the queue</b> for physical USB: it comes to you as soon as ${esc(holder)} is done.`) : L(`In uso da ${esc(holder)} da ${dur((st.holder.held_for || 0) * 1000)}`, `In use by ${esc(holder)} for ${dur((st.holder.held_for || 0) * 1000)}`) + (st.holder.busy ? ` · ${esc(st.holder.busy)}` : '');
@@ -1181,7 +1187,7 @@ function deviceCard(d, own, manage = own) {
       const vc = S.uses.find((u) => u.key === 'vcam:' + d.key && u.running);
       // La fotocamera ha già il mirino dal vivo nella sua finestra.
       if (d.kind !== 'still_camera') live.push(`<button class="btn" type="button" data-act="watch" data-key="${k}">${L('Guarda live', 'Watch live')}</button>`);
-      virt.push(vc ? `<button class="btn" type="button" data-act="vcam-stop" data-key="${k}">${L('Ferma webcam virtuale', 'Stop virtual webcam')}</button>`
+      if (!onMac()) virt.push(vc ? `<button class="btn" type="button" data-act="vcam-stop" data-key="${k}">${L('Ferma webcam virtuale', 'Stop virtual webcam')}</button>`
         : `<button class="btn" type="button" data-act="vcam" data-key="${k}" title="${L('Appare ai programmi di questo PC come «LanUSB Webcam»', 'Shows up to the programs on this PC as “LanUSB Webcam”')}">${L('Webcam virtuale', 'Virtual webcam')}</button>`);
       if (vc) text += `<br><b>${L('Attiva come «LanUSB Webcam» su questo PC', 'Active as “LanUSB Webcam” on this PC')}</b>: ${L('sceglila in Zoom, Teams, OBS (Dispositivo di acquisizione video) o nel programma di acquisizione.', 'pick it in Zoom, Teams, OBS (Video Capture Device) or the capture program.')}` + (vc.log && vc.log.length ? `<div class="log">${esc(vc.log.slice(-1).join(''))}</div>` : '');
       // OBS e programmi di registrazione: pagina e indirizzo locali.
@@ -1198,7 +1204,7 @@ function deviceCard(d, own, manage = own) {
     if (sv.includes('audio')) {
       live.push(`<button class="btn" type="button" data-act="listen" data-key="${k}">${L('Solo ascolta', 'Listen only')}</button>`);
       const mc = S.uses.find((u) => u.key === 'mic:' + d.key && u.running);
-      virt.push(mc ? `<button class="btn" type="button" data-act="mic-stop" data-key="${k}">${L('Ferma microfono virtuale', 'Stop virtual microphone')}</button>`
+      if (!onMac()) virt.push(mc ? `<button class="btn" type="button" data-act="mic-stop" data-key="${k}">${L('Ferma microfono virtuale', 'Stop virtual microphone')}</button>`
         : `<button class="btn" type="button" data-act="mic" data-key="${k}" title="${L('Appare ai programmi di questo PC come microfono (Zoom, Teams, Discord, OBS, programmi di registrazione)', 'Shows up to the programs on this PC as a microphone (Zoom, Teams, Discord, OBS, recording programs)')}">${L('Microfono virtuale', 'Virtual microphone')}</button>`);
       if (mc) text += `<br><b>${L('Attivo come microfono su questo PC', 'Active as a microphone on this PC')}</b>` + (mc.log && mc.log.length ? `<div class="log">${esc(mc.log.slice(-2).join('\n'))}</div>` : '');
       // Senza video il server per OBS è solo audio.

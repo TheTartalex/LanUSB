@@ -198,6 +198,22 @@ La rimozione (`remove` o `purge`) annulla le modifiche annotate e cancella
 risposte di debconf. **Provato**: dopo `dpkg --purge` il confronto del file
 system con quello di prima dell'installazione non mostra differenze.
 
+### Debian senza desktop
+
+Il server funziona anche senza schermo, desktop o browser: il pacchetto ha già
+tutto. Si comanda da terminale (anche via SSH) o dalla finestra di LanUSB degli altri PC.
+
+```
+lanusb devices                 # dispositivi e chi li usa
+lanusb clients                 # client in attesa e approvati
+lanusb clients accept NOME     # approva un client
+lanusb doctor                  # controlla che ci sia tutto
+```
+
+Mancano solo l'icona e le notifiche su quel PC. Per vedere la finestra da un altro
+PC via SSH: `lanusb gui` scrive un indirizzo con una porta; sull'altro PC
+`ssh -L PORTA:127.0.0.1:PORTA UTENTE@INDIRIZZO`, poi si apre quell'indirizzo nel browser.
+
 ## macOS (M3/M4, anche Intel)
 
 `LanUSB-<versione>-macos.pkg` installa `LanUSB.app`, il servizio e

@@ -582,6 +582,7 @@ fn plan_here() -> Vec<Job> {
     }
     out.push(look(pc, tr!("Finestra di LanUSB", "LanUSB window"), move || match crate::gui::app_browsers().first() {
         Some(b) => check(pc, tr!("Finestra di LanUSB", "LanUSB window"), Status::Ok, b.display().to_string(), None),
+        None if no_desktop() => check(pc, tr!("Finestra di LanUSB", "LanUSB window"), Status::Ok, tr!("senza desktop: LanUSB si usa da terminale o dagli altri PC", "no desktop: use LanUSB from the terminal or from the other PCs"), None),
         None => check(
             pc,
             tr!("Finestra di LanUSB", "LanUSB window"),
@@ -592,7 +593,7 @@ fn plan_here() -> Vec<Job> {
         .fix("pkg:browser"),
     }));
 
-    if cfg.role.is_some() {
+    if cfg.role.is_some() && !no_desktop() {
         let name = tr!("Agente (icona, notifiche, richieste)", "Agent (icon, notifications, requests)");
         out.push(look(pc, name, move || if crate::single::running("agente") {
             check(pc, name, Status::Ok, tr!("attivo", "running"), None)
@@ -1002,6 +1003,15 @@ fn webdav_state() -> Option<WebDav> {
         .and_then(|d| u64::from_str_radix(d.data.trim_start_matches("0x"), 16).ok())
         .unwrap_or(50_000_000);
     Some(WebDav { disabled: start == 4, limit })
+}
+
+/// Un server Debian senza desktop: niente finestra né icona, e non è un difetto.
+fn no_desktop() -> bool {
+    if !cfg!(target_os = "linux") {
+        return false;
+    }
+    let sessions = ["/usr/share/xsessions", "/usr/share/wayland-sessions"].iter().any(|d| std::fs::read_dir(d).is_ok_and(|mut r| r.next().is_some()));
+    !sessions || std::fs::read_link("/etc/systemd/system/default.target").is_ok_and(|t| t.ends_with("multi-user.target"))
 }
 
 #[cfg(test)]

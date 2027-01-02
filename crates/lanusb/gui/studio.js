@@ -409,7 +409,7 @@ async function printStudio(d, files = [], { preset = '', from = '', chart = fals
   const done = dialog(`<h3>${compose ? L('Composizioni', 'Compositions') : L('Stampa foto', 'Print photos')} · ${esc(d.name)}</h3>
     <div class="studio">
       <div class="st-left">
-        <label class="drop" id="st-drop"><b>${L('Trascina qui foto, cartelle o PDF', 'Drop photos, folders or PDFs here')}</b><span class="meta">${L('oppure clic per sceglierle, o incolla con Ctrl+V (JPEG, PNG, WebP; anche tante insieme)', 'or click to choose them, or paste with Ctrl+V (JPEG, PNG, WebP; many at once too)')}</span><input type="file" id="st-files" accept="image/*,.heic,.heif,application/pdf" multiple></label>
+        <label class="drop" id="st-drop"><b>${L('Trascina qui foto, cartelle o PDF', 'Drop photos, folders or PDFs here')}</b><span class="meta">${keyName(L('oppure clic per sceglierle, o incolla con Ctrl+V (JPEG, PNG, WebP; anche tante insieme)', 'or click to choose them, or paste with Ctrl+V (JPEG, PNG, WebP; many at once too)'))}</span><input type="file" id="st-files" accept="image/*,.heic,.heif,application/pdf" multiple></label>
         <div class="st-photos" id="st-photos"></div>
         <div class="st-pre" id="st-pre"></div>
         <label class="field">${compose ? L('Composizione', 'Composition') : L('Impaginazione', 'Layout')} <select name="layout">${LAYOUTS().filter(([v]) => !compose || compose === 'one' || !isLab(d) || LAB_LAYOUTS.includes(v) || v === compose).map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select></label>

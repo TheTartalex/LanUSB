@@ -446,7 +446,7 @@ disattivato, con la spiegazione del perché.
 | USB fisico | ✅ usbipd-win | ✅ kernel | ❌¹ | ✅ usbip-win2 | ✅ kernel (`vhci-hcd`) | ❌² |
 | Scanner AutoShare | ✅ WIA | ✅ SANE | ✅ SANE / Image Capture | ✅ app + eSCL | ✅ app + eSCL | ✅ app + eSCL |
 | Stampa AutoShare | ✅ spooler | ✅ CUPS | ✅ CUPS³ | ✅ stampante / IPP | ✅ IPP | ✅ IPP (stampa di rete standard) |
-| Webcam AutoShare | ✅ Media Foundation | ✅ V4L2 | ✅ AVFoundation | ✅ webcam virtuale | ✅ v4l2loopback | ✅ Camera Extension⁴ |
+| Webcam AutoShare | ✅ Media Foundation | ✅ V4L2 | ✅ AVFoundation | ✅ webcam virtuale | ✅ v4l2loopback | ✅ dal vivo; webcam virtuale no⁴ |
 | Trasmissione input | ✅ Raw Input | ✅ evdev | ✅ IOHID⁵ | ✅ SendInput | ✅ uinput | ✅ eventi di sistema⁵ |
 | Fotocamere | ✅ WPD | ✅ libgphoto2 | ✅ libgphoto2 | ✅ app | ✅ app | ✅ app |
 | App LanUSB (Tauri) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -457,7 +457,8 @@ disattivato, con la spiegazione del perché.
    Mac vero.
 2. Apple non permette a terzi di creare un controller USB virtuale.
 3. Driver DNP/Epson per macOS da verificare.
-4. Richiede firma Apple (Apple Developer Program).
+4. Richiede un'estensione firmata da Apple (Apple Developer Program): non c'è.
+   Su Mac LanUSB non mostra i pulsanti di USB fisico, webcam e microfono virtuali.
 5. Richiede i permessi macOS "Monitoraggio input" / "Accessibilità".
 
 ### Client Debian e server Mac: quanto complicano?

@@ -33,7 +33,7 @@ function liveToolbar() {
     <span class="tgroup">${b('freeze', 'freeze', L('Fermo immagine', 'Freeze'), L('Spazio', 'Space'))}${b('grid', 'grid', L('Griglia: terzi, centro, fitta', 'Grid: thirds, centre, fine'), 'G')}${b('compare', 'compare', L('Confronta con una foto', 'Compare with a photo'), 'C')}${b('pen', 'pen', L('Note e misure', 'Notes and measures'), 'N')}</span>
     <span class="tgroup">${b('focus', 'focus', L('Aiuto per la messa a fuoco', 'Focus aid'), 'A')}${b('motion', 'motion', L('Avvisa se qualcosa si muove', 'Alert when something moves'), '')}${b('pip', 'pip', L('Finestrella sempre in primo piano', 'Small window always on top'), 'W')}</span>
     <span class="tgroup">${b('photo', 'photo', L('Foto di quello che vedi', 'Photo of what you see'), 'P')}</span>
-    <span class="tgroup" id="lt-vc">${b('vcam', 'vcam', L('Manda questa inquadratura alla webcam virtuale (Zoom, Teams, OBS…): ingrandisci, sposta e gira qui, e chi guarda ti segue', 'Send this framing to the virtual webcam (Zoom, Teams, OBS…): zoom, move and turn here, and viewers follow you'), 'V')}${b('hold', 'hold', L('Pausa per chi guarda: resta l\'ultima immagine', 'Pause for viewers: the last picture stays'), 'H')}</span>
+    ${onMac() ? '' : `<span class="tgroup" id="lt-vc">${b('vcam', 'vcam', L('Manda questa inquadratura alla webcam virtuale (Zoom, Teams, OBS…): ingrandisci, sposta e gira qui, e chi guarda ti segue', 'Send this framing to the virtual webcam (Zoom, Teams, OBS…): zoom, move and turn here, and viewers follow you'), 'V')}${b('hold', 'hold', L('Pausa per chi guarda: resta l\'ultima immagine', 'Pause for viewers: the last picture stays'), 'H')}</span>`}
   </div>
   <div class="tpanel" id="lt-cmp" hidden></div>
   <div class="tpanel" id="lt-notes" hidden></div>
@@ -214,7 +214,7 @@ function liveTools({ view, stage, canvas, name, key, msg, full }) {
       const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; c.getContext('2d').drawImage(bm, 0, 0);
       const png = await new Promise((r) => c.toBlob(r, 'image/png'));
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
-      toast(L('Foto copiata: incollala dove vuoi (Ctrl+V)', 'Photo copied: paste it anywhere (Ctrl+V)'));
+      toast(keyName(L('Foto copiata: incollala dove vuoi (Ctrl+V)', 'Photo copied: paste it anywhere (Ctrl+V)')));
     } catch (e) { msg(L('Copia non riuscita: ', 'Copy failed: ') + e.message); }
   }
 
@@ -479,7 +479,7 @@ function liveTools({ view, stage, canvas, name, key, msg, full }) {
     const k = e.key.toLowerCase();
     if (k === 'f') { e.preventDefault(); full(); return; }
     if (k === ' ' && e.target.tagName === 'BUTTON') return; // lo spazio preme il pulsante scelto
-    if (keys[k]) { e.preventDefault(); on[keys[k]](); }
+    if (keys[k] && el(keys[k])) { e.preventDefault(); on[keys[k]](); }
   };
   document.addEventListener('keydown', onKey);
   const ro = new ResizeObserver(() => lay()); ro.observe(view.parentElement);

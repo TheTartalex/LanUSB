@@ -469,6 +469,8 @@ download LanUSB again from the official GitHub page, and check the PC with the a
 not checked: GitHub cannot be reached	nie sprawdzono: GitHub jest nieosiągalny
 LanUSB window	Okno LanUSB
 neither Edge nor Chrome/Chromium: it opens in the default browser	brak Edge i Chrome/Chromium: otwiera się w domyślnej przeglądarce
+macOS does not allow physical USB: use the device with AutoShare, or from a Windows or Debian PC	macOS nie pozwala na fizyczne USB: użyj urządzenia w AutoShare albo na komputerze z Windows lub Debianem
+no desktop: use LanUSB from the terminal or from the other PCs	brak pulpitu: LanUSB działa z terminala lub z innych komputerów
 install Microsoft Edge or Google Chrome	zainstaluj Microsoft Edge lub Google Chrome
 Agent (icon, notifications, requests)	Agent (ikona, powiadomienia, prośby)
 running	w toku
@@ -1374,6 +1376,7 @@ Releases the devices taken by this PC and pauses favourites (key combination in 
 Disconnect all	Odłącz wszystko
 Refresh	Odśwież
 Disconnected {} devices; favourites paused	Odłączone urządzenia: {}; ulubione wstrzymane
+It only works as physical USB: use it from a Windows or Debian PC.	Działa tylko jako fizyczne USB: użyj go na komputerze z Windows lub Debianem.
 {} devices on {}	Urządzenia: {} na {}
  (this PC)	 (ten komputer)
 No device matches this filter.	Brak urządzeń dla tego filtra.
