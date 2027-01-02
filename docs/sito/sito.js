@@ -45,7 +45,7 @@ function links() {
     if (f && f.browser_download_url.startsWith('https://github.com/')) a.href = f.browser_download_url;
   }
 }
-fetch('https://api.github.com/repos/TheTartalex/USB_SHARE_ON_LAN/releases/latest')
+fetch('https://api.github.com/repos/TheTartalex/LanUSB/releases/latest')
   .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
   .then((r) => {
     rel = r; links();

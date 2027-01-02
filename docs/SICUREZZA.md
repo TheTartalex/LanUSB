@@ -88,7 +88,7 @@ una **copia dei file su un disco che di solito è staccato**.
 ## È il LanUSB vero?
 
 LanUSB si scarica solo da
-[GitHub](https://github.com/TheTartalex/USB_SHARE_ON_LAN/releases/latest).
+[GitHub](https://github.com/TheTartalex/LanUSB/releases/latest).
 Non è ancora firmato, quindi Windows al primo avvio dice «autore sconosciuto»:
 succede anche con quello vero. Per sapere se un file è il nostro:
 

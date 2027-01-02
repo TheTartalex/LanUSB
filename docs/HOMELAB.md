@@ -3,7 +3,7 @@
 ## Installazione in una riga (Debian, Ubuntu, Raspberry Pi OS)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/TheTartalex/USB_SHARE_ON_LAN/main/scripts/install.sh | sudo sh
+curl -fsSL https://raw.githubusercontent.com/TheTartalex/LanUSB/main/scripts/install.sh | sudo sh
 ```
 
 Lo script:

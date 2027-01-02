@@ -3,7 +3,7 @@ import json, pathlib, re
 from testi import BASE, DEV, FIND, REL, T
 
 DOCS = pathlib.Path(__file__).resolve().parents[2] / 'docs'
-RAW = 'https://raw.githubusercontent.com/TheTartalex/USB_SHARE_ON_LAN/main/scripts/install.sh'
+RAW = 'https://raw.githubusercontent.com/TheTartalex/LanUSB/main/scripts/install.sh'
 
 # Cosa mostrano gli schermi degli altri PC, per ogni dispositivo.
 SHOW = {
