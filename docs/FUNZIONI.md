@@ -20,6 +20,10 @@ conosce ancora semplicemente non compare.
 
 ## Mouse e tasti rapidi
 
+La prima volta, e dopo un aggiornamento importante, in **Dispositivi** c'è una riga
+che mostra in un minuto le cose da sapere. Si riapre da **F1** → **Guarda come si
+fa**, o cercando «Novità» con Ctrl+K.
+
 Il **tasto destro** apre quello che si può fare su un dispositivo, un file, una
 foto, un evento o una stampa.
 

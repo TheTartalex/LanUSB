@@ -27,6 +27,8 @@ function btnItems(el, { all = false } = {}) {
   return good.length && bad.length ? [...good, null, ...bad] : [...good, ...bad];
 }
 
+/** Il nome del tasto come sta scritto sulla tastiera: «Strg» in tedesco, ⌘ sui Mac. */
+const keyName = (t) => t.replace(/Ctrl|Strg/g, /^Mac/.test(navigator.platform) ? '⌘' : L('Ctrl', 'Ctrl'));
 const copyText = (t) => navigator.clipboard.writeText(t).then(() => toast(L('Copiato', 'Copied')), () => toast(t));
 
 /** Apre il menu in `x, y`. Una voce: { t, run, k (tasto), on, bad, off, sub }; `null` è una riga. */
@@ -35,7 +37,7 @@ function ctxOpen(x, y, items, at) {
   b.className = 'ctx'; b.setAttribute('role', 'menu'); b.tabIndex = -1; CTX.box = b; CTX.back = document.activeElement;
   const draw = (l, up) => {
     list = l.filter((i, k) => i || (k && l[k - 1] && l.slice(k + 1).some(Boolean))); const ticks = list.some((i) => i && 'on' in i);
-    b.innerHTML = (up ? `<button type="button" role="menuitem" class="ctx-b" data-up>${esc(up.t)}</button><hr>` : '') + list.map((i, k) => (!i ? '<hr>' : i.head ? `<b class="ctx-h">${esc(i.head)}</b>` : `<button type="button" role="${'on' in i ? 'menuitemcheckbox' : 'menuitem'}" data-i="${k}"${'on' in i ? ` aria-checked="${!!i.on}"` : ''}${i.sub ? ' aria-haspopup="menu"' : ''}${i.bad ? ' class="bad"' : ''}${i.off ? ' disabled' : ''}>${ticks ? '<i></i>' : ''}<span>${esc(i.t)}</span>${i.k ? `<kbd>${esc(i.k)}</kbd>` : ''}</button>`)).join('');
+    b.innerHTML = (up ? `<button type="button" role="menuitem" class="ctx-b" data-up>${esc(up.t)}</button><hr>` : '') + list.map((i, k) => (!i ? '<hr>' : i.head ? `<b class="ctx-h">${esc(i.head)}</b>` : `<button type="button" role="${'on' in i ? 'menuitemcheckbox' : 'menuitem'}" data-i="${k}"${'on' in i ? ` aria-checked="${!!i.on}"` : ''}${i.sub ? ' aria-haspopup="menu"' : ''}${i.bad ? ' class="bad"' : ''}${i.off ? ' disabled' : ''}>${ticks ? '<i></i>' : ''}<span>${esc(i.t)}</span>${i.k ? `<kbd>${esc(keyName(i.k))}</kbd>` : ''}</button>`)).join('');
     b.onclick = (e) => { const c = e.target.closest('button'); if (!c) return; if ('up' in c.dataset) return draw(items), first(); const i = list[c.dataset.i]; if (i.sub) return draw(i.sub, i), first(); ctxClose(); i.run(); };
     place();
   };
@@ -195,8 +197,8 @@ function keysHelp() {
     [L('Ovunque', 'Everywhere'), [['Ctrl+K', L('cerca un dispositivo, una pagina, un’azione', 'search a device, a page, an action')], ['Ctrl+F', L('cerca in questa pagina', 'search in this page')], ['Ctrl+1…9', L('le pagine a sinistra', 'the pages on the left')], ['Ctrl+,', L('impostazioni', 'settings')], ['Alt+←', L('indietro', 'back')], ['F5', L('aggiorna', 'refresh')], ['F1', L('questo elenco', 'this list')]]],
     [L('Negli elenchi e tra le foto', 'In lists and photos'), [[L('Tasto destro', 'Right click'), L('tutto quello che si può fare', 'everything you can do')], [L('Ctrl+clic', 'Ctrl+click'), L('ne aggiunge o toglie uno', 'adds or removes one')], [L('Maiusc+clic', 'Shift+click'), L('prende quelli in mezzo', 'takes the ones in between')], ['Ctrl+A', L('tutti', 'all')], ['Esc', L('nessuno', 'none')], [L('Canc', 'Del'), L('elimina o toglie', 'deletes or removes')], ['F2', L('cambia nome', 'rename')], [L('Invio', 'Enter'), L('apre', 'opens')], [L('Ctrl+trascina', 'Ctrl+drag'), L('sposta le schede dei dispositivi', 'moves the device cards')]]],
     [L('Stampa foto', 'Print photos'), [['+ −', L('copie', 'copies')], ['R', L('gira', 'rotate')], ['Ctrl+V', L('incolla una foto', 'paste a photo')], ['Ctrl+P', L('stampa', 'print')]]]];
-  const col = ([t, l]) => `<section><h4>${t}</h4><dl>${l.map(([k, d]) => `<div><dt>${k.split(' ').length > 1 && k.length < 5 ? k.split(' ').map((x) => `<kbd>${x}</kbd>`).join(' ') : `<kbd>${k}</kbd>`}</dt><dd>${d}</dd></div>`).join('')}</dl></section>`;
-  return dialog(`<h3>${L('Tasti rapidi', 'Keyboard shortcuts')}</h3><div class="keys">${K.map(col).join('')}</div><div class="actions"><button class="btn p" value="ok">${L('Chiudi', 'Close')}</button></div>`, { wide: true });
+  const col = ([t, l]) => `<section><h4>${t}</h4><dl>${l.map(([k, d]) => `<div><dt>${k.split(' ').length > 1 && k.length < 5 ? k.split(' ').map((x) => `<kbd>${x}</kbd>`).join(' ') : `<kbd>${keyName(k)}</kbd>`}</dt><dd>${d}</dd></div>`).join('')}</dl></section>`;
+  return dialog(`<h3>${L('Tasti rapidi', 'Keyboard shortcuts')}</h3><div class="keys">${K.map(col).join('')}</div><div class="actions"><button class="btn p" value="ok">${L('Chiudi', 'Close')}</button><button class="btn" value="tour">${L('Guarda come si fa', 'See how it works')}</button></div>`, { wide: true }).then((v) => { if (v === 'tour') setTimeout(tour, 260); });
 }
 document.addEventListener('keydown', (e) => {
   if (keysAway() || CTX.box || e.altKey || e.shiftKey && e.key !== '?') return;

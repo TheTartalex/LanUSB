@@ -2988,6 +2988,10 @@ sd card copy	sd-kaart kopiëren
 connect	verbinden
 unplug replug cable stuck	loskoppelen aansluiten kabel vastgelopen
 Settings of	Instellingen van
+New	Nieuw
+discover tour guide tutorial start	ontdekken rondleiding gids tutorial start
+Action	Actie
+Keyboard shortcuts	Sneltoetsen
 Control room: all webcams	Regiekamer: alle webcams
 photobooth strips party event wedding countdown webcam print	fotohokje stroken feest evenement bruiloft aftellen webcam afdrukken
 events photos tablet studio choose hand over confirmation wedding price list network folder nas customer	evenementen foto's tablet studio kiezen overhandigen vormsel bruiloft prijslijst netwerk map nas klant
@@ -3008,7 +3012,6 @@ Clients and phones	Clients en telefoons
 problems repair log	problemen repareren log
 theme language startup shortcuts	thema taal opstarten snelkoppelingen
 speed latency ping	snelheid vertraging ping
-Action	Actie
 Test keyboard, mouse and reader	Toetsenbord, muis en lezer testen
 keys hz polling rate double click bar code scanner	toetsen hz pollingfrequentie dubbelklik barcode scanner
 Tool	Hulpmiddel
@@ -3366,10 +3369,10 @@ It is ahead of the latest official one, {}. If something is wrong you can go bac
 LanUSB {} is available	LanUSB {} is beschikbaar
 This PC has {}. The server has {} but not the package for this PC: meanwhile you can take the latest official version.	Deze pc heeft {}. De server heeft {} maar niet het pakket voor deze pc: intussen kun je de nieuwste officiële versie nemen.
 Update this PC to {}? LanUSB closes and reopens by itself: the devices in use here are released.	Deze pc bijwerken naar {}? LanUSB sluit en opent vanzelf weer: de apparaten die hier in gebruik zijn worden vrijgegeven.
-New	Nieuw
-There are new things to try	Er zijn nieuwe dingen om te proberen
-Photo booth, studio shooting, customers with a phone, labels, reprint, shared clipboard and one mouse for several PCs.	Fotohokje, studiofotografie, klanten met een telefoon, etiketten, opnieuw afdrukken, gedeeld klembord en één muis voor meerdere pc’s.
-See the tools	Hulpmiddelen bekijken
+Discover LanUSB in a minute	Ontdek LanUSB in een minuut
+See what’s new	Bekijk wat er nieuw is
+Put the devices in your own order, use the right click and pick several photos at once.	Zet de apparaten in je eigen volgorde, gebruik de rechtsklik en kies meerdere foto’s tegelijk.
+Show me	Bekijken
 Needs an AutoShare webcam	Heeft een AutoShare-webcam nodig
 The server needs version 0.4.9	De server heeft versie 0.4.9 nodig
 The server needs version 0.4.4	De server heeft versie 0.4.4 nodig
@@ -3877,7 +3880,6 @@ Columns	Kolommen
 automatic	automatisch
 No webcam available right now.	Nu geen webcam beschikbaar.
 Back	Terug
-Keyboard shortcuts	Sneltoetsen
 Everywhere	Overal
 search a device, a page, an action	een apparaat, pagina of actie zoeken
 search in this page	op deze pagina zoeken
@@ -3895,15 +3897,15 @@ takes the ones in between	neemt alles ertussen
 all	alles
 deletes or removes	verwijdert
 rename	naam wijzigen
+opens	opent
 Ctrl+drag	Ctrl+slepen
 moves the device cards	verplaatst de apparaatkaarten
-opens	opent
 rotate	draaien
 paste a photo	een foto plakken
+See how it works	Bekijk hoe het werkt
 The browser blocked the small window	De browser heeft het kleine venster geblokkeerd
 Drop here to print	Laat hier los om af te drukken
 You cannot print from here	Hiervandaan kan niet worden afgedrukt
-Change printer	Andere printer kiezen
 There are no photos or PDFs in there	Daar zitten geen foto’s of pdf’s in
 LanUSB is not responding: open it and try again.	LanUSB reageert niet: open het en probeer het opnieuw.
 Disconnected	Niet verbonden
@@ -3911,6 +3913,7 @@ Stopped	Gestopt
 physical USB on this PC	fysieke USB op deze pc
 physical USB on {}	fysieke USB op {}
 Printer not connected	Printer niet verbonden
+Change printer	Andere printer kiezen
 Paper and inks come from the PC using it: one moment…	Papier en inkt komen van de pc die hem gebruikt: een ogenblik…
 This printer does not report paper and inks.	Deze printer meldt papier en inkt niet.
 drop photos, folders or PDFs here	sleep foto’s, mappen of pdf’s hierheen
@@ -4333,6 +4336,17 @@ Restart {}? It is like unplugging the cable and plugging it back in: it stops fo
 {}: restarting…	{}: herstarten…
 {}: restarted	{}: herstart
 {}: restarted, but the server does not see it yet	{}: herstart, maar de server ziet het nog niet
+all the keys	alle toetsen
+Put the devices in your own order	Zet de apparaten in je eigen volgorde
+Hold Ctrl and drag a card. The order is the same on every PC.	Houd Ctrl ingedrukt en sleep een kaart. De volgorde is op alle pc’s gelijk.
+Try the right click	Probeer de rechtsklik
+On a device, a file, a photo or an event it opens what you can do.	Op een apparaat, bestand, foto of evenement zie je wat je kunt doen.
+Pick more than one	Kies er meer dan één
+Ctrl+click adds one, Shift+click also takes the ones in between. In “Print photos” what you change only applies to the selected photos.	Ctrl+klik voegt er één toe, Shift+klik neemt ook alles ertussen. Bij ‘Foto’s afdrukken’ gelden wijzigingen alleen voor de gekozen foto’s.
+Go faster with the keyboard	Sneller met het toetsenbord
+These are the most useful keys.	Dit zijn de handigste toetsen.
+The tools	De hulpmiddelen
+Click the one you need. You always find them in “Tools”.	Klik op wat je nodig hebt. Je vindt ze altijd bij ‘Hulpmiddelen’.
 Photo printer	Fotoprinter
 Multifunction printer	Multifunctionele printer
 Large format and plotter	Grootformaat en plotter

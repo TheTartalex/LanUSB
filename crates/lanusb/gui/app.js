@@ -369,7 +369,6 @@ async function route(how = {}) {
     await ensureConnected(server);
     history.replaceState(null, '', '#/' + page + (arg ? '/' + enc(arg) : ''));
   }
-  if (page === 'strumenti') newsSeen();
   document.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('sel', a.dataset.r === (page === 'app' ? 'programmi' : ['cabina', 'scatto', 'clienti', 'lanchoice', 'etichette', 'regia', 'rete', 'mouse', 'trasmetti', 'statistiche'].includes(page) ? 'strumenti' : page)));
   const main = $('#view');
   const seq = ++S.renderSeq;

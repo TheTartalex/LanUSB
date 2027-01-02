@@ -3020,6 +3020,10 @@ sd card copy	cartão sd copiar
 connect	ligar conectar
 unplug replug cable stuck	desligar ligar cabo bloqueado
 Settings of	Definições de
+New	Novidades
+discover tour guide tutorial start	descobrir visita guia tutorial início
+Action	Ação
+Keyboard shortcuts	Atalhos de teclado
 Control room: all webcams	Régie: todas as webcams
 photobooth strips party event wedding countdown webcam print	cabine fotos tiras festa evento casamento contagem webcam imprimir
 events photos tablet studio choose hand over confirmation wedding price list network folder nas customer	eventos fotos tablet estúdio escolher entregar crisma casamento tabela preços rede pasta nas cliente
@@ -3040,7 +3044,6 @@ Clients and phones	Clientes e telemóveis
 problems repair log	problemas reparar registo
 theme language startup shortcuts	tema idioma arranque atalhos
 speed latency ping	velocidade latência ping
-Action	Ação
 Test keyboard, mouse and reader	Testar teclado, rato e leitor
 keys hz polling rate double click bar code scanner	teclas hz frequência duplo clique código de barras leitor
 Tool	Ferramenta
@@ -3395,10 +3398,10 @@ It is ahead of the latest official one, {}. If something is wrong you can go bac
 LanUSB {} is available	LanUSB {} está disponível
 This PC has {}. The server has {} but not the package for this PC: meanwhile you can take the latest official version.	Este PC tem a {}. O servidor tem a {} mas não o pacote para este PC: entretanto podes usar a última versão oficial.
 Update this PC to {}? LanUSB closes and reopens by itself: the devices in use here are released.	Atualizar este PC para a {}? O LanUSB fecha e volta a abrir sozinho: os dispositivos em uso aqui são libertados.
-New	Novidades
-There are new things to try	Há novidades para experimentar
-Photo booth, studio shooting, customers with a phone, labels, reprint, shared clipboard and one mouse for several PCs.	Cabine de fotos, fotografia em estúdio, clientes com telemóvel, etiquetas, reimpressão, área de transferência partilhada e um rato para vários PC.
-See the tools	Ver as ferramentas
+Discover LanUSB in a minute	Descubra o LanUSB num minuto
+See what’s new	Veja as novidades
+Put the devices in your own order, use the right click and pick several photos at once.	Ordene os dispositivos à sua maneira, use o clique direito e escolha várias fotos de uma vez.
+Show me	Ver
 Needs an AutoShare webcam	Precisa de uma webcam AutoShare
 The server needs version 0.4.9	O servidor precisa da versão 0.4.9
 The server needs version 0.4.4	O servidor precisa da versão 0.4.4
@@ -3908,7 +3911,6 @@ Columns	Colunas
 automatic	automáticas
 No webcam available right now.	Nenhuma webcam disponível neste momento.
 Back	Voltar
-Keyboard shortcuts	Atalhos de teclado
 Everywhere	Em todo o lado
 search a device, a page, an action	procurar um dispositivo, uma página, uma ação
 search in this page	procurar nesta página
@@ -3926,15 +3928,15 @@ takes the ones in between	apanha os do meio
 all	todos
 deletes or removes	elimina ou retira
 rename	mudar o nome
+opens	abre
 Ctrl+drag	Ctrl+arrastar
 moves the device cards	move os cartões dos dispositivos
-opens	abre
 rotate	rodar
 paste a photo	colar uma foto
+See how it works	Ver como se faz
 The browser blocked the small window	O navegador bloqueou a janela pequena
 Drop here to print	Larga aqui para imprimir
 You cannot print from here	Não é possível imprimir daqui
-Change printer	Mudar de impressora
 There are no photos or PDFs in there	Não há fotos nem PDF aí
 LanUSB is not responding: open it and try again.	O LanUSB não responde: abra-o e tente novamente.
 Disconnected	Desligada
@@ -3942,6 +3944,7 @@ Stopped	Parada
 physical USB on this PC	USB físico neste PC
 physical USB on {}	USB físico em {}
 Printer not connected	Impressora não ligada
+Change printer	Mudar de impressora
 Paper and inks come from the PC using it: one moment…	O papel e as tintas chegam do PC que a está a usar: um momento…
 This printer does not report paper and inks.	Esta impressora não indica o papel nem as tintas.
 drop photos, folders or PDFs here	arrasta para aqui fotos, pastas ou PDF
@@ -4368,6 +4371,17 @@ Restart {}? It is like unplugging the cable and plugging it back in: it stops fo
 {}: restarting…	{}: a reiniciar…
 {}: restarted	{}: reiniciado
 {}: restarted, but the server does not see it yet	{}: reiniciado, mas o servidor ainda não o vê
+all the keys	todas as teclas
+Put the devices in your own order	Ordene os dispositivos à sua maneira
+Hold Ctrl and drag a card. The order is the same on every PC.	Mantenha Ctrl premido e arraste um cartão. A ordem é a mesma em todos os PCs.
+Try the right click	Experimente o clique direito
+On a device, a file, a photo or an event it opens what you can do.	Num dispositivo, num ficheiro, numa foto ou num evento mostra o que pode fazer.
+Pick more than one	Escolha mais do que um
+Ctrl+click adds one, Shift+click also takes the ones in between. In “Print photos” what you change only applies to the selected photos.	Ctrl+clique acrescenta um, Shift+clique apanha também os do meio. Em «Imprimir fotos» as alterações valem só para as fotos escolhidas.
+Go faster with the keyboard	Seja mais rápido com o teclado
+These are the most useful keys.	Estas são as teclas mais úteis.
+The tools	As ferramentas
+Click the one you need. You always find them in “Tools”.	Clique na que precisa. Estão sempre em «Ferramentas».
 Photo printer	Impressora fotográfica
 Multifunction printer	Impressora multifunções
 Large format and plotter	Grande formato e plotter

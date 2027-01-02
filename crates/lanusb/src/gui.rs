@@ -59,6 +59,7 @@ const GUESTS_JS: &str = include_str!("../gui/guests.js");
 const LANCHOICE_JS: &str = include_str!("../gui/lanchoice.js");
 const LCEVENTS_JS: &str = include_str!("../gui/lcevents.js");
 const MENU_JS: &str = include_str!("../gui/menu.js");
+const TOUR_JS: &str = include_str!("../gui/tour.js");
 const ARRANGE_JS: &str = include_str!("../gui/arrange.js");
 const DESK_JS: &str = include_str!("../gui/desk.js");
 const CAST_JS: &str = include_str!("../gui/cast.js");
@@ -542,6 +543,7 @@ pub fn router(gui: Arc<Gui>) -> Router {
         .route("/serial.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], SERIAL_JS) }))
         .route("/lcevents.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], LCEVENTS_JS) }))
         .route("/menu.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], MENU_JS) }))
+        .route("/tour.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], TOUR_JS) }))
         .route("/lanchoice.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], LANCHOICE_JS) }))
         .route("/guests.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], GUESTS_JS) }))
         .route("/arrange.js", get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8"), (header::CACHE_CONTROL, "no-store")], ARRANGE_JS) }))
