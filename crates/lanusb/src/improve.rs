@@ -382,7 +382,9 @@ fn own(px: &[V3], w: usize, g: V3, who: &[Who]) -> (f32, f32) {
     let half = px.len() / w.max(1) / 2 * w;
     let (mut up, mut low, mut sky, mut earth, mut dusk) = (0f32, 0f32, 0f32, 0f32, 0f32);
     let (mut before, mut after) = (Vec::new(), Vec::new());
+    let (mut top, mut blue) = (0f32, 0f32);
     for (i, p) in px.iter().enumerate() {
+        top += f32::from(i < half / 2);
         let y = dot(*p, LUMA);
         if y < 0.01 {
             continue;
@@ -391,6 +393,7 @@ fn own(px: &[V3], w: usize, g: V3, who: &[Who]) -> (f32, f32) {
         if i < half {
             up += 1.0;
             dusk += f32::from(c > 0.033 && (20.0..85.0).contains(&h));
+            blue += f32::from(i < half / 2 && y > 0.12 && c > 0.018 && (215.0..276.0).contains(&h));
             sky += f32::from(y > 0.06 && (222.0..276.0).contains(&h) && c > if h < 247.0 { 0.027 } else if h < 252.0 { 0.040 } else { 0.046 + (h - 252.0) * 0.0015 });
         } else {
             low += 1.0;
@@ -407,6 +410,9 @@ fn own(px: &[V3], w: usize, g: V3, who: &[Who]) -> (f32, f32) {
     }
     let sky = ramp(sky / up.max(1.0), 0.3, 0.6);
     let warms = ramp((g[0] / g[2]).log2(), 0.15, 0.4);
+    // Con una luce davvero gialla il cielo non sarebbe azzurro: la sabbia e la
+    // roccia chiare sotto un cielo così sono di quel colore.
+    let noon = ramp(blue / top.max(1.0), 0.15, 0.4) * ramp((g[2] / g[0]).log2(), 0.15, 0.4);
     // La terra che con quella luce diventerebbe grigia non era grigia.
     let earth = ramp(earth / low.max(1.0), 0.5, 0.72) * (1.0 - ramp(quantile(&mut after, 0.5), 0.030, 0.045)) * ramp((g[2] / g[0]).log2(), 0.3, 0.6);
     let single = ramp(quantile(&mut before, 0.1), 0.035, 0.05) * (1.0 - ramp(quantile(&mut after, 0.9), 0.03, 0.05));
@@ -418,7 +424,7 @@ fn own(px: &[V3], w: usize, g: V3, who: &[Who]) -> (f32, f32) {
     let (a, b) = all.iter().fold((0f32, 0f32), |s, o| (s.0 + o[1], s.1 + o[2]));
     let long = a.hypot(b).max(1e-6);
     let toned = 1.0 - ramp(quantile(&mut all.iter().map(|o| ((o[1] * b - o[2] * a) / long).abs()).collect::<Vec<_>>(), 0.98), 0.0035, 0.0042);
-    let keep = 1.0 - (0.9 * sky * warms).max(0.75 * earth).max(0.8 * single).max(0.85 * dusk);
+    let keep = 1.0 - (0.9 * sky * warms).max(0.75 * earth).max(0.85 * noon).max(0.8 * single).max(0.85 * dusk);
     // Se la pelle torna del suo colore, la luce era davvero quella: si tiene la
     // parte di correzione che la fa tornare meglio.
     let part = |k: f32| g.map(|v| v.powf(k));
@@ -1171,6 +1177,10 @@ mod tests {
         let (p, out) = fixed(&halves([0.30, 0.17, 0.09], [0.34, 0.18, 0.09], |x, y| ((90..120).contains(&x) && (60..110).contains(&y)).then_some([0.13, 0.11, 0.10])), 1.0);
         let q = at(&out, 40, 130);
         assert!(q[0] > q[1] + 25 && q[1] > q[2] + 20, "terra {q:?} {p:?}");
+        // Sabbia chiara sotto il cielo azzurro: con una luce gialla il cielo non lo sarebbe.
+        let (p, out) = fixed(&halves([0.30, 0.38, 0.50], [0.52, 0.40, 0.26], |x, y| (y > 80).then(|| [0.52, 0.40, 0.26].map(|v| v * (0.5 + (x % 50) as f32 / 60.0)))), 1.0);
+        let (q, was) = (at(&out, 25, 130), p.gain[2] / p.gain[0]);
+        assert!(q[0] > q[2] + 40 && was < 1.15, "sabbia {q:?} {p:?}");
         // Una stampa seppia: resta seppia dappertutto.
         let sepia = scene(|c| { let y = dot(c, LUMA); [y * 1.15, y * 0.98, y * 0.72] });
         let (p, out) = fixed(&sepia, 1.0);
