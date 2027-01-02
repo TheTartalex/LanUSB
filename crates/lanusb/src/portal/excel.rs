@@ -394,14 +394,61 @@ fn sheet(s: &str, shared: &[String]) -> Vec<Vec<Cell>> {
 
 // ------------------------------------------------------------ scrittura .xlsx
 
+/// Una cella da scrivere.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Val {
+    None,
+    Text(String),
+    Bold(String),
+    Int(u64),
+    /// Centesimi.
+    Money(i64),
+    /// Secondi, mostrati come ore, minuti e secondi.
+    Time(u64),
+}
+
+/// Un foglio da scrivere; `wide` sono le larghezze delle colonne.
+pub struct Sheet {
+    pub name: String,
+    pub wide: Vec<u32>,
+    pub rows: Vec<Vec<Val>>,
+}
+
 /// I listini come file Excel: uno per foglio, da modificare e ricaricare.
 pub fn write(lists: &[PriceList]) -> Vec<u8> {
-    let esc = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;");
+    let sheet = |l: &PriceList| {
+        let t = |t: &str| Val::Text(t.into());
+        let price = |p: Option<u32>| p.map_or(Val::None, |p| Val::Money(i64::from(p)));
+        let mut rows = vec![vec![Val::Bold(tr!("Formato", "Format").into()), Val::Bold(format!("{} ({})", tr!("Prezzo", "Price"), if l.currency.is_empty() { "€" } else { &l.currency }))]];
+        if l.quota > 0 {
+            rows.push(vec![t(tr!("Foto comprese", "Photos included")), Val::Int(l.quota.into())]);
+            rows.push(vec![t(tr!("Ogni foto in più", "Each extra photo")), price(l.extra)]);
+        }
+        rows.extend(l.formats.iter().map(|f| vec![t(&f.name), price(f.price)]));
+        rows.extend(l.combos.iter().map(|Combo { a, b, how, amount }| {
+            let a = if a.is_empty() { tr!("Qualsiasi altro", "Any other") } else { a };
+            let money = format!("{},{:02}", amount / 100, amount % 100);
+            let v = match how {
+                How::Total => price(Some(*amount)),
+                How::Off => t(&format!("-{money}")),
+                How::Add => t(&format!("+{money}")),
+            };
+            vec![t(&format!("{a} + {b}")), v]
+        }));
+        Sheet { name: if l.name.trim().is_empty() { tr!("Listino", "Price list").into() } else { l.name.clone() }, wide: vec![34, 14], rows }
+    };
+    book(&lists.iter().map(sheet).collect::<Vec<_>>())
+}
+
+/// Un `.xlsx` con questi fogli.
+pub fn book(sheets: &[Sheet]) -> Vec<u8> {
+    // I segni di controllo non stanno in un XML: Excel rifiuterebbe il file.
+    let esc = |s: &str| s.chars().filter(|c| !c.is_control() || matches!(c, '\n' | '\t')).collect::<String>().replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;");
     let mut names: Vec<String> = Vec::new();
-    for l in lists {
+    for s in sheets {
         // Excel non accetta questi segni, né nomi oltre 31 lettere o uguali.
-        let base: String = l.name.chars().map(|c| if matches!(c, '[' | ']' | ':' | '*' | '?' | '/' | '\\' | '\'') { ' ' } else { c }).take(28).collect();
-        let base = if base.trim().is_empty() { tr!("Listino", "Price list").to_string() } else { base.trim().to_string() };
+        let base: String = s.name.chars().map(|c| if matches!(c, '[' | ']' | ':' | '*' | '?' | '/' | '\\' | '\'') { ' ' } else { c }).take(28).collect();
+        let base = if base.trim().is_empty() { "-".to_string() } else { base.trim().to_string() };
         let mut n = base.clone();
         let mut k = 2;
         while names.iter().any(|x| x.to_lowercase() == n.to_lowercase()) {
@@ -410,33 +457,24 @@ pub fn write(lists: &[PriceList]) -> Vec<u8> {
         }
         names.push(n);
     }
-    let text = |c: &str, r: usize, t: &str, bold: bool| format!("<c r=\"{c}{r}\" t=\"inlineStr\"{}><is><t xml:space=\"preserve\">{}</t></is></c>", if bold { " s=\"2\"" } else { "" }, esc(t));
-    let num = |r: usize, v: Option<u32>, whole: bool| v.map_or(String::new(), |v| if whole { format!("<c r=\"B{r}\"><v>{v}</v></c>") } else { format!("<c r=\"B{r}\" s=\"1\"><v>{}.{:02}</v></c>", v / 100, v % 100) });
-    let sheet = |l: &PriceList| {
-        let mut rows = vec![format!("{}{}", text("A", 1, tr!("Formato", "Format"), true), text("B", 1, &format!("{} ({})", tr!("Prezzo", "Price"), if l.currency.is_empty() { "€" } else { &l.currency }), true))];
-        if l.quota > 0 {
-            rows.push(format!("{}{}", text("A", 2, tr!("Foto comprese", "Photos included"), false), num(2, Some(l.quota), true)));
-            rows.push(format!("{}{}", text("A", 3, tr!("Ogni foto in più", "Each extra photo"), false), num(3, l.extra, false)));
+    let text = |at: &str, t: &str, bold: bool| format!("<c r=\"{at}\" t=\"inlineStr\"{}><is><t xml:space=\"preserve\">{}</t></is></c>", if bold { " s=\"2\"" } else { "" }, esc(t));
+    let cell = |c: usize, r: usize, v: &Val| {
+        let at = format!("{}{}{r}", if c >= 26 { char::from(b'A' + (c / 26 - 1) as u8).to_string() } else { String::new() }, char::from(b'A' + (c % 26) as u8));
+        match v {
+            Val::None => String::new(),
+            Val::Text(t) => text(&at, t, false),
+            Val::Bold(t) => text(&at, t, true),
+            Val::Int(n) => format!("<c r=\"{at}\"><v>{n}</v></c>"),
+            Val::Money(m) => format!("<c r=\"{at}\" s=\"1\"><v>{}{}.{:02}</v></c>", if *m < 0 { "-" } else { "" }, m.unsigned_abs() / 100, m.unsigned_abs() % 100),
+            Val::Time(s) => format!("<c r=\"{at}\" s=\"3\"><v>{:.8}</v></c>", *s as f64 / 86400.0),
         }
-        for f in &l.formats {
-            let r = rows.len() + 1;
-            rows.push(format!("{}{}", text("A", r, &f.name, false), num(r, f.price, false)));
-        }
-        for Combo { a, b, how, amount } in &l.combos {
-            let r = rows.len() + 1;
-            let a = if a.is_empty() { tr!("Qualsiasi altro", "Any other") } else { a };
-            let money = format!("{}{}", amount / 100, format_args!(",{:02}", amount % 100));
-            let v = match how {
-                How::Total => num(r, Some(*amount), false),
-                How::Off => text("B", r, &format!("-{money}"), false),
-                How::Add => text("B", r, &format!("+{money}"), false),
-            };
-            rows.push(format!("{}{v}", text("A", r, &format!("{a} + {b}"), false)));
-        }
-        let rows: String = rows.iter().enumerate().map(|(i, c)| format!("<row r=\"{}\">{c}</row>", i + 1)).collect();
-        format!("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><cols><col min=\"1\" max=\"1\" width=\"34\" customWidth=\"1\"/><col min=\"2\" max=\"2\" width=\"14\" customWidth=\"1\"/></cols><sheetData>{rows}</sheetData></worksheet>")
     };
-    let n = lists.len();
+    let sheet = |s: &Sheet| {
+        let rows: String = s.rows.iter().enumerate().map(|(r, v)| format!("<row r=\"{}\">{}</row>", r + 1, v.iter().enumerate().map(|(c, v)| cell(c, r + 1, v)).collect::<String>())).collect();
+        let cols: String = s.wide.iter().enumerate().map(|(i, w)| format!("<col min=\"{0}\" max=\"{0}\" width=\"{w}\" customWidth=\"1\"/>", i + 1)).collect();
+        format!("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><cols>{cols}</cols><sheetData>{rows}</sheetData></worksheet>")
+    };
+    let n = sheets.len();
     let each = |f: &dyn Fn(usize) -> String| (1..=n).map(f).collect::<String>();
     const NS: &str = "http://schemas.openxmlformats.org";
     let mut files = vec![
@@ -444,9 +482,9 @@ pub fn write(lists: &[PriceList]) -> Vec<u8> {
         ("_rels/.rels".to_string(), format!("<Relationships xmlns=\"{NS}/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"{NS}/officeDocument/2006/relationships/officeDocument\" Target=\"xl/workbook.xml\"/></Relationships>")),
         ("xl/workbook.xml".to_string(), format!("<workbook xmlns=\"{NS}/spreadsheetml/2006/main\" xmlns:r=\"{NS}/officeDocument/2006/relationships\"><sheets>{}</sheets></workbook>", each(&|i| format!("<sheet name=\"{}\" sheetId=\"{i}\" r:id=\"rId{i}\"/>", esc(&names[i - 1]))))),
         ("xl/_rels/workbook.xml.rels".to_string(), format!("<Relationships xmlns=\"{NS}/package/2006/relationships\">{}<Relationship Id=\"rId{}\" Type=\"{NS}/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/></Relationships>", each(&|i| format!("<Relationship Id=\"rId{i}\" Type=\"{NS}/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet{i}.xml\"/>")), n + 1)),
-        ("xl/styles.xml".to_string(), format!("<styleSheet xmlns=\"{NS}/spreadsheetml/2006/main\"><fonts count=\"2\"><font><sz val=\"11\"/><name val=\"Calibri\"/></font><font><b/><sz val=\"11\"/><name val=\"Calibri\"/></font></fonts><fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills><borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs><cellXfs count=\"3\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/><xf numFmtId=\"4\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\"/><xf numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\"/></cellXfs></styleSheet>")),
+        ("xl/styles.xml".to_string(), format!("<styleSheet xmlns=\"{NS}/spreadsheetml/2006/main\"><fonts count=\"2\"><font><sz val=\"11\"/><name val=\"Calibri\"/></font><font><b/><sz val=\"11\"/><name val=\"Calibri\"/></font></fonts><fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills><borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count=\"1\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"/></cellStyleXfs><cellXfs count=\"4\"><xf numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\"/><xf numFmtId=\"4\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\"/><xf numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\"/><xf numFmtId=\"46\" fontId=\"0\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\"/></cellXfs></styleSheet>")),
     ];
-    files.extend(lists.iter().enumerate().map(|(i, l)| (format!("xl/worksheets/sheet{}.xml", i + 1), sheet(l))));
+    files.extend(sheets.iter().enumerate().map(|(i, l)| (format!("xl/worksheets/sheet{}.xml", i + 1), sheet(l))));
     let (mut out, mut dir) = (Vec::new(), Vec::new());
     for (name, body) in &files {
         let body = format!("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n{body}");

@@ -24,7 +24,9 @@ pub mod negozio;
 mod ordine;
 mod posti;
 mod registro;
+mod resoconto;
 mod ritocco;
+mod stile;
 pub mod tablets;
 pub mod tls;
 
@@ -647,6 +649,8 @@ pub fn api_routes() -> axum::Router<Arc<Server>> {
         .merge(negozio::routes())
         .merge(ordine::routes())
         .merge(choice::routes())
+        .merge(stile::routes())
+        .merge(resoconto::routes())
         .route("/api/v1/m/pair", post(pair))
         .route("/api/v1/m/me", get(me))
         .route("/api/v1/m/logout", post(logout))

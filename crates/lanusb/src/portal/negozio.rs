@@ -78,6 +78,16 @@ pub struct Shop {
     pub auto: bool,
     #[serde(default)]
     pub lists: Vec<PriceList>,
+    /// Con cosa nasce un evento nuovo, e i colori del tablet in attesa.
+    #[serde(default)]
+    pub style: super::stile::Style,
+    /// La frase del tablet in attesa; vuota = quella di LanUSB.
+    #[serde(default)]
+    pub idle: String,
+    /// Il logo del negozio sta in [`super::stile::LOGO`]: quando è stato
+    /// messo (0: si vede quello di LanUSB).
+    #[serde(default)]
+    pub logo: u64,
 }
 
 pub struct Store {
@@ -100,7 +110,7 @@ impl Store {
         lock(&self.shop).lists.iter().find(|l| l.id == id).cloned()
     }
 
-    fn change<T>(&self, f: impl FnOnce(&mut Shop) -> T) -> std::io::Result<T> {
+    pub(super) fn change<T>(&self, f: impl FnOnce(&mut Shop) -> T) -> std::io::Result<T> {
         let mut s = lock(&self.shop);
         let mut n = s.clone();
         let r = f(&mut n);
@@ -158,7 +168,7 @@ pub fn routes() -> axum::Router<Arc<Server>> {
         .route("/api/v1/guests/{id}/v/{who}", axum::routing::put(customer))
 }
 
-fn io(e: impl std::fmt::Display) -> ApiErr {
+pub(super) fn io(e: impl std::fmt::Display) -> ApiErr {
     fail(StatusCode::INTERNAL_SERVER_ERROR, e.to_string())
 }
 

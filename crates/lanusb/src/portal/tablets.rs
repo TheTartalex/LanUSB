@@ -56,6 +56,55 @@ pub struct Job {
     pub turn: String,
 }
 
+/// Quanto un cliente ha davvero guardato le foto, finché non va sul disco.
+#[derive(Debug, Clone, Copy)]
+struct Clock {
+    /// L'ultima volta che qualcuno, su un tablet qualsiasi, stava scegliendo.
+    last: Instant,
+    /// Il tempo non ancora scritto nella sua scheda.
+    add: Duration,
+    saved: Instant,
+}
+
+/// Oltre questo silenzio non stava guardando.
+const GAP: Duration = Duration::from_secs(6);
+/// Ogni quanto il tempo va nella scheda.
+const SAVE: Duration = Duration::from_secs(30);
+/// Una pausa più lunga, in secondi, è un'altra volta.
+const SITTING: u64 = 30 * 60;
+
+impl Clock {
+    /// Il cliente lo sta usando adesso; torna il tempo da scrivere, ogni tanto.
+    fn tick(c: &mut Option<Self>, now: Instant) -> Option<Duration> {
+        let k = c.get_or_insert(Self { last: now, add: Duration::ZERO, saved: now });
+        let gap = now.saturating_duration_since(k.last);
+        k.add += if gap < GAP { gap } else { Duration::ZERO };
+        k.last = now;
+        if now.saturating_duration_since(k.saved) < SAVE {
+            return None;
+        }
+        k.saved = now;
+        Some(std::mem::take(&mut k.add)).filter(|a| !a.is_zero())
+    }
+
+    /// Posato, su tutti i tablet.
+    fn still(&self, now: Instant) -> bool {
+        now.saturating_duration_since(self.last) >= GAP
+    }
+
+    fn put(v: &mut Visitor, add: Duration, now: u64) {
+        let s = add.as_millis().div_ceil(1000) as u32;
+        v.spent = v.spent.saturating_add(s);
+        if v.sittings == 0 || now.saturating_sub(v.last) > SITTING {
+            v.sittings += 1;
+        }
+        if v.began == 0 {
+            v.began = now.saturating_sub(u64::from(s));
+        }
+        v.last = now;
+    }
+}
+
 pub struct Tablets {
     file: PathBuf,
     list: Mutex<Vec<Tablet>>,
@@ -64,13 +113,15 @@ pub struct Tablets {
     ready: Mutex<HashMap<String, (String, u8)>>,
     /// Lavori di cui si stanno preparando le anteprime.
     warming: Mutex<HashSet<String>>,
+    /// Per lavoro e cliente.
+    clocks: Mutex<HashMap<(String, String), Clock>>,
 }
 
 impl Tablets {
     pub fn new(data_dir: &FsPath) -> Self {
         let file = data_dir.join(FILE);
         let list = std::fs::read(&file).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-        Self { file, list: Mutex::new(list), seen: Mutex::default(), ready: Mutex::default(), warming: Mutex::default() }
+        Self { file, list: Mutex::new(list), seen: Mutex::default(), ready: Mutex::default(), warming: Mutex::default(), clocks: Mutex::default() }
     }
 
     fn change<T>(&self, f: impl FnOnce(&mut Vec<Tablet>) -> T) -> T {
@@ -165,6 +216,8 @@ pub fn routes() -> axum::Router<Arc<Server>> {
         .route("/api/v1/t/{id}", get(t_state))
         .route("/api/v1/t/{id}/file/{name}", get(t_file))
         .route("/api/v1/t/{id}/qr", get(t_qr))
+        .route("/api/v1/t/{id}/cover", get(t_cover))
+        .route("/api/v1/t/{id}/logo", get(t_logo))
         .route("/api/v1/t/{id}/draft", put(t_draft))
         .route("/api/v1/t/{id}/done", post(t_done))
         .route("/api/v1/t/{id}/free", post(t_free))
@@ -204,14 +257,58 @@ struct StateQuery {
     key: String,
     /// Quante foto su cento ha già caricato.
     got: Option<u8>,
+    /// Il cliente ha toccato lo schermo da poco.
+    #[serde(default)]
+    busy: u8,
+}
+
+/// Il tempo passato dal cliente, nella sua scheda ogni tanto.
+fn clock(s: &Server, j: &Job) {
+    let g = s.guests();
+    let add = {
+        let mut all = lock(&g.tablets.clocks);
+        let mut c = all.remove(&(j.link.clone(), j.who.clone()));
+        let add = Clock::tick(&mut c, Instant::now());
+        all.extend(c.map(|c| ((j.link.clone(), j.who.clone()), c)));
+        add
+    };
+    if let Some(add) = add {
+        g.jot(&j.link, &j.who, |v| Clock::put(v, add, super::guests::now()));
+    }
+}
+
+/// Scrive il tempo che manca: di chi ha confermato (`only`), o di chi ha
+/// posato il tablet, anche se intanto il negozio lo ha liberato.
+fn settle(s: &Server, only: Option<&Job>) {
+    let g = s.guests();
+    let (now, mut out) = (Instant::now(), Vec::new());
+    lock(&g.tablets.clocks).retain(|k, c| {
+        let end = only.map_or_else(|| c.still(now), |j| *k == (j.link.clone(), j.who.clone()));
+        if end && !c.add.is_zero() {
+            out.push((k.clone(), c.add));
+        }
+        !end
+    });
+    for ((link, who), add) in out {
+        g.jot(&link, &who, |v| Clock::put(v, add, super::guests::now()));
+    }
 }
 
 async fn t_state(State(s): State<Arc<Server>>, Path(id): Path<String>, ConnectInfo(a): ConnectInfo<SocketAddr>, Query(q): Query<StateQuery>) -> Result<Json<serde_json::Value>, ApiErr> {
     let t = enter(&s, &id, a)?;
     lock(&s.guests().tablets.seen).insert(id.clone(), Instant::now());
+    settle(&s, None);
     let Some((j, l)) = at_work(&s, &t) else {
-        return Ok(Json(serde_json::json!({ "key": "", "name": t.name, "sign": t.sign, "job": null })));
+        let shop = s.guests().shop.get();
+        let key = format!("-{}", &super::hash(&format!("{}\0{}\0{}\0{}\0{:?}", t.name, t.sign, shop.idle, shop.logo, shop.style))[..16]);
+        if key == q.key {
+            return Ok(Json(serde_json::json!({ "key": key, "same": true })));
+        }
+        return Ok(Json(serde_json::json!({ "key": key, "name": t.name, "sign": t.sign, "job": null, "idle": shop.idle, "logo": shop.logo, "style": shop.style })));
     };
+    if q.busy == 1 {
+        clock(&s, &j);
+    }
     if let Some(n) = q.got.filter(|_| q.key.starts_with(&j.turn)) {
         lock(&s.guests().tablets.ready).insert(id, (j.turn.clone(), n.min(100)));
     }
@@ -219,19 +316,36 @@ async fn t_state(State(s): State<Arc<Server>>, Path(id): Path<String>, ConnectIn
     let l = l.terms(Some(&v)).seen();
     let with = s.guests().tablets.others(&t.id, &j);
     let see = s.guests().view(&l, &v.folders, false);
-    let key = format!("{}.{}.{:x}.{}.{}", j.turn, l.rev, see.stamp, v.step, with.len());
+    let logo = s.guests().shop.get().logo;
+    let look = super::hash(&format!("{:?}{}{:?}{logo}", l.style, l.cover, l.focus));
+    let key = format!("{}.{}.{:x}.{}.{}.{}", j.turn, l.rev, see.stamp, v.step, with.len(), &look[..8]);
     if key == q.key {
         return Ok(Json(serde_json::json!({ "key": key, "same": true })));
     }
+    let mine = serde_json::json!({ "name": v.name, "note": v.note, "phone": v.phone, "email": v.email, "address": v.address, "picks": v.picks, "maybe": v.maybe, "no": v.no, "order": v.order, "notes": v.notes, "edits": v.edits, "by": v.by, "done": v.done, "number": v.number });
     Ok(Json(serde_json::json!({
-        "key": key, "name": t.name, "sign": t.sign,
+        "key": key, "name": t.name, "sign": t.sign, "logo": logo, "style": l.style,
         "job": {
+            "cover": l.cover, "focus": l.focus, "day": l.day,
             "turn": j.turn, "pics": pics(&s, &l, j.mark && l.mark), "title": l.title, "rev": l.rev, "quota": l.quota, "extra": l.extra, "formats": l.formats, "pairs": l.pairs(), "show": l.showing(), "currency": l.currency, "files": see.files, "groups": see.groups, "loading": !see.known, "step": v.step, "with": with,
             // Il registro sul telefono del cliente, se la pagina è aperta anche da fuori.
             "take": s.guests().outside_ready().is_some(), "printed": s.guests().shop.get().auto, "privacy": s.guests().shop.get().privacy, "until": l.expires,
-            "mine": { "name": v.name, "note": v.note, "phone": v.phone, "email": v.email, "address": v.address, "picks": v.picks, "maybe": v.maybe, "no": v.no, "order": v.order, "notes": v.notes, "edits": v.edits, "by": v.by, "done": v.done, "number": v.number },
+            "mine": mine,
         },
     })))
+}
+
+/// La copertina del lavoro del momento.
+async fn t_cover(State(s): State<Arc<Server>>, Path(id): Path<String>, ConnectInfo(a): ConnectInfo<SocketAddr>) -> Result<Response, ApiErr> {
+    let t = enter(&s, &id, a)?;
+    let (_, l) = at_work(&s, &t).filter(|(_, l)| l.cover > 0).ok_or_else(gone)?;
+    super::stile::image(s.guests().dir(&l.id).ok_or_else(gone)?.join(super::stile::COVER), "image/jpeg").await
+}
+
+/// Il logo del negozio.
+async fn t_logo(State(s): State<Arc<Server>>, Path(id): Path<String>, ConnectInfo(a): ConnectInfo<SocketAddr>) -> Result<Response, ApiErr> {
+    enter(&s, &id, a)?;
+    super::stile::image(s.data_dir().join(super::stile::LOGO), "image/png").await
 }
 
 /// Il QR del riepilogo, da portare via sul telefono.
@@ -268,7 +382,7 @@ async fn t_file(State(s): State<Arc<Server>>, Path((id, name)): Path<(String, St
 /// Il cliente ha toccato una foto: com'è adesso, tutta intera.
 #[derive(Default, Deserialize)]
 struct Touch {
-    /// «y», «m», «n» o niente.
+    /// «y», «m», «n» (vista e non scelta), «s» (solo passata davanti) o niente.
     #[serde(default)]
     v: String,
     /// Copie per formato.
@@ -308,9 +422,21 @@ fn apply(v: &mut Visitor, mut b: Draft, have: &[Item], l: &Link, tablet: &str) {
     let l = l.clone().terms(Some(v));
     let format = |n: &str| l.formats.iter().find(|f: &&Format| f.name == n);
     let touched: Vec<String> = b.set.keys().cloned().collect();
-    for (n, t) in b.set {
+    let max = l.style.max as usize;
+    for (n, mut t) in b.set {
         if !have.iter().any(|h| h.name == n) {
             continue;
+        }
+        // Guardata e basta: non tocca quello che ha scelto qualcun altro.
+        if t.v == "s" {
+            if ![&v.picks, &v.maybe, &v.no].iter().any(|x| x.contains(&n)) {
+                v.no.push(n);
+            }
+            continue;
+        }
+        // Oltre il massimo resta in forse: due tablet insieme non lo superano.
+        if t.v == "y" && max > 0 && v.picks.iter().filter(|p| **p != n).count() >= max {
+            t.v = "m".into();
         }
         if t.v == "y" {
             v.dropped.remove(&n);
@@ -374,6 +500,7 @@ fn write(s: &Server, id: &str, j: &Job, l: &Link, b: Draft) -> Result<Visitor, A
         apply(v, b, &have, l, &t.name);
         (v.done, v.ready) = (false, false);
     });
+    clock(s, j);
     if closed {
         return Err(fail(StatusCode::CONFLICT, tr!("l’ordine è già stato confermato", "the order has already been confirmed")));
     }
@@ -391,6 +518,7 @@ async fn t_done(State(s): State<Arc<Server>>, Path(id): Path<String>, ConnectInf
     let (j, l) = turn(&s, &id, a, &h, &b.turn)?;
     let (rev, link) = (b.rev, l.id.clone());
     let v = write(&s, &id, &j, &l, b)?;
+    settle(&s, Some(&j));
     let d = Done { name: v.name, note: v.note, picks: v.picks, order: v.order, notes: v.notes, rev, ..Default::default() };
     let r = finish(&s, l, &j.who, d)?;
     super::registro::auto(&s, &link, &j.who);
@@ -539,11 +667,47 @@ mod tests {
         // Scelta e poi tolta: il negozio lo vede, e com'era.
         assert_eq!(v.dropped.iter().map(|(f, d)| (f.as_str(), d.was.contains("×2"))).collect::<Vec<_>>(), [("a.jpg", true)]);
         assert!(v.edits.is_empty() && v.notes.is_empty() && v.prices.is_none());
+        // Il nonno le sfoglia e basta: le scelte degli altri restano.
+        send(&mut v, "nonno", serde_json::json!({ "turn": "4", "set": { "b.jpg": { "v": "s", "note": "x" }, "c.jpg": { "v": "s" }, "a.jpg": { "v": "s" } } }));
+        assert_eq!((v.picks.join(" "), v.no.join(" "), v.by["b.jpg"].as_str(), v.notes.len()), ("b.jpg".into(), "a.jpg c.jpg".into(), "figlia", 0));
         // Un listino solo per loro cambia il conto già fatto.
         send(&mut v, "papà", serde_json::json!({ "turn": "1", "set": { "b.jpg": { "v": "y", "order": { "20×30": 1 } } } }));
         let p = super::super::negozio::PriceList { name: "Amici".into(), formats: vec![Format { name: "20×30".into(), price: Some(400), ..Default::default() }], ..Default::default() };
         Customer::default().put(Some(Some(p)), &l, &mut v);
         assert_eq!((v.order[0].price, v.prices_rev, l.clone().terms(Some(&v)).quota), (Some(400), 1, 0));
+    }
+
+    #[test]
+    fn only_the_time_really_spent_counts() {
+        let (t0, s) = (Instant::now(), Duration::from_secs);
+        let mut c = None;
+        // Ogni due secondi da due tablet, per 40 secondi.
+        let got: Duration = (0..=20).flat_map(|i| [i * 2000, i * 2000 + 700]).filter_map(|ms| Clock::tick(&mut c, t0 + Duration::from_millis(ms))).sum();
+        assert_eq!(got, s(30));
+        // Uno si ferma, l'altro no.
+        let k = c.unwrap();
+        assert!(!k.still(t0 + s(42)) && k.still(t0 + s(600)));
+        // Ha posato il tablet per dieci minuti: non contano.
+        assert_eq!(k.add, Duration::from_millis(10_700));
+        assert_eq!(Clock::tick(&mut c, t0 + s(600)), Some(Duration::from_millis(10_700)));
+        let mut v = Visitor::default();
+        Clock::put(&mut v, s(30), 10_000);
+        Clock::put(&mut v, Duration::from_millis(10_200), 10_100);
+        assert_eq!((v.spent, v.began, v.last, v.sittings), (41, 9_970, 10_100, 1));
+        Clock::put(&mut v, s(5), 20_000);
+        assert_eq!((v.spent, v.began, v.sittings), (46, 9_970, 2));
+    }
+
+    #[test]
+    fn no_more_than_the_most() {
+        let have: Vec<Item> = ["a", "b", "c"].map(|n| Item { name: n.into(), size: 1 }).into();
+        let l: Link = serde_json::from_value(serde_json::json!({ "id": "a", "kind": "give", "title": "", "by": "", "created": 0, "expires": null, "keep_days": 7, "style": { "max": 2 } })).unwrap();
+        let mut v = Visitor::default();
+        for (who, n) in [("uno", "a"), ("due", "b"), ("uno", "c"), ("due", "a")] {
+            apply(&mut v, serde_json::from_value(serde_json::json!({ "turn": "1", "set": { n: { "v": "y" } } })).unwrap(), &have, &l, who);
+        }
+        v.picks.sort();
+        assert_eq!((v.picks.join(""), v.maybe.join("")), ("ab".into(), "c".into()));
     }
 
     #[test]

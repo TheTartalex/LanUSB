@@ -23,14 +23,14 @@ const REGULAR: &[u8] = include_bytes!("../../data/roboto-Regular.ttf");
 const BOLD: &[u8] = include_bytes!("../../data/roboto-Bold.ttf");
 
 /// A4 in punti.
-const W: f32 = 595.28;
-const H: f32 = 841.89;
-const M: f32 = 42.0;
-const INK: [u8; 3] = [0x1B, 0x1B, 0x1B];
-const DIM: [u8; 3] = [0x5C, 0x5C, 0x5C];
-const BLUE: [u8; 3] = [0x00, 0x5F, 0xB8];
-const LINE: [u8; 3] = [0xD5, 0xD9, 0xDE];
-const SOFT: [u8; 3] = [0xF1, 0xF5, 0xFA];
+pub(super) const W: f32 = 595.28;
+pub(super) const H: f32 = 841.89;
+pub(super) const M: f32 = 42.0;
+pub(super) const INK: [u8; 3] = [0x1B, 0x1B, 0x1B];
+pub(super) const DIM: [u8; 3] = [0x5C, 0x5C, 0x5C];
+pub(super) const BLUE: [u8; 3] = [0x00, 0x5F, 0xB8];
+pub(super) const LINE: [u8; 3] = [0xD5, 0xD9, 0xDE];
+pub(super) const SOFT: [u8; 3] = [0xF1, 0xF5, 0xFA];
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -54,12 +54,12 @@ fn glyph(f: &fontdue::Font, c: char) -> u16 {
     }
 }
 
-fn width(t: &str, size: f32, bold: bool) -> f32 {
+pub(super) fn width(t: &str, size: f32, bold: bool) -> f32 {
     let f = font(bold);
     t.chars().map(|c| f.metrics_indexed(glyph(f, c), 1000.0).advance_width).sum::<f32>() * size / 1000.0
 }
 
-enum Op {
+pub(super) enum Op {
     /// `y` è la riga di base, dall'alto.
     Text { x: f32, y: f32, size: f32, bold: bool, color: [u8; 3], text: String },
     Fill { x: f32, y: f32, w: f32, h: f32, color: [u8; 3] },
@@ -68,7 +68,7 @@ enum Op {
 
 #[derive(Default)]
 pub struct Doc {
-    pages: Vec<Vec<Op>>,
+    pub(super) pages: Vec<Vec<Op>>,
     images: Vec<Vec<u8>>,
 }
 
@@ -93,33 +93,33 @@ pub struct Data {
     pub rows: Vec<Row>,
 }
 
-struct Pen<'a> {
-    doc: &'a mut Doc,
-    y: f32,
+pub(super) struct Pen<'a> {
+    pub(super) doc: &'a mut Doc,
+    pub(super) y: f32,
 }
 
 impl Pen<'_> {
-    fn op(&mut self, o: Op) {
+    pub(super) fn op(&mut self, o: Op) {
         if let Some(p) = self.doc.pages.last_mut() {
             p.push(o);
         }
     }
 
-    fn text(&mut self, x: f32, y: f32, size: f32, bold: bool, color: [u8; 3], t: &str) {
+    pub(super) fn text(&mut self, x: f32, y: f32, size: f32, bold: bool, color: [u8; 3], t: &str) {
         self.op(Op::Text { x, y, size, bold, color, text: t.to_string() });
     }
 
-    fn right(&mut self, x: f32, y: f32, size: f32, bold: bool, color: [u8; 3], t: &str) {
+    pub(super) fn right(&mut self, x: f32, y: f32, size: f32, bold: bool, color: [u8; 3], t: &str) {
         self.text(x - width(t, size, bold), y, size, bold, color, t);
     }
 
-    fn page(&mut self) {
+    pub(super) fn page(&mut self) {
         self.doc.pages.push(Vec::new());
         self.y = M;
     }
 
     /// Spazio per `h` punti, altrimenti pagina nuova.
-    fn room(&mut self, h: f32) {
+    pub(super) fn room(&mut self, h: f32) {
         if self.y + h > H - M - 26.0 {
             self.page();
         }
@@ -155,7 +155,7 @@ fn wrap(t: &str, size: f32, bold: bool, max: f32) -> Vec<String> {
     out
 }
 
-fn cut(t: &str, size: f32, bold: bool, max: f32) -> String {
+pub(super) fn cut(t: &str, size: f32, bold: bool, max: f32) -> String {
     let mut s = t.to_string();
     while width(&s, size, bold) > max && s.chars().count() > 2 {
         s = s.trim_end_matches('…').chars().take(s.trim_end_matches('…').chars().count() - 1).collect::<String>() + "…";
@@ -163,7 +163,7 @@ fn cut(t: &str, size: f32, bold: bool, max: f32) -> String {
     s
 }
 
-fn money(c: u32, cur: &str) -> String {
+pub(super) fn money(c: u32, cur: &str) -> String {
     let sep = if lanusb_core::i18n::lang() == Lang::En { '.' } else { ',' };
     format!("{}{sep}{:02} {}", c / 100, c % 100, if cur.is_empty() { "€" } else { cur })
 }

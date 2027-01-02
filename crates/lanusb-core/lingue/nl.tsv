@@ -731,6 +731,7 @@ The client “{}” asks to connect to this PC.\n\nPairing code: {}\nAddress: {}
 Accept	Accepteren
 Refuse	Weigeren
 no paired server “{}”	geen gekoppelde server ‘{}’
+yes	ja
 identity of this PC not available in {} (is LanUSB installed? The service creates it at first start)	identiteit van deze pc niet beschikbaar in {} (is LanUSB geïnstalleerd? De service maakt die bij de eerste start)
 this client is paired with several servers: pick one with --server\n{}	deze client is aan meerdere servers gekoppeld: kies er een met --server\n{}
 no LanUSB server found on the network: is it on, with LanUSB running, on the same network?	geen LanUSB-server gevonden op het netwerk: staat hij aan, met LanUSB actief, op hetzelfde netwerk?
@@ -838,9 +839,61 @@ order reminder, not a tax document	geheugensteun bij de bestelling, geen fiscaal
 page {} of {}	pagina {} van {}
 Order	Bestelling
 choose the printer for the summary first	kies eerst de printer voor het overzicht
+under 5 min	minder dan 5 min
+over an hour	meer dan een uur
+no name	zonder naam
+Event	Evenement
+Date	Datum
+Photos to choose from	Foto’s om uit te kiezen
+Customers	Klanten
+Confirmed	Bevestigd
+Still to come	Komen nog
+Maybe	Misschien
+Chosen then removed	Gekozen en weer verwijderd
+Extra photos	Extra foto’s
+Copies	Exemplaren
+Average per customer	Gemiddeld per klant
+Currency	Valuta
+Average time	Gemiddelde tijd
+Half within	De helft binnen
+Fastest	Snelste
+Slowest	Langzaamste
+Cropped	Bijgesneden
+With a request	Met een verzoek
+Events	Evenementen
+Amount	Bedrag
+Formats	Formaten
+Time to choose	Tijd om te kiezen
+Sittings	Keren
+Photo	Foto
+Most chosen photos	Meest gekozen foto’s
+{} events	{} evenementen
+{} of {}	{} van {}
+customers who confirmed	klanten die bevestigd hebben
+photos chosen	gekozen foto’s
+copies to print	exemplaren om te printen
+total	totaal
+average time	gemiddelde tijd
+photos to choose from	foto’s om uit te kiezen
+customers still to come	klanten komen nog
+extra photos	extra foto’s
+left as maybe	nog op misschien
+chosen then removed	gekozen en weer verwijderd
+cropped	bijgesneden
 black and white	zwart-wit
+with a request	met een verzoek
+average per customer	gemiddeld per klant
+Copies per format	Exemplaren per formaat
+half of the customers within {}, from {} to {}	de helft van de klanten binnen {}, van {} tot {}
+{} per photo	{} per foto
+Time	Tijd
+not finished	niet klaar
+It also counts those who have not confirmed yet.	Telt ook wie nog niet bevestigd heeft.
 portrait crop	staande uitsnede
 landscape crop	liggende uitsnede
+{} photos at most: you chose {}	hoogstens {} foto’s: je koos er {}
+a phone number or an e‑mail is needed	een telefoonnummer of e‑mail is nodig
+this image cannot be opened: use a JPG, a PNG or a HEIC	deze afbeelding kan niet worden geopend: gebruik een JPG, PNG of HEIC
 this tablet is no longer connected: connect it again from the PC	deze tablet is niet meer gekoppeld: koppel hem opnieuw vanaf de pc
 the shop has closed this job	de winkel heeft deze opdracht gesloten
 the order has already been confirmed	de bestelling is al bevestigd
@@ -3165,7 +3218,7 @@ How it is priced	Hoe het wordt berekend
 together cost	kosten samen
 discount of	korting van
 the second costs	het tweede kost
-Amount	Mate
+Amount	Bedrag
 Change the price list	Prijslijst wijzigen
 New price list	Nieuwe prijslijst
 E.g. Confirmations 2027	Bijv. Vormsels 2027
@@ -3569,10 +3622,17 @@ The name is what the customer reads. Removing a folder does not delete photos, a
 One folder per customer	Eén map per klant
 In a folder	In een map
 A NAS, another PC or a disk of the server. They are read from there and take no space.	Een NAS, een andere pc of een schijf van de server. Ze worden daar gelezen en nemen geen ruimte in.
-The first folder is added from the server PC, in LanChoice, “Folders…”.	De eerste map voeg je toe op de server-pc, in LanChoice, ‘Mappen…’.
+The first folder is added from the server PC, in LanChoice, “Settings…”.	De eerste map voeg je toe op de server-pc, in LanChoice, ‘Instellingen…’.
 They are copied to the server.	Ze worden naar de server gekopieerd.
+LanChoice settings	Instellingen van LanChoice
+Where photos are read from: a NAS, another PC, a disk.	Waar de foto’s vandaan komen: een NAS, een andere pc, een schijf.
+Formats, prices and included photos, ready to reuse.	Formaten, prijzen en inbegrepen foto’s, klaar om opnieuw te gebruiken.
+Printed summary	Geprint overzicht
+The sheet for the customer and for you.	Het vel voor de klant en voor jou.
+Look and rules	Uiterlijk en regels
+Logo, colors, messages and what the customer can do, for new events.	Logo, kleuren, berichten en wat de klant mag doen, voor nieuwe evenementen.
 Your photos, event by event: customers choose them on the studio’s tablets.	Je foto’s, per evenement: klanten kiezen ze op de tablets van de studio.
-Folders…	Mappen…
+Report	Overzicht
 New event…	Nieuw evenement…
 Search an event or a customer…	Zoek een evenement of een klant…
 Which events	Welke evenementen
@@ -3594,6 +3654,10 @@ Send to the tablet…	Naar de tablet sturen…
 It becomes available to the tablets again	Het is weer beschikbaar voor de tablets
 Puts it aside: it does not open on the tablets, but nothing is lost	Zet het opzij: het opent niet op de tablets, maar er gaat niets verloren
 Reading the photos…	Foto’s lezen…
+Cover…	Omslagfoto…
+Look and rules…	Uiterlijk en regels…
+Another event with the same rules and other photos	Nog een evenement met dezelfde regels en andere foto’s
+Duplicate…	Dupliceren…
 Choices already made are safe on the server.	Gemaakte keuzes staan veilig op de server.
 {} shared by everyone	{} voor iedereen
 {} ready	{} klaar
@@ -3628,7 +3692,111 @@ Delete “{}” with the photos copied to the server and all the customers’ ch
 Remove “{}” from the customer’s photos?	‘{}’ uit de foto’s van de klant verwijderen?
 Which photos?	Welke foto’s?
 the ones shared by everyone	die voor iedereen
+Some are open on {}: turning them off closes them. The choices made so far stay saved.	Sommige staan open op {}: uitschakelen sluit ze. De keuzes tot nu toe blijven bewaard.
 The page for phones and tablets is off on this server.	De pagina voor telefoons en tablets staat uit op deze server.
+teal	petrol
+plum	pruim
+pink	roze
+earth	aarde
+black	zwart
+Mark a photo as maybe	Een foto als misschien markeren
+Compare two photos	Twee foto’s vergelijken
+Try black and white	Zwart-wit proberen
+Choose the copies	Het aantal exemplaren kiezen
+Write a note on the photo	Een notitie bij de foto schrijven
+See the file name	De bestandsnaam zien
+Change the language	De taal wijzigen
+Choose the photos you like.	Kies de foto’s die je mooi vindt.
+0 of {}	0 van {}
+Only for “{}”. The tablet changes at once, even while the customer is choosing.	Alleen voor ‘{}’. De tablet verandert meteen, ook terwijl de klant kiest.
+They apply to new events. The ones already there stay as they are.	Ze gelden voor nieuwe evenementen. De bestaande blijven zoals ze zijn.
+Welcome message (optional)	Welkomstbericht (optioneel)
+E.g. Take all the time you need.	Bijv. Neem gerust de tijd.
+Message at the end (optional)	Bericht aan het eind (optioneel)
+E.g. Your prints will be ready in a week.	Bijv. Je afdrukken zijn over een week klaar.
+On a free tablet	Op een vrije tablet
+Your photos will open here in a moment.	Je foto’s openen hier zo meteen.
+Color	Kleur
+like the tablet	zoals de tablet
+light	licht
+dark	donker
+Starting language	Begintaal
+the tablet’s	die van de tablet
+Phone or e‑mail	Telefoon of e‑mail
+optional	optioneel
+at least one required	minstens één verplicht
+do not ask	niet vragen
+Most photos (empty = no limit)	Maximaal aantal foto’s (leeg = onbeperkt)
+After confirming it is free in	Na bevestiging weer vrij na
+30 seconds	30 seconden
+3 minutes	3 minuten
+10 minutes	10 minuten
+Show whole thumbnails instead of cropping them to a square	Toon hele miniaturen in plaats van vierkant bijgesneden
+The customer can	De klant kan
+Shop logo	Logo van de winkel
+Shown on every tablet. A PNG without background is best.	Verschijnt op alle tablets. Het liefst een PNG zonder achtergrond.
+Your event	Je evenement
+Logo saved	Logo opgeslagen
+This image cannot be opened: use a JPG or a PNG.	Deze afbeelding kan niet worden geopend: gebruik een JPG of PNG.
+Cover	Omslagfoto
+It is the first thing the customer sees on the tablet.	Dit is het eerste wat de klant op de tablet ziet.
+The point that must always be visible	Het punt dat altijd zichtbaar moet zijn
+Click the photo on the point that must always be visible. On the right, how it looks on the tablet, landscape and portrait.	Klik op het punt in de foto dat altijd zichtbaar moet zijn. Rechts zie je hoe het er op de tablet uitziet, liggend en staand.
+The cover is shown without the text over it.	De omslagfoto wordt zonder de tekst eroverheen getoond.
+From this PC…	Vanaf deze pc…
+The photos of the new event	De foto’s van het nieuwe evenement
+Duplicate the event	Het evenement dupliceren
+The same as “{}”: formats, prices, included photos, text, colors and rules. Customers and choices are not copied.	Hetzelfde als ‘{}’: formaten, prijzen, inbegrepen foto’s, tekst, kleuren en regels. Klanten en keuzes worden niet gekopieerd.
+Use the same cover	Dezelfde omslagfoto gebruiken
+Event created	Evenement gemaakt
+Choose the events…	Evenementen kiezen…
+Also count those who have not confirmed yet	Tel ook wie nog niet bevestigd heeft
+Which events?	Welke evenementen?
+Search an event…	Zoek een evenement…
+{} finished	{} klaar
+Show	Tonen
+Nobody has chosen photos yet.	Nog niemand heeft foto’s gekozen.
+Nobody has confirmed yet. Tick the box above to see the choices still open.	Nog niemand heeft bevestigd. Vink het vakje hierboven aan om de openstaande keuzes te zien.
+Customers who finished	Klanten die klaar zijn
+{} have yet to come	{} moeten nog komen
+{} to finish	{} nog niet klaar
+all of them	allemaal
+Photos chosen	Gekozen foto’s
+{} each, out of {} photos	{} per klant, uit {} foto’s
+Copies ordered	Bestelde exemplaren
+{} photos beyond the included ones	{} foto’s meer dan inbegrepen
+{} each	{} per klant
+Time to choose	Tijd om te kiezen
+typically; from {} to {}	meestal; van {} tot {}
+measured from the next choices	gemeten vanaf de volgende keuzes
+Formats	Formaten
+No format chosen.	Geen formaat gekozen.
+{} combined products	{} gecombineerde producten
+How long they took	Hoelang het duurde
+under 5 minutes	minder dan 5 minuten
+5 to 15	5 tot 15
+15 to 30	15 tot 30
+30 to 60	30 tot 60
+over an hour	meer dan een uur
+{} on average, {} seconds per photo	Gemiddeld {}, {} seconden per foto
+, in {} sittings	, in {} keer
+Only the time spent touching the tablet counts.	Alleen de tijd dat de tablet gebruikt wordt telt mee.
+Time is measured from the next choices.	De tijd wordt gemeten vanaf de volgende keuzes.
+left as maybe	nog op misschien
+chosen and then removed	gekozen en weer verwijderd
+cropped	bijgesneden
+with a note	met een notitie
+Event by event	Evenement voor evenement
+Event	Evenement
+Customers	Klanten
+Customer by customer	Klant voor klant
+Customer	Klant
+to finish	nog niet klaar
+in {} sittings	in {} keer
+Show all ({})	Alles tonen ({})
+Most chosen photos	Meest gekozen foto’s
+{} times	{} keer
+There are no events yet.	Er zijn nog geen evenementen.
 Zoom in (also with the wheel)	Inzoomen (ook met het muiswiel)
 Fill the frame	Kader vullen
 Rotate by 90°	90° draaien
@@ -3654,7 +3822,7 @@ Click: compare with the video	Klik: vergelijken met de video
 Photo copied: paste it anywhere (Ctrl+V)	Foto gekopieerd: plak hem waar je wilt (Ctrl+V)
 Copy failed: 	Kopiëren mislukt: 
 Photo not readable	Foto onleesbaar
-Compare	Vergelijken
+Compare	Vergelijk
 Slider	Schuif
 Transparency	Transparantie
 Pick an earlier photo: it shows over the video, to put everything back in the same position or to see what changed.	Kies een eerdere foto: die ligt over de video, om alles weer op dezelfde plek te zetten of te zien wat er is veranderd.
@@ -4378,6 +4546,9 @@ Plain connection (HTTP): camera and microphone need HTTPS.	Gewone verbinding (HT
 Add this page to the Home screen from the browser menu to open it like an app.	Zet deze pagina via het browsermenu op het beginscherm om hem als app te openen.
 Remove this phone's access	De toegang van deze telefoon intrekken
 The phone will have to ask for access again. Continue?	De telefoon moet dan opnieuw toegang vragen. Doorgaan?
+Undo the last thing	Het laatste ongedaan maken
+You can choose only one: remove the other one first.	Je kunt er maar één kiezen: haal eerst de andere weg.
+You can choose {} at most: remove one to swap it.	Je kunt er hoogstens {} kiezen: haal er één weg om te ruilen.
 Tablet disconnected	Tablet ontkoppeld
 No network: your choices are saved as soon as it is back	Geen netwerk: je keuzes worden bewaard zodra het terug is
 The order has been confirmed	De bestelling is bevestigd
@@ -4392,6 +4563,11 @@ Always on: in the display settings choose the longest screen timeout.	Altijd aan
 Customers cannot leave this page: Settings › Accessibility › Guided Access. Then open this page and triple-click the side (or Home) button.	Klanten kunnen deze pagina niet verlaten: Instellingen › Toegankelijkheid › Begeleide toegang. Open dan deze pagina en druk drie keer op de zijknop (of thuisknop).
 Customers cannot leave this page: use “App pinning” in the tablet’s security settings.	Klanten kunnen deze pagina niet verlaten: gebruik ‘App vastzetten’ in de beveiligingsinstellingen van de tablet.
 1 photo	1 foto
+<b>Yes</b>, I want it	<b>Ja</b>, die wil ik
+<b>Maybe</b>, I’ll look again later	<b>Misschien</b>, later nog eens kijken
+Not interested? <b>Move on</b>	Geen interesse? <b>Ga verder</b>
+You can choose <b>1</b>	Je kunt er <b>1</b> kiezen
+You can choose <b>{}</b> at most	Je kunt er hoogstens <b>{}</b> kiezen
 Hello {}!	Hallo {}!
 Hello!	Hallo!
 the photos are on their way…	de foto’s komen eraan…
@@ -4399,20 +4575,17 @@ Your package includes <b>{}</b>	In je pakket zitten er <b>{}</b>
 , each extra photo {}	, elke extra foto {}
 , any others are extra	, de andere zijn extra
 You are choosing together with {}: everyone sees the same choices.	Jullie kiezen samen met {}: iedereen ziet dezelfde keuzes.
-<b>Yes</b>, I want it	<b>Ja</b>, die wil ik
-<b>Maybe</b>, I’ll look again later	<b>Misschien</b>, later nog eens kijken
-<b>No</b>, not this one	<b>Nee</b>, deze niet
 Continue where you left off	Verdergaan waar je was
 To see	Te bekijken
 Yes	Ja
 Maybe	Misschien
-No	Nee
 Other photos	Andere foto’s
 Photo size	Grootte van de foto’s
 Review and confirm	Nakijken en bevestigen
 {} of you	Jullie zijn met {}
 You have seen them all 🎉	Je hebt ze allemaal gezien 🎉
 Nothing here yet	Hier staat nog niets
+Undone	Ongedaan gemaakt
 {} of {} chosen	{} van {} gekozen
 1 chosen	1 gekozen
 {} chosen	{} gekozen
@@ -4437,11 +4610,14 @@ Landscape	Liggend
 Portrait	Staand
 Back to the photos	Terug naar de foto’s
 Black and white	Zwart-wit
-Compare	Vergelijken
+Compare	Vergelijk
 Note	Notitie
+Previous photo	Vorige foto
 That was the last one: now review your choices	Dat was de laatste: bekijk nu je keuzes
+Swipe to change photo, spread two fingers to zoom in	Veeg voor een andere foto, spreid twee vingers om in te zoomen
 We will print it like this. Tap again to go back to colour.	Zo drukken we hem af. Tik nog eens om terug te gaan naar kleur.
 Your choice	Je keuze
+You can choose {} at most: remove {}.	Je kunt er hoogstens {} kiezen: haal er {} weg.
 You still have 1 photo marked as maybe.	Je hebt nog 1 foto op ‘misschien’ staan.
 You still have {} photos marked as maybe.	Je hebt nog {} foto’s op ‘misschien’ staan.
 Look at it again	Nog eens bekijken
@@ -4461,11 +4637,17 @@ Address (optional)	Adres (optioneel)
 They stay at the shop, together with this order.	Ze blijven in de winkel, samen met deze bestelling.
 How we use your details	Hoe we je gegevens gebruiken
 Confirm the choice	Keuze bevestigen
+Did you mean <b>{}</b>? Tap to correct it	Bedoelde je <b>{}</b>? Tik om te verbeteren
 Write your name so the shop can find you	Vul je naam in zodat de winkel je kan vinden
+Remove {}: you can choose {} at most.	Haal er {} weg: je kunt er hoogstens {} kiezen.
 Check the e‑mail: something is missing	Controleer het e‑mailadres: er ontbreekt iets
+The phone number looks incomplete: please check it.	Het telefoonnummer lijkt niet compleet: kijk het even na.
+We need a phone number or an e‑mail so we can let you know.	We hebben een telefoonnummer of e‑mail nodig om je te laten weten wanneer het klaar is.
 Leave a phone number or an e‑mail so we can let you know. If you would rather not, confirm again.	Laat een telefoonnummer of e‑mailadres achter, zodat we je kunnen laten weten wanneer het klaar is. Liever niet? Bevestig dan nog een keer.
 Confirm for everyone?	Voor iedereen bevestigen?
+Confirm as it is?	Zo bevestigen?
 {} is choosing on this order too: after you confirm, it closes for everyone.	{} kiest ook mee aan deze bestelling: na het bevestigen sluit die voor iedereen.
+Let me check	Ik kijk nog even
 Wait	Wachten
 No network: try again in a moment	Geen netwerk: probeer het zo nog eens
 Your details and your choices, including the photos you remove, are used only for this order. They stay on the computer of {} and are deleted together with the order.	Je gegevens en je keuzes, ook de foto’s die je weghaalt, worden alleen voor deze bestelling gebruikt. Ze blijven op de computer van {} en worden samen met de bestelling verwijderd.

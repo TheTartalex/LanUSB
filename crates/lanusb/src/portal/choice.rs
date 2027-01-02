@@ -224,7 +224,7 @@ impl Guests {
     }
 
     /// Le cartelle dei clienti, con quante foto hanno.
-    fn people(&self, l: &Link, wait: bool) -> Vec<(String, usize)> {
+    pub(super) fn people(&self, l: &Link, wait: bool) -> Vec<(String, usize)> {
         let mut n: BTreeMap<String, usize> = BTreeMap::new();
         for s in l.sources.iter().filter(|s| s.each) {
             for e in self.look(s, wait).list.iter().filter(|e| s.shows(&e.rel, None)) {
@@ -326,11 +326,11 @@ pub fn routes() -> axum::Router<Arc<Server>> {
         .route("/api/v1/choice/{id}/sources", put(set_sources))
 }
 
-fn broken(e: impl ToString) -> ApiErr {
+pub(super) fn broken(e: impl ToString) -> ApiErr {
     fail(StatusCode::INTERNAL_SERVER_ERROR, e.to_string())
 }
 
-async fn heavy<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Result<T, ApiErr> {
+pub(super) async fn heavy<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> Result<T, ApiErr> {
     tokio::task::spawn_blocking(f).await.map_err(broken)
 }
 
@@ -348,7 +348,7 @@ async fn list(State(s): State<Arc<Server>>) -> Result<Json<serde_json::Value>, A
         for t in tablets.as_array_mut().into_iter().flatten() {
             let (id, who) = (t["job"]["link"].as_str().unwrap_or_default(), t["job"]["who"].as_str().unwrap_or_default());
             if let (Some(l), Some(v)) = (l.iter().find(|l| l.id == id), g.visitor(id, who)) {
-                t["now"] = serde_json::json!({ "title": l.title, "name": v.name, "done": v.done, "picks": v.picks.len(), "quota": v.prices.as_ref().map_or(l.quota, |p| p.quota) });
+                t["now"] = serde_json::json!({ "title": l.title, "name": v.name, "done": v.done, "picks": v.picks.len(), "quota": v.prices.as_ref().map_or(l.quota, |p| p.quota), "spent": v.spent, "seen": v.picks.len() + v.maybe.len() + v.no.len() });
             }
         }
         let links: Vec<_> = l

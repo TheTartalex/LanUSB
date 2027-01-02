@@ -16,6 +16,7 @@ use super::choice::Source;
 use super::combinati::{Combo, Deal};
 use super::negozio::PriceList;
 use super::ritocco::Edit;
+use super::stile::Style;
 use super::{disabled, fail, free_space, local_ip, lock, put_chunk, random_hex, safe_name, ApiErr, FileQuery, MAX_CHUNK};
 use crate::server::{AuthClient, Server};
 use axum::body::Bytes;
@@ -119,6 +120,19 @@ pub struct Link {
     /// Il giorno dell'evento, «2026-05-10», se il negozio lo scrive.
     #[serde(default)]
     pub day: String,
+    /// Come si presenta sul tablet e cosa ci può fare il cliente.
+    #[serde(default)]
+    pub style: Style,
+    /// La copertina sta in `cover.jpg`: quando è stata messa (0: non c'è).
+    #[serde(default)]
+    pub cover: u64,
+    /// Il punto da non tagliare mai, in centesimi da sinistra e dall'alto.
+    #[serde(default = "middle")]
+    pub focus: [u8; 2],
+}
+
+pub(super) fn middle() -> [u8; 2] {
+    [50, 40]
 }
 
 impl Link {
@@ -237,7 +251,7 @@ pub struct Visitor {
     /// Il negozio ha finito: sul telefono compare «pronte».
     #[serde(default)]
     pub ready: bool,
-    /// Dal tablet: le foto in forse e quelle scartate.
+    /// Dal tablet: le foto in forse, e quelle viste e non scelte.
     #[serde(default)]
     pub maybe: Vec<String>,
     #[serde(default)]
@@ -280,6 +294,21 @@ pub struct Visitor {
     /// Le sue cartelle, nei lavori che ne hanno una per cliente.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub folders: Vec<String>,
+    /// Quanto ci ha messo davvero, in secondi: le pause non contano
+    /// ([`super::tablets::Clock`]).
+    #[serde(default)]
+    pub spent: u32,
+    /// Quando ha cominciato, l'ultimo momento in cui guardava e quante volte
+    /// ha ripreso.
+    #[serde(default)]
+    pub began: u64,
+    #[serde(default)]
+    pub last: u64,
+    #[serde(default)]
+    pub sittings: u32,
+    /// L'ultima conferma.
+    #[serde(default)]
+    pub ended: u64,
 }
 
 impl Visitor {
@@ -350,7 +379,7 @@ pub struct Guests {
     pub(super) crowds: super::choice::Crowds,
 }
 
-fn now() -> u64 {
+pub(super) fn now() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
 }
 
@@ -632,10 +661,17 @@ impl Guests {
 
     /// Una modifica del negozio alla scheda di un cliente che c'è già.
     pub(super) fn change(&self, id: &str, who: &str, f: impl FnOnce(&mut Visitor)) -> Option<Visitor> {
+        self.jot(id, who, |v| {
+            f(v);
+            v.step = v.step.wrapping_add(1);
+        })
+    }
+
+    /// Una modifica che i tablet non devono notare.
+    pub(super) fn jot(&self, id: &str, who: &str, f: impl FnOnce(&mut Visitor)) -> Option<Visitor> {
         let _g = lock(&self.turn);
         let (d, mut v) = (self.dir(id)?, self.visitor(id, who)?);
         f(&mut v);
-        v.step = v.step.wrapping_add(1);
         lanusb_core::fsutil::write_atomic(&d.join("in").join(format!("{who}.json")), &serde_json::to_vec(&v).ok()?).ok()?;
         Some(v)
     }
@@ -1165,6 +1201,7 @@ pub(super) fn finish(s: &Server, l: Link, who: &str, b: Done) -> Result<serde_js
     if n == 0 {
         return Err(fail(StatusCode::BAD_REQUEST, tr!("non c'è ancora nessuna foto", "there are no photos yet")));
     }
+    l.style.check(n, &s.guests().visitor(&id, who).unwrap_or_default())?;
     let low: Vec<String> = have.iter().filter(|f| b.low.contains(&f.name)).map(|f| f.name.clone()).collect();
     let mut order = order(b.order, &have, &l.formats);
     if l.kind == Kind::Give {
@@ -1208,6 +1245,7 @@ pub(super) fn finish(s: &Server, l: Link, who: &str, b: Done) -> Result<serde_js
                 v.lang = lanusb_core::i18n::lang().code().into();
             }
             v.done = true;
+            v.ended = now();
             v.ready = false;
             v.number = number;
             v.low.retain(|n| !low.contains(n) && have.iter().any(|f| f.name == *n));
@@ -1273,7 +1311,7 @@ struct NewLink {
 /// Una scheda come la vede il negozio.
 pub(super) fn visitor_view(v: Visitor, files: Vec<Item>) -> serde_json::Value {
     let dropped = v.dropped.iter().map(|(f, d)| serde_json::json!({ "file": f, "at": d.at, "by": d.by, "was": d.was, "maybe": v.maybe.contains(f) })).collect::<Vec<_>>();
-    serde_json::json!({ "id": v.id, "name": v.name, "note": v.note, "at": v.at, "done": v.done, "number": v.number, "ready": v.ready, "picks": v.picks, "low": v.low, "order": v.order, "deals": v.deals, "dropped": dropped, "maybe": v.maybe.len(), "notes": v.notes, "extra": v.extra, "extra_price": v.extra_price, "edits": v.edits, "phone": v.phone, "email": v.email, "address": v.address, "prices": v.prices, "folders": v.folders, "files": files })
+    serde_json::json!({ "id": v.id, "name": v.name, "note": v.note, "at": v.at, "done": v.done, "number": v.number, "ready": v.ready, "picks": v.picks, "low": v.low, "order": v.order, "deals": v.deals, "dropped": dropped, "maybe": v.maybe.len(), "notes": v.notes, "extra": v.extra, "extra_price": v.extra_price, "edits": v.edits, "phone": v.phone, "email": v.email, "address": v.address, "prices": v.prices, "folders": v.folders, "files": files, "spent": v.spent, "seen": v.picks.len() + v.maybe.len() + v.no.len() })
 }
 
 #[derive(Deserialize)]
@@ -1320,7 +1358,8 @@ async fn create(State(s): State<Arc<Server>>, who: Option<axum::Extension<AuthCl
     }
     let sources = if b.kind == Kind::Give { super::choice::sources_of(&s, b.sources.clone(), &[])? } else { vec![] };
     let (l, mark) = link_of(b, who.map(|w| w.0.name))?;
-    let l = Link { sources, ..l };
+    let style = if l.kind == Kind::Give && !l.booth { s.guests().shop.get().style } else { Style::default() };
+    let l = Link { sources, style, ..l };
     s.guests().create(l, mark.as_deref()).map(Json).map_err(|e| fail(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))
 }
 
@@ -1333,7 +1372,7 @@ async fn edit(State(s): State<Arc<Server>>, Path(id): Path<String>, Json(b): Jso
     // La stessa scritta non serve rimandarla.
     let mark = if mark.is_some() || !wanted { Some(mark) } else { None };
     let l = s.guests().edit(&id, mark, |l| {
-        *l = Link { id: l.id.clone(), by: std::mem::take(&mut l.by), created: l.created, expires: if keep_time { l.expires } else { n.expires }, booth: l.booth, mark: l.mark, rev: l.rev, printed: std::mem::take(&mut l.printed), paused: l.paused, sources: std::mem::take(&mut l.sources), day: if day { n.day } else { std::mem::take(&mut l.day) }, ..n };
+        *l = Link { id: l.id.clone(), by: std::mem::take(&mut l.by), created: l.created, expires: if keep_time { l.expires } else { n.expires }, booth: l.booth, mark: l.mark, rev: l.rev, printed: std::mem::take(&mut l.printed), paused: l.paused, sources: std::mem::take(&mut l.sources), style: std::mem::take(&mut l.style), cover: l.cover, focus: l.focus, day: if day { n.day } else { std::mem::take(&mut l.day) }, ..n };
     });
     let l = l.ok_or_else(gone)?;
     tracing::info!("clienti: «{}» modificato", l.title);
@@ -1341,7 +1380,7 @@ async fn edit(State(s): State<Arc<Server>>, Path(id): Path<String>, Json(b): Jso
 }
 
 /// «2026-05-10», o niente.
-fn day_of(d: &str) -> String {
+pub(super) fn day_of(d: &str) -> String {
     let c: Vec<&str> = d.split('-').collect();
     let n = |i: usize, len: usize, max: u32| c.get(i).is_some_and(|x: &&str| x.len() == len && x.bytes().all(|b| b.is_ascii_digit()) && x.parse::<u32>().is_ok_and(|v| (1..=max).contains(&v)));
     if c.len() == 3 && n(0, 4, 9999) && n(1, 2, 12) && n(2, 2, 31) { d.into() } else { String::new() }
@@ -1383,6 +1422,9 @@ fn link_of(b: NewLink, by: Option<String>) -> Result<(Link, Option<Vec<u8>>), Ap
         sources: vec![],
         paused: false,
         day: day_of(b.day.as_deref().unwrap_or_default().trim()),
+        style: Style::default(),
+        cover: 0,
+        focus: middle(),
     };
     Ok((l, mark))
 }
@@ -1482,7 +1524,7 @@ mod tests {
     use super::*;
 
     fn link(kind: Kind, expires: Option<u64>) -> Link {
-        Link { id: String::new(), kind, title: "Prova".into(), by: "BANCO-1".into(), created: 0, expires, download: false, choose: true, keep_days: 7, formats: vec![], combos: vec![], show: None, phones: false, sources: vec![], paused: false, day: String::new(), currency: String::new(), booth: false, mark: false, mark_text: String::new(), rev: 0, printed: String::new(), quota: 0, extra: None }
+        Link { id: String::new(), kind, title: "Prova".into(), by: "BANCO-1".into(), created: 0, expires, download: false, choose: true, keep_days: 7, formats: vec![], combos: vec![], show: None, phones: false, sources: vec![], paused: false, day: String::new(), currency: String::new(), booth: false, mark: false, mark_text: String::new(), rev: 0, printed: String::new(), quota: 0, extra: None, style: Style::default(), cover: 0, focus: middle() }
     }
 
     #[test]

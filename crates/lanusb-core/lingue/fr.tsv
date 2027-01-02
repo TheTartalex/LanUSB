@@ -735,6 +735,7 @@ The client “{}” asks to connect to this PC.\n\nPairing code: {}\nAddress: {}
 Accept	Accepter
 Refuse	Refuser
 no paired server “{}”	aucun serveur associé « {} »
+yes	oui
 identity of this PC not available in {} (is LanUSB installed? The service creates it at first start)	identité de ce PC indisponible dans {} (LanUSB est-il installé ? Le service la crée au premier démarrage)
 this client is paired with several servers: pick one with --server\n{}	ce poste est associé à plusieurs serveurs : choisissez-en un avec --server\n{}
 no LanUSB server found on the network: is it on, with LanUSB running, on the same network?	aucun serveur LanUSB trouvé sur le réseau : est-il allumé, avec LanUSB actif, sur le même réseau ?
@@ -836,9 +837,56 @@ order reminder, not a tax document	aide-mémoire de la commande, pas un document
 page {} of {}	page {} sur {}
 Order	Commande
 choose the printer for the summary first	choisissez d’abord l’imprimante du récapitulatif
+under 5 min	moins de 5 min
+over an hour	plus d’une heure
+no name	sans nom
+Event	Événement
+Photos to choose from	Photos proposées
+Customers	Clients
+Confirmed	Confirmé
+Still to come	À venir
+Maybe	Peut-être
+Chosen then removed	Choisies puis retirées
+Extra photos	Photos en plus
+Average per customer	Moyenne par client
+Currency	Devise
+Average time	Temps moyen
+Half within	La moitié en moins de
+Fastest	Le plus rapide
+Slowest	Le plus lent
+Cropped	Recadrées
+With a request	Avec une demande
+Events	Événements
+Amount	Montant
+Time to choose	Temps pour choisir
+Sittings	Séances
+Most chosen photos	Photos les plus choisies
+{} events	{} événements
+{} of {}	{} sur {}
+customers who confirmed	clients ayant confirmé
+photos chosen	photos choisies
+copies to print	copies à imprimer
+average time	temps moyen
+photos to choose from	photos proposées
+customers still to come	clients à venir
+extra photos	photos en plus
+left as maybe	restées en « peut-être »
+chosen then removed	choisies puis retirées
+cropped	recadrées
 black and white	noir et blanc
+with a request	avec une demande
+average per customer	moyenne par client
+Copies per format	Copies par format
+half of the customers within {}, from {} to {}	la moitié des clients en {}, de {} à {}
+{} per photo	{} par photo
+Time	Temps
+not finished	pas terminé
+It also counts those who have not confirmed yet.	Compte aussi ceux qui n’ont pas encore confirmé.
 portrait crop	recadrage vertical
 landscape crop	recadrage horizontal
+{} photos at most: you chose {}	{} photos au maximum : vous en avez choisi {}
+a phone number or an e‑mail is needed	il faut un téléphone ou un e‑mail
+this image cannot be opened: use a JPG, a PNG or a HEIC	impossible d’ouvrir cette image : utilisez un JPG, un PNG ou un HEIC
 this tablet is no longer connected: connect it again from the PC	cette tablette n’est plus connectée : reconnectez-la depuis le PC
 the shop has closed this job	le magasin a fermé ce travail
 the order has already been confirmed	la commande a déjà été confirmée
@@ -3156,7 +3204,7 @@ How it is priced	Mode de calcul
 together cost	ensemble coûtent
 discount of	remise de
 the second costs	le deuxième coûte
-Amount	Quantité
+Amount	Montant
 Change the price list	Modifier le tarif
 New price list	Nouveau tarif
 E.g. Confirmations 2027	Ex. Confirmations 2027
@@ -3550,10 +3598,17 @@ The name is what the customer reads. Removing a folder does not delete photos, a
 One folder per customer	Un dossier par client
 In a folder	Dans un dossier
 A NAS, another PC or a disk of the server. They are read from there and take no space.	Un NAS, un autre PC ou un disque du serveur. Elles sont lues là et ne prennent pas de place.
-The first folder is added from the server PC, in LanChoice, “Folders…”.	Le premier dossier s’ajoute depuis le PC serveur, dans LanChoice, « Dossiers… ».
+The first folder is added from the server PC, in LanChoice, “Settings…”.	Le premier dossier s’ajoute depuis le PC serveur, dans LanChoice, « Paramètres… ».
 They are copied to the server.	Elles sont copiées sur le serveur.
+LanChoice settings	Paramètres de LanChoice
+Where photos are read from: a NAS, another PC, a disk.	D’où les photos sont lues : un NAS, un autre PC, un disque.
+Formats, prices and included photos, ready to reuse.	Formats, prix et photos comprises, prêts à réutiliser.
+Printed summary	Récapitulatif imprimé
+The sheet for the customer and for you.	La feuille pour le client et pour vous.
+Look and rules	Apparence et règles
+Logo, colors, messages and what the customer can do, for new events.	Logo, couleurs, messages et ce que le client peut faire, pour les nouveaux événements.
 Your photos, event by event: customers choose them on the studio’s tablets.	Vos photos, événement par événement : les clients les choisissent sur les tablettes du studio.
-Folders…	Dossiers…
+Report	Bilan
 New event…	Nouvel événement…
 Search an event or a customer…	Rechercher un événement ou un client…
 Which events	Quels événements
@@ -3575,6 +3630,10 @@ Send to the tablet…	Envoyer à la tablette…
 It becomes available to the tablets again	Il redevient disponible pour les tablettes
 Puts it aside: it does not open on the tablets, but nothing is lost	Le met de côté : il ne s’ouvre plus sur les tablettes, mais rien n’est perdu
 Reading the photos…	Lecture des photos…
+Cover…	Couverture…
+Look and rules…	Apparence et règles…
+Another event with the same rules and other photos	Un autre événement avec les mêmes règles et d’autres photos
+Duplicate…	Dupliquer…
 Choices already made are safe on the server.	Les choix déjà faits sont en sécurité sur le serveur.
 {} shared by everyone	{} communes à tous
 {} ready	{} prêtes
@@ -3609,7 +3668,108 @@ Delete “{}” with the photos copied to the server and all the customers’ ch
 Remove “{}” from the customer’s photos?	Retirer « {} » des photos du client ?
 Which photos?	Quelles photos ?
 the ones shared by everyone	celles communes à tous
+Some are open on {}: turning them off closes them. The choices made so far stay saved.	Certains sont ouverts sur {} : les désactiver les ferme. Les choix déjà faits restent enregistrés.
 The page for phones and tablets is off on this server.	La page pour téléphones et tablettes est désactivée sur ce serveur.
+teal	pétrole
+plum	prune
+pink	rose
+earth	terre
+black	noir
+Mark a photo as maybe	Mettre une photo en « peut-être »
+Compare two photos	Comparer deux photos
+Try black and white	Essayer le noir et blanc
+Choose the copies	Choisir le nombre de copies
+Write a note on the photo	Écrire une note sur la photo
+See the file name	Voir le nom du fichier
+Change the language	Changer de langue
+Choose the photos you like.	Choisissez les photos qui vous plaisent.
+0 of {}	0 sur {}
+Only for “{}”. The tablet changes at once, even while the customer is choosing.	Seulement pour « {} ». La tablette change tout de suite, même pendant que le client choisit.
+They apply to new events. The ones already there stay as they are.	Pour les nouveaux événements. Ceux qui existent restent tels quels.
+Welcome message (optional)	Message d’accueil (facultatif)
+E.g. Take all the time you need.	Ex. Prenez tout votre temps.
+Message at the end (optional)	Message de fin (facultatif)
+E.g. Your prints will be ready in a week.	Ex. Vos tirages seront prêts dans une semaine.
+On a free tablet	Sur une tablette libre
+Your photos will open here in a moment.	Vos photos s’ouvriront ici dans un instant.
+Color	Couleur
+like the tablet	comme la tablette
+light	clair
+dark	sombre
+Starting language	Langue de départ
+the tablet’s	celle de la tablette
+Phone or e‑mail	Téléphone ou e‑mail
+optional	facultatifs
+at least one required	au moins un obligatoire
+do not ask	ne pas demander
+Most photos (empty = no limit)	Maximum de photos (vide = sans limite)
+After confirming it is free in	Après confirmation, libre dans
+30 seconds	30 secondes
+Show whole thumbnails instead of cropping them to a square	Afficher les miniatures entières au lieu de les couper en carré
+The customer can	Le client peut
+Shop logo	Logo du magasin
+Shown on every tablet. A PNG without background is best.	Affiché sur toutes les tablettes. De préférence un PNG sans fond.
+Your event	Votre événement
+Logo saved	Logo enregistré
+This image cannot be opened: use a JPG or a PNG.	Impossible d’ouvrir cette image : utilisez un JPG ou un PNG.
+Cover	Couverture
+It is the first thing the customer sees on the tablet.	C’est la première chose que le client voit sur la tablette.
+The point that must always be visible	Le point qui doit toujours rester visible
+Click the photo on the point that must always be visible. On the right, how it looks on the tablet, landscape and portrait.	Cliquez sur la photo à l’endroit qui doit toujours rester visible. À droite, le résultat sur la tablette, en paysage et en portrait.
+The cover is shown without the text over it.	La couverture s’affiche sans le texte par-dessus.
+From this PC…	Depuis ce PC…
+The photos of the new event	Les photos du nouvel événement
+Duplicate the event	Dupliquer l’événement
+The same as “{}”: formats, prices, included photos, text, colors and rules. Customers and choices are not copied.	Identique à « {} » : formats, prix, photos comprises, texte, couleurs et règles. Les clients et leurs choix ne sont pas copiés.
+Use the same cover	Garder la même couverture
+Event created	Événement créé
+Choose the events…	Choisir les événements…
+Also count those who have not confirmed yet	Compter aussi ceux qui n’ont pas encore confirmé
+Which events?	Quels événements ?
+Search an event…	Chercher un événement…
+{} finished	{} ont terminé
+Show	Afficher
+Nobody has chosen photos yet.	Personne n’a encore choisi de photos.
+Nobody has confirmed yet. Tick the box above to see the choices still open.	Personne n’a encore confirmé. Cochez la case ci-dessus pour voir les choix en cours.
+Customers who finished	Clients qui ont terminé
+{} have yet to come	{} doivent encore venir
+{} to finish	{} à terminer
+all of them	tous
+Photos chosen	Photos choisies
+{} each, out of {} photos	{} par client, sur {} photos
+Copies ordered	Copies commandées
+{} photos beyond the included ones	{} photos en plus de celles comprises
+{} each	{} par client
+Time to choose	Temps pour choisir
+typically; from {} to {}	en général ; de {} à {}
+measured from the next choices	mesuré à partir des prochains choix
+No format chosen.	Aucun format choisi.
+{} combined products	{} produits combinés
+How long they took	Temps passé à choisir
+under 5 minutes	moins de 5 minutes
+5 to 15	de 5 à 15
+15 to 30	de 15 à 30
+30 to 60	de 30 à 60
+over an hour	plus d’une heure
+{} on average, {} seconds per photo	{} en moyenne, {} secondes par photo
+, in {} sittings	, en {} fois
+Only the time spent touching the tablet counts.	Seul le temps passé à utiliser la tablette compte.
+Time is measured from the next choices.	Le temps se mesure à partir des prochains choix.
+left as maybe	restées en « peut-être »
+chosen and then removed	choisies puis retirées
+cropped	recadrées
+with a note	avec une note
+Event by event	Événement par événement
+Event	Événement
+Customers	Clients
+Customer by customer	Client par client
+Customer	Client
+to finish	à terminer
+in {} sittings	en {} fois
+Show all ({})	Tout afficher ({})
+Most chosen photos	Photos les plus choisies
+{} times	{} fois
+There are no events yet.	Il n’y a pas encore d’événement.
 Zoom in (also with the wheel)	Agrandir (aussi avec la molette)
 Fill the frame	Remplir le cadre
 Rotate by 90°	Pivoter de 90°
@@ -3635,7 +3795,7 @@ Click: compare with the video	Clic : comparer avec la vidéo
 Photo copied: paste it anywhere (Ctrl+V)	Photo copiée : collez-la où vous voulez (Ctrl+V)
 Copy failed: 	Échec de la copie : 
 Photo not readable	Photo illisible
-Compare	Comparaison
+Compare	Comparer
 Slider	Volet
 Transparency	Transparence
 Pick an earlier photo: it shows over the video, to put everything back in the same position or to see what changed.	Choisissez une photo d’avant : elle s’affiche sur la vidéo, pour tout remettre à la même place ou voir ce qui a changé.
@@ -4359,6 +4519,9 @@ Plain connection (HTTP): camera and microphone need HTTPS.	Connexion en clair (H
 Add this page to the Home screen from the browser menu to open it like an app.	Ajoutez cette page à l’écran d’accueil depuis le menu du navigateur pour l’ouvrir comme une app.
 Remove this phone's access	Retirer l’accès à ce téléphone
 The phone will have to ask for access again. Continue?	Le téléphone devra redemander l’accès. Continuer ?
+Undo the last thing	Annuler la dernière action
+You can choose only one: remove the other one first.	Une seule photo possible : retirez d’abord l’autre.
+You can choose {} at most: remove one to swap it.	Vous pouvez en choisir {} au maximum : retirez-en une pour changer.
 Tablet disconnected	Tablette déconnectée
 No network: your choices are saved as soon as it is back	Pas de réseau : vos choix seront enregistrés dès son retour
 The order has been confirmed	La commande a été confirmée
@@ -4372,6 +4535,11 @@ Always on: Settings › Display & Brightness › Auto-Lock › Never.	Toujours a
 Always on: in the display settings choose the longest screen timeout.	Toujours allumée : dans les paramètres d’affichage choisissez le délai de veille le plus long.
 Customers cannot leave this page: Settings › Accessibility › Guided Access. Then open this page and triple-click the side (or Home) button.	Le client ne peut pas quitter cette page : Réglages › Accessibilité › Accès guidé. Ouvrez ensuite cette page et appuyez trois fois sur le bouton latéral (ou principal).
 Customers cannot leave this page: use “App pinning” in the tablet’s security settings.	Le client ne peut pas quitter cette page : utilisez « Épingler l’application » dans les paramètres de sécurité de la tablette.
+<b>Yes</b>, I want it	<b>Oui</b>, je la veux
+<b>Maybe</b>, I’ll look again later	<b>Peut-être</b>, je la reverrai
+Not interested? <b>Move on</b>	Pas intéressé ? <b>Passez à la suite</b>
+You can choose <b>1</b>	Vous pouvez en choisir <b>1</b>
+You can choose <b>{}</b> at most	Vous pouvez en choisir <b>{}</b> au maximum
 Hello {}!	Bonjour {} !
 Hello!	Bonjour !
 the photos are on their way…	les photos arrivent…
@@ -4379,20 +4547,17 @@ Your package includes <b>{}</b>	Votre forfait en comprend <b>{}</b>
 , each extra photo {}	, chaque photo en plus {}
 , any others are extra	, les autres sont en supplément
 You are choosing together with {}: everyone sees the same choices.	Vous choisissez avec {} : tout le monde voit les mêmes choix.
-<b>Yes</b>, I want it	<b>Oui</b>, je la veux
-<b>Maybe</b>, I’ll look again later	<b>Peut-être</b>, je la reverrai
-<b>No</b>, not this one	<b>Non</b>, pas celle-ci
 Continue where you left off	Reprendre où vous en étiez
 To see	À voir
 Yes	Oui
 Maybe	Peut-être
-No	Non
 Other photos	Autres photos
 Photo size	Taille des photos
 Review and confirm	Revoir et confirmer
 {} of you	Vous êtes {}
 You have seen them all 🎉	Vous les avez toutes vues 🎉
 Nothing here yet	Rien ici pour l’instant
+Undone	Annulé
 {} of {} chosen	{} choisies sur {}
 1 chosen	1 choisie
 {} chosen	{} choisies
@@ -4418,10 +4583,13 @@ Landscape	Horizontal
 Portrait	Vertical
 Back to the photos	Retour aux photos
 Black and white	Noir et blanc
-Compare	Comparaison
+Compare	Comparer
+Previous photo	Photo précédente
 That was the last one: now review your choices	C’était la dernière : revoyez maintenant vos choix
+Swipe to change photo, spread two fingers to zoom in	Glissez pour changer de photo, écartez deux doigts pour agrandir
 We will print it like this. Tap again to go back to colour.	Nous l’imprimerons ainsi. Touchez à nouveau pour revenir à la couleur.
 Your choice	Votre choix
+You can choose {} at most: remove {}.	Vous pouvez en choisir {} au maximum : retirez-en {}.
 You still have 1 photo marked as maybe.	Il vous reste 1 photo en « peut-être ».
 You still have {} photos marked as maybe.	Il vous reste {} photos en « peut-être ».
 Look at it again	La revoir
@@ -4440,11 +4608,17 @@ Address (optional)	Adresse (facultatif)
 They stay at the shop, together with this order.	Elles restent au magasin, avec cette commande.
 How we use your details	Comment nous utilisons vos données
 Confirm the choice	Confirmer le choix
+Did you mean <b>{}</b>? Tap to correct it	Vouliez-vous écrire <b>{}</b> ? Touchez pour corriger
 Write your name so the shop can find you	Écrivez votre nom pour que le magasin vous retrouve
+Remove {}: you can choose {} at most.	Retirez-en {} : vous pouvez en choisir {} au maximum.
 Check the e‑mail: something is missing	Vérifiez l’e‑mail : il manque quelque chose
+The phone number looks incomplete: please check it.	Le numéro semble incomplet : vérifiez-le.
+We need a phone number or an e‑mail so we can let you know.	Il nous faut un téléphone ou un e‑mail pour vous prévenir.
 Leave a phone number or an e‑mail so we can let you know. If you would rather not, confirm again.	Laissez un téléphone ou un e‑mail pour que nous puissions vous prévenir. Si vous préférez ne pas le faire, confirmez à nouveau.
 Confirm for everyone?	Confirmer pour tous ?
+Confirm as it is?	Confirmer ainsi ?
 {} is choosing on this order too: after you confirm, it closes for everyone.	{} choisit aussi sur cette commande : après la confirmation, elle se ferme pour tous.
+Let me check	Je vérifie
 Wait	Attendre
 No network: try again in a moment	Pas de réseau : réessayez dans un instant
 Your details and your choices, including the photos you remove, are used only for this order. They stay on the computer of {} and are deleted together with the order.	Vos données et vos choix, y compris les photos que vous retirez, ne servent qu’à cette commande. Ils restent sur l’ordinateur de {} et sont supprimés avec la commande.
