@@ -1434,7 +1434,7 @@ Shared.	Udostępnione.
 block personal things, such as the USB stick or the webcam of whoever works on the server.	zablokuj rzeczy osobiste, np. pendrive lub kamerę osoby pracującej na serwerze.
 A client can take it whole, as if the cable were plugged into its own PC. One at a time.	Stanowisko może przejąć je w całości, jakby kabel był wpięty w jego komputer. Jedno naraz.
 On	Włączone
-clients get the “Use as physical USB” button.	stanowiska mają przycisk „Użyj jako fizyczne USB”.
+clients get the “Use physical USB” button.	stanowiska mają przycisk „Użyj jako fizyczne USB”.
 Off	Wyłączone
 it is only used remotely, by several people together: printing, scanning, video.	używane tylko zdalnie, przez kilka osób naraz: drukowanie, skanowanie, wideo.
 On.	Włączone.
@@ -1726,7 +1726,7 @@ Attached here as a USB device. Release it when you are done: it goes back to the
 When released, LanUSB ejects it safely before detaching it.	Przy zwalnianiu LanUSB bezpiecznie wysunie je przed odłączeniem.
 Queue	Kolejka
 The whole device passes to this PC, as if it were plugged in here	Całe urządzenie przechodzi na ten komputer, jakby było tu podłączone
-Use as physical USB	Użyj jako fizyczne USB
+Use physical USB	Użyj jako fizyczne USB
 Urgent	Pilne
 This PC connects it by itself: always, when you open a program, at certain times or while streaming	Ten komputer łączy je sam: zawsze, po otwarciu programu, w określonych godzinach lub podczas strumieniowania
 ☆ Automatic…	☆ Automatycznie…

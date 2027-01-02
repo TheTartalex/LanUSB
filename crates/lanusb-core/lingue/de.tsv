@@ -1425,7 +1425,7 @@ Shared.	Freigegeben.
 block personal things, such as the USB stick or the webcam of whoever works on the server.	Persönliches sperren, etwa den USB-Stick oder die Webcam der Person am Server.
 A client can take it whole, as if the cable were plugged into its own PC. One at a time.	Ein Client kann es ganz übernehmen, als steckte das Kabel in seinem PC. Immer nur einer.
 On	Ein
-clients get the “Use as physical USB” button.	die Clients bekommen die Taste „Als physisches USB verwenden“.
+clients get the “Use physical USB” button.	die Clients bekommen die Taste „Als physisches USB verwenden“.
 Off	Aus
 it is only used remotely, by several people together: printing, scanning, video.	es wird nur aus der Ferne genutzt, von mehreren zugleich: Drucken, Scannen, Video.
 On.	Ein.
@@ -1714,7 +1714,7 @@ Attached here as a USB device. Release it when you are done: it goes back to the
 When released, LanUSB ejects it safely before detaching it.	Beim Freigeben wirft LanUSB es sicher aus, bevor es getrennt wird.
 Queue	Anstellen
 The whole device passes to this PC, as if it were plugged in here	Das ganze Gerät geht an diesen PC, als wäre es hier angeschlossen
-Use as physical USB	Als physisches USB verwenden
+Use physical USB	Als physisches USB verwenden
 Urgent	Dringend
 This PC connects it by itself: always, when you open a program, at certain times or while streaming	Dieser PC verbindet es selbst: immer, beim Öffnen eines Programms, zu bestimmten Zeiten oder beim Streaming
 ☆ Automatic…	☆ Automatisch…

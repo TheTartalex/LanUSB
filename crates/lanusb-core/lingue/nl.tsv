@@ -1406,7 +1406,7 @@ Shared.	Gedeeld.
 block personal things, such as the USB stick or the webcam of whoever works on the server.	blokkeer persoonlijke dingen, zoals de USB-stick of webcam van wie op de server werkt.
 A client can take it whole, as if the cable were plugged into its own PC. One at a time.	Een client kan het helemaal overnemen, alsof de kabel in zijn eigen pc zit. Eén tegelijk.
 On	Aan
-clients get the “Use as physical USB” button.	clients krijgen de knop ‘Gebruiken als fysieke USB’.
+clients get the “Use physical USB” button.	clients krijgen de knop ‘Gebruiken als fysieke USB’.
 Off	Uit
 it is only used remotely, by several people together: printing, scanning, video.	het wordt alleen op afstand gebruikt, door meerdere mensen tegelijk: printen, scannen, video.
 On.	Aan.
@@ -1697,7 +1697,7 @@ Attached here as a USB device. Release it when you are done: it goes back to the
 When released, LanUSB ejects it safely before detaching it.	Bij het vrijgeven werpt LanUSB het veilig uit voordat het wordt losgekoppeld.
 Queue	Wachtrij
 The whole device passes to this PC, as if it were plugged in here	Het hele apparaat gaat naar deze pc, alsof het hier is aangesloten
-Use as physical USB	Gebruiken als fysieke USB
+Use physical USB	Gebruiken als fysieke USB
 Urgent	Dringend
 This PC connects it by itself: always, when you open a program, at certain times or while streaming	Deze pc verbindt het zelf: altijd, bij het openen van een programma, op bepaalde tijden of tijdens het streamen
 ☆ Automatic…	☆ Automatisch…

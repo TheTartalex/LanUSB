@@ -1404,7 +1404,7 @@ Shared.	Partagé.
 block personal things, such as the USB stick or the webcam of whoever works on the server.	bloquez ce qui est personnel, comme la clé USB ou la webcam de la personne au serveur.
 A client can take it whole, as if the cable were plugged into its own PC. One at a time.	Un poste peut le prendre en entier, comme si le câble était branché sur son PC. Un seul à la fois.
 On	Activé
-clients get the “Use as physical USB” button.	les postes ont le bouton « Utiliser en USB physique ».
+clients get the “Use physical USB” button.	les postes ont le bouton « Utiliser en USB physique ».
 Off	Désactivé
 it is only used remotely, by several people together: printing, scanning, video.	il ne s’utilise qu’à distance, à plusieurs à la fois : impression, numérisation, vidéo.
 On.	Activé.
@@ -1692,7 +1692,7 @@ Attached here as a USB device. Release it when you are done: it goes back to the
 When released, LanUSB ejects it safely before detaching it.	À la libération, LanUSB l’éjecte en toute sécurité avant de la débrancher.
 Queue	En file
 The whole device passes to this PC, as if it were plugged in here	L’appareil entier passe à ce PC, comme s’il y était branché
-Use as physical USB	Utiliser en USB physique
+Use physical USB	Utiliser en USB physique
 This PC connects it by itself: always, when you open a program, at certain times or while streaming	Ce PC le connecte tout seul : toujours, à l’ouverture d’un programme, à certaines heures ou en streaming
 ☆ Automatic…	☆ Automatique…
 Buttons, sticks, triggers, vibration and response rate	Boutons, sticks, gâchettes, vibration et fréquence de réponse

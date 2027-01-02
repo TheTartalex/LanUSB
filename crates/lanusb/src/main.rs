@@ -3444,7 +3444,7 @@ impl UseNotifier {
             UseEnd::Released | UseEnd::Revoked(lanusb_core::arbiter::RevokeReason::Released) => {}
             UseEnd::Revoked(lanusb_core::arbiter::RevokeReason::IdleAlone) => show_now(Note {
                 title: tr!(format!("{d} è stato scollegato da questo PC"), format!("{d} was detached from this PC")),
-                body: tr!("Era fermo da tempo. Per usarlo ancora apri LanUSB e premi «Usa in USB fisico».", "It had been idle for a long time. To use it again open LanUSB and press “Use as physical USB”.").into(),
+                body: tr!("Era fermo da tempo. Per usarlo ancora apri LanUSB e premi «Usa in USB fisico».", "It had been idle for a long time. To use it again open LanUSB and press “Use physical USB”.").into(),
                 actions: vec![],
             }),
             // Tolto senza che nessun altro l'abbia preso: fino alla 0.4.5

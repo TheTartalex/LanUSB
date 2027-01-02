@@ -1428,7 +1428,7 @@ Shared.	Partilhado.
 block personal things, such as the USB stick or the webcam of whoever works on the server.	bloqueie o que é pessoal, como a pen USB ou a webcam de quem trabalha no servidor.
 A client can take it whole, as if the cable were plugged into its own PC. One at a time.	Um cliente pode tomá-lo por inteiro, como se o cabo estivesse no seu PC. Um de cada vez.
 On	Ligado
-clients get the “Use as physical USB” button.	os clientes têm o botão «Usar como USB físico».
+clients get the “Use physical USB” button.	os clientes têm o botão «Usar como USB físico».
 Off	Desligado
 it is only used remotely, by several people together: printing, scanning, video.	só se usa à distância, por várias pessoas ao mesmo tempo: impressão, digitalização, vídeo.
 On.	Ligado.
@@ -1716,7 +1716,7 @@ Attached here as a USB device. Release it when you are done: it goes back to the
 When released, LanUSB ejects it safely before detaching it.	Ao libertá-la, o LanUSB ejeta-a em segurança antes de a desligar.
 Queue	Na fila
 The whole device passes to this PC, as if it were plugged in here	O dispositivo inteiro passa para este PC, como se estivesse ligado aqui
-Use as physical USB	Usar como USB físico
+Use physical USB	Usar como USB físico
 Urgent	Urgente
 This PC connects it by itself: always, when you open a program, at certain times or while streaming	Este PC liga-o sozinho: sempre, ao abrir um programa, a certas horas ou durante o streaming
 ☆ Automatic…	☆ Automático…
